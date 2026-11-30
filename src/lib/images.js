@@ -92,7 +92,7 @@ async function syncFirm(env, slug) {
   await env.DB.prepare("UPDATE firms SET data = ?, updated_at = datetime('now') WHERE slug = ?").bind(JSON.stringify(firm), slug).run();
 }
 
-export async function addImage(env, actor, slug, request, { admin }) {
+export async function addImage(env, actor, slug, request, { admin, setup = false }) {
   if (!env.IMAGES) throw new HttpError(503, 'Picture storage is not available right now.');
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind') || 'photo';
@@ -103,7 +103,9 @@ export async function addImage(env, actor, slug, request, { admin }) {
   const firm = await env.DB.prepare('SELECT name, featured FROM firms WHERE slug = ?').bind(slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   // Adding a logo, cover or photos is part of customizing the page, a Featured benefit (a firm keeps what it already has, and can remove it).
-  if (!admin && !firm.featured) throw new HttpError(403, `Adding pictures ${FEATURED_LOCK}`);
+  // The one exception is `setup`: the person adding a new firm may give it a logo and a cover while it waits for approval, so the listing starts complete.
+  if (setup && kind === 'photo') throw new HttpError(403, 'Photos can be added once your listing is approved.');
+  if (!admin && !setup && !firm.featured) throw new HttpError(403, `Adding pictures ${FEATURED_LOCK}`);
 
   const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_images WHERE uploaded_by = ? AND created_at > datetime('now','-1 hour')").bind(actor.id).first();
   if (recent.n >= (admin ? 300 : IMAGE_RULES.perUserPerHour)) throw new HttpError(429, 'Too many uploads this hour. Please try again later.');

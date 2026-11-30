@@ -211,7 +211,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   // ---- Profile Images (a collapsible bar, loaded when it is opened)
   let pics = null;
   const imagesBar = isNew ? null : h('details', { class: 'ed-collapse', ontoggle: (e) => {
-    if (e.target.open && !pics) { pics = picturesPanel(`${base}/images`, { locked }); e.target.querySelector('.inner').replaceChildren(pics); }
+    if (e.target.open && !pics) { pics = picturesPanel(`${base}/images`, { locked, fillUrl: mode === 'admin' && data.status === 'live' ? `${base}/fill-from-site` : '' }); e.target.querySelector('.inner').replaceChildren(pics); }
   } }, h('summary', null, 'Profile Images'), h('div', { class: 'inner' }, h('p', { class: 'muted' }, 'Loading…')));
 
   // ---- Lawyers (a collapsible bar, loaded when it is opened): confirm, correct, hide, add or remove lawyers, and their pictures

@@ -94,6 +94,7 @@ const ROUTES = [
   route('GET', '/api/admin/logo-preview', admin.logoPreview),
   route('GET', '/api/admin/firms/:slug/logo-candidates', admin.logoCandidates),
   route('POST', '/api/admin/firms/:slug/logo-from-url', admin.logoAccept),
+  route('POST', '/api/admin/firms/:slug/fill-from-site', admin.fillFromSiteNow),
   route('GET', '/api/admin/lawyer-photo-queue', admin.lawyerPhotoQueue),
   route('GET', '/api/admin/lawyer-photo-firms', admin.lawyerPhotoFirms),
   route('POST', '/api/admin/firms/:slug/lawyer-photos/accept-all', admin.lawyerPhotoAcceptFirm),

@@ -85,11 +85,30 @@ export const field = (label, el, hint) => [h('label', null, label), el, hint && 
 
 
 // ---------------------------------------------------------------- pictures
+// Checks a chosen logo or cover before it is sent (the server checks the real file again). Returns an error text, or '' when it is fine.
+export const PICTURE_MAX = 3 * 1024 * 1024;
+export function pictureProblem(file, label) {
+  if (!file) return '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return `${label}: please choose a JPEG, PNG or WebP picture.`;
+  if (file.size > PICTURE_MAX) return `${label}: that picture is over 3 MB. Please choose a smaller one.`;
+  return '';
+}
+
+// Sends one picture of a firm (`kind`: logo or cover) to the owner's pictures endpoint. Resolves to '' when it worked, otherwise the reason.
+export async function sendFirmPicture(slug, kind, file) {
+  try {
+    const res = await fetch(`/api/account/firms/${encodeURIComponent(slug)}/images?kind=${kind}`, { method: 'POST', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file, credentials: 'same-origin' });
+    if (res.ok) return '';
+    const data = await res.json().catch(() => null);
+    return (data && data.error) || `the upload failed (${res.status})`;
+  } catch { return 'the upload could not be sent'; }
+}
+
 // Logo, cover and photos for one firm. `base` is the images endpoint (owner or admin). Each upload or removal
 // is saved straight away; it does not wait for the profile form's Save button.
 // `locked`: a Basic firm. Adding or changing pictures is a Featured benefit, so the upload controls are left out; the pictures it
 // already has stay, and it can still remove them.
-export function picturesPanel(base, { locked = false } = {}) {
+export function picturesPanel(base, { locked = false, fillUrl = '' } = {}) {
   const root = h('div', { class: 'card pics' });
   const out = h('div');
   const MAX = 3 * 1024 * 1024;
@@ -148,7 +167,20 @@ export function picturesPanel(base, { locked = false } = {}) {
       section('Logo', 'logo', by('logo'), 'Shown on your listing and page. A square picture works best.', false),
       section('Cover picture', 'cover', by('cover'), 'The wide picture at the top of your page.', false),
       section('Photos', 'photo', by('photo'), 'Up to 6 photos, shown on your page.', true),
+      fillUrl && h('div', { class: 'pics-sec' }, h('b', null, "Look on the firm's own website"),
+        h('p', { class: 'muted' }, 'Finds the logo and cover this firm is missing, on its own website. Nothing already added is replaced. It runs by itself when a listing is approved.'),
+        h('button', { type: 'button', onclick: fillFromSite }, 'Look now')),
       out);
+  }
+
+  async function fillFromSite() {
+    out.replaceChildren(note('msg-ok', 'Looking…'));
+    try {
+      const r = await send('POST', fillUrl);
+      const got = [r.logo && 'a logo', r.cover && 'a cover picture'].filter(Boolean);
+      out.replaceChildren(note(got.length ? 'msg-ok' : 'msg-err', got.length ? `Added ${got.join(' and ')} from the website.` : r.skipped ? `Nothing to do: ${r.skipped}.` : `Nothing added: ${r.note || 'nothing suitable was found'}.`));
+      await load();
+    } catch (err) { out.replaceChildren(note('msg-err', err.message)); }
   }
 
   async function load() {

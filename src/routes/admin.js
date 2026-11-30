@@ -12,6 +12,7 @@ import { getVerification, fullView, markVerified, removeVerification, pendingReq
 import { ownerEmails } from '../lib/stripe.js';
 import { renameFirmSlug } from '../lib/firm-slug.js';
 import { mergeFirms, sameNameListings, mergeSameName } from '../lib/firm-merge.js';
+import { listMultiLocation, mergeGroupOf, mergeAllSure } from '../lib/multi-location.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
 import { mailInBackground, decisionEmail, verifiedEmail } from '../lib/email.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
@@ -694,6 +695,30 @@ export async function firmMerge({ request, env, url, params, exec }) {
 export async function firmSameName({ request, env, params }) {
   await requireAdmin(env, request);
   return reply({ listings: await sameNameListings(env, params.slug) });
+}
+
+// Every company that has a listing for each city (see src/lib/multi-location.js), and the merge of one group or of every sure group into one profile each. Admin only.
+export async function multiLocationList({ request, env }) {
+  await requireAdmin(env, request);
+  return reply(await listMultiLocation(env));
+}
+
+export async function multiLocationMerge({ request, env, url, exec }) {
+  const admin = await requireAdmin(env, request);
+  const body = await readJson(request, 500);
+  let results;
+  if (body.all === true) results = await mergeAllSure(env, admin);
+  else if (typeof body.main === 'string' && body.main) results = [await mergeGroupOf(env, admin, body.main)];
+  else throw new HttpError(422, 'Say which profile to keep (main), or all: true for every sure group');
+  const origin = env.SITE_ORIGIN || url.origin;
+  for (const r of results) if (r.owners.length) mailInBackground(env, exec, { to: r.owners, ...decisionEmail(origin, { firmName: r.main.name, approved: true }) });
+  return reply({
+    ok: true,
+    groups: results.length,
+    merged: results.reduce((n, r) => n + r.merged.length, 0),
+    failed: results.flatMap((r) => r.failed.map((f) => ({ ...f, main: r.main.slug }))),
+    results: results.map((r) => ({ main: r.main, merged: r.merged.map((m) => m.city), owners: r.owners.length })),
+  });
 }
 
 export async function firmMergeSameName({ request, env, url, params, exec }) {

@@ -2492,6 +2492,86 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('DELETE', `/api/admin/firms/${offS}/location`)).status === 404, 'unlinking twice finds nothing');
     ok(await feat(mainNew) && await feat(newOff), 'the rest of the family is untouched');
   }
+
+  // --- one company, one profile: every company that has a listing per city is folded into one profile (admin only), end to end, ending with the whole real directory
+  {
+    as(adminJar);
+    const site = `https://zeta-${run}.example`;
+    const body = (name, city, province, website, extra = {}) => ({ name, city, province, address: `1 ${city} St, ${city}, ${province}`, phone: '+14165550140', website, tags: ['Business Law'], caseTypes: ['business'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), ...extra });
+    const mk = async (b) => (await call('POST', '/api/admin/firms', b)).data.slug;
+    // a company with a listing in Toronto (tagged with its city, and with an owner), Calgary and Montreal (tagged differently), all on one website (one with a path)
+    const zT = await mk(body(`Zeta ${run} Partners (Toronto)`, 'Toronto', 'ON', site));
+    const zC = await mk(body(`Zeta ${run} Partners (Calgary)`, 'Calgary', 'AB', site + '/offices/calgary'));
+    const zM = await mk(body(`Zeta ${run} Partners LLP (Montreal)`, 'Montreal', 'QC', site + '/'));
+    // two listings in ONE city on one website: a duplicate, not locations
+    const dA = await mk(body(`Delta Law ${run}`, 'Halifax', 'NS', `https://delta-${run}.example`));
+    const dB = await mk(body(`Delta Law Office ${run}`, 'Halifax', 'NS', `https://delta-${run}.example`));
+    // the same name in two cities with different websites: to be checked by a person
+    const kA = await mk(body(`Kappa Immigration ${run}`, 'Montreal', 'QC', `https://kappa-a-${run}.example`));
+    const kB = await mk(body(`Kappa Immigration ${run}`, 'Ottawa', 'ON', `https://kappa-b-${run}.example`));
+    const lA = await mk(body(`Lambda Immigration ${run}`, 'Winnipeg', 'MB', `https://lambda-a-${run}.example`));
+    const lB = await mk(body(`Lambda Immigration ${run}`, 'Regina', 'SK', `https://lambda-b-${run}.example`));
+  const ownerZ = await signUp(`zeta-owner-${run}@example.com`, freshIp());
+    as(ownerZ.jar);
+    ok((await call('POST', '/api/account/claims', { slug: zT, contactName: 'Zed Owner', acceptTerms: true })).status === 201, 'the Toronto office of a company is claimed by its owner');
+    as(adminJar);
+    const zClaim = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === zT);
+    ok(zClaim && (await call('PATCH', `/api/admin/members/${zClaim.id}`, { status: 'approved' })).status === 200, 'the admin approves the owner');
+    const handleOf = async (slug) => (await call('GET', '/api/firms/' + slug)).data.handle || slug;
+    const handleC = await handleOf(zC);
+
+    const ml = await call('GET', '/api/admin/multi-location');
+    const zGroup = ml.data.sure.find((x) => x.main.slug === zT);
+    ok(ml.status === 200 && zGroup && zGroup.others.map((o) => o.slug).sort().join() === [zC, zM].sort().join() && zGroup.main.owners === 1, 'the list finds the company by its website and name, with the listing that has an owner as the one to keep');
+    ok(!ml.data.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === dA || m.slug === dB)), 'two listings in one city are not offered as locations');
+    ok(ml.data.check.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [kA, kB].sort().join()) && !ml.data.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === kA)), 'the same name on different websites is a "check" group, not a sure one');
+    ok(ml.data.sure.length >= 10, `the directory's own multi-office firms are listed too (${ml.data.sure.length} sure groups)`);
+    as(ownerZ.jar);
+    ok((await call('GET', '/api/admin/multi-location')).status === 403 && (await call('POST', '/api/admin/multi-location/merge', { main: zT })).status === 403, 'a firm owner cannot see or merge them');
+    cookie = '';
+    ok((await call('GET', '/api/admin/multi-location')).status === 401 && (await call('POST', '/api/admin/multi-location/merge', { all: true })).status === 401, 'nor a visitor');
+    as(adminJar);
+    ok((await call('POST', '/api/admin/multi-location/merge', { main: zC })).status === 409, 'asking to keep a listing that is not the one that would be kept is refused (a stale screen)');
+    ok((await call('POST', '/api/admin/multi-location/merge', {})).status === 422, 'and so is a request that says nothing');
+    ok((await call('GET', '/api/firms/' + zC)).status === 200, 'a refused merge changes nothing');
+
+    // one group
+    const one = await call('POST', '/api/admin/multi-location/merge', { main: zT });
+    ok(one.status === 200 && one.data.groups === 1 && one.data.merged === 2 && one.data.failed.length === 0, 'one click folds the other two listings into the profile');
+    const zp = (await call('GET', '/api/firms/' + zT)).data;
+    ok(zp.name === `Zeta ${run} Partners`, 'the kept name loses the city tag now that it covers several cities');
+    ok((zp.offices || []).length === 2 && zp.offices.some((o) => o.name === 'Calgary') && zp.offices.some((o) => o.name === 'Montreal' && o.phone === '+14165550140' && o.website === site + '/'), "each other city is an office in the profile, with its own address, phone and website");
+    ok((await call('GET', '/api/firms/' + zC)).status === 404 && (await call('GET', '/api/firms/' + zM)).status === 404, 'the other listings are gone');
+    const hopZ = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: new URL(r.headers.get('location') || '/x', BASE).pathname }; };
+    const zPath = await firmAt(zT);
+    const hz = [await hopZ('/firms/' + zC), await hopZ('/' + handleC)];
+    ok(hz.every((h) => h.status === 301 && h.location === zPath), "each old address, the /<handle> one included, goes to the one profile in a single step");
+    ok(!(await call('GET', '/api/admin/multi-location')).data.sure.some((x) => x.main.slug === zT), 'the company is no longer in the list');
+    ok((await call('GET', '/api/admin/multi-location')).data.sure.some((x) => x.main.slug === 'torys-llp'), 'the real firms still are');
+    const act = (await call('GET', `/api/admin/audit?action=firm.rename_tag&entity_id=${zT}`)).data.entries;
+    ok(act.length === 1 && act[0].detail.to === `Zeta ${run} Partners`, 'dropping the tag from the name is in the activity log');
+
+    // a "check" group is merged by a person, one at a time
+    const kc = (await call('GET', '/api/admin/multi-location')).data.check.find((x) => [x.main, ...x.others].some((m) => m.slug === kA));
+    const kMain = kc.main.slug;
+    const kOne = await call('POST', '/api/admin/multi-location/merge', { main: kMain });
+    ok(kOne.status === 200 && kOne.data.merged === 1 && (await call('GET', '/api/firms/' + kMain)).data.offices.length === 1, 'a "check" group is merged on its own, when a person says so');
+
+    // every sure group, the real directory included
+    const dupsBefore = (await call('GET', '/api/admin/multi-location')).data.sure;
+    const nOthers = dupsBefore.reduce((n, x) => n + x.others.length, 0);
+    const all = await call('POST', '/api/admin/multi-location/merge', { all: true });
+    // a listing that has office pages of its own is refused (unlink them first); nothing else may be
+    const refused = all.data.failed;
+    ok(all.status === 200 && all.data.groups === dupsBefore.length && all.data.merged + refused.length === nOthers && refused.every((x) => /office pages of its own/.test(x.error)), `one click merges every sure group (${all.data.groups} companies, ${all.data.merged} of ${nOthers} listings folded in; refused, as it should be: ${JSON.stringify(refused.map((x) => x.slug))})`);
+    const after = await call('GET', '/api/admin/multi-location');
+    ok(after.data.sure.every((x) => x.others.every((o) => refused.some((r) => r.slug === o.slug))), 'and nothing is left to merge except what was refused');
+    const torys = (await call('GET', '/api/firms/torys-llp')).data;
+    ok(torys && (torys.offices || []).some((o) => o.name === 'Calgary') && (await call('GET', '/api/admin/firms?q=torys')).data.firms.filter((x) => /^Torys/.test(x.name)).length === 1, 'Torys is one profile with Calgary inside it');
+    const dupLeft = await call('GET', '/api/admin/multi-location');
+    ok(dupLeft.data.check.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [lA, lB].sort().join()) && (await call('GET', '/api/firms/' + lA)).status === 200 && (await call('GET', '/api/firms/' + lB)).status === 200, 'the "check" groups (the same name, a website each) are left for a person: "merge all" never touches them');
+    ok((await call('GET', '/api/firms/' + dA)).status === 200 && (await call('GET', '/api/firms/' + dB)).status === 200, 'the two listings in one city were left alone');
+  }
 }
 
 // --- cross-site requests are refused even with a valid session cookie

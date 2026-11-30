@@ -199,3 +199,8 @@ body.ap-in .site-header, body.ap-in .menu-overlay, body.ap-in .menu-drawer, body
 .ed-loc-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .ed-locform { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ed-locform h3 { margin: 0 0 8px; font-size: 15px; }
+/* Same company, several cities (Firms tab) */
+.ml-panel { margin: 10px 0 16px; padding: 8px 12px; border: 1px solid var(--line, #ece6d3); border-radius: 12px; background: #fffdf8; }
+.ml-panel summary { font-size: 14px; }
+.ml-group { border-top: 1px solid #ece6d3; padding: 8px 0; font-size: 13px; }
+.ml-group .row.spread { align-items: center; }

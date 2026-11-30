@@ -295,10 +295,19 @@ export async function imagesList({ request, env, params }) {
   return reply({ images: await listImages(env, params.slug) });
 }
 
+// The person who just submitted a NEW firm may give it a logo and a cover while it waits for approval (they are not an approved owner yet, and a
+// Basic listing cannot add pictures later; this is the start of the listing). Only that person, only a listing that is still pending and that they created.
+async function isSetupCreator(env, user, slug) {
+  return !!(await env.DB.prepare(
+    "SELECT 1 FROM firm_members m JOIN firms f ON f.slug = m.firm_slug WHERE m.user_id = ?1 AND m.firm_slug = ?2 AND m.status = 'pending' AND f.status = 'pending' AND f.created_by = ?1"
+  ).bind(user.id, slug).first());
+}
+
 export async function imagesAdd({ request, env, params }) {
   const user = await requireUser(env, request);
-  await requireOwner(env, user, params.slug);
-  return reply({ ok: true, image: await addImage(env, user, params.slug, request, { admin: false }) }, 201);
+  const setup = !(await env.DB.prepare("SELECT 1 FROM firm_members WHERE user_id = ? AND firm_slug = ? AND status = 'approved'").bind(user.id, params.slug).first());
+  if (setup && !(await isSetupCreator(env, user, params.slug))) throw new HttpError(403, 'You do not manage this firm');
+  return reply({ ok: true, image: await addImage(env, user, params.slug, request, { admin: false, setup }) }, 201);
 }
 
 export async function imagesRemove({ request, env, params }) {

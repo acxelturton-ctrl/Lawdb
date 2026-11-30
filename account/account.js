@@ -1,7 +1,7 @@
 // LawDB firm-owner dashboard. No framework, no build step.
 // SECURITY: everything shown here (including enquiries typed by the public) is inserted as text nodes only.
 
-import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, planPanel, lockIcon, PROVINCES } from '/admin/ui.js';
+import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, planPanel, lockIcon, pictureProblem, sendFirmPicture, PROVINCES } from '/admin/ui.js';
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewMarket } from '/account/marketplace.js';
@@ -224,12 +224,16 @@ function viewFind(slug) {
       website: h('input', { type: 'text', maxlength: 300, placeholder: 'https://' }),
       tags: h('input', { type: 'text', placeholder: 'e.g. Family Law, Divorce, Child Custody' }),
       about: h('textarea', { class: 'tall', maxlength: 2000 }),
+      logo: h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Logo' }),
+      cover: h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Cover picture' }),
     };
     const cats = categoryChecks([]);
     const hrs = hoursEditor(null);
     const go = h('button', { class: 'primary', type: 'submit' }, 'Submit for approval');
     panel.replaceChildren(h('form', { class: 'card', onsubmit: async (e) => {
       e.preventDefault();
+      const picsWrong = pictureProblem(f.logo.files[0], 'Logo') || pictureProblem(f.cover.files[0], 'Cover picture');
+      if (picsWrong) return out.replaceChildren(note('msg-err', picsWrong));
       go.disabled = true;
       try {
         const payload = {
@@ -237,8 +241,22 @@ function viewFind(slug) {
           website: f.website.value, tags: splitTags(f.tags.value), caseTypes: cats.get(), about: f.about.value,
         };
         if (hrs.anyOpen()) payload.hours = hrs.get();
-        await api('POST', '/api/account/firms', payload);
+        const made = await api('POST', '/api/account/firms', payload);
+        // the pictures go up once the listing exists; they stay hidden with it until it is approved
+        const failed = [];
+        for (const [kind, label] of [['logo', 'logo'], ['cover', 'cover picture']]) {
+          const file = f[kind].files[0];
+          if (!file) continue;
+          const why = await sendFirmPicture(made.slug, kind, file);
+          if (why) failed.push(`Your ${label} was not added (${why}).`);
+        }
         await loadMe();
+        if (failed.length) {
+          panel.replaceChildren(h('div', { class: 'card' }, h('h2', null, 'Your firm was submitted'), failed.map((t) => h('p', null, t)),
+            h('p', { class: 'muted' }, 'When your listing is approved we also look on your website for a logo and a cover picture, and you can add your own from your dashboard.'),
+            h('a', { href: '#firms' }, h('button', { type: 'button', class: 'primary' }, 'Go to my firms'))));
+          return;
+        }
         location.hash = '#firms';
       } catch (err) {
         out.replaceChildren(note('msg-err', err.message));
@@ -250,6 +268,9 @@ function viewFind(slug) {
       field('Firm name', f.name), field('City', f.city), field('Province', f.province), field('Address', f.address), field('Phone', f.phone), field('Website', f.website),
       field('Practice areas (comma separated)', f.tags), h('label', null, 'Categories'), cats.el,
       field('About the firm', f.about, 'A few sentences clients will read on your page.'),
+      h('h3', null, 'Your logo and cover (optional)'),
+      h('p', { class: 'muted' }, 'Skip them and, once your listing is approved, we look for your logo and a cover picture on your website. JPEG, PNG or WebP, up to 3 MB each. Only upload pictures you own or have permission to use.'),
+      field('Logo', f.logo, 'A square picture works best.'), field('Cover picture', f.cover, 'The wide picture at the top of your page.'),
       h('label', null, 'Opening hours'), hrs.el,
       h('h3', null, 'About you'), c.el,
       h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));

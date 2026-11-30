@@ -737,6 +737,72 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   ok(isDeepStrictEqual((await call('GET', '/api/firms/' + nslug)).data.hours, { 1: [['08:00', '16:30']] }), 'owner hours reach the public data');
 
+  // a new listing's logo and cover: given while adding the firm, or, when it gave none, found on its own website the moment an admin approves it
+  {
+    const padded = (png, n) => Buffer.concat([png.subarray(0, 33), pngChunk('tEXt', Buffer.concat([Buffer.from('Comment\0'), Buffer.alloc(n, 65)])), png.subarray(33)]); // a real PNG, made big enough to look like a photo
+    const siteLogo = makePng(180, 180, 90), siteCover = padded(makePng(1800, 800, 140), 30000);
+    const firmSite = http.createServer((req, res) => {
+      const send = (type, body) => { res.writeHead(200, { 'content-type': type }); res.end(body); };
+      if (req.url === '/robots.txt') return send('text/plain', 'User-agent: *\nDisallow: /private');
+      if (req.url === '/') return send('text/html', '<html><head><link rel="apple-touch-icon" sizes="180x180" href="/touch.png"></head><body><div class="hero"><img src="/office.png" width="1800" height="800"></div></body></html>');
+      if (req.url === '/touch.png') return send('image/png', siteLogo);
+      if (req.url === '/office.png') return send('image/png', siteCover);
+      res.writeHead(404); res.end('nope');
+    });
+    await new Promise((r) => firmSite.listen(0, '127.0.0.1', r));
+    const siteOrigin = `http://127.0.0.1:${firmSite.address().port}/`;
+    const waitFor = async (fn, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await new Promise((r) => setTimeout(r, 400)); } };
+    const approve = async (slug) => { as(adminJar); const m = (await call('GET', '/api/admin/members')).data.members.find((x) => x.slug === slug); return (await call('PATCH', `/api/admin/members/${m.id}`, { status: 'approved' })).status; };
+
+    // 1. a firm that gives no pictures: the website supplies both
+    const fa = await signUp(`fillA-${run}@example.com`);
+    as(fa.jar);
+    const ma = await call('POST', '/api/account/firms', { ...newBody, name: `Lookup Legal ${run}`, website: siteOrigin });
+    ok(ma.status === 201, 'a new listing with a website is submitted');
+    const aSlug = ma.data.slug;
+    // 2. a firm that gives its own logo and cover
+    const fb = await signUp(`fillB-${run}@example.com`);
+    as(fb.jar);
+    const mb = await call('POST', '/api/account/firms', { ...newBody, name: `Own Pictures Legal ${run}`, website: siteOrigin });
+    const bSlug = mb.data.slug;
+    const bBase = `/api/account/firms/${bSlug}/images`;
+    const myLogo = makePng(200, 200, 60), myCover = makeJpeg(1500, 500);
+    const bLogo = await rawCall('POST', bBase + '?kind=logo', myLogo, 'image/png');
+    const bCover = await rawCall('POST', bBase + '?kind=cover', myCover, 'image/jpeg');
+    ok(bLogo.status === 201 && bCover.status === 201, 'the person adding a firm can give it a logo and a cover while it waits for approval');
+    ok((await rawCall('POST', bBase + '?kind=photo', makePng(200, 150), 'image/png')).status === 403, 'photos wait until the listing is approved');
+    ok((await rawCall('POST', bBase + '?kind=logo', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'image/svg+xml')).status === 415, 'a picture that is not a real JPEG, PNG or WebP is refused');
+    ok((await fetch(BASE + bLogo.data.image.url)).status === 404, 'a waiting listing\'s pictures are not public');
+    as(fa.jar);
+    ok((await rawCall('POST', bBase + '?kind=logo', makePng(100, 100), 'image/png')).status === 403, 'another person cannot add pictures to somebody else\'s waiting listing');
+    cookie = '';
+    ok((await rawCall('POST', bBase + '?kind=logo', makePng(100, 100), 'image/png')).status === 401, 'adding pictures needs sign-in');
+
+    // approving starts the look-up; the answer does not wait for the website
+    ok(await approve(aSlug) === 200 && await approve(bSlug) === 200, 'admin approves both listings');
+    cookie = '';
+    const filled = await waitFor(async () => { const d = (await call('GET', '/api/firms/' + aSlug)).data; return d && /^img\//.test(d.src || '') && /^img\//.test(d.heroImage || '') ? d : null; });
+    ok(!!filled && filled.type === 'logo', 'a firm that gave no pictures gets its logo and cover from its own website as soon as it is approved');
+    const lg = await fetch(BASE + '/' + filled.src), cv = await fetch(BASE + '/' + filled.heroImage);
+    ok(lg.status === 200 && Buffer.from(await lg.arrayBuffer()).equals(siteLogo) && cv.status === 200 && Buffer.from(await cv.arrayBuffer()).equals(siteCover), 'they are copies of the website\'s own pictures, kept on LawDB');
+    ok((await getRaw(await firmAt(aSlug))).text.includes(filled.src), 'the new logo is on the firm\'s page');
+    const own = (await call('GET', '/api/firms/' + bSlug)).data;
+    ok(own.src === `img/${bLogo.data.image.id}` && own.heroImage === `img/${bCover.data.image.id}`, 'a firm that gave its own pictures keeps them');
+    as(adminJar);
+    await new Promise((r) => setTimeout(r, 1500)); // the look-up for the second firm has nothing to do; give it time to finish before reading the log
+    const fills = (await call('GET', '/api/admin/audit?action=site.fill&limit=50')).data.entries;
+    const fa1 = fills.find((e) => e.entity_id === aSlug);
+    ok(fa1 && fa1.detail.logo === siteOrigin + 'touch.png' && fa1.detail.cover === siteOrigin + 'office.png', 'the look-up is written to the activity log, with where each picture came from');
+    ok(!fills.some((e) => e.entity_id === bSlug && (e.detail.logo || e.detail.cover)), 'nothing was taken for the firm that already had its pictures');
+    // the admin button
+    ok((await call('POST', `/api/admin/firms/${aSlug}/fill-from-site`)).data.skipped === 'nothing is missing', 'the admin\'s "look now" button does nothing when nothing is missing');
+    ok((await call('POST', '/api/admin/firms/no-such-firm/fill-from-site')).status === 404, 'and says so for an unknown firm');
+    as(fa.jar);
+    ok((await call('POST', `/api/admin/firms/${aSlug}/fill-from-site`)).status === 403, 'an owner cannot use the admin\'s button');
+    firmSite.close();
+    cookie = '';
+  }
+
   // blog cards: a firm's public feed becomes small cards (headline, short excerpt, link to the firm's own site)
   const days = (n) => new Date(Date.now() - n * 86400000).toUTCString();
   const longText = 'The roadside stop is only the beginning of a long process that affects licences insurance and records. '.repeat(12);

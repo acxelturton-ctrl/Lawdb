@@ -18,6 +18,7 @@ import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } 
 import { placeFor } from '../lib/geocode.js';
 import { signinCheck } from '../lib/oauth.js';
 import { findLogos, fetchPicture } from '../lib/logo-finder.js';
+import { fillFromSite } from '../lib/site-enrich.js';
 import { photoQueue, previewPhoto, decidePhoto, photoFirms, acceptFirm } from '../lib/lawyer-photos.js';
 import { firmAnalytics, RANGES } from '../lib/firm-analytics.js';
 import { startTrial, endTrial, getTrial, trialFunnel, trialAdminChanged } from '../lib/trial.js';
@@ -329,6 +330,9 @@ export async function decideMember({ request, env, url, params, exec }) {
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
   if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved' }) });
+  // As soon as a listing is approved, look on the firm's own website for the logo and cover it is missing (never replacing what it has). It runs
+  // after the answer is sent, and never fails the approval (src/lib/site-enrich.js).
+  if (body.status === 'approved') exec(fillFromSite(env, admin, m.slug));
   return reply({ ok: true });
 }
 
@@ -576,6 +580,14 @@ export async function logoPreview({ request, env, url }) {
   await requireAdmin(env, request);
   const { bytes, info } = await fetchPicture(env, url.searchParams.get('url') || '');
   return new Response(bytes, { headers: { 'content-type': { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[info.format], 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
+}
+
+// Look for the logo and cover a live firm is missing on its own website, now (the same thing that runs when a listing is approved). Admin only.
+export async function fillFromSiteNow({ request, env, params }) {
+  const admin = await requireAdmin(env, request);
+  const exists = await env.DB.prepare('SELECT 1 AS x FROM firms WHERE slug = ?').bind(params.slug).first();
+  if (!exists) throw new HttpError(404, 'Firm not found');
+  return reply({ ok: true, ...(await fillFromSite(env, admin, params.slug)) });
 }
 
 export async function logoAccept({ request, env, params }) {

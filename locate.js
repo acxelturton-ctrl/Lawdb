@@ -104,7 +104,7 @@
     '.lwloc-row{display:flex;flex-wrap:wrap;gap:8px}.lwloc button{font:700 14px Inter,system-ui,sans-serif;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid #ece6d3;background:#fff;color:#2a2a2a;min-height:40px}' +
     '.lwloc button:focus-visible{outline:2px solid #c9a050;outline-offset:2px}.lwloc .lwloc-go{background:#c9a050;border-color:#c9a050;color:#2a2a2a}.lwloc button[disabled]{opacity:.7;cursor:default}' +
     '.lwloc .lwloc-x{position:absolute;top:6px;right:6px;border:0;background:none;padding:6px 10px;font-size:20px;line-height:1;color:#5f5f5f;min-height:0}' +
-    '@media(max-width:560px){.lwloc{left:12px;bottom:12px;width:auto;max-width:calc(100vw - 92px)}}' +
+    '@media(max-width:560px){.lwloc{left:12px;bottom:12px;width:auto;max-width:calc(100vw - 92px)}body.has-sheet .lwloc{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}' + // above the home page's sign-in sheet, not on top of it
     '@media(prefers-reduced-motion:no-preference){.lwloc{animation:lwlocin .25s ease-out}@keyframes lwlocin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}';
 
   function start(win) {

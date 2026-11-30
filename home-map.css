@@ -14,8 +14,9 @@ body.pg-home section.hm{ padding:14px 20px 10px; }
 @media(max-width:760px){ body.pg-home section.hm{ padding:8px 0 6px; } .hm-map{ --pin:20px; } }
 @media(prefers-reduced-motion:reduce){ .hm-pin{ animation:none; } }
 /* the badge in the empty north of the map: the LawDB mark and a line */
-.hm-badge{ position:absolute; left:20%; top:10%; z-index:50; display:flex; align-items:center; gap:12px; max-width:36%; box-sizing:border-box; padding:12px 20px 12px 14px; background:#fff; border:1px solid #ece6d3; border-radius:16px; box-shadow:0 10px 26px rgba(42,42,42,.14); pointer-events:none; }
+.hm-badge{ position:absolute; left:20%; top:10%; z-index:2; display:flex; align-items:center; gap:12px; max-width:36%; box-sizing:border-box; padding:12px 20px 12px 14px; background:#fff; border:1px solid #ece6d3; border-radius:16px; box-shadow:0 10px 26px rgba(42,42,42,.14); pointer-events:none; }
 .hm-badge img{ flex:none; width:42px; height:auto; display:block; }
 .hm-badge b{ display:block; font:700 clamp(15px,1.7vw,21px)/1.2 'Source Serif 4',Georgia,serif; color:#2a2a2a; letter-spacing:-.005em; }
 .hm-badge small{ display:block; margin-top:4px; font:500 12.5px/1.3 Inter,sans-serif; color:#5f5f5f; }
 @media(max-width:760px){ .hm-badge{ left:3.5%; top:5%; gap:8px; max-width:66%; padding:7px 12px 7px 9px; border-radius:12px; box-shadow:0 6px 16px rgba(42,42,42,.14); } .hm-badge img{ width:26px; } .hm-badge b{ font-size:13px; } .hm-badge small{ margin-top:2px; font-size:10.5px; } }
+/* The badge belongs to the map. The hero above it (z-index 5, with the search suggestions inside it) must always be on top of it: a badge with a high z-index showed through the suggestions on a phone. */

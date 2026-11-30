@@ -2206,7 +2206,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const acct = (await getRaw('/account/')).text;
     ok(acct.includes('class="site-header lw-light"') && acct.includes('/lw-app.js') && acct.includes('/account/shell.css'), 'the account page uses the same header as the rest of the site and loads the member shell');
     const lwa = (await getRaw('/lw-app.js')).text;
-    ok(lwa.includes('lw-tabbar') && lwa.includes('/api/account/feed') && lwa.includes('/lw-app.css') && (await getRaw('/lw-app.css')).text.includes('.lw-panel') && (await getRaw('/site.js')).text.includes('/lw-app.js'), 'signed-in visitors get the avatar, account panel, phone tab bar and home feed on every page');
+    ok(!lwa.includes('lw-tabbar') && !lwa.includes('lw-has-tabs') && lwa.includes('/api/account/feed') && lwa.includes('/lw-app.css') && (await getRaw('/lw-app.css')).text.includes('.lw-panel') && (await getRaw('/site.js')).text.includes('/lw-app.js'), 'signed-in visitors get the avatar, account panel and home feed on every page (and no bar along the bottom of a phone)');
     const rp = (await getRaw(await firmAt(R))).text;
     ok(LAWDB_RATINGS ? (rp.includes(`data-rate="${R}"`) && rp.includes('id="rate"') && rp.includes('/follow.js')) : (!rp.includes('data-rate=') && !rp.includes('id="rate"') && rp.includes('/follow.js')), LAWDB_RATINGS ? 'firm pages carry the member-ratings box' : 'firm pages do not carry the member-ratings box (hidden for now)');
     // the rating dialog must not share class names with the signed-in app (lw-app.css hides .lw-ov and makes it click-through, which made the dialog invisible for signed-in members)

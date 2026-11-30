@@ -627,6 +627,9 @@ async function viewApprovals() {
       matchNote(m),
       m.message && h('p', { class: 'quote' }, m.message),
       m.otherOwners && h('p', { class: 'msg-err' }, 'This firm already has an approved owner: ' + m.otherOwners),
+      // one company, one profile: the same name listed in other cities is merged into one profile before a second owner is approved
+      m.sameName && m.sameName.length > 0 && h('p', { class: 'msg-err' }, 'Listed ' + (m.sameName.length + 1) + ' times under this name (' + [m, ...m.sameName].map((x) => x.city).join(', ') + '). One company should have one profile: merge them first, from ',
+        h('a', { href: '#firms/edit/' + m.sameName[0].slug }, m.sameName[0].city + ' listing'), ' (open "Same firm in other cities").'),
       m.isNewListing && h('p', { class: 'muted' }, 'Not public yet. It goes live when you approve.'),
       m.mainSlug && h('p', { class: 'muted' }, 'An office page of ', h('b', null, m.mainName || m.mainSlug), '. It follows that firm\'s Featured plan, so there is nothing to charge.'),
       needsCoords && h('div', null,

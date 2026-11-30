@@ -123,6 +123,8 @@ function cityPage(file, province) {
   html = html.replace(faRe, () => fa);
 
   html = html.replace(new RegExp(`(Compare )\\d+( law firms in ${esc(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g'), `$1${s.n}$2`);
+  // the page's title says the same number as its text (the title, og:title and twitter:title each carry it): "Lawyers in Toronto, ON | 194 Law Firms Compared | LawDB.ca"
+  html = html.replace(/(\| )\d+ Law Firms? Compared/g, (_, bar) => `${bar}${s.n} ${plural(s.n, 'Law Firm', 'Law Firms')} Compared`);
   save(file, html, readFileSync(file, 'utf8'));
 }
 

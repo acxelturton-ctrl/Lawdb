@@ -4,6 +4,7 @@
 import * as C from './firm-chunks.generated.js';
 import { esc, safeUrl } from './firm-page.js';
 import { firmPath } from '../lib/firm-handle.js';
+import { storyTitle } from '../lib/seo-titles.js';
 import { BLOG_CSS, safePostUrl } from './blog-cards.js';
 import { storyPath } from '../lib/stories.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
@@ -91,7 +92,7 @@ export function renderStoryPage({ post, firm, more, nearby, origin = 'https://la
   }).replace(/</g, '\\u003c');
   return [
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
-    `<title>${esc(post.title)} | ${esc(firm.name)} | LawDB News</title>`,
+    `<title>${esc(storyTitle(post.title, firm.name))}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<link rel="canonical" href="${esc(url)}">` + (indexable ? '' : '<meta name="robots" content="noindex,follow">'),
     `<meta property="og:title" content="${esc(post.title)}"><meta property="og:type" content="article"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(desc)}">` +

@@ -22,7 +22,7 @@ import { nightly } from './lib/backup.js';
 import { hourly } from './lib/hourly.js';
 import { searchNightly } from './lib/gsc.js';
 import { feedBatch } from './lib/feeds.js';
-import { legacyRedirect } from './lib/redirects.js';
+import { legacyRedirect, httpsRedirect, withHsts } from './lib/redirects.js';
 import { storyPage, storySitemap } from './routes/story-page.js';
 import { firmSitemap } from './routes/firm-sitemap.js';
 import * as social from './routes/social.js';
@@ -108,6 +108,8 @@ const ROUTES = [
   route('POST', '/api/admin/firms/:slug/trial', admin.trialGrant),
   route('PUT', '/api/admin/firms/:slug/slug', admin.firmRename),
   route('POST', '/api/admin/firms/:slug/merge', admin.firmMerge),
+  route('GET', '/api/admin/firms/:slug/same-name', admin.firmSameName),
+  route('POST', '/api/admin/firms/:slug/merge-same-name', admin.firmMergeSameName),
   route('PUT', '/api/admin/firms/:slug/location', admin.firmLocationLink),
   route('DELETE', '/api/admin/firms/:slug/location', admin.firmLocationUnlink),
   route('GET', '/api/admin/firms/:slug/verification', admin.verificationGet),
@@ -242,6 +244,37 @@ const ROUTES = [
   route('DELETE', '/api/account/saved/:id', social.unsave),
 ];
 
+async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  try {
+    if (!path.startsWith('/api/')) {
+      // Only GET/HEAD reach here for site content; everything else is passed to the static files.
+      if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+      const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
+      if (moved) return moved;
+      const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && path.split('/').length <= 3 ? firmPage : dyn.page);
+      return await handler({ request, env, ctx });
+    }
+    const method = request.method === 'HEAD' ? 'GET' : request.method;
+    if (method !== 'GET') assertSameOrigin(request);
+
+    let pathMatched = false;
+    for (const r of ROUTES) {
+      const m = path.match(r.regex);
+      if (!m) continue;
+      pathMatched = true;
+      if (r.method !== method) continue;
+      return await r.handler({ request, env, url, params: m.groups || {}, exec: (p) => ctx.waitUntil(p) });
+    }
+    throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed' : 'Not found');
+  } catch (err) {
+    if (err instanceof HttpError) return json({ error: err.message }, err.status);
+    console.error('API error', err);
+    return json({ error: 'Internal error' }, 500);
+  }
+}
+
 export default {
   // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder;
   // at 7 past every hour the free months (ending and warning) and the weekly owner reports.
@@ -253,34 +286,11 @@ export default {
       : nightly(env));
   },
 
+  // Every answer for the live https host carries Strict-Transport-Security; plain http is sent to https first (src/lib/redirects.js).
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, '') || '/';
-    try {
-      if (!path.startsWith('/api/')) {
-        // Only GET/HEAD reach here for site content; everything else is passed to the static files.
-        if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
-        const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
-        if (moved) return moved;
-        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && path.split('/').length <= 3 ? firmPage : dyn.page);
-        return await handler({ request, env, ctx });
-      }
-      const method = request.method === 'HEAD' ? 'GET' : request.method;
-      if (method !== 'GET') assertSameOrigin(request);
-
-      let pathMatched = false;
-      for (const r of ROUTES) {
-        const m = path.match(r.regex);
-        if (!m) continue;
-        pathMatched = true;
-        if (r.method !== method) continue;
-        return await r.handler({ request, env, url, params: m.groups || {}, exec: (p) => ctx.waitUntil(p) });
-      }
-      throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed' : 'Not found');
-    } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
-      console.error('API error', err);
-      return json({ error: 'Internal error' }, 500);
-    }
+    const secure = httpsRedirect(request, url, env);
+    if (secure) return secure;
+    return withHsts(await handle(request, env, ctx), url, env);
   },
 };

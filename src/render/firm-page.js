@@ -3,6 +3,7 @@
 import { cleanDetails } from '../lib/details.js';
 import { lawyersOf, lawyerHasPage, lawyerLead, inPractice } from '../lib/lawyers.js';
 import { firmPath } from '../lib/firm-handle.js';
+import { firmTitle } from '../lib/seo-titles.js';
 import { LAWDB_RATINGS } from '../lib/features.js';
 import { considerLawyer } from '../lib/why-consider.js';
 import { FIRM_PRICE, LAWYER_PRICE } from '../lib/plans.js';
@@ -99,7 +100,7 @@ function carouselCard(n) {
   const rate = num(n.rating) > 0 && num(n.count) > 0 ? `<span class="lc-rate"><b>&#9733; ${num(n.rating).toFixed(1)}</b> <i>(${num(n.count)})</i></span>` : '';
   const tags = (n.tags || []).slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('');
   const call = n.phone ? `<a class="lc-call" href="tel:${esc(n.phone)}">Call</a>` : '';
-  return `<article class="lc">${feat}${cover}${logo}<div class="lc-body"><h3><a href="${esc(n.slug)}">${esc(n.name)}</a></h3>${rate}<div class="lc-addr">${esc(n.address || '')}</div><div class="lc-tags">${tags}</div><div class="lc-btns">${call}<a class="lc-view" href="${esc(n.slug)}">View profile</a></div></div></article>`;
+  return `<article class="lc">${feat}${cover}${logo}<div class="lc-body"><h3><a href="${esc(firmPath(n))}">${esc(n.name)}</a></h3>${rate}<div class="lc-addr">${esc(n.address || '')}</div><div class="lc-tags">${tags}</div><div class="lc-btns">${call}<a class="lc-view" href="${esc(firmPath(n))}">View profile</a></div></div></article>`;
 }
 
 function carousel(f, nearby) {
@@ -514,7 +515,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], nea
   };
   const desc = tab === 'overview' ? metaFromAbout(about) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : lawyerDesc();
   const rated = num(f.rating) > 0 && num(f.count) > 0;
-  const title = tab === 'overview' ? `${esc(f.name)} | ${esc(f.city)}, ${esc(f.province)} Lawyers | LawDB` : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
+  const title = tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
 

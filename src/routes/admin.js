@@ -11,7 +11,7 @@ import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, markVerified, removeVerification, pendingRequests } from '../lib/verification.js';
 import { ownerEmails } from '../lib/stripe.js';
 import { renameFirmSlug } from '../lib/firm-slug.js';
-import { mergeFirms } from '../lib/firm-merge.js';
+import { mergeFirms, sameNameListings, mergeSameName } from '../lib/firm-merge.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
 import { mailInBackground, decisionEmail, verifiedEmail } from '../lib/email.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
@@ -286,10 +286,19 @@ export async function listMembers({ request, env, url }) {
      WHERE ${decided ? "m.status != 'pending'" : "m.status = 'pending'"}
      ORDER BY ${decided ? 'COALESCE(m.decided_at, m.created_at) DESC LIMIT 50' : 'm.id ASC LIMIT 100'}`
   ).all();
+  // Other listings with the same name as the one being asked for (a firm that made a listing per city): the admin merges them into one profile
+  // instead of approving a second or third owner for the same company.
+  const names = [...new Set(results.map((r) => String(r.firmName || '').trim().toLowerCase()).filter(Boolean))];
+  const sameName = new Map();
+  if (names.length) {
+    const rows = (await env.DB.prepare(`SELECT slug, name, city, province FROM firms WHERE status IN ('live', 'pending') AND LOWER(TRIM(name)) IN (${names.map(() => '?').join(',')})`).bind(...names).all()).results;
+    for (const x of rows) { const k = x.name.trim().toLowerCase(); if (!sameName.has(k)) sameName.set(k, []); sameName.get(k).push({ slug: x.slug, city: x.city, province: x.province }); }
+  }
   return reply({
     members: results.map(({ data, createdBy, lat, lng, featured, ...r }) => {
       const firm = JSON.parse(data);
-      return { ...r, emailMatch: emailMatch(r.email, firm.website), featured: !!featured, isNewListing: r.firmStatus === 'pending' && createdBy != null, hasCoordinates: lat != null && lng != null, firm: { address: firm.address, phone: firm.phone, website: firm.website, tags: firm.tags } };
+      const others = (sameName.get(String(r.firmName || '').trim().toLowerCase()) || []).filter((x) => x.slug !== r.slug);
+      return { ...r, emailMatch: emailMatch(r.email, firm.website), featured: !!featured, isNewListing: r.firmStatus === 'pending' && createdBy != null, hasCoordinates: lat != null && lng != null, firm: { address: firm.address, phone: firm.phone, website: firm.website, tags: firm.tags }, sameName: others };
     }),
   });
 }
@@ -675,9 +684,26 @@ export async function firmRename({ request, env, params }) {
 export async function firmMerge({ request, env, url, params, exec }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request, 500);
-  const r = await mergeFirms(env, admin, params.slug, body.into);
+  const r = await mergeFirms(env, admin, params.slug, body.into, { asOffice: body.asOffice === true });
   if (r.owners.length) mailInBackground(env, exec, { to: r.owners, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: r.name, approved: true }) });
-  return reply({ ok: true, slug: r.slug, name: r.name, from: r.from, owners: r.owners.length });
+  return reply({ ok: true, slug: r.slug, name: r.name, from: r.from, owners: r.owners.length, office: r.office, pictures: r.pictures });
+}
+
+// One company, one profile: the other listings that have exactly this listing's name (a firm that made a listing per city), and a one-step merge of all of them
+// into this profile, each one's address, phone and website becoming an office of it. Admin only.
+export async function firmSameName({ request, env, params }) {
+  await requireAdmin(env, request);
+  return reply({ listings: await sameNameListings(env, params.slug) });
+}
+
+export async function firmMergeSameName({ request, env, url, params, exec }) {
+  const admin = await requireAdmin(env, request);
+  const exists = await env.DB.prepare('SELECT 1 AS x FROM firms WHERE slug = ?').bind(params.slug).first();
+  if (!exists) throw new HttpError(404, 'Firm not found');
+  const r = await mergeSameName(env, admin, params.slug);
+  const kept = await env.DB.prepare('SELECT name FROM firms WHERE slug = ?').bind(params.slug).first();
+  if (r.owners.length) mailInBackground(env, exec, { to: r.owners, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: kept.name, approved: true }) });
+  return reply({ ok: true, merged: r.merged, failed: r.failed, owners: r.owners.length });
 }
 
 // Office pages (admin only): make a listing an office of another firm, so the firm has one Featured plan for all its pages, or take it out again.

@@ -2350,6 +2350,68 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('PUT', `/api/admin/firms/${dup2}/slug`, { slug: dup2New })).status === 200 && await mergeStatus(dup2New, keepSlug) === 200 && (await hopM('/firms/' + dup2)).location === await firmAt(keepSlug) && (await hopM('/firms/' + dup2New)).location === await firmAt(keepSlug), "an older address of a merged listing also goes straight to the kept one");
   }
 
+  // one company, one profile: a firm that made a listing for each city is merged into ONE profile, each other city becoming an office inside it
+  {
+    as(adminJar);
+    const name = `Onecompany Injury Lawyers ${run}`;
+    const mkc = async (city, province, extra = {}) => (await call('POST', '/api/admin/firms', { name, city, province, address: `1 ${city} St, ${city}`, phone: '+14165550130', website: 'https://example.com', tags: ['Personal Injury'], caseTypes: ['injury'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), ...extra })).data.slug;
+    const mainS = await mkc('Vancouver', 'BC');
+    const calS = await mkc('Calgary', 'AB', { address: '1122 4 St SW, Calgary, AB T2R 1M1', phone: '+18888961352', website: 'https://calgary.example/' });
+    const halS = await mkc('Halifax', 'NS', { address: '5670 Spring Garden Rd #701, Halifax, NS B3J 1H6', phone: '+18777148282' });
+    const otherS = (await call('POST', '/api/admin/firms', { name: `Different Firm ${run}`, city: 'Calgary', province: 'AB', address: '9 Other St, Calgary', phone: '+14165550131', website: 'https://example.com', tags: ['Injury'], caseTypes: ['injury'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ') })).data.slug;
+    const handleOf = async (slug) => (await call('GET', '/api/firms/' + slug)).data.handle || slug;
+    const calHandle = await handleOf(calS), halHandle = await handleOf(halS);
+    // an owner for the Calgary listing (the "claim" that started this), and a picture on it
+    const ownerC = await signUp(`onecompany-owner-${run}@example.com`, freshIp());
+    as(ownerC.jar);
+    ok((await call('POST', '/api/account/claims', { slug: calS, contactName: 'Jeff Owner', acceptTerms: true })).status === 201, 'the Calgary office is claimed by its owner');
+    as(adminJar);
+    const claim = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === calS);
+    ok(claim && claim.sameName.length === 2 && claim.sameName.map((x) => x.slug).sort().join() === [halS, mainS].sort().join(), 'Approvals flags a request for a firm that is listed in other cities, by name');
+    ok((await call('PATCH', `/api/admin/members/${claim.id}`, { status: 'approved' })).status === 200, 'the admin approves the owner');
+    const pic = await rawCall('POST', `/api/admin/firms/${calS}/images?kind=logo`, makePng(120, 120, 70), 'image/png');
+    ok(pic.status === 201, 'the Calgary listing has a picture');
+    const picUrl = pic.data.image.url;
+
+    // who can see and use it
+    const same = await call('GET', `/api/admin/firms/${mainS}/same-name`);
+    ok(same.status === 200 && same.data.listings.map((l) => l.slug).sort().join() === [calS, halS].sort().join(), 'the profile lists the other listings with exactly its name (not a different firm)');
+    ok((await call('POST', '/api/admin/firms/no-such-firm/merge-same-name')).status === 404, 'an unknown firm cannot be merged into');
+    as(ownerC.jar);
+    ok((await call('GET', `/api/admin/firms/${mainS}/same-name`)).status === 403 && (await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).status === 403, 'a firm owner cannot merge anything');
+    cookie = '';
+    ok((await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).status === 401, 'nor a visitor');
+
+    // one click
+    as(adminJar);
+    const done = await call('POST', `/api/admin/firms/${mainS}/merge-same-name`);
+    ok(done.status === 200 && done.data.merged.map((m) => m.city).sort().join() === 'Calgary,Halifax' && done.data.failed.length === 0 && done.data.owners === 1, 'one click merges the other listings into the profile, and the owner is told');
+    const prof = (await call('GET', '/api/firms/' + mainS)).data;
+    const offs = prof.offices || [];
+    ok(offs.length === 2 && offs.some((o) => o.name === 'Calgary' && /1122 4 St SW/.test(o.address) && o.phone === '+18888961352' && o.website === 'https://calgary.example/') && offs.some((o) => o.name === 'Halifax' && o.phone === '+18777148282' && o.website === 'https://example.com'), 'each city is now an office inside the one profile, with its own address, phone and website');
+    cookie = '';
+    const page = await getRaw(await firmAt(mainS));
+    ok(page.status === 200 && page.text.includes('<h2>Offices</h2>') && page.text.includes('1122 4 St SW') && page.text.includes('(888) 896-1352') && page.text.includes('5670 Spring Garden Rd') && page.text.includes('calgary.example'), 'the profile page lists the offices with their phone numbers and websites');
+    ok((await call('GET', '/api/firms/' + calS)).status === 404 && (await call('GET', '/api/firms/' + halS)).status === 404, 'the other listings are gone');
+    ok(!(await call('GET', '/api/firms?limit=500')).data.some((f) => f.slug === calS || f.slug === halS) && (await call('GET', '/api/firms/' + otherS)).status === 200, 'they are not in the public list, and a firm with a different name is untouched');
+    const hop = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: new URL(r.headers.get('location') || '/x', BASE).pathname }; };
+    const mainPath = await firmAt(mainS);
+    const h1 = await hop('/firms/' + calS), h2 = await hop('/' + calHandle), h3 = await hop('/' + halHandle), h4 = await hop('/' + calS);
+    ok([h1, h2, h3, h4].every((h) => h.status === 301 && h.location === mainPath), "each removed listing's old address, and its current /<handle> address, leads to the one profile in a single permanent step");
+    ok((await fetch(BASE + picUrl)).status === 404, "the removed listing's picture is gone");
+    as(ownerC.jar);
+    ok((await call('GET', '/api/account/me')).data.memberships.some((m) => m.slug === mainS && m.status === 'approved') && (await call('GET', '/api/account/firms/' + mainS)).status === 200, 'its owner now manages the one profile');
+    as(adminJar);
+    const logF = (await call('GET', `/api/admin/audit?action=firm.merge&entity_id=${mainS}&limit=10`)).data.entries;
+    ok(logF.length === 2 && logF.every((e) => e.detail.office) && logF.some((e) => e.detail.picturesDeleted === 1), 'each merge is in the activity log with the office it added');
+    ok((await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).data.merged.length === 0, 'doing it again finds nothing more to merge');
+    // the ordinary merge box can do the same for one listing, and a profile that is full refuses
+    const mk2 = await mkc('Winnipeg', 'MB', { address: '7 Winnipeg St, Winnipeg, MB' });
+    ok((await call('POST', `/api/admin/firms/${mk2}/merge`, { into: mainS, asOffice: true })).data.office?.name === 'Winnipeg', 'the ordinary merge box can keep a listing as an office too');
+    const w2 = await mkc('Regina', 'SK', { address: '8 Regina St, Regina, SK' });
+    ok((await call('POST', `/api/admin/firms/${w2}/merge`, { into: mainS })).data.office === null && (await call('GET', '/api/firms/' + mainS)).data.offices.length === 3, 'without the box ticked, a merge changes no offices');
+  }
+
   // office pages: a page for every office, one Featured plan. The pages follow the main listing's plan; only a Featured firm can add one; the links survive a rename.
   {
     const mergeStatus = async (from, into) => (await call('POST', `/api/admin/firms/${from}/merge`, { into })).status;

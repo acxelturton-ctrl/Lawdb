@@ -193,7 +193,7 @@ function verifiedHtml(v) {
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
-const OFFICES_CSS = '<style>.offices{margin:22px 0}.offices h2{font-size:18px;margin:0 0 10px}.offices ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}.offices li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.offices .office-name{font-weight:700;color:#2a2a2a}.offices a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.offices a:hover{text-decoration-color:#2a2a2a}.offices-note{margin:10px 0 0;font-size:14px;color:#5f5f5f}</style>';
+const OFFICES_CSS = '<style>.offices{margin:22px 0}.offices h2{font-size:18px;margin:0 0 10px}.offices ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}.offices li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.offices .office-name{font-weight:700;color:#2a2a2a}.offices .office-tel,.offices .office-site{font-size:14px;white-space:nowrap}.offices a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.offices a:hover{text-decoration-color:#2a2a2a}.offices-note{margin:10px 0 0;font-size:14px;color:#5f5f5f}</style>';
 const COMMENTS_CSS = `<style>
 .cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#fff;background:linear-gradient(135deg,#2a2a2a 0%,#2a2a2a 100%);box-shadow:0 24px 50px -28px #2a2a2a}
 .cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#3a3a3a;pointer-events:none}
@@ -291,7 +291,13 @@ function officesHtml(f) {
   if (!offices.length) return '';
   const items = offices.map((o) => {
     const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.trim()).replace(/%20/g, '+')}`;
-    return `<li>${o.name ? `<span class="office-name">${esc(o.name)}</span>` : ''}<a href="${esc(dir)}" target="_blank" rel="noopener">${esc(o.address.trim())}</a></li>`;
+    // each office can have its own phone and website (a firm with offices in several cities is ONE profile with each office listed in it)
+    const digits = typeof o.phone === 'string' && /^\+?[0-9 ()\-.]{7,30}$/.test(o.phone) ? o.phone.replace(/\D/g, '') : '';
+    const national = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
+    const shown = national.length === 10 ? `(${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6)}` : o.phone;
+    const tel = digits ? `<a class="office-tel" href="tel:+${esc(digits.length === 10 ? '1' + digits : digits)}">${esc(shown)}</a>` : '';
+    const site = typeof o.website === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(o.website) ? `<a class="office-site" href="${esc(o.website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">Website</a>` : '';
+    return `<li>${o.name ? `<span class="office-name">${esc(o.name)}</span>` : ''}<a href="${esc(dir)}" target="_blank" rel="noopener">${esc(o.address.trim())}</a>${tel}${site}</li>`;
   }).join('');
   const note = f.appointmentOnly ? '<p class="offices-note">All offices are by appointment only.</p>' : '';
   return `\n    <section class="offices" aria-label="${esc(f.name)} offices"><h2>Offices</h2><ul>${items}</ul>${note}</section>`;

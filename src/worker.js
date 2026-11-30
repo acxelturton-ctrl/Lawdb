@@ -108,6 +108,8 @@ const ROUTES = [
   route('POST', '/api/admin/firms/:slug/trial', admin.trialGrant),
   route('PUT', '/api/admin/firms/:slug/slug', admin.firmRename),
   route('POST', '/api/admin/firms/:slug/merge', admin.firmMerge),
+  route('GET', '/api/admin/firms/:slug/same-name', admin.firmSameName),
+  route('POST', '/api/admin/firms/:slug/merge-same-name', admin.firmMergeSameName),
   route('PUT', '/api/admin/firms/:slug/location', admin.firmLocationLink),
   route('DELETE', '/api/admin/firms/:slug/location', admin.firmLocationUnlink),
   route('GET', '/api/admin/firms/:slug/verification', admin.verificationGet),

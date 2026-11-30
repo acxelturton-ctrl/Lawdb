@@ -24,6 +24,18 @@ const basic = renderFirmPage({ firm });
 const paid = renderFirmPage({ firm: { ...firm, featured: true } });
 ok(anchors(basic, 'zubic.example').length > 0 && anchors(basic, 'zubic.example').every((a) => /\bnofollow\b/.test(relOf(a))), "a free firm's website link on its page is nofollow");
 ok(anchors(paid, 'zubic.example').length > 0 && anchors(paid, 'zubic.example').every((a) => /\bsponsored\b/.test(relOf(a)) && /\bnoopener\b/.test(relOf(a))), "a Featured firm's website link is sponsored (its placement is paid for), and still noopener");
+// a firm with offices in several cities is one profile; each office's own website is an outbound link too
+{
+  const offices = [{ name: 'Calgary', address: '1122 4 St SW, Calgary, AB', phone: '+18888961352', website: 'https://calgary.example/' }, { name: 'Halifax', address: '5670 Spring Garden Rd, Halifax, NS', phone: '(877) 714-8282' }, { name: 'Bad', address: '1 X St', phone: 'x', website: 'javascript:alert(1)' }];
+  const b = renderFirmPage({ firm: { ...firm, offices } }), p = renderFirmPage({ firm: { ...firm, offices, featured: true } });
+  ok(anchors(b, 'calgary.example').length === 1 && anchors(b, 'calgary.example').every((a) => /\bnofollow\b/.test(relOf(a)) && /\bnoopener\b/.test(relOf(a))), "an office's own website link is nofollow on a free firm");
+  ok(anchors(p, 'calgary.example').length === 1 && anchors(p, 'calgary.example').every((a) => /\bsponsored\b/.test(relOf(a))), "and sponsored on a Featured firm");
+  ok(b.includes('href="tel:+18888961352">(888) 896-1352</a>') && b.includes('href="tel:+18777148282">(877) 714-8282</a>'), "each office shows its own phone, as a call link, written the usual way");
+  const section = b.slice(b.indexOf('<section class="offices"'), b.indexOf('</section>', b.indexOf('<section class="offices"')));
+  const badRow = section.slice(section.indexOf('>Bad<'));
+  ok(badRow.includes('1 X St') && !badRow.includes('office-tel') && !badRow.includes('office-site') && !badRow.includes('javascript:'), 'a phone that is not a phone, or a website that is not a web address, is not shown');
+  ok(b.indexOf('Calgary') > -1 && b.indexOf('Halifax') > b.indexOf('Calgary'), 'the offices are listed in the profile, in order');
+}
 const post = { id: 7, title: 'A story title that is long enough', url: 'https://zubic.example/blog/story', publishedAt: '2026-01-02 10:00:00', excerpt: 'x '.repeat(60), image: null };
 const card = cardHtml(post, { byline: 'Zubic Law' });
 ok(anchors(card, 'zubic.example').length > 0 && anchors(card, 'zubic.example').every((a) => !followedPlain(a)), 'a blog card\'s links to the firm\'s own article are nofollow');

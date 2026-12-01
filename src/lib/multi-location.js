@@ -7,6 +7,10 @@
 //   CHECK  exactly the same name but a different website (or none). Plenty of small firms share a name by chance ("Anderson Law"), so these are shown to a person
 //          and are never merged in bulk.
 // Which listing is kept: the one with an approved owner, then a Featured one, then one whose name is not tagged with a city, then the most Google reviews.
+//
+// THE RULE (the owner, 1 December 2026): only a firm that pays for Featured may have more than one listing (a page for every office, one plan for all of them, src/lib/locations.js).
+// Everyone else has ONE profile with its other offices inside it. So a company in which any listing is Featured, or is linked as an office page, is never merged here (it is shown
+// on its own list, "paying"), and a new listing or a claim for another location of a company that is not Featured is refused (companyOf).
 import { HttpError } from './http.js';
 import { mergeFirms } from './firm-merge.js';
 import { audit } from './audit.js';
@@ -45,21 +49,25 @@ export function rank(a, b) {
     || (b.reviews || 0) - (a.reviews || 0) || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
 }
 
-// firms: [{ slug, name, city, province, website, reviews, featured, owners }] (live listings). Returns { sure: [group], check: [group] }, a group being
-// { main, others: [firm], reason }, `main` the listing to keep.
+const prep = (f) => ({ ...f, host: hostKey(f.website), brand: brandKey(f.name, f.city), exact: nameKey(f.name) });
+const sameBrand = (a, b) => !!a && !!b && (a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `));
+// Two listings are surely the same company: the same website, a matching name, and not the same place.
+const surely = (a, b) => !!a.host && a.host === b.host && placeKey(a) !== placeKey(b) && sameBrand(a.brand, b.brand);
+
+// firms: [{ slug, name, city, province, website, reviews, featured, owners, linked }] (live listings). Returns { sure, check, paying }: groups of
+// { main, others: [firm], reason }, `main` the listing to keep. `paying` holds the groups in which a listing is Featured or linked as an office page: those may have several listings
+// and are only listed, never merged.
 export function findGroups(firms) {
-  const list = firms.map((f) => ({ ...f, host: hostKey(f.website), brand: brandKey(f.name, f.city), exact: nameKey(f.name) }));
+  const list = firms.map(prep);
   const parent = list.map((_, i) => i);
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   const join = (i, j) => { parent[find(i)] = find(j); };
-  const sameBrand = (a, b) => !!a && !!b && (a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `));
 
   // SURE: the same website and the same brand, in different places
   const byHost = new Map();
   list.forEach((f, i) => { if (f.host) { if (!byHost.has(f.host)) byHost.set(f.host, []); byHost.get(f.host).push(i); } });
   for (const ids of byHost.values()) for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
-    const a = list[ids[x]], b = list[ids[y]];
-    if (placeKey(a) !== placeKey(b) && sameBrand(a.brand, b.brand)) join(ids[x], ids[y]);
+    if (surely(list[ids[x]], list[ids[y]])) join(ids[x], ids[y]);
   }
   const make = (ids, reason) => {
     const members = ids.map((i) => list[i]).sort(rank);
@@ -80,30 +88,47 @@ export function findGroups(firms) {
   for (const ids of byName.values()) if (ids.length > 1 && new Set(ids.map((i) => placeKey(list[i]))).size > 1) check.push(make(ids, 'the same name, but not the same website'));
 
   const order = (g1, g2) => (g1.main.name < g2.main.name ? -1 : g1.main.name > g2.main.name ? 1 : 0);
-  return { sure: sure.sort(order), check: check.sort(order) };
+  // a company that pays (any listing Featured, or tied to others as an office page) keeps its several listings
+  const pays = (grp) => [grp.main, ...grp.others].some((m) => m.featured || m.linked);
+  return { sure: sure.filter((x) => !pays(x)).sort(order), check: check.filter((x) => !pays(x)).sort(order), paying: [...sure, ...check].filter(pays).sort(order) };
 }
 
-const slim = (f) => ({ slug: f.slug, name: f.name, city: f.city, province: f.province, website: f.website || '', reviews: f.reviews || 0, owners: f.owners || 0, featured: !!f.featured });
+// The company a NEW listing, or the one being claimed, belongs to: the live listings that are surely the same company (same website and name, another place). `paying` is true when any
+// of them is Featured or an office page, because a paying company may have a listing for each office. candidate: { name, website, city, province, slug? }; firms as for findGroups.
+export function companyOf(firms, candidate) {
+  const me = prep(candidate);
+  const listings = firms.map(prep).filter((f) => f.slug !== candidate.slug && surely(me, f));
+  return { listings: listings.map(slim), paying: listings.some((f) => f.featured || f.linked) || !!candidate.featured || !!candidate.linked };
+}
+
+const slim = (f) => ({ slug: f.slug, name: f.name, city: f.city, province: f.province, website: f.website || '', reviews: f.reviews || 0, owners: f.owners || 0, featured: !!f.featured, linked: !!f.linked });
 
 export async function liveFirms(env) {
   const { results } = await env.DB.prepare(
     `SELECT f.slug, f.name, f.city, f.province, json_extract(f.data, '$.website') AS website, f.review_count AS reviews, f.featured,
-            (SELECT COUNT(*) FROM firm_members m WHERE m.firm_slug = f.slug AND m.status = 'approved') AS owners
+            (SELECT COUNT(*) FROM firm_members m WHERE m.firm_slug = f.slug AND m.status = 'approved') AS owners,
+            (f.slug IN (SELECT main_slug FROM firm_locations) OR f.slug IN (SELECT location_slug FROM firm_locations)) AS linked
      FROM firms f WHERE f.status = 'live'`
   ).all();
   return results;
 }
 
+// For the claim and new-listing checks: the surely-same-company listings of this candidate, and whether that company pays.
+export async function companyListings(env, candidate) {
+  return companyOf(await liveFirms(env), candidate);
+}
+
 export async function listMultiLocation(env) {
   const g = findGroups(await liveFirms(env));
   const out = (grp) => ({ main: slim(grp.main), others: grp.others.map(slim), reason: grp.reason });
-  return { sure: g.sure.map(out), check: g.check.map(out) };
+  return { sure: g.sure.map(out), check: g.check.map(out), paying: g.paying.map(out) };
 }
 
 // Merges every other listing of the group that the given profile belongs to into that profile. The group is worked out here (never taken from the browser), and the
 // profile must be the one that would be kept, so a stale screen cannot merge the wrong way round. Returns { merged, failed, owners, main }.
 export async function mergeGroupOf(env, admin, mainSlug, { include = ['sure', 'check'] } = {}) {
   const g = findGroups(await liveFirms(env));
+  if (g.paying.some((x) => x.main.slug === mainSlug)) throw new HttpError(409, 'This company pays for Featured, so it may have a listing for each office. Leave them, or link them as office pages so one plan covers all.');
   const grp = include.flatMap((k) => g[k]).find((x) => x.main.slug === mainSlug);
   if (!grp) throw new HttpError(409, 'That group has changed since the list was loaded. Reload the list and try again.');
   return mergeListings(env, admin, grp);

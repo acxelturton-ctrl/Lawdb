@@ -18,6 +18,7 @@ import { firmAnalytics, lockedSummary, analyticsCsv, RANGES } from '../lib/firm-
 import { startTrial } from '../lib/trial.js';
 import { MAX_LOCATIONS, mainOf, locationsOf, syncLocationFeatured } from '../lib/locations.js';
 import { addImage, removeImage, listImages, imageInfo } from '../lib/images.js';
+import { companyListings } from '../lib/multi-location.js';
 import { providerPicture } from '../lib/oauth.js';
 import { getLawyers, saveLawyer, addLawyer, removeLawyer, setLawyersOff, setLawyerPhoto, removeLawyerPhoto } from '../lib/lawyer-edit.js';
 
@@ -151,8 +152,15 @@ export async function claim({ request, env, url, exec }) {
   const user = await requireUser(env, request);
   const body = await readJson(request, 4000);
   const contact = contactFrom(body);
-  const firm = await env.DB.prepare("SELECT slug, name, city FROM firms WHERE slug = ? AND status = 'live'").bind(String(body.slug || '')).first();
+  const firm = await env.DB.prepare("SELECT slug, name, city, province, json_extract(data, '$.website') AS website, featured FROM firms WHERE slug = ? AND status = 'live'").bind(String(body.slug || '')).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
+  // One company, one profile. Only a firm that pays for Featured has a listing for each office: for anyone else, another location of a company that already has a
+  // listing managed by someone is added INSIDE that profile (its Offices), not claimed as a second listing.
+  {
+    const co = await companyListings(env, { slug: firm.slug, name: firm.name, city: firm.city, province: firm.province, website: firm.website, featured: !!firm.featured });
+    const managed = co.listings.find((l) => l.owners > 0);
+    if (managed && !co.paying) throw new HttpError(409, `${firm.name} already has a profile on LawDB that someone manages (${managed.city}). A company has one profile: ask to manage that one, and list this location in its Offices (free). A separate page for each office is a Featured benefit. Questions: info@lawdb.ca.`);
+  }
   const existing = await env.DB.prepare('SELECT status FROM firm_members WHERE user_id = ? AND firm_slug = ?').bind(user.id, firm.slug).first();
   if (existing) {
     throw new HttpError(409, existing.status === 'approved' ? 'You already manage this firm.' : existing.status === 'pending' ? 'Your request is already waiting for approval.' : 'Your earlier request was declined. Contact info@lawdb.ca if that was a mistake.');
@@ -178,6 +186,14 @@ export async function createListing({ request, env, url, exec }) {
   if (dupe) return reply({ error: 'This firm is already listed. Search for it and claim it instead.', slug: dupe.slug }, 409);
 
   const probe = await prepareNewFirm(env, body, { checkText: true }); // validates everything first
+  // One company, one profile: another location of a company that is already listed (same website and name) is not a new listing unless the company pays for Featured.
+  {
+    const co = await companyListings(env, { name: probe.firm.name, city: probe.firm.city, province: probe.firm.province, website: probe.firm.website });
+    if (co.listings.length && !co.paying) {
+      const l = co.listings[0];
+      return reply({ error: `${l.name} is already listed (${l.city}). A company has one profile on LawDB: ask to manage that one, and list this location in its Offices (free). A separate page for each office is a Featured benefit.`, slug: l.slug }, 409);
+    }
+  }
   const coords = await geocode(env, { address: probe.firm.address, city: probe.firm.city, province: probe.firm.province });
   const built = coords ? { ...probe, firm: { ...probe.firm, lat: coords.lat, lng: coords.lng } } : probe;
   await insertFirm(env, built, { status: 'pending', createdBy: user.id });

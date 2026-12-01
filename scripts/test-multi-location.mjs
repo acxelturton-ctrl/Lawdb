@@ -4,7 +4,7 @@
 // "several locations"; a "(Montreal)" tag, a legal form or a province on the end does not make a different company; the listing kept is the one with an owner, then Featured,
 // then untagged, then the most reviews; a stale screen cannot merge the wrong way round; the city tag leaves the kept name; and the wiring is admin only.
 import { readFileSync } from 'node:fs';
-import { brandKey, nameKey, hostKey, findGroups, rank, untagged, mergeGroupOf } from '../src/lib/multi-location.js';
+import { brandKey, nameKey, hostKey, findGroups, companyOf, rank, untagged, mergeGroupOf } from '../src/lib/multi-location.js';
 import { loadSiteFirms } from './lib/site-firms.mjs';
 
 let bad = 0;
@@ -58,6 +58,34 @@ ok(!g.sure.some((x) => [x.main, ...x.others].some((m) => /^[xyz]/.test(m.slug)))
 ok(g.check.length === 2 && g.check.some((x) => names(x) === ['kez-m', 'kez-n'].sort().join()) && g.check.some((x) => names(x) === ['z1', 'z2'].sort().join()), 'the same name with a different (or no) website is a "check" group, for a person to decide');
 ok(![...g.sure, ...g.check].some((x) => new Set([x.main, ...x.others].map((m) => m.city + m.province)).size < 1 + x.others.length), 'no group ever holds two listings from one city');
 ok(findGroups([]).sure.length === 0 && findGroups([f('a', 'Only One', 'X', 'ON', 'https://a.example')]).check.length === 0, 'nothing in, nothing out; one listing is not a group');
+
+// ---- only a firm that pays for Featured may have several listings
+{
+  const pay = [
+    f('p-t', 'Payco LLP', 'Toronto', 'ON', 'https://payco.example', { reviews: 30, featured: true }),
+    f('p-c', 'Payco LLP', 'Calgary', 'AB', 'https://payco.example', { reviews: 5, featured: true }),   // an office page follows the main listing's plan
+    f('l-t', 'Linkco LLP', 'Toronto', 'ON', 'https://linkco.example', { reviews: 30, linked: true }),   // tied to another as an office page
+    f('l-c', 'Linkco LLP', 'Calgary', 'AB', 'https://linkco.example', { reviews: 5, linked: true }),
+    f('m-t', 'Mixco LLP', 'Toronto', 'ON', 'https://mixco.example', { reviews: 30, featured: true }),  // one of them pays, the other not yet linked
+    f('m-c', 'Mixco LLP', 'Calgary', 'AB', 'https://mixco.example', { reviews: 5 }),
+    f('b-t', 'Basicco LLP', 'Toronto', 'ON', 'https://basicco.example', { reviews: 30 }),
+    f('b-c', 'Basicco LLP', 'Calgary', 'AB', 'https://basicco.example', { reviews: 5 }),
+  ];
+  const gp = findGroups(pay);
+  const ids = (grp) => [grp.main.slug, ...grp.others.map((o) => o.slug)].sort().join();
+  ok(gp.sure.length === 1 && ids(gp.sure[0]) === 'b-c,b-t', 'a company that does not pay is a sure group, to be merged');
+  ok(gp.paying.length === 3 && ['p-c,p-t', 'l-c,l-t', 'm-c,m-t'].every((x) => gp.paying.some((y) => ids(y) === x)), 'a company with a Featured listing, an office-page link, or one Featured and one not yet linked is "paying": listed, never merged');
+  ok(!gp.check.some((x) => x.main.slug.endsWith('-t')), 'and it is not offered as a "check" group either');
+  const mergeStatus = await mergeGroupOf(fakeEnv(pay), { id: 1 }, 'p-t').then(() => null, (e) => e.status);
+  ok(mergeStatus === 409, 'asking to merge a paying company is refused, even when someone sends its address by hand');
+  // a new listing, or a claim, for another location of a company
+  const co = (cand) => companyOf(pay, cand);
+  ok(co({ name: 'Basicco LLP', city: 'Ottawa', province: 'ON', website: 'https://www.basicco.example/contact' }).listings.length === 2 && co({ name: 'Basicco LLP', city: 'Ottawa', province: 'ON', website: 'https://basicco.example' }).paying === false, 'another location of a company that does not pay is recognised, and the company is not paying');
+  ok(co({ name: 'Payco LLP', city: 'Ottawa', province: 'ON', website: 'https://payco.example' }).paying === true && co({ name: 'Mixco LLP (Ottawa)', city: 'Ottawa', province: 'ON', website: 'https://mixco.example' }).paying === true, 'another location of a Featured company is recognised as paying (so it may have its own listing)');
+  ok(co({ name: 'Basicco LLP', city: 'Toronto', province: 'ON', website: 'https://basicco.example' }).listings.length === 1, 'the same city is the same listing, not another location');
+  ok(co({ name: 'Basicco LLP', city: 'Ottawa', province: 'ON', website: '' }).listings.length === 0 && co({ name: 'Other Firm', city: 'Ottawa', province: 'ON', website: 'https://basicco.example' }).listings.length === 0 && co({ name: 'Basicco LLP', city: 'Ottawa', province: 'ON', website: 'https://elsewhere.example' }).listings.length === 0, 'no website, a different name, or a different website: not the same company');
+  ok(co({ slug: 'b-c', name: 'Basicco LLP', city: 'Calgary', province: 'AB', website: 'https://basicco.example' }).listings.map((l) => l.slug).join() === 'b-t', 'a claim for a listing looks at its sibling listings, not at itself');
+}
 
 // ---- which listing is kept
 {
@@ -114,6 +142,10 @@ function fakeEnv(rows) {
   ok(/export async function multiLocationList[\s\S]{0,120}requireAdmin/.test(admin) && /export async function multiLocationMerge[\s\S]{0,120}requireAdmin/.test(admin), 'and both are admin only');
   ok(/Same company, several cities/.test(ui) && /Merge all \$\{sure\.length\}/.test(ui) && /Click again to confirm/.test(ui), 'the Firms tab has the panel, with a confirm step before it deletes anything');
   ok(/for \(const r of results\) if \(r\.owners\.length\) mailInBackground/.test(admin), 'an owner of a merged-away listing is told they can now manage the one profile');
+  const acct = read('src/routes/account.js');
+  ok(/companyListings\(env, \{ slug: firm\.slug/.test(acct) && /managed && !co\.paying\) throw new HttpError\(409/.test(acct), 'claiming another location of a company that someone already manages, and that does not pay, is refused with the way to do it (an office in the one profile)');
+  ok(/co\.listings\.length && !co\.paying/.test(acct) && /A separate page for each office is a Featured benefit/.test(acct), 'a new listing for another location of a company that is already listed, and does not pay, is refused too');
+  ok(/Only a firm that pays for Featured has a listing per office/.test(ui) && /Paying \(\$\{paying\.length\}\)/.test(ui), 'Approvals and the Firms tab say so, and list the paying companies that are left alone');
 }
 
 if (bad) { console.log(`\n${bad} check(s) failed`); process.exit(1); }

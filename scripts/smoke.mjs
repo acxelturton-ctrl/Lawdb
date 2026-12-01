@@ -2499,6 +2499,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const site = `https://zeta-${run}.example`;
     const body = (name, city, province, website, extra = {}) => ({ name, city, province, address: `1 ${city} St, ${city}, ${province}`, phone: '+14165550140', website, tags: ['Business Law'], caseTypes: ['business'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), ...extra });
     const mk = async (b) => (await call('POST', '/api/admin/firms', b)).data.slug;
+    const newListing = (name, city, province, website) => ({ name, city, province, address: `5 ${city} Ave, ${city}, ${province}`, phone: '+14165550150', website, tags: ['Business Law'], caseTypes: ['business'], about: 'We help businesses.' });
     // a company with a listing in Toronto (tagged with its city, and with an owner), Calgary and Montreal (tagged differently), all on one website (one with a path)
     const zT = await mk(body(`Zeta ${run} Partners (Toronto)`, 'Toronto', 'ON', site));
     const zC = await mk(body(`Zeta ${run} Partners (Calgary)`, 'Calgary', 'AB', site + '/offices/calgary'));
@@ -2535,6 +2536,26 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('POST', '/api/admin/multi-location/merge', {})).status === 422, 'and so is a request that says nothing');
     ok((await call('GET', '/api/firms/' + zC)).status === 200, 'a refused merge changes nothing');
 
+    // only a firm that pays for Featured may have several listings: anyone else gets ONE profile
+    const pSite = `https://pi-${run}.example`;
+    const pT = await mk(body(`Pi ${run} Partners LLP`, 'Toronto', 'ON', pSite));
+    const pC = await mk(body(`Pi ${run} Partners LLP`, 'Calgary', 'AB', pSite));
+    ok((await call('PATCH', `/api/admin/firms/${pT}`, { featured: true })).status === 200, 'one company pays for Featured');
+    const ml2 = (await call('GET', '/api/admin/multi-location')).data;
+    ok(ml2.paying.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [pT, pC].sort().join()) && !ml2.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === pT)), 'a company with a Featured listing is shown as paying, and is not offered for merging');
+    ok((await call('POST', '/api/admin/multi-location/merge', { main: pT })).status === 409, 'merging it is refused, even when asked for by hand');
+    as(ownerZ.jar);
+    const sameAgain = await call('POST', '/api/account/firms', { ...newListing(`Zeta ${run} Partners LLP`, 'Ottawa', 'ON', site), contactName: 'Zed Owner', acceptTerms: true });
+    ok(sameAgain.status === 409 && /already listed/.test(sameAgain.data.error) && /Featured benefit/.test(sameAgain.data.error), 'a new listing for another location of a company that does not pay is refused, with the way to do it (an office in its one profile)');
+    const payNew = await call('POST', '/api/account/firms', { ...newListing(`Pi ${run} Partners LLP`, 'Ottawa', 'ON', pSite), contactName: 'Zed Owner', acceptTerms: true });
+    ok(payNew.status === 201, 'the same for a company that pays for Featured is allowed: it may have a listing for each office');
+    const stranger = await signUp(`zeta-stranger-${run}@example.com`, freshIp());
+    as(stranger.jar);
+    const second = await call('POST', '/api/account/claims', { slug: zC, contactName: 'Zeta Other', acceptTerms: true });
+    ok(second.status === 409 && /already has a profile/.test(second.data.error) && /Offices/.test(second.data.error), 'claiming another location of a company that someone already manages, and that does not pay, is refused');
+    ok((await call('POST', '/api/account/claims', { slug: pC, contactName: 'Pi Other', acceptTerms: true })).status === 201, 'a company that pays may have each of its listings claimed');
+    as(adminJar);
+
     // one group
     const one = await call('POST', '/api/admin/multi-location/merge', { main: zT });
     ok(one.status === 200 && one.data.groups === 1 && one.data.merged === 2 && one.data.failed.length === 0, 'one click folds the other two listings into the profile');
@@ -2566,6 +2587,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(all.status === 200 && all.data.groups === dupsBefore.length && all.data.merged + refused.length === nOthers && refused.every((x) => /office pages of its own/.test(x.error)), `one click merges every sure group (${all.data.groups} companies, ${all.data.merged} of ${nOthers} listings folded in; refused, as it should be: ${JSON.stringify(refused.map((x) => x.slug))})`);
     const after = await call('GET', '/api/admin/multi-location');
     ok(after.data.sure.every((x) => x.others.every((o) => refused.some((r) => r.slug === o.slug))), 'and nothing is left to merge except what was refused');
+    ok((await call('GET', '/api/firms/' + pT)).status === 200 && (await call('GET', '/api/firms/' + pC)).status === 200, 'merge all left the paying company\'s listings alone')
     const torys = (await call('GET', '/api/firms/torys-llp')).data;
     ok(torys && (torys.offices || []).some((o) => o.name === 'Calgary') && (await call('GET', '/api/admin/firms?q=torys')).data.firms.filter((x) => /^Torys/.test(x.name)).length === 1, 'Torys is one profile with Calgary inside it');
     const dupLeft = await call('GET', '/api/admin/multi-location');

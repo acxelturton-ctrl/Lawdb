@@ -12,7 +12,8 @@ const originOf = (env, url) => env.SITE_ORIGIN || url.origin;
 
 // ---------------------------------------------------------------- public
 export async function status({ env }) {
-  return cached({ open: await mk.isOpen(env) }, 60);
+  const open = await mk.isOpen(env);
+  return cached({ open, available: open ? await mk.countAvailable(env) : 0 }, 60); // only whether it is open and how many are waiting
 }
 
 const ipHashOf = (request) => sha256Hex('ip:' + (request.headers.get('cf-connecting-ip') || 'local'));

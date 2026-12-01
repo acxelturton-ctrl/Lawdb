@@ -507,7 +507,6 @@ body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
   .pf-sticky .sk-call{ flex:0 0 38%; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
   .pf-sticky .sk-msg{ background:linear-gradient(180deg,#e2bd6a,#c9a050); color:#2a2a2a; box-shadow:0 10px 22px -12px rgba(201,160,80,.9); }
   .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  body.lw-has-tabs .pf-sticky{ bottom:calc(70px + env(safe-area-inset-bottom,0px)); padding-bottom:10px; z-index:1050; }
   body.pg-msp .wrap.pf-wrap{ padding-bottom:96px; }
 }
 

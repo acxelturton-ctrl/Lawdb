@@ -5,10 +5,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./images/favicon-192.png"><link rel="icon" href="./favicon.ico" sizes="any"><link rel="apple-touch-icon" href="./images/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Marketplace for Law Firms | LawDB.ca</title>
-<meta name="description" content="Lead Marketplace for law firms: verified firms will preview and unlock legal inquiries. Nothing is available right now; inquiries are coming soon.">
+<meta name="description" content="Lead Marketplace for law firms: verified firms preview legal inquiries, see how urgent each is, and unlock the ones they want. One firm per inquiry.">
 <link rel="canonical" href="https://lawdb.ca/marketplace">
 <meta property="og:title" content="Lead Marketplace for Law Firms | LawDB.ca">
-<meta property="og:description" content="Lead Marketplace for law firms: verified firms will preview and unlock legal inquiries. Nothing is available right now; inquiries are coming soon.">
+<meta property="og:description" content="Lead Marketplace for law firms: verified firms preview legal inquiries, see how urgent each is, and unlock the ones they want. One firm per inquiry.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lawdb.ca/marketplace">
 <meta property="og:site_name" content="LawDB.ca">
@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Lead Marketplace for Law Firms | LawDB.ca">
-<meta name="twitter:description" content="Lead Marketplace for law firms: verified firms will preview and unlock legal inquiries. Nothing is available right now; inquiries are coming soon.">
+<meta name="twitter:description" content="Lead Marketplace for law firms: verified firms preview legal inquiries, see how urgent each is, and unlock the ones they want. One firm per inquiry.">
 <meta name="twitter:image" content="https://lawdb.ca/images/og-lawdb.jpg">
 <script type="application/ld+json">
 {
@@ -24,7 +24,7 @@
  "@type": "WebPage",
  "name": "Lead Marketplace for Law Firms | LawDB.ca",
  "url": "https://lawdb.ca/marketplace",
- "description": "Lead Marketplace for law firms: verified firms will preview and unlock legal inquiries. Nothing is available right now; inquiries are coming soon.",
+ "description": "Lead Marketplace for law firms: verified firms preview legal inquiries, see how urgent each is, and unlock the ones they want. One firm per inquiry.",
  "isPartOf": {
   "@type": "WebSite",
   "name": "LawDB.ca",
@@ -42,7 +42,7 @@
    "name": "Are there any inquiries to unlock right now?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "No. Nothing is available right now. Inquiries will come soon, and we have not set a date."
+    "text": "It changes from day to day. The board at the top of this page shows how many inquiries are waiting right now, and verified firms see them in their LawDB account."
    }
   },
   {
@@ -199,6 +199,8 @@
   .mk-benefits li{ background:#fffdf8; border:1px solid #ece6d3; border-top:3px solid #c9a050; border-radius:12px; padding:18px 20px; }
   .mk-benefits p{ margin:0; font-size:15px; }
   @media (max-width:640px){ .mk-benefits{ grid-template-columns:1fr; } .mk-h1{ font-size:28px !important; } }
+  .mk-cards{ display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); align-items:start; margin-top:8px; }
+  .mk-cards .mk-card{ margin:0; max-width:none; }
   .mk-card{ margin:8px 0 0; padding:20px; max-width:560px; background:#fff; border:1px solid #e6d4a4; border-radius:16px; box-shadow:0 14px 30px -20px rgba(42,42,42,.45); }
   .mk-flag{ display:inline-block; margin:0 0 14px !important; padding:4px 12px; border-radius:999px; background:#2a2a2a; color:#fff !important; font-size:12px !important; font-weight:700; letter-spacing:.03em; line-height:1.4 !important; }
   .mk-top{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
@@ -281,7 +283,7 @@
 
 
 <div class="wrap3 mk">
-  <p class="mk-eyebrow">For law firms &middot; Opening soon</p>
+  <p class="mk-eyebrow">For law firms &middot; <span data-market-closed>Opening soon</span><span data-market-open="inline" hidden>Now open</span></p>
   <h1 class="pp mk-h1">LawDB Lead Marketplace</h1>
   <p class="mk-lede">Verified law firms will preview legal inquiries here, and unlock the ones they want. Each inquiry goes to one firm. It is free to browse, and you pay only when you unlock.</p>
 
@@ -292,10 +294,40 @@
   </div>
 
   <div class="mk-board" role="status" data-market-open="block" hidden>
-    <p class="mk-board-t">Now open</p>
-    <p class="mk-board-n">The Lead Marketplace is open</p>
-    <p class="mk-board-p">Verified firms: sign in to your LawDB account and open the Lead Marketplace tab to see new inquiries. Not verified yet? Ask for verification from the My firm tab. It is free.</p>
+    <p class="mk-board-t">Available now</p>
+    <p class="mk-board-n" data-market-some hidden><span data-market-count>Inquiries</span> waiting right now</p>
+    <p class="mk-board-n" data-market-none hidden>No inquiries waiting right now</p>
+    <p class="mk-board-p">Verified firms: sign in to your LawDB account and open the Lead Marketplace tab to see them, how urgent each one is, and a short summary. Featured firms see a new inquiry 20 minutes before everyone else. Not verified yet? Ask for verification from the My firm tab. It is free.</p>
     <p class="mk-board-p"><a class="mk-btn" href="/account/#market">Open the Lead Marketplace</a></p>
+  </div>
+
+  <h2>What a firm sees before unlocking</h2>
+  <p class="mk-p">A preview shows the practice area, the place, how urgent it is, how long ago it came in and a short summary, and nothing that identifies the person. These are samples, not real inquiries.</p>
+  <div class="mk-cards">
+  <figure class="mk-card" aria-label="Example inquiry card, not a real inquiry">
+    <p class="mk-flag">Example lead, not a real inquiry</p>
+    <div class="mk-top"><span class="mk-chip">Personal injury</span><span class="mk-chip">Vancouver, BC</span><span class="mk-chip mk-hot">Urgent: needs help today</span><span class="mk-age">Posted 25 minutes ago</span></div>
+    <p class="mk-sum">Hurt in a car accident, and the insurer has stopped paying income benefits. Would like an independent review, is worried about deadlines and would like to speak with a lawyer today.</p>
+    <dl class="mk-hide" aria-hidden="true">
+      <div><dt>Name</dt><dd><span class="mk-blur">Sam Example</span></dd></div>
+      <div><dt>Email</dt><dd><span class="mk-blur">sam@example.com</span></dd></div>
+      <div><dt>Phone</dt><dd><span class="mk-blur">(555) 010-0100</span></dd></div>
+    </dl>
+    <button class="mk-unlock" type="button" disabled>Unlock this inquiry</button>
+    <p class="mk-card-note">Contact details stay hidden until a verified firm unlocks the inquiry. The first firm to unlock it receives it.</p>
+  </figure>
+  <figure class="mk-card" aria-label="Example inquiry card, not a real inquiry">
+    <p class="mk-flag">Example lead, not a real inquiry</p>
+    <div class="mk-top"><span class="mk-chip">Family law</span><span class="mk-chip">Toronto, ON</span><span class="mk-chip mk-hot">Urgent: this week</span><span class="mk-age">Posted 2 hours ago</span></div>
+    <p class="mk-sum">Recently separated and looking for advice about parenting time and child support. Would like to speak with a lawyer this week.</p>
+    <dl class="mk-hide" aria-hidden="true">
+      <div><dt>Name</dt><dd><span class="mk-blur">Alex Example</span></dd></div>
+      <div><dt>Email</dt><dd><span class="mk-blur">alex@example.com</span></dd></div>
+      <div><dt>Phone</dt><dd><span class="mk-blur">(555) 010-0100</span></dd></div>
+    </dl>
+    <button class="mk-unlock" type="button" disabled>Unlock this inquiry</button>
+    <p class="mk-card-note">Contact details stay hidden until a verified firm unlocks the inquiry. The first firm to unlock it receives it.</p>
+  </figure>
   </div>
 
   <h2>How it will work</h2>
@@ -313,28 +345,13 @@
     <li><h3>Verified firms only</h3><p>Firms are checked against their law society registration before they can unlock anything. Inquiries are never shown on the public site.</p></li>
   </ul>
 
-  <h2>What a firm will see before unlocking</h2>
-  <p class="mk-p">A preview shows enough to decide, and nothing that identifies the person. This is a sample, not a real inquiry.</p>
-  <figure class="mk-card" aria-label="Example inquiry card, not a real inquiry">
-    <p class="mk-flag">Example lead, not a real inquiry</p>
-    <div class="mk-top"><span class="mk-chip">Family law</span><span class="mk-chip">Toronto, ON</span><span class="mk-chip mk-hot">Urgent: this week</span><span class="mk-age">Posted 2 hours ago</span></div>
-    <p class="mk-sum">Recently separated and looking for advice about parenting time and child support. Would like to speak with a lawyer this week.</p>
-    <dl class="mk-hide" aria-hidden="true">
-      <div><dt>Name</dt><dd><span class="mk-blur">Alex Example</span></dd></div>
-      <div><dt>Email</dt><dd><span class="mk-blur">alex@example.com</span></dd></div>
-      <div><dt>Phone</dt><dd><span class="mk-blur">(555) 010-0100</span></dd></div>
-    </dl>
-    <button class="mk-unlock" type="button" disabled>Unlock this inquiry</button>
-    <p class="mk-card-note">Contact details stay hidden until a verified firm unlocks the inquiry. The first firm to unlock it receives it.</p>
-  </figure>
-
   <h2>In the meantime</h2>
   <p class="mk-p">Only verified firms will be able to unlock inquiries, so the most useful thing to do now is make sure your firm is listed and your profile is complete.</p>
   <p class="mk-cta-row"><a class="mk-btn" href="/list-your-firm">List or claim your firm</a><a class="mk-link" href="/for-firms">See what Featured adds</a></p>
 
   <h2>Questions</h2>
   <div class="mk-faq">
-    <details><summary>Are there any inquiries to unlock right now?</summary><p>No. Nothing is available right now. Inquiries will come soon, and we have not set a date.</p></details>
+    <details><summary>Are there any inquiries to unlock right now?</summary><p>It changes from day to day. The board at the top of this page shows how many inquiries are waiting right now, and verified firms see them in their LawDB account.</p></details>
     <details><summary>Who will be able to use the Lead Marketplace?</summary><p>Law firms that LawDB has verified. At launch, verification is manual: we check your law society registration.</p></details>
     <details><summary>Will it cost anything to join?</summary><p>No. Joining and browsing will be free for every firm, with or without a Featured listing. You pay only when you unlock an inquiry, with prepaid credits.</p></details>
     <details><summary>What will a firm see before it unlocks an inquiry?</summary><p>The practice area, the city and province, how urgent it is, how long ago it came in, and a one-line summary that does not identify the person. Name, email and phone stay hidden until you unlock it.</p></details>

@@ -197,7 +197,7 @@
 })();
 
 /* ===== Lead Marketplace: anything marked data-market-open stays hidden until the admin has opened the marketplace (and what is marked data-market-closed is hidden then) (GET /api/marketplace/status, cached for a minute).
-   The value is how to show it ("flex", "block", or empty). Nothing is sent: it only asks whether it is open. */
+   The value is how to show it ("flex", "block", or empty). Nothing is sent: it only asks whether it is open (and how many inquiries are waiting: a number). */
 (function(){
   var els = document.querySelectorAll('[data-market-open]'), gone = document.querySelectorAll('[data-market-closed]');
   if (!(els.length + gone.length) || !window.fetch) return;
@@ -205,5 +205,10 @@
     if (!s || !s.open) return;
     for (var i = 0; i < els.length; i++) { els[i].hidden = false; var d = els[i].getAttribute('data-market-open'); if (d) els[i].style.display = d; }
     for (var j = 0; j < gone.length; j++) gone[j].hidden = true;
+    // how many inquiries are waiting (a number, never an inquiry): [data-market-count] gets "1 inquiry" / "2 inquiries", [data-market-some] shows when there is one or more, [data-market-none] when there is none
+    var n = Number(s.available) || 0, label = n === 1 ? '1 inquiry' : n + ' inquiries';
+    [].forEach.call(document.querySelectorAll('[data-market-count]'), function(el){ el.textContent = label; });
+    [].forEach.call(document.querySelectorAll('[data-market-some]'), function(el){ el.hidden = !(n > 0); });
+    [].forEach.call(document.querySelectorAll('[data-market-none]'), function(el){ el.hidden = n > 0; });
   }).catch(function(){});
 })();

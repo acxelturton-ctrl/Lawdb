@@ -274,6 +274,12 @@ export async function board(env, state, { widen = false, area = '', province = '
   }).filter((r) => r.price > 0);
 }
 
+// How many inquiries are waiting right now: a NUMBER, for the public Lead Marketplace page. No inquiry, and nothing about one, is ever public.
+export async function countAvailable(env) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_leads WHERE status = 'approved' AND expires_at > datetime('now') AND firm_slug IS NULL").first();
+  return r ? r.n : 0;
+}
+
 // ---------------------------------------------------------------- unlocking (one buyer, one charge)
 // All in one batch, in this order, and D1 runs a batch as one transaction with no other writer in between, so two firms can never buy the same inquiry and one firm can
 // never be charged twice:

@@ -16,7 +16,7 @@ const mainText = main.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&
 const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
 const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
 ok(title.length >= 30 && title.length <= 65 && /Lead Marketplace/.test(title) && title.endsWith('| LawDB.ca'), `the title names the Lead Marketplace and the site (${title.length} characters)`);
-ok(desc.length >= 100 && desc.length <= 160 && /Lead Marketplace/.test(desc) && /coming soon/i.test(desc), `the meta description says what it is and that it is coming soon (${desc.length} characters)`);
+ok(desc.length >= 100 && desc.length <= 160 && /Lead Marketplace/.test(desc) && /unlock/i.test(desc) && !/nothing is available|coming soon/i.test(desc), `the meta description says what it is and is true on any day, whether or not an inquiry is waiting (${desc.length} characters)`);
 ok(html.includes('<link rel="canonical" href="https://lawdb.ca/marketplace">') && html.includes('<meta property="og:url" content="https://lawdb.ca/marketplace">') && html.includes('<meta property="og:title"') && html.includes('<meta name="twitter:card"'), 'canonical, Open Graph and Twitter tags are set');
 ok(!/noindex/i.test(html), 'the page is open to search engines');
 ok((html.match(/<h1\b/g) || []).length === 1 && /<h1[^>]*>LawDB Lead Marketplace<\/h1>/.test(html), 'one h1: "LawDB Lead Marketplace"');
@@ -31,9 +31,18 @@ ok(html.includes(FOOT) && readFileSync('scripts/case-page.shell.html', 'utf8').i
 // ---- what the page says
 ok(/Nothing available right now/.test(main) && /Inquiries will come soon/.test(main) && /role="status"/.test(main), 'it says nothing is available right now and that inquiries will come soon');
 ok(!/waitlist|wait list|join the|sign up|subscribe|notify me/i.test(mainText), 'there is no waitlist and no sign-up wording');
-ok(!/<form\b|<input\b|<textarea\b|<select\b/i.test(main) && (main.match(/<button\b/g) || []).length === 1 && /<button class="mk-unlock" type="button" disabled>/.test(main), 'the page has no form: its only button is the switched-off Unlock button of the sample');
+ok(!/<form\b|<input\b|<textarea\b|<select\b/i.test(main) && (main.match(/<button\b/g) || []).length === 2 && (main.match(/<button class="mk-unlock" type="button" disabled>/g) || []).length === 2, 'the page has no form: its only buttons are the switched-off Unlock buttons of the two sample cards');
 ok(JSON.stringify([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])) === '["site.js"]' && !/\/api\//.test(main), 'the only script is the site\'s own, and the page sends nothing anywhere');
-ok(/Example lead, not a real inquiry/.test(main) && /aria-label="Example inquiry card, not a real inquiry"/.test(main), 'the sample card is labelled "Example lead, not a real inquiry"');
+ok((main.match(/<p class="mk-flag">Example lead, not a real inquiry<\/p>/g) || []).length === 2 && (main.match(/aria-label="Example inquiry card, not a real inquiry"/g) || []).length === 2, 'there are two sample cards and each is labelled "Example lead, not a real inquiry"');
+// the sample view shows what a firm sees: practice area, place, urgency, how long ago, a short summary, and details that are hidden
+const cards = [...main.matchAll(/<figure class="mk-card"[\s\S]*?<\/figure>/g)].map((m) => m[0]);
+ok(cards.length === 2 && cards.every((c) => /class="mk-chip mk-hot">Urgent:/.test(c) && /class="mk-age">Posted /.test(c) && /<p class="mk-sum">[^<]{60,}<\/p>/.test(c) && /class="mk-hide" aria-hidden="true"/.test(c)), 'each sample card shows the urgency, how long ago it came in, a short brief and hidden contact details');
+ok(/Personal injury/.test(cards[0] || '') && /Family law/.test(cards[1] || '') && /needs help today/.test(cards[0] || '') && /this week/.test(cards[1] || ''), 'the two samples differ: an injury inquiry that needs help today and a family inquiry for this week');
+// "available right now" is a number from the status, never an inquiry
+ok(/data-market-count/.test(main) && /data-market-some hidden/.test(main) && /data-market-none hidden/.test(main) && /waiting right now/.test(main) && /No inquiries waiting right now/.test(main), 'when it is open the board says how many inquiries are waiting (or that none are)');
+ok(/\[data-market-count\]/.test(readFileSync('site.js', 'utf8')) && /n === 1 \? '1 inquiry' : n \+ ' inquiries'/.test(readFileSync('site.js', 'utf8')) && /available: open \? await mk\.countAvailable\(env\) : 0/.test(readFileSync('src/routes/marketplace.js', 'utf8')), 'the number comes from the public status, which returns a count and nothing about any inquiry');
+ok(/data-market-closed>Opening soon<\/span><span data-market-open="inline" hidden>Now open/.test(main) && /It changes from day to day/.test(main), 'the page says "Now open" when it is open, and its answer about inquiries to unlock is true on any day');
+ok(/Featured firms see a new inquiry 20 minutes before everyone else/.test(main), 'it says Featured firms see a new inquiry 20 minutes first');
 ok(!/@(?!example\.com)[a-z0-9-]+\.[a-z]{2,}/i.test(main) && !/\(\d{3}\) \d{3}-\d{4}/.test(main.replace(/\(555\) 010-0100/g, '')), 'no real-looking consumer data: the only email is @example.com and the only phone is a 555 example');
 ok(/class="mk-hide" aria-hidden="true"/.test(main) && /\.mk-blur\{[^}]*filter:blur/.test(html), 'the contact details in the sample are blurred and hidden from screen readers');
 ok(/How it will work/.test(main) && (main.match(/<li><span class="mk-n"/g) || []).length === 3, 'a three-step "How it will work"');

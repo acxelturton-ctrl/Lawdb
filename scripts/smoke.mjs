@@ -1550,7 +1550,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('PUT', '/api/admin/marketplace/config', { open: true, headStartMinutes: 0.2 })).status === 200, 'the admin opens the Lead Marketplace');
     await call('PATCH', `/api/admin/firms/${MA}`, { featured: true }); await call('PATCH', `/api/admin/firms/${MB}`, { featured: false });
     cookie = '';
-    ok((await call('GET', '/api/marketplace/status')).data.open === true, 'anyone can see that it is open (and nothing else)');
+    { const st = (await call('GET', '/api/marketplace/status')).data; ok(st.open === true && typeof st.available === 'number' && Object.keys(st).sort().join() === 'available,open', 'anyone can see that it is open and how many inquiries are waiting: a number, and nothing else'); }
 
     // unverified firms and visitors see nothing
     as(o3.jar);
@@ -1598,6 +1598,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const approved = (await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads.filter((l) => l.details?.email === person.email);
     ok(approved.length === 1 && approved[0].summary_public.startsWith('Personal Injury inquiry in Ottawa, ON:') && approved[0].summary_public.includes('a car accident'), 'it is listed once, with a summary made from topics only');
     ok(!/Quokka|Bank Street|mk-person|613|Tuesday/.test(approved[0].summary_public), 'the public summary has no name, street, email, phone or date');
+    // the public page's "inquiries waiting right now" is the number of listed inquiries, and the status shows nothing about any of them
+    { const adminSees = (await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads.length; cookie = ''; const st = (await call('GET', '/api/marketplace/status')).data; ok(st.available === adminSees && st.available >= 1 && !JSON.stringify(st).match(/Quokka|Ottawa|inquiry|summary|mk-person/i), `the public status counts the ${st.available} inquiries waiting and carries nothing about them`); as(adminJar); }
     ok((await call('GET', '/api/admin/marketplace/leads?status=rejected')).data.leads.some((l) => l.summary_public.startsWith('Personal Injury') && l.details === null), 'the spam is kept as rejected, with its details cleared');
     const held = (await call('GET', '/api/admin/marketplace/leads?status=held')).data.leads.find((l) => l.details?.email === `mk-held-${run}@example.com`);
     ok(held && /sensitive/.test(held.hold_reason) && (await mails('Inquiry waiting for review')).length >= 1, 'a sensitive request waits for the admin, who is emailed');

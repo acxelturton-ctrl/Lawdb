@@ -292,8 +292,8 @@ export async function listMembers({ request, env, url }) {
   const names = [...new Set(results.map((r) => String(r.firmName || '').trim().toLowerCase()).filter(Boolean))];
   const sameName = new Map();
   if (names.length) {
-    const rows = (await env.DB.prepare(`SELECT slug, name, city, province FROM firms WHERE status IN ('live', 'pending') AND LOWER(TRIM(name)) IN (${names.map(() => '?').join(',')})`).bind(...names).all()).results;
-    for (const x of rows) { const k = x.name.trim().toLowerCase(); if (!sameName.has(k)) sameName.set(k, []); sameName.get(k).push({ slug: x.slug, city: x.city, province: x.province }); }
+    const rows = (await env.DB.prepare(`SELECT slug, name, city, province, featured FROM firms WHERE status IN ('live', 'pending') AND LOWER(TRIM(name)) IN (${names.map(() => '?').join(',')})`).bind(...names).all()).results;
+    for (const x of rows) { const k = x.name.trim().toLowerCase(); if (!sameName.has(k)) sameName.set(k, []); sameName.get(k).push({ slug: x.slug, city: x.city, province: x.province, featured: !!x.featured }); }
   }
   return reply({
     members: results.map(({ data, createdBy, lat, lng, featured, ...r }) => {

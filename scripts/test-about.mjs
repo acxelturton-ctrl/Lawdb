@@ -17,18 +17,18 @@ const words = text(main);
 // ---- head
 const title = (page.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
 const desc = (page.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-ok(/Axel Turton/.test(title) && /LawDB\.ca$/.test(title) && title.length <= 70, 'the title names the founder and the site, and fits in a search result');
+ok(/Acxel Turton/.test(title) && /LawDB\.ca$/.test(title) && title.length <= 70, 'the title names the founder and the site, and fits in a search result');
 ok(desc.length >= 80 && desc.length <= 170, 'a description of the right length');
 ok(/<link rel="canonical" href="https:\/\/lawdb\.ca\/about">/.test(page) && /<meta property="og:url" content="https:\/\/lawdb\.ca\/about">/.test(page), 'its own canonical and social address');
 ok((page.match(/<h1\b/g) || []).length === 1, 'one main heading');
 
 // ---- structured data: an About page about a person, at city level only
 const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-ok(ld['@type'] === 'AboutPage' && ld.mainEntity?.['@type'] === 'Person' && ld.mainEntity.name === 'Axel Turton' && ld.mainEntity.jobTitle === 'Founder', 'structured data: an About page whose subject is its founder');
+ok(ld['@type'] === 'AboutPage' && ld.mainEntity?.['@type'] === 'Person' && ld.mainEntity.name === 'Acxel Turton' && ld.mainEntity.jobTitle === 'Founder', 'structured data: an About page whose subject is its founder');
 ok(ld.mainEntity.address?.addressLocality === 'Toronto' && !('telephone' in ld.mainEntity) && !ld.mainEntity.address.streetAddress, 'structured data gives the city only: no phone, no street address');
 
 // ---- the photo
-const IMG = 'images/axel-turton.jpg';
+const IMG = 'images/acxel-turton.jpg';
 ok(existsSync(IMG), 'the photo file is there');
 const buf = existsSync(IMG) ? readFileSync(IMG) : Buffer.alloc(0);
 ok(buf[0] === 0xff && buf[1] === 0xd8, 'it is a JPEG');
@@ -44,17 +44,20 @@ for (let i = 2; i + 4 < buf.length;) {
 }
 ok(!hasExif && !buf.includes(Buffer.from('http://ns.adobe.com/xap')), 'it carries no hidden camera, time or location data');
 const tag = (page.match(/<img class="ab-photo"[^>]*>/) || [''])[0];
-ok(/src="\/images\/axel-turton\.jpg"/.test(tag) && new RegExp(`width="${w}" height="${h}"`).test(tag), "the page's size attributes match the file (no jump while it loads)");
-ok(/alt="Axel Turton[^"]{5,}"/.test(tag), 'it has a real description for screen readers');
+ok(/src="\/images\/acxel-turton\.jpg"/.test(tag) && new RegExp(`width="${w}" height="${h}"`).test(tag), "the page's size attributes match the file (no jump while it loads)");
+ok(/alt="Acxel Turton[^"]{5,}"/.test(tag), 'it has a real description for screen readers');
 
 // ---- what the page says
-ok(/Axel Turton/.test(words) && /Founder/.test(words) && /Toronto, Ontario/.test(words), 'the name, the role and the city are on the page');
+ok(/Acxel Turton/.test(words) && /Founder/.test(words) && /Toronto, Ontario/.test(words), 'the name, the role and the city are on the page');
 ok(/not a law firm/.test(words) && /does not give legal advice/.test(words) && /not affiliated/.test(words), 'it says LawDB is not a law firm, gives no legal advice and is not affiliated with listed firms');
 ok(/Featured/.test(words) && /Lead Marketplace/.test(words) && /Advertising/.test(words) && /Paid placement is always labelled/.test(words), 'it says how the site earns money, paid placement and ads included');
 ok(/Google's public business listings/.test(words) && /law society/.test(words), 'it says where the firms come from and that they are checked');
+ok(/Every verified lawyer is checked through the provincial law society, and the licence number is checked/.test(words), 'it says every verified lawyer is checked through the law society, licence number included');
+ok(!/\bAxel\b/.test(page) && (words.match(/Acxel/g) || []).length >= 5, "the owner's name is spelled Acxel everywhere");
+ok(!/do not decide which firms/.test(words) && /LawDB may show ads, such as Google AdSense\./.test(words), 'it says LawDB may show ads and makes no promise about ads and the order of firms');
 ok(/within 24 hours/.test(words) && /info@lawdb\.ca/.test(words), 'a way to reach the owner and when to expect a reply');
-// The owner has no pronouns: the story names Axel and never says he, she or his. ("their" is only about firms.)
-ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'the story uses no he or she for Axel');
+// The owner has no pronouns: the story names Acxel and never says he, she or his. ("their" is only about firms.)
+ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'the story uses no he or she for Acxel');
 
 // ---- the owner's LinkedIn: the plain profile address, no share-tracking parts, named in the structured data too
 ok(/<a href="https:\/\/www\.linkedin\.com\/in\/lawdb" target="_blank" rel="me noopener">LinkedIn<\/a>/.test(main) && !/utm_|\?trk=|share_via/.test(page), 'a link to the owner\'s LinkedIn, without the tracking parts a share link carries');

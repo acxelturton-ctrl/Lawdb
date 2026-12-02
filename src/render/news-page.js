@@ -297,8 +297,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     '  <div class="news-cta"><div><b>Run a law firm?</b><span>If your website has a blog, LawDB finds it and shows your latest articles here, free, with your logo and a link back to your site. Featured members also get a badge on every story.</span></div><a href="/for-firms">For law firms &rarr;</a></div>',
     '  <p class="news-foot">Headlines and short excerpts come from each firm\'s public blog. The articles belong to the firms that wrote them, and the full text is on their websites. LawDB is an independent directory and does not endorse any article or firm.</p>',
     '  <dialog id="story-dlg" class="st-dlg" aria-label="Story"><button class="st-x" type="button" aria-label="Close">&times;</button><div id="story-body"></div></dialog>',
-    '  ' + C.FOOTER,
-    '<script src="/site.js" defer></script>',
+    '  ' + C.FOOTER, // the footer already loads site.js
     '<script src="/follow.js" defer></script>',
     '<script>' + STORY_JS + '</script>',
     '<script>' + HERO_JS + '</script>',

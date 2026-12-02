@@ -13,6 +13,10 @@ const TYPES = Object.entries(DATA.types);
 const SHELL = readFileSync('scripts/case-page.shell.html', 'utf8');
 const SITE = 'https://lawdb.ca';
 const PROVINCES = [['ontario', 'Ontario'], ['quebec', 'Quebec'], ['british-columbia', 'British Columbia'], ['alberta', 'Alberta'], ['manitoba', 'Manitoba']];
+const CODE = { ontario: 'ON', quebec: 'QC', 'british-columbia': 'BC', alberta: 'AB', manitoba: 'MB' };
+const FIRMS = JSON.parse(readFileSync('firms_data.json', 'utf8'));
+// a province block lists at most this many cities (the cities that have a page of their own for this kind of case always count, the rest fill what is left)
+const MAX_CITIES = 24;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const unesc = (s) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
@@ -20,7 +24,7 @@ const indexable = (html) => !/<meta[^>]+name="robots"[^>]+noindex/i.test(html);
 const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 // the province pages and city pages that exist (and are indexable) for one case type, with the heading each page uses
-function pagesFor(slug) {
+function pagesFor(slug, id, name) {
   const out = [];
   for (const [dir, name] of PROVINCES) {
     const h1Of = (file) => {
@@ -39,6 +43,13 @@ function pagesFor(slug) {
         if (hub && label) cities.push({ city: unesc(hub[1]), label, href: `/${dir}/${d.name}/${slug}` });
       }
     }
+    // A city with firms for this kind of case but no page of its own for it (a small practice area, a small city) is still listed, and opens the Find page already
+    // narrowed to that city and case, so "browse by city" never comes up empty for a province that has firms (the pages that exist are linked first and always kept).
+    const have = new Set(cities.map((c) => c.city.toLowerCase()));
+    const counts = new Map();
+    for (const f of FIRMS) if (f.province === CODE[dir] && (f.caseTypes || []).includes(id) && f.city) counts.set(f.city, (counts.get(f.city) || 0) + 1);
+    const extra = [...counts].filter(([city]) => !have.has(city.toLowerCase())).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en')).slice(0, Math.max(0, MAX_CITIES - cities.length));
+    for (const [city] of extra) cities.push({ city, label: `${name} lawyers in ${city}`, href: `/find-lawyers?case=${id}&city=${encodeURIComponent(city)}&province=${CODE[dir]}`, find: true });
     cities.sort((a, b) => a.city.localeCompare(b.city, 'en'));
     if (prov || cities.length) out.push({ dir, name, prov: prov ? { label: prov, href: `/${dir}/${slug}` } : null, cities });
   }
@@ -96,6 +107,7 @@ const EXTRA_CSS = `<style>
   .cg-toc a:hover{ color:#c9a050; }
   .cg-after{ max-width:1100px; margin:0 auto; padding:0 20px 64px; display:grid; gap:34px; }
   .cg-after h2{ margin:0 0 14px; font:700 clamp(22px,3vw,26px)/1.25 'Source Serif 4',serif; color:#2a2a2a; }
+  .cg-where{ scroll-margin-top:84px; }
   .cg-where > p{ margin:-6px 0 16px; font-size:15px; color:#5f5f5f; }
   .cg-provs{ background:#fff; border:1px solid #ece6d3; border-radius:20px; padding:2px 20px; }
   .cg-prov{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:16px 0; border-top:1px solid #ece6d3; }
@@ -127,7 +139,7 @@ const EXTRA_CSS = `<style>
 function pageHtml([id, t]) {
   const url = `${SITE}/${t.slug}`;
   const title = `${t.h1} | LawDB.ca`;
-  const pages = pagesFor(t.slug);
+  const pages = pagesFor(t.slug, id, t.name);
   const crumbName = `${t.name} Lawyers`;
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
   const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url, description: t.description, dateModified: DATA.updated, isPartOf: { '@type': 'WebSite', name: 'LawDB.ca', url: `${SITE}/` } };
@@ -148,7 +160,7 @@ function pageHtml([id, t]) {
 
   const list = (items, tag = 'ul') => `<${tag} class="cg-list">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</${tag}>`;
   // one block per province: the province page (full descriptive link) and a pill for each city page
-  const where = pages.filter((p) => p.prov || p.cities.length).map((p) => `<div class="cg-prov"><h3>${p.prov ? `<a href="${p.prov.href}">${esc(p.prov.label)}</a>` : esc(p.name)}</h3>${p.cities.length ? `<div class="cg-pills">${p.cities.map((c) => `<a href="${c.href}" title="${esc(c.label)}">${esc(c.city)}</a>`).join('')}</div>` : ''}</div>`).join('');
+  const where = pages.filter((p) => p.prov || p.cities.length).map((p) => `<div class="cg-prov"><h3>${p.prov ? `<a href="${p.prov.href}">${esc(p.prov.label)}</a>` : esc(p.name)}</h3>${p.cities.length ? `<div class="cg-pills">${p.cities.map((c) => `<a href="${esc(c.href)}" title="${esc(c.label)}"${c.find ? ' rel="nofollow"' : ''}>${esc(c.city)}</a>`).join('')}</div>` : ''}</div>`).join('');
   const others = TYPES.filter(([k]) => k !== id).map(([, o]) => `<a href="/${o.slug}">${esc(o.name)}</a>`).join('');
   const faq = t.faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
 

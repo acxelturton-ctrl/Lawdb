@@ -23,10 +23,27 @@ export async function viewMarket(slug, firmName) {
   const body = h('div'), balance = h('b', { class: 'mk-bal' });
   const drawBalance = () => balance.textContent = credits(state.balance);
 
+  // "Other amount": any whole number of credits in the range the server allows (it checks again; this only saves a round trip). One credit is one Canadian dollar.
+  const otherAmount = () => {
+    const { min, max } = state.topUpRange;
+    const input = h('input', { type: 'number', min, max, step: 1, inputmode: 'numeric', placeholder: `${min} to ${max}`, 'aria-label': 'Other amount of credits' });
+    const msg = h('span', { class: 'muted small', 'aria-live': 'polite' });
+    const go = h('button', { type: 'button' }, 'Add this many');
+    go.addEventListener('click', () => {
+      const n = Number(input.value);
+      if (!Number.isInteger(n) || n < min || n > max) { msg.textContent = `Enter a whole number from ${min} to ${max}.`; return; }
+      msg.textContent = '';
+      window.open(`${base}/topup?dollars=${n}`, '_blank', 'noopener');
+    });
+    return h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Other amount:'), input, go, msg);
+  };
+
   const header = () => h('div', { class: 'card' },
     h('div', { class: 'row spread' }, h('div', null, h('span', { class: 'muted' }, 'Your balance'), styled(h('div', null, balance), { fontSize: '1.6rem' })),
       state.topUps.length
-        ? h('div', { class: 'row' }, state.topUps.map((t) => h('a', { href: t.url, target: '_blank', rel: 'noopener' }, h('button', { class: 'primary', type: 'button' }, `Add ${t.credits} credits`))))
+        ? h('div', null,
+          h('div', { class: 'row' }, state.topUps.map((t) => h('a', { href: t.url, target: '_blank', rel: 'noopener' }, h('button', { class: 'primary', type: 'button' }, `Add ${t.credits} credits`)))),
+          state.topUpRange ? otherAmount() : null)
         : h('span', { class: 'muted small' }, 'Credits are added by LawDB for now. Write to info@lawdb.ca to add some.')),
     h('p', { class: 'muted small' }, `Each inquiry goes to one firm: the first to unlock it. It is a flat fee that does not depend on whether the person hires you. Prices drop ${state.rules.discountPercent}% after ${state.rules.fullHours} hours, and an inquiry expires after ${state.rules.expiryDays} days.${state.firm.featured ? ` Because you are Featured, you see new inquiries ${state.rules.headStartMinutes} minutes before other firms.` : ''}`));
 

@@ -27,7 +27,7 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
           CI: "true"
         run: |
-          printf 'ADMIN_EMAILS=smoke-admin@example.com\nDEV_ECHO_LINK=1\nPUBLIC_CACHE_TTL=0\nSTRIPE_WEBHOOK_SECRET=whsec_smoke_test_secret\nSTRIPE_PORTAL_URL=https://billing.stripe.com/p/login/smoke\n' > .dev.vars
+          printf 'ADMIN_EMAILS=smoke-admin@example.com\nDEV_ECHO_LINK=1\nPUBLIC_CACHE_TTL=0\nSTRIPE_WEBHOOK_SECRET=whsec_smoke_test_secret\nSTRIPE_PORTAL_URL=https://billing.stripe.com/p/login/smoke\nSTRIPE_SECRET_KEY=sk_test_smoke_key_1234567890\nSTRIPE_API_BASE=http://127.0.0.1:8796\n' > .dev.vars
           node scripts/gen-test-gsc.mjs
           # IMPORTANT: keep the log OUTSIDE the repo. The dev server watches the repo folder (the
           # website lives at its root), so a log file inside it would trigger endless reloads.

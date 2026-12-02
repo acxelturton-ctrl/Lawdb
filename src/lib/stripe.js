@@ -1,10 +1,11 @@
-// Stripe Featured subscriptions, driven entirely by Stripe's signed webhooks (no Stripe API key is needed or stored).
+// Stripe Featured subscriptions, driven entirely by Stripe's signed webhooks (the webhook needs no Stripe API key; the optional Checkout key lives in src/lib/stripe-checkout.js).
 //
 // - A payment from an approved owner of the firm named in the checkout link makes the firm Featured.
 // - A payment we cannot match (different email, no firm named) is parked for the admin; nobody becomes Featured by guesswork.
 // - When the subscription ends the firm goes back to Basic, unless it was already Featured before it paid (set by hand).
 
 import { creditTopUp } from './marketplace.js';
+import { checkoutEnabled, upgradePath } from './stripe-checkout.js';
 import { audit } from './audit.js';
 import { FIRM_PRICE_LABEL } from './plans.js';
 import { adminEmails } from './auth.js';
@@ -229,10 +230,12 @@ export async function planInfo(env, user, slug) {
   const sub = await env.DB.prepare("SELECT status, period_end AS periodEnd, cancel_at_period_end AS cancelAtPeriodEnd FROM firm_subscriptions WHERE firm_slug = ? AND status IN ('active','past_due') ORDER BY created_at DESC LIMIT 1").bind(slug).first();
   const featured = !!firm?.featured;
   const base = (env.STRIPE_PAYMENT_LINK || '').trim();
-  // The checkout link is for Basic firms, and for a firm in its free month (that is how it keeps Featured).
-  const upgradeUrl = (!featured || trialRow?.status === 'active') && firm?.status === 'live' && /^https:\/\/buy\.stripe\.com\//.test(base)
-    ? `${base}${base.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(slug)}&prefilled_email=${encodeURIComponent(user.email)}`
-    : null;
+  // The upgrade button is for Basic firms, and for a firm in its free month (that is how it keeps Featured). With a Stripe key set it is our own checkout route (the price comes
+  // from src/lib/plans.js, src/routes/checkout.js); without one, the payment link, if there is one.
+  const mayUpgrade = (!featured || trialRow?.status === 'active') && firm?.status === 'live';
+  let upgradeUrl = null;
+  if (mayUpgrade && checkoutEnabled(env)) upgradeUrl = upgradePath(slug);
+  else if (mayUpgrade && /^https:\/\/buy\.stripe\.com\//.test(base)) upgradeUrl = `${base}${base.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(slug)}&prefilled_email=${encodeURIComponent(user.email)}`;
   const portal = (env.STRIPE_PORTAL_URL || '').trim();
   return {
     featured,

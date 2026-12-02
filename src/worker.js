@@ -33,6 +33,7 @@ import * as projects from './routes/projects.js';
 import * as outreach from './routes/outreach.js';
 import * as ai from './routes/ai.js';
 import * as market from './routes/marketplace.js';
+import * as checkout from './routes/checkout.js';
 import { expireLeads } from './lib/marketplace.js';
 import { processAlerts } from './lib/marketplace-alerts.js';
 
@@ -208,6 +209,8 @@ const ROUTES = [
   route('GET', '/api/account/firms/:slug/marketplace', market.firmGet),
   route('PATCH', '/api/account/firms/:slug/marketplace', market.firmPrefs),
   route('GET', '/api/account/firms/:slug/marketplace/board', market.firmBoard),
+  route('GET', '/api/account/firms/:slug/marketplace/topup', checkout.topUp),
+  route('GET', '/api/account/firms/:slug/upgrade', checkout.upgrade),
   route('POST', '/api/account/firms/:slug/marketplace/leads/:id/unlock', market.firmUnlock),
   route('GET', '/api/account/firms/:slug/marketplace/unlocked', market.firmUnlocked),
   route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/report', market.firmReport),

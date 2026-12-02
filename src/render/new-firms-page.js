@@ -65,8 +65,7 @@ export function renderNewFirmsPage({ firms }) {
     '  <header class="nf-band"><p class="nf-eyebrow">Newest on LawDB</p><h1>New listed firms</h1>' +
       '<p class="nf-intro">The law firms added to LawDB most recently. Each firm has its own profile with its practice areas, address and ways to get in touch.</p></header>',
     '  <main class="nf-main">' + body + '</main>',
-    '  ' + C.FOOTER,
-    '<script src="/site.js" defer></script>',
+    '  ' + C.FOOTER, // the footer already loads site.js
     '</body>\n</html>\n',
   ].join('\n');
 }

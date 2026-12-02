@@ -75,5 +75,43 @@ ok(!/@|\(\d{3}\)/.test(alert.text) && /first to unlock it/.test(alert.text) && a
 const got = marketplaceReceivedEmail('https://lawdb.ca', { name: 'Ann Lee', practiceAreaLabel: 'Family Law' });
 ok(/one law firm that pays to receive it/.test(got.text) && /cannot promise/.test(got.text) && /not a law firm/.test(got.text) && /reply to this email/.test(got.text), 'the person gets a plain confirmation: it may be offered to one paying firm, no promise, not legal advice, and how to withdraw');
 
+// ---- the doors: request page, Contact page, a firm's own page (the Contact page was added 2 December 2026)
+ok(mk.SOURCE_IDS.join() === 'general,contact-page,firm-page' && Object.values(mk.SOURCES).every((l) => l.length > 3), 'there are three doors, each with a name the admin can read');
+{
+  const sql = readFileSync('migrations/0047_marketplace_contact_channel.sql', 'utf8');
+  const first = readFileSync('migrations/0045_marketplace.sql', 'utf8');
+  ok(/CHECK \(source IN \('general', 'firm-page', 'contact-page'\)\)/.test(sql) && /INSERT INTO marketplace_leads_new[\s\S]*FROM marketplace_leads;/.test(sql) && /DROP TABLE marketplace_leads;/.test(sql) && /RENAME TO marketplace_leads/.test(sql), 'the migration widens the check by rebuilding the table, and copies every row across');
+  const cols = (t) => (t.match(/CREATE TABLE marketplace_leads(?:_new)? \(([\s\S]*?)\n\);/) || [])[1].split('\n').map((l) => l.trim().split(/\s+/)[0]).filter((c) => /^[a-z_]+$/.test(c)).join();
+  ok(cols(sql) === cols(first), 'the rebuilt table has exactly the same columns as the original');
+  ok(['idx_mpl_board', 'idx_mpl_buyer', 'idx_mpl_alerts', 'uq_mpl_source'].every((i) => sql.includes(i)) && /idx_mpl_open[\s\S]*WHERE status = 'approved' AND firm_slug IS NULL/.test(sql), 'every index is recreated, plus one for the inquiries the board actually reads (approved and not yet taken)');
+}
+ok(mk.screenInquiry({ ...good, source: 'contact-page' }, { ...cfg, holdSources: ['contact-page'] }).verdict === 'held' && /Contact page inquiries wait for review/.test(mk.screenInquiry({ ...good, source: 'contact-page' }, { ...cfg, holdSources: ['contact-page'] }).reason), 'a door the admin holds sends its inquiries to review, with the door named');
+ok(mk.screenInquiry({ ...good, source: 'general' }, { ...cfg, holdSources: ['contact-page'] }).verdict === 'approved' && mk.screenInquiry({ ...good, source: 'firm-page' }, { ...cfg, holdSources: ['contact-page'] }).verdict === 'approved' && mk.screenInquiry({ ...good, source: 'contact-page' }, cfg).verdict === 'approved', 'holding one door leaves the others alone, and no door is held by default');
+ok(mk.screenInquiry({ ...good, phone: '12345', source: 'contact-page' }, { ...cfg, holdSources: ['contact-page'] }).verdict === 'rejected', 'junk is refused whether or not its door is held (review is for real inquiries)');
+ok(JSON.stringify(mk.cleanConfig({ holdSources: ['contact-page', 'contact-page', 'general'] }).holdSources) === '["contact-page","general"]' && (() => { try { mk.cleanConfig({ holdSources: ['nope'] }); return false; } catch (e) { return e.status === 422; } })() && (() => { try { mk.cleanConfig({ holdSources: 'general' }); return false; } catch (e) { return e.status === 422; } })(), 'the admin can hold doors; unknown doors and anything that is not a list are refused');
+const rec2 = mk.consentRecord('contact-page', { userAgent: 'x', ipHash: 'h', now: new Date('2026-12-02T12:00:00Z'), page: '/contact' });
+ok(rec2.form === 'contact-page' && rec2.page === '/contact' && rec2.version === mk.CONSENT.version && rec2.text === mk.CONSENT.text && !('page' in mk.consentRecord('general')), 'the consent record keeps the page it was given on (only when there is one)');
+{
+  const f = (extra = {}, msg = 'I need help with a work permit extension and my employer has not filed the paperwork.') => { try { return mk.contactMarketFields({ practiceArea: 'immigration', province: 'mb', city: ' Winnipeg ', urgency: 'week', ...extra }, msg); } catch (e) { return e.status; } };
+  ok(f().practiceArea === 'immigration' && f().province === 'MB' && f().city === 'Winnipeg' && f().urgency === 'week', 'with the box ticked, the kind of lawyer, province (any case), city and urgency are read and tidied');
+  ok(f({ practiceArea: '' }) === 422 && f({ practiceArea: 'astrology' }) === 422 && f({ province: '' }) === 422 && f({ province: 'ZZ' }) === 422 && f({}, 'help me') === 422 && f({ phone: '12345' }) === 422, 'a missing or unknown kind of lawyer or province, a message under a sentence and an impossible phone number are each refused (422)');
+  ok(f({ phone: '204-555-0187' }).practiceArea === 'immigration' && f({ phone: '' }).practiceArea === 'immigration' && f({ urgency: 'whenever' }).urgency === 'unspecified' && f({ city: '' }).city === '', 'a real phone, no phone, an unknown urgency and no city are all fine');
+}
+// the Contact page itself
+{
+  const contact = readFileSync('contact.html', 'utf8');
+  ok(contact.includes(`<span id="ctShareText">${mk.CONSENT.text}</span>`), 'the box on the Contact page carries exactly the stored wording');
+  ok(/id="ctMk" data-market-open="block" hidden/.test(contact) && /<input type="checkbox" id="ctShare" name="shareWider" value="yes">/.test(contact) && !/id="ctShare"[^>]*(checked|required)/.test(contact), 'it is hidden until the marketplace is open, and the box is not ticked in advance and not required');
+  ok(/<div id="ctMkFields" hidden>/.test(contact) && /ctShare[\s\S]{0,200}ctMkFields[\s\S]{0,80}hidden=!c\.checked/.test(contact) || /x\.hidden=!c\.checked/.test(contact), 'the extra details appear only when the box is ticked');
+  const areas = (contact.match(/<select id="ctArea"[\s\S]*?<\/select>/) || [''])[0].match(/value="([a-z]+)"/g) || [];
+  const provs = (contact.match(/<select id="ctProv"[\s\S]*?<\/select>/) || [''])[0].match(/value="([A-Z]{2})"/g) || [];
+  ok(areas.length === mk.AREAS.length && mk.AREAS.every((a) => areas.includes(`value="${a}"`)) && provs.length === mk.PROVINCE_CODES.length && mk.PROVINCE_CODES.every((c) => provs.includes(`value="${c}"`)), 'it offers the ten kinds of lawyer and the thirteen provinces and territories the server accepts');
+  ok(/shareWider='yes'/.test(contact) && /lead\.practiceArea=/.test(contact) && /lead\.province=/.test(contact) && /saved\.then\(function\(r\)/.test(contact), 'the form sends the box with the details and, when it is ticked, waits for the answer so a problem can be fixed');
+  ok(/<span data-market-closed>We never share your details\.<\/span><span data-market-open="inline" hidden>We share your details with a law firm only if you tick the box above\.<\/span>/.test(contact), 'the page never says "we never share your details" while the box is on offer');
+  ok(/id="ctOkShare" hidden/.test(contact), 'a person who ticked the box is told what happens next, and others are not');
+  const priv = readFileSync('privacy-policy.html', 'utf8');
+  ok(/tick the optional box on our Contact page/.test(priv) && /A message you send on our Contact page without ticking that box is read by LawDB only/.test(priv) && /Last updated: December 2, 2026/.test(priv), 'the privacy policy describes the Contact page box, and its date moved');
+}
+
 console.log(bad ? `\n${bad} check(s) failed` : '\nlead marketplace checks passed');
 process.exit(bad ? 1 : 0);

@@ -9,6 +9,12 @@ export const AREAS = Object.keys(PRACTICE);
 export const AREA_LABEL = Object.fromEntries(Object.entries(PRACTICE).map(([k, v]) => [k, v[1]]));
 export const PROVINCE_CODES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'NL', 'PE', 'NT', 'NU', 'YT'];
 export const URGENCY = { today: 'Needs help today', week: 'This week', month: 'Within a month', planning: 'Planning ahead', unspecified: 'Not said' };
+// The doors an inquiry can come through. Everything after the door (screening, the preview, the board, alerts, unlocking, refunds) is the same for all of them.
+//   general       the "tell us what you need" request page (/request-a-lawyer), which always asks for the consent tick
+//   contact-page  the optional box on the Contact page (/contact): only a message sent with the box ticked ever reaches the marketplace
+//   firm-page     the optional box on a firm's own form: the enquiry goes to that firm either way; this adds ONE inquiry for another firm
+export const SOURCES = { general: 'Request page', 'contact-page': 'Contact page', 'firm-page': "A firm's own page" };
+export const SOURCE_IDS = Object.keys(SOURCES);
 export const REPORT_REASONS = { disconnected: 'The phone number is disconnected', spam: 'It is spam', fake: 'It is fake', other: 'Something else' };
 
 // ---------------------------------------------------------------- consent
@@ -18,8 +24,8 @@ export const CONSENT = {
   version: 'mp-inquiry-2026-11-v1',
   text: 'I agree that LawDB may share my inquiry and contact details with one law firm that pays to receive it. Only one firm will receive it. LawDB may also contact me about my inquiry.',
 };
-export function consentRecord(form, { userAgent = '', ipHash = '', now = new Date() } = {}) {
-  return { form, version: CONSENT.version, text: CONSENT.text, at: now.toISOString(), userAgent: String(userAgent).slice(0, 200), ipHash };
+export function consentRecord(form, { userAgent = '', ipHash = '', now = new Date(), page = '' } = {}) {
+  return { form, version: CONSENT.version, text: CONSENT.text, at: now.toISOString(), userAgent: String(userAgent).slice(0, 200), ipHash, ...(page ? { page: String(page).slice(0, 200) } : {}) };
 }
 
 // ---------------------------------------------------------------- settings
@@ -31,6 +37,7 @@ export const DEFAULTS = {
   expiryDays: 7,                     // and then it is gone
   headStartMinutes: 20,              // Featured firms see a new inquiry this long before everyone else
   holdAreas: [],                     // practice areas whose inquiries always wait for the admin (the sensitive-wording check always applies)
+  holdSources: [],                   // doors (SOURCES) whose inquiries always wait for the admin: switch a new door on in review, then let it list by itself once its quality is known
   welcomeCredits: 0,                 // credits a firm gets the first time it opens the marketplace (the brief says "consider 1 to 2"; a credit is a dollar, so it is off)
   alertWaveSize: 15, alertGapMinutes: 5, alertMaxWaves: 3,
   reportHours: 48,
@@ -63,6 +70,7 @@ export function cleanConfig(body) {
       for (const [a, p] of Object.entries(v)) { if (!AREAS.includes(a)) throw new HttpError(422, `Unknown practice area: ${a}`); out.prices[a] = Math.round(num(p, 1, 5000, `The price for ${a}`)); }
     }
     else if (k === 'holdAreas') { if (!Array.isArray(v) || v.some((a) => !AREAS.includes(a))) throw new HttpError(422, 'holdAreas must be a list of practice areas'); out.holdAreas = [...new Set(v)]; }
+    else if (k === 'holdSources') { if (!Array.isArray(v) || v.some((s) => !SOURCE_IDS.includes(s))) throw new HttpError(422, 'holdSources must be a list of inquiry sources'); out.holdSources = [...new Set(v)]; }
     else if (k === 'fullHours') out.fullHours = num(v, 0.00001, 24 * 30, 'fullHours');
     else if (k === 'discountPercent') out.discountPercent = Math.round(num(v, 0, 90, 'discountPercent'));
     else if (k === 'expiryDays') out.expiryDays = num(v, 0.00001, 30, 'expiryDays');
@@ -142,7 +150,7 @@ const SENSITIVE = [
 const digits = (s) => String(s || '').replace(/\D/g, '');
 
 // Returns { verdict: 'approved' | 'held' | 'rejected', reason }. Rejected is junk (the person is told nothing different); held waits for the admin.
-export function screenInquiry({ name, email, phone, description, practiceArea, province }, cfg = DEFAULTS) {
+export function screenInquiry({ name, email, phone, description, practiceArea, province, source }, cfg = DEFAULTS) {
   const n = String(name || '').trim(), d = String(description || '').trim(), e = String(email || '').trim().toLowerCase();
   if (n.length < 2 || n.length > 100 || !/[A-Za-zÀ-ÿ]/.test(n)) return { verdict: 'rejected', reason: 'no usable name' };
   if (!isEmail(e) || DISPOSABLE.has(e.split('@')[1])) return { verdict: 'rejected', reason: 'email is not usable' };
@@ -154,6 +162,7 @@ export function screenInquiry({ name, email, phone, description, practiceArea, p
   if (!AREAS.includes(practiceArea) || !PROVINCE_CODES.includes(province)) return { verdict: 'rejected', reason: 'no practice area or province' };
   for (const [re, why] of SENSITIVE) if (re.test(d)) return { verdict: 'held', reason: `sensitive: ${why}` };
   if ((cfg.holdAreas || []).includes(practiceArea)) return { verdict: 'held', reason: `${AREA_LABEL[practiceArea]} inquiries wait for review` };
+  if ((cfg.holdSources || []).includes(source)) return { verdict: 'held', reason: `${SOURCES[source]} inquiries wait for review` };
   return { verdict: 'approved', reason: '' };
 }
 
@@ -170,14 +179,16 @@ export function priceFor(cfg, area, approvedAt, now = new Date()) {
 // ---------------------------------------------------------------- inquiries (intake)
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-// Creates an inquiry from a form the person filled in, after they agreed to the wording. `source` is 'general' (the "find me a lawyer" form) or 'firm-page' (the optional
-// tick box on a firm's form, with `sourceLeadId` and `sourceFirm`). Returns { id, status }. Junk is stored as rejected, with its details cleared.
-export async function createInquiry(env, input, { source, sourceLeadId = null, sourceFirm = null, userAgent = '', ipHash = '' }) {
+// Creates an inquiry from a form the person filled in, after they agreed to the wording. `source` is one of SOURCES: 'general' (the "find me a lawyer" form), 'contact-page' (the
+// optional box on the Contact page) or 'firm-page' (the optional box on a firm's form, with `sourceFirm`). A door that keeps a saved copy of the message passes `sourceLeadId`, and the
+// unique index on it means one message can never become two inquiries. Returns { id, status }. Junk is stored as rejected, with its details cleared.
+export async function createInquiry(env, input, { source, sourceLeadId = null, sourceFirm = null, userAgent = '', ipHash = '', page = '' }) {
+  if (!SOURCE_IDS.includes(source)) throw new Error(`unknown inquiry source: ${source}`);
   const cfg = await getConfig(env);
   const practiceArea = clean(input.practiceArea, 20), province = clean(input.province, 3).toUpperCase(), city = clean(input.city, 60);
   const urgency = Object.hasOwn(URGENCY, input.urgency) ? input.urgency : 'unspecified';
   const person = { name: clean(input.name, 100), email: clean(input.email, 254).toLowerCase(), phone: clean(input.phone, 30), description: clean(input.description, 3000) };
-  const verdict = screenInquiry({ ...person, practiceArea, province }, cfg);
+  const verdict = screenInquiry({ ...person, practiceArea, province, source }, cfg);
   const now = new Date();
   const approved = verdict.verdict === 'approved';
   const status = verdict.verdict === 'rejected' ? 'rejected' : verdict.verdict === 'held' ? 'held' : 'approved';
@@ -186,9 +197,32 @@ export async function createInquiry(env, input, { source, sourceLeadId = null, s
     `INSERT INTO marketplace_leads (source, source_lead_id, source_firm, practice_area, province, city, urgency, summary_public, details, consent, status, hold_reason, approved_at, expires_at, alert_next_at, ip_hash)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(source, sourceLeadId, sourceFirm, AREAS.includes(practiceArea) ? practiceArea : 'litigation', PROVINCE_CODES.includes(province) ? province : 'ON', city, urgency, summary,
-    status === 'rejected' ? null : JSON.stringify(person), JSON.stringify(consentRecord(source, { userAgent, ipHash, now })), status, status === 'approved' ? null : verdict.reason || null,
+    status === 'rejected' ? null : JSON.stringify(person), JSON.stringify(consentRecord(source, { userAgent, ipHash, now, page })), status, status === 'approved' ? null : verdict.reason || null,
     approved ? sqlTime(now) : null, approved ? sqlTime(new Date(now.getTime() + cfg.expiryDays * 86400e3)) : null, approved ? sqlTime(now) : null, ipHash || null).run();
   return { id: res.meta.last_row_id, status, reason: verdict.reason };
+}
+
+// The two quiet limits every door shares (they are not errors the person is told about at the Contact page, where the message itself is still delivered): at most five
+// inquiries an hour from one connection, and the same person asking for the same kind of lawyer twice in a day is one inquiry. Returns 'ip', 'duplicate' or null.
+export async function inquiryLimits(env, { email, practiceArea, ipHash }) {
+  const [fromIp, same] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_leads WHERE ip_hash = ? AND created_at > datetime('now', '-1 hour')").bind(ipHash).first(),
+    env.DB.prepare("SELECT 1 FROM marketplace_leads WHERE json_extract(details, '$.email') = ? AND practice_area = ? AND created_at > datetime('now', '-1 day')").bind(String(email || '').trim().toLowerCase(), practiceArea).first(),
+  ]);
+  if (fromIp.n >= 5) return 'ip';
+  return same ? 'duplicate' : null;
+}
+
+// What the Contact page must add to a message for it to become an inquiry (the optional box is ticked): the kind of lawyer and the province, a description of at least a sentence,
+// and a phone number that could be one. Refuses with a reason the person can act on, BEFORE anything is saved, so they can fix the form and send again.
+export function contactMarketFields(input, message) {
+  const practiceArea = clean(input.practiceArea, 20), province = clean(input.province, 3).toUpperCase();
+  if (!AREAS.includes(practiceArea)) throw new HttpError(422, 'Choose the kind of lawyer you need.');
+  if (!PROVINCE_CODES.includes(province)) throw new HttpError(422, 'Choose your province.');
+  if (clean(message, 3000).length < 25) throw new HttpError(422, 'Please tell us a little more about what you need (a sentence or two).');
+  const phone = clean(input.phone, 30);
+  if (phone && digits(phone).length < 10) throw new HttpError(422, 'That phone number looks too short. Leave it empty or add the area code.');
+  return { practiceArea, province, city: clean(input.city, 60), urgency: Object.hasOwn(URGENCY, input.urgency) ? input.urgency : 'unspecified' };
 }
 
 // ---------------------------------------------------------------- firms

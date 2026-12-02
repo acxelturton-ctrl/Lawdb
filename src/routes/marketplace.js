@@ -33,12 +33,9 @@ export async function submitInquiry({ request, env, url, exec }) {
   if (!mk.PROVINCE_CODES.includes(text(input.province, 3).toUpperCase())) throw new HttpError(422, 'Choose your province.');
   if (text(input.description, 3000).length < 25) throw new HttpError(422, 'Please tell us a little more about what you need (a sentence or two).');
   const ipHash = await ipHashOf(request);
-  const [fromIp, same] = await Promise.all([
-    env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_leads WHERE ip_hash = ? AND created_at > datetime('now', '-1 hour')").bind(ipHash).first(),
-    env.DB.prepare("SELECT 1 FROM marketplace_leads WHERE json_extract(details, '$.email') = ? AND practice_area = ? AND created_at > datetime('now', '-1 day')").bind(text(input.email, 254).toLowerCase(), text(input.practiceArea, 20)).first(),
-  ]);
-  if (fromIp.n >= 5) throw new HttpError(429, 'Too many requests from your connection. Please try again later.');
-  if (same) return reply({ ok: true }, 201); // the same request twice is one request
+  const limit = await mk.inquiryLimits(env, { email: text(input.email, 254), practiceArea: text(input.practiceArea, 20), ipHash });
+  if (limit === 'ip') throw new HttpError(429, 'Too many requests from your connection. Please try again later.');
+  if (limit === 'duplicate') return reply({ ok: true }, 201); // the same request twice is one request
   const lead = await mk.createInquiry(env, input, { source: 'general', userAgent: request.headers.get('user-agent') || '', ipHash });
   announce(env, exec, originOf(env, url), lead, input);
   return reply({ ok: true }, 201);
@@ -140,17 +137,20 @@ export async function firmLedger({ request, env, params }) {
 // ---------------------------------------------------------------- admin
 export async function adminOverview({ request, env }) {
   await requireAdmin(env, request);
-  const [cfg, leads, money, firms, reports] = await Promise.all([
+  const [cfg, leads, money, firms, reports, doors] = await Promise.all([
     mk.getConfig(env),
     env.DB.prepare('SELECT status, COUNT(*) AS n FROM marketplace_leads GROUP BY status').all(),
     env.DB.prepare("SELECT type, COUNT(*) AS n, SUM(amount) AS credits FROM marketplace_ledger GROUP BY type").all(),
     env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(balance), 0) AS balance FROM marketplace_firms').first(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_reports WHERE status = 'open'").first(),
+    env.DB.prepare('SELECT source, status, COUNT(*) AS n FROM marketplace_leads GROUP BY source, status').all(), // which door each inquiry came through, and what became of it
   ]);
+  const bySource = Object.fromEntries(mk.SOURCE_IDS.map((id) => [id, {}]));
+  for (const r of doors.results) (bySource[r.source] ||= {})[r.status] = r.n;
   const by = Object.fromEntries(money.results.map((r) => [r.type, r]));
   const sold = -(by.unlock?.credits || 0), refunded = by.refund?.credits || 0;
   return reply({
-    config: cfg, defaults: mk.DEFAULTS, areas: mk.AREA_LABEL,
+    config: cfg, defaults: mk.DEFAULTS, areas: mk.AREA_LABEL, sources: mk.SOURCES, bySource,
     stats: { leads: Object.fromEntries(leads.results.map((r) => [r.status, r.n])), unlocks: by.unlock?.n || 0, creditsSold: sold, creditsRefunded: refunded, netRevenue: sold - refunded, topUps: by.topup?.credits || 0, topUpCount: by.topup?.n || 0, granted: (by.promo?.credits || 0) + (by.adjust?.credits || 0), firms: firms.n, balances: firms.balance, openReports: reports.n },
   });
 }
@@ -162,8 +162,10 @@ export async function adminLeads({ request, env, url }) {
   await requireAdmin(env, request);
   const st = url.searchParams.get('status') || 'held';
   if (!['held', 'approved', 'unlocked', 'expired', 'rejected'].includes(st)) throw new HttpError(422, 'Unknown status');
-  const { results } = await env.DB.prepare('SELECT id, source, source_firm, practice_area, province, city, urgency, summary_public, details, status, hold_reason, created_at, approved_at, expires_at, firm_slug, unlocked_at, price_paid FROM marketplace_leads WHERE status = ? ORDER BY id DESC LIMIT 100').bind(st).all();
-  return reply({ leads: results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null, practiceAreaLabel: mk.AREA_LABEL[r.practice_area] })) });
+  const { results } = await env.DB.prepare('SELECT id, source, source_firm, practice_area, province, city, urgency, summary_public, details, consent, status, hold_reason, created_at, approved_at, expires_at, firm_slug, unlocked_at, price_paid FROM marketplace_leads WHERE status = ? ORDER BY id DESC LIMIT 100').bind(st).all();
+  // The record of what the person agreed to is shown without the browser string or the scrambled address: which wording (version), when, and on which form and page.
+  const agreed = (c) => { try { const j = JSON.parse(c); return { version: j.version, at: j.at, form: j.form, page: j.page || null }; } catch { return null; } };
+  return reply({ leads: results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null, consent: agreed(r.consent), practiceAreaLabel: mk.AREA_LABEL[r.practice_area], sourceLabel: mk.SOURCES[r.source] || r.source })) });
 }
 // A held inquiry waits for this: approve it (it is listed from now, with its seven days) or reject it (its details are cleared).
 export async function adminLeadDecision({ request, env, params }) {

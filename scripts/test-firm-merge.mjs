@@ -12,8 +12,13 @@ const read = (p) => readFileSync(p, 'utf8');
 const found = new Set();
 for (const f of readdirSync('migrations').filter((x) => x.endsWith('.sql'))) {
   const sql = read(`migrations/${f}`);
-  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;/g)) if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]);
-  for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN firm_slug\b/g)) found.add(m[1]);
+  // in the order the file says it: a table that is rebuilt (a new copy created, the old one dropped, the copy renamed) counts once, under its final name
+  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;|ALTER TABLE (\w+) ADD COLUMN firm_slug\b|DROP TABLE (?:IF EXISTS )?(\w+)|ALTER TABLE (\w+) RENAME TO (\w+)/g)) {
+    if (m[1]) { if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]); }
+    else if (m[3]) found.add(m[3]);
+    else if (m[4]) found.delete(m[4]);
+    else if (m[5]) { if (found.delete(m[5])) found.add(m[6]); }
+  }
 }
 const handled = new Set([...MERGE_MOVED, ...MERGE_DROPPED]);
 const missing = [...found].filter((t) => !handled.has(t)), extra = [...handled].filter((t) => !found.has(t));

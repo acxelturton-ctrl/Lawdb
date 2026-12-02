@@ -2,12 +2,15 @@
 // these numbers, so a price changes here and nowhere else (then run the two apply scripts, which rewrite the pages).
 //
 //   Basic                free: the firm and every lawyer it lists (name, role, years in practice)
-//   Featured firm        FIRM_PRICE per month: priority placement, the firm's own page, analytics, enquiries (the Featured benefits), and the right for its lawyers to go Featured too
-//   Featured lawyer      LAWYER_PRICE per month, only at a Featured firm: a profile page of their own, education, languages, awards, a direct phone number and their own pin on the map
+//   Featured firm        FIRM_PRICE per month: priority placement, the firm's own page, analytics, enquiries (the Featured benefits), and a page of their own for up to FIRM_LAWYER_PAGES of its lawyers
+//   Featured lawyer      LAWYER_PRICE per month, paid by the lawyer: for a lawyer whose firm is not Featured (or beyond the pages the firm plan includes). A profile page of their own, education,
+//                        languages, awards, a direct phone number and their own pin on the map. It does not need the firm to be Featured.
 //
-// The two Stripe payment links are set in wrangler.jsonc (STRIPE_PAYMENT_LINK for the firm plan, STRIPE_LAWYER_PAYMENT_LINK for the lawyer plan); docs/STRIPE_SETUP.md says how.
+// Both are sold on Stripe Checkout pages the site makes itself at these prices (src/lib/stripe-checkout.js, needs the STRIPE_SECRET_KEY secret; docs/STRIPE_SETUP.md). A firm pays from its
+// dashboard; a lawyer pays from a link the admin makes for them after checking them against the law society (src/lib/lawyer-billing.js).
 export const FIRM_PRICE = 199;
-export const LAWYER_PRICE = 99;
+export const LAWYER_PRICE = 49;       // an individual Featured lawyer
+export const FIRM_LAWYER_PAGES = 3;   // lawyer pages the firm plan includes
 export const TRIAL_DAYS = 30;
 export const FIRM_PRICE_LABEL = '$' + FIRM_PRICE + ' / month';
 export const LAWYER_PRICE_LABEL = '$' + LAWYER_PRICE + ' / month';

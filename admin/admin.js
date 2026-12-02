@@ -5,6 +5,7 @@
 import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, CASE_LABELS, PROVINCES } from './ui.js';
 import { analyticsView } from './firm-analytics.js';
 import { profileEditor } from './profile-editor.js';
+import { viewMarketplaceAdmin } from './marketplace-panel.js';
 
 const app = document.getElementById('app');
 
@@ -36,7 +37,7 @@ function renderLogin() {
 let pendingCount = 0;
 let paymentCount = 0;
 let commentCount = 0;
-const TABS = [['overview', 'Overview'], ['approvals', 'Approvals'], ['leads', 'Leads'], ['outreach', 'Outreach'], ['firms', 'Firms'], ['logos', 'Logos'], ['lawyerphotos', 'Lawyer photos'], ['news', 'News'], ['traffic', 'Traffic'], ['projects', 'Projects'], ['journal', 'Journal'], ['search', 'Search'], ['reviews', 'Reviews'], ['payments', 'Payments'], ['people', 'People'], ['activity', 'Activity']];
+const TABS = [['overview', 'Overview'], ['approvals', 'Approvals'], ['leads', 'Leads'], ['outreach', 'Outreach'], ['firms', 'Firms'], ['logos', 'Logos'], ['lawyerphotos', 'Lawyer photos'], ['news', 'News'], ['traffic', 'Traffic'], ['projects', 'Projects'], ['journal', 'Journal'], ['search', 'Search'], ['reviews', 'Reviews'], ['payments', 'Payments'], ['marketplace', 'Lead Marketplace'], ['people', 'People'], ['activity', 'Activity']];
 
 // The bar at the top shows the live counts and the clock; the user menu is on its right. The menu bar under it is the list of sections.
 let appStats = null;
@@ -268,7 +269,58 @@ async function viewFirms() {
   return h('div', null,
     h('div', { class: 'fh' }, h('h1', null, 'Firms'), h('div', { class: 'row' }, h('a', { href: '#firms/import' }, h('button', { type: 'button' }, 'Import from a spreadsheet')), h('a', { href: '#firms/new' }, h('button', { class: 'primary', type: 'button' }, 'Add a firm')))),
     h('p', { class: 'sum' }, 'Everything here is saved to the database and shows on the Find Lawyers page, the directory pages, search and the map within about a minute.'),
+    multiLocationPanel(),
     filters, body);
+}
+
+// One company, one profile: the companies that have a listing for each city, each to be folded into ONE profile with its other offices inside it.
+// "Sure" groups share a website and a name; "check" groups share only a name, so a person decides (src/lib/multi-location.js).
+function multiLocationPanel() {
+  const inner = h('div', { class: 'inner' }, h('p', { class: 'muted' }, 'Loading\u2026'));
+  const msg = h('div', { class: 'ed-out' });
+  const place = (f) => `${f.city}, ${f.province}`;
+  const sure2 = (btn, label, ask) => { if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = ask; return false; } btn.disabled = true; btn.textContent = label; return true; };
+  async function run(body, btn, label) {
+    try {
+      const r = await api('POST', '/api/admin/multi-location/merge', body);
+      const ok = r.results.map((x) => `${x.main.name}: ${x.merged.join(', ')}`).join('; ');
+      msg.replaceChildren(note(r.failed.length ? 'msg-err' : 'msg-ok', `Merged ${r.merged} listing${r.merged === 1 ? '' : 's'} into ${r.groups} profile${r.groups === 1 ? '' : 's'}. ${ok}.` + (r.failed.length ? ' Not merged: ' + r.failed.map((f) => `${f.city || f.slug} (${f.error})`).join('; ') + '.' : '')));
+      load();
+    } catch (err) { msg.replaceChildren(note('msg-err', err.message)); btn.disabled = false; btn.textContent = label; delete btn.dataset.sure; }
+  }
+  function payingBox(paying) {
+    const names = (g) => [g.main, ...g.others].map((x, i) => [i ? ', ' : '', h('a', { href: '#firms/edit/' + x.slug }, `${x.city}, ${x.province}`), x.featured ? ' (Featured)' : x.linked ? ' (office page)' : '']);
+    return h('div', null,
+      h('h3', null, `Paying (${paying.length}): Featured, so several listings are allowed`),
+      h('p', { class: 'ed-hint' }, 'Only a firm that pays for Featured may have a listing for each office. These are left alone; link their listings as office pages (the firm\'s editor, "Offices in other cities") so one plan covers all of them.'),
+      paying.map((g) => h('div', { class: 'ml-group' }, h('b', null, g.main.name), h('p', { class: 'muted' }, names(g)))));
+  }
+  function group(g, sure) {
+    const label = 'Merge into one profile';
+    const go = h('button', { type: 'button' }, label);
+    go.addEventListener('click', () => { if (sure2(go, 'Merging\u2026', `Click again to confirm: delete ${g.others.length} and keep ${place(g.main)}`)) run({ main: g.main.slug }, go, label); });
+    return h('div', { class: 'ml-group' },
+      h('div', { class: 'row spread' }, h('b', null, g.main.name), go),
+      h('p', { class: 'muted' }, 'Keep ', h('a', { href: '#firms/edit/' + g.main.slug }, place(g.main)), ` (${g.main.reviews} Google reviews${g.main.owners ? ', has an owner' : ''}). Fold in: `,
+        g.others.map((o, i) => [i ? ', ' : '', h('a', { href: '#firms/edit/' + o.slug }, place(o)), o.owners ? ' (has an owner)' : '']),
+        sure ? '' : '. Different websites: look before you merge.'));
+  }
+  async function load() {
+    try {
+      const { sure, check, paying = [] } = await api('GET', '/api/admin/multi-location');
+      const all = h('button', { type: 'button', class: 'danger' }, `Merge all ${sure.length} sure group${sure.length === 1 ? '' : 's'}`);
+      const allLabel = all.textContent;
+      all.addEventListener('click', () => { if (sure2(all, 'Merging\u2026', `Click again to confirm: delete ${sure.reduce((n, g) => n + g.others.length, 0)} listings, keep ${sure.length} profiles`)) run({ all: true }, all, allLabel); });
+      inner.replaceChildren(
+        h('p', { class: 'ed-hint' }, 'One company should have one profile. Each group below is a company with a listing in several cities. Merging keeps the listing shown, adds the others\' address, phone and website to its Offices, moves their owners and numbers to it, and sends their old addresses to it for good. It cannot be undone, and those cities no longer list the firm on its own.'),
+        sure.length ? h('div', null, h('h3', null, `Sure (${sure.length}): the same website and name`), h('div', { class: 'row' }, all), sure.map((g) => group(g, true))) : h('p', { class: 'ed-hint' }, 'No sure groups left.'),
+        check.length ? h('div', null, h('h3', null, `Check (${check.length}): the same name, a different website`), check.map((g) => group(g, false))) : null,
+        paying.length ? payingBox(paying) : null, msg);
+    } catch (err) { inner.replaceChildren(note('msg-err', err.message)); }
+  }
+  let loaded = false;
+  return h('details', { class: 'ed-addr ml-panel', ontoggle: (e) => { if (e.target.open && !loaded) { loaded = true; load(); } } },
+    h('summary', null, 'Same company, several cities (merge into one profile)'), inner);
 }
 
 // One firm's Edit Profile page.
@@ -626,6 +678,11 @@ async function viewApprovals() {
       matchNote(m),
       m.message && h('p', { class: 'quote' }, m.message),
       m.otherOwners && h('p', { class: 'msg-err' }, 'This firm already has an approved owner: ' + m.otherOwners),
+      // one company, one profile: the same name listed in other cities is merged into one profile before a second owner is approved, unless the company pays for Featured
+      m.sameName && m.sameName.length > 0 && ((m.featured || m.sameName.some((x) => x.featured))
+        ? h('p', { class: 'muted' }, 'Listed ' + (m.sameName.length + 1) + ' times under this name (' + [m, ...m.sameName].map((x) => x.city).join(', ') + '). This company is Featured, so a listing for each office is allowed: link them as office pages (Firm editor, "Offices in other cities") so one plan covers all.')
+        : h('p', { class: 'msg-err' }, 'Listed ' + (m.sameName.length + 1) + ' times under this name (' + [m, ...m.sameName].map((x) => x.city).join(', ') + '). Only a firm that pays for Featured has a listing per office: merge them into one profile first, from ',
+          h('a', { href: '#firms/edit/' + m.sameName[0].slug }, m.sameName[0].city + ' listing'), ' (open "Same firm in other cities").')),
       m.isNewListing && h('p', { class: 'muted' }, 'Not public yet. It goes live when you approve.'),
       m.mainSlug && h('p', { class: 'muted' }, 'An office page of ', h('b', null, m.mainName || m.mainSlug), '. It follows that firm\'s Featured plan, so there is nothing to charge.'),
       needsCoords && h('div', null,
@@ -1307,7 +1364,7 @@ async function viewActivity() {
 }
 
 // ---------------------------------------------------------------- router
-const VIEWS = { overview: viewOverview, approvals: viewApprovals, leads: viewLeads, outreach: viewOutreach, firms: viewFirms, logos: viewLogos, lawyerphotos: viewLawyerPhotos, news: viewNews, traffic: viewTraffic, projects: viewProjects, journal: viewJournal, search: viewSearch, reviews: viewReviews, payments: viewPayments, people: viewPeople, activity: viewActivity };
+const VIEWS = { marketplace: viewMarketplaceAdmin, overview: viewOverview, approvals: viewApprovals, leads: viewLeads, outreach: viewOutreach, firms: viewFirms, logos: viewLogos, lawyerphotos: viewLawyerPhotos, news: viewNews, traffic: viewTraffic, projects: viewProjects, journal: viewJournal, search: viewSearch, reviews: viewReviews, payments: viewPayments, people: viewPeople, activity: viewActivity };
 
 let me; // the signed-in admin, for re-rendering after an action
 // "#firms/edit/<username>", "#firms/new" and "#firms/import" are pages inside the Firms section; every other address is a section on its own.

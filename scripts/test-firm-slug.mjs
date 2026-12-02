@@ -15,8 +15,13 @@ ok(['Has Space', 'under_score', '-lead', 'trail-', 'double--dash', 'a/b', '../x'
 const found = new Set();
 for (const f of readdirSync('migrations').filter((x) => x.endsWith('.sql'))) {
   const sql = readFileSync(`migrations/${f}`, 'utf8');
-  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;/g)) if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]);
-  for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN firm_slug\b/g)) found.add(m[1]);
+  // in the order the file says it: a table that is rebuilt (a new copy created, the old one dropped, the copy renamed) counts once, under its final name
+  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;|ALTER TABLE (\w+) ADD COLUMN firm_slug\b|DROP TABLE (?:IF EXISTS )?(\w+)|ALTER TABLE (\w+) RENAME TO (\w+)/g)) {
+    if (m[1]) { if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]); }
+    else if (m[3]) found.add(m[3]);
+    else if (m[4]) found.delete(m[4]);
+    else if (m[5]) { if (found.delete(m[5])) found.add(m[6]); }
+  }
 }
 const missing = [...found].filter((t) => !SLUG_TABLES.includes(t)), extra = SLUG_TABLES.filter((t) => !found.has(t));
 ok(missing.length === 0, `every table that stores a firm's slug is moved with it${missing.length ? ' (missing: ' + missing.join(', ') + ')' : ` (${found.size} tables)`}`);
@@ -25,7 +30,7 @@ ok(extra.length === 0 && new Set(SLUG_TABLES).size === SLUG_TABLES.length, `the 
 // the wiring
 const read = (p) => readFileSync(p, 'utf8');
 ok(/route\('PUT', '\/api\/admin\/firms\/:slug\/slug', admin\.firmRename\)/.test(read('src/worker.js')) && /export async function firmRename[\s\S]*?requireAdmin/.test(read('src/routes/admin.js')), 'the route is registered and admin only');
-ok(/redirectTarget\(env, m\[1\]\)[\s\S]*?status: 301/.test(read('src/routes/firm-page.js')) && /redirectTarget\(env, ref\.firmSlug\)/.test(read('src/routes/story-page.js')), "an old address redirects, for the firm's page and for its stories (a 301, before the saved copy is served)");
+ok(/currentAddress\(env, m\[1\]\)[\s\S]*?status: 301/.test(read('src/routes/firm-page.js')) && /redirectTarget\(env, ref\.firmSlug\)/.test(read('src/routes/story-page.js')), "an old address redirects, for the firm's page and for its stories (a 301, before the saved copy is served)");
 ok(/firm_redirects: 'SELECT/.test(read('src/lib/backup.js')) && /PRAGMA defer_foreign_keys = on/.test(read('src/lib/firm-slug.js')) && /json_set\(data, '\$\.slug'/.test(read('src/lib/firm-slug.js')), 'the redirects are backed up, the move is one batch with foreign keys checked at the end, and the address inside the firm record is updated');
 ok(/'\/api\/admin\/firms\/\$\{slug\}\/slug'|\/slug`/.test(read('admin/profile-editor.js')) && /Change the page address/.test(read('admin/profile-editor.js')), 'the admin Edit Profile page has the control');
 

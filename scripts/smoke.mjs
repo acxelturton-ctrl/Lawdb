@@ -7,6 +7,8 @@ import { createPublicKey, createVerify, createHash } from 'node:crypto';
 import zlib from 'node:zlib';
 import { isDeepStrictEqual } from 'node:util';
 import { emailMatch } from '../src/routes/admin.js';
+import { loadHandles } from './lib/firm-handles.mjs';
+import { LAWDB_RATINGS } from '../src/lib/features.js';
 import { checkOwnerText } from '../src/lib/content-rules.js';
 import { postalOf } from '../src/lib/geocode.js';
 import { provinceAt } from '../src/lib/map-land.js';
@@ -23,6 +25,10 @@ const ok = (cond, label) => {
 };
 let cookie = '';
 // Every request comes from a made-up address per run, so rate limits never interfere between reruns.
+// The site's own "pay by card" (src/routes/checkout.js) only runs when a Stripe key is set. CI and this computer set a made-up one in .dev.vars, pointed at a stand-in for
+// api.stripe.com on 127.0.0.1:8796 that this script starts (STRIPE_SECRET_KEY, STRIPE_API_BASE). Without them the Upgrade button is a payment link, or absent.
+const KEYED_CHECKOUT = existsSync('.dev.vars') && /^STRIPE_SECRET_KEY=/m.test(readFileSync('.dev.vars', 'utf8'));
+const upgradeMode = (url, slug) => (url === `/api/account/firms/${slug}/upgrade` ? 'route' : /^https:\/\/buy\.stripe\.com\//.test(url || '') ? 'link' : url === null ? 'none' : 'bad');
 const RUN_IP = `192.0.2.${1 + Math.floor(Math.random() * 250)}`;
 // The sign-up limits count per address, so two tests that happen to draw the same made-up address would make a limit test fail by chance: every draw is new.
 const usedIps = new Set();
@@ -69,6 +75,9 @@ const getRaw = async (path) => {
   const res = await fetch(BASE + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   return { status: res.status, headers: res.headers, text: await res.text() };
 };
+// A firm's page is lawdb.ca/<handle> (no dashes), and the old /firms/<slug> redirects there: the address of a firm's page, asked of the public API (a firm with no handle yet is at /<slug>)
+const firmAt = async (slug) => { const r = await call('GET', '/api/firms/' + slug); return '/' + ((r.data && r.data.handle) || slug); };
+const hdl = (slug) => '/' + slug.replace(/-/g, ''); // the address an admin's new slug gets: the slug without its dashes
 const inlineFirms = (html) => {
   const m = html.match(/^const firms = (\[.*\]);$/m);
   return m ? JSON.parse(m[1]) : null;
@@ -234,7 +243,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const noPinFirm = (await call('GET', '/api/firms/' + noPin.data.slug)).data;
   ok(noPinFirm.lat >= 43 && noPinFirm.lat <= 44 && noPinFirm.lng >= -80 && noPinFirm.lng <= -79 && noPinFirm.approxCoords === true, 'create: without coordinates the pin goes to the middle of the city and is marked approximate');
   ok(postalOf('103 Church St #400, Toronto, ON M5C 2G3')?.full === 'M5C 2G3' && postalOf('50 Main St, Ottawa ON k1p6l2')?.area === 'K1P' && postalOf('no code here') === null && postalOf('PO Box D1D 1D1') === null, 'a postal code written in an address is picked out, so it can place the pin');
-  const noPinPage = await getRaw('/firms/' + noPin.data.slug);
+  const noPinPage = await getRaw(await firmAt(noPin.data.slug));
   ok(noPinPage.status === 200 && !noPinPage.text.includes('maps?q='), 'an approximate pin hides the exact-location map on the firm page');
   ok((await call('POST', '/api/admin/firms', { ...body, caseTypes: ['nonsense'] })).status === 422, 'create: unknown category refused');
   ok((await call('POST', '/api/admin/firms', { ...body, hours: { 1: [['17:00', '08:00']] } })).status === 422, 'create: backwards hours refused');
@@ -243,7 +252,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const slug2 = made.data.slug;
   ok(/^[a-z0-9-]+$/.test(slug2), `create: safe address (${slug2.slice(0, 40)}...)`);
 
-  const pg = await getRaw('/firms/' + slug2);
+  const pg = await getRaw(await firmAt(slug2));
   ok(pg.status === 200 && pg.headers.get('x-lawdb-source') === 'database', 'new firm has a page rendered from the database');
   ok(!pg.text.includes('<script>alert(1)</script>') && pg.text.includes('Smoke &lt;script&gt;alert(1)&lt;/script&gt; &amp; Associates'), 'firm name is escaped in the page');
   ok(!pg.text.includes('About <b>us</b>') && pg.text.includes('About &lt;b&gt;us&lt;/b&gt;') && pg.text.includes('<br><br>Second paragraph'), 'about text is escaped and keeps paragraphs');
@@ -256,44 +265,44 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(!pg.text.includes('class="guide"') && pg.text.includes('class="lw-car"') && pg.text.includes('id="leadForm-' + slug2 + '"'), 'a Basic firm has nearby firms and a contact form, but not the shared "Before you call" guide');
   // the guide is a Featured benefit
   // Who is Featured in the real data: only Barbarian Law and Blottman Legal Services (they have a commission arrangement with LawDB)
-  const dbPage = (await getRaw('/firms/daniel-brown-law-llp')).text;
+  const dbPage = (await getRaw(await firmAt('daniel-brown-law-llp'))).text;
   ok(!dbPage.includes('class="guide"') && !dbPage.includes('Featured on LawDB') && !dbPage.includes('Verified LawDB Featured firm') && dbPage.includes('Basic listing'), 'a firm taken off Featured (Daniel Brown Law LLP) now reads and behaves as a Basic listing');
-  ok((await getRaw('/firms/blottman-legal-services')).text.includes('Featured on LawDB') && (await getRaw('/firms/barbarian-law')).text.includes('Featured on LawDB'), 'Blottman Legal Services and Barbarian Law are still Featured');
+  ok((await getRaw(await firmAt('blottman-legal-services'))).text.includes('Featured on LawDB') && (await getRaw(await firmAt('barbarian-law'))).text.includes('Featured on LawDB'), 'Blottman Legal Services and Barbarian Law are still Featured');
   // Many tests below need one Featured firm that is in Toronto (the guide, the News badge, Featured-only News, a firm Featured by hand before it paid,
   // the follow suggestions). Daniel Brown Law LLP is that fixture: it is switched on here, as an admin would, and the tests below rely on it.
   ok((await call('PATCH', '/api/admin/firms/daniel-brown-law-llp', { featured: true })).status === 200, 'test setup: Daniel Brown Law LLP is made Featured for the tests below');
-  ok((await getRaw('/firms/achkar-law')).text.includes('class="guide"') === false && (await getRaw('/firms/daniel-brown-law-llp')).text.includes('class="guide"'), 'every firm page: Basic firms drop the shared guide, Featured firms keep it');
+  ok((await getRaw(await firmAt('achkar-law'))).text.includes('class="guide"') === false && (await getRaw(await firmAt('daniel-brown-law-llp'))).text.includes('class="guide"'), 'every firm page: Basic firms drop the shared guide, Featured firms keep it');
   await call('PATCH', '/api/admin/firms/' + slug2, { featured: true });
   let featuredGuide = false;
-  for (let i = 0; i < 10 && !featuredGuide; i++) { featuredGuide = (await getRaw('/firms/' + slug2)).text.includes('class="guide"'); if (!featuredGuide) await new Promise((r) => setTimeout(r, 500)); }
+  for (let i = 0; i < 10 && !featuredGuide; i++) { featuredGuide = (await getRaw(await firmAt(slug2))).text.includes('class="guide"'); if (!featuredGuide) await new Promise((r) => setTimeout(r, 500)); }
   ok(featuredGuide, 'a firm that becomes Featured gets the guide');
   await call('PATCH', '/api/admin/firms/' + slug2, { featured: false });
   ok(!/from \d+ Google reviews/.test(pg.text), 'no review line for a firm without Google data');
   const redir = await getRaw(`/firms/${slug2}.html`);
   ok(redir.status === 301 && redir.headers.get('location').endsWith('/firms/' + slug2), '.html address redirects to the clean address');
-  ok((await getRaw('/firms/no-such-firm-xyz')).status === 404, 'unknown firm is a 404');
+  ok((await getRaw(await firmAt('no-such-firm-xyz'))).status === 404, 'unknown firm is a 404');
 
   const list = JSON.parse((await getRaw('/firms_data.json')).text);
   ok(list.some((f) => f.slug === slug2 && f.rating === 0), 'new firm appears in the directory data');
   ok((await getRaw('/')).text.includes(`data-live="firms">${list.length.toLocaleString('en-CA')}<`), 'a new listing moves the home page total at once');
   // a profile with no real description is a thin page: noindex and out of the sitemap until it has one
-  const thin = await getRaw('/firms/' + slug2);
+  const thin = await getRaw(await firmAt(slug2));
   ok(/x-robots-tag/i.test([...thin.headers.keys()].join(' ')) && thin.headers.get('x-robots-tag').startsWith('noindex') && /<meta name="robots" content="noindex,follow">/.test(thin.text), 'a firm with a two-line description is marked noindex');
-  ok(!(await getRaw('/sitemap-firms.xml')).text.includes(`/firms/${slug2}</loc>`), 'and it is left out of the firms sitemap');
+  ok(!(await getRaw('/sitemap-firms.xml')).text.includes((await firmAt(slug2)) + '</loc>'), 'and it is left out of the firms sitemap');
   const longAbout = 'The firm acts for owners and managers of growing companies in Toronto and the surrounding region, from incorporation and shareholder agreements through to sales of the business. Its lawyers draft and negotiate commercial contracts, advise on financing and leases, and handle disputes between partners or with suppliers. ' +
     'The office is open on weekdays and meets clients in person, by phone or by video. Matters are staffed by one lawyer who stays with the file from the first meeting to the closing, and fees are agreed in writing before work starts.';
   ok((await call('PATCH', '/api/admin/firms/' + slug2, { about: longAbout })).status === 200, 'admin adds a full description');
-  const full = await getRaw('/firms/' + slug2);
+  const full = await getRaw(await firmAt(slug2));
   ok(!full.headers.get('x-robots-tag') && !/name="robots"/.test(full.text), 'with a full description the page is open to Google');
   const fsm = await getRaw('/sitemap-firms.xml');
-  ok(fsm.status === 200 && fsm.text.includes(`/firms/${slug2}</loc>`) && fsm.text.includes('/firms/achkar-law</loc>'), 'a new firm with a description is in the firms sitemap');
+  ok(fsm.status === 200 && fsm.text.includes((await firmAt(slug2)) + '</loc>') && fsm.text.includes((await firmAt('achkar-law')) + '</loc>'), 'a new firm with a description is in the firms sitemap');
   const held = (await call('GET', '/api/admin/search')).data.heldBack;
   ok(held && held.minWords === 40 && typeof held.count === 'number', 'the admin Search tab knows how many profiles are held back');
   await call('PATCH', '/api/admin/firms/' + slug2, { about: body.about });
   ok(/Sitemap: https:\/\/lawdb.ca\/sitemap-firms.xml/.test(readFileSync(new URL('../robots.txt', import.meta.url), 'utf8')), 'robots.txt announces the firms sitemap');
 
   // every firm, new or old, has the same page: drawn from the database, whenever it was listed
-  const sw = await getRaw('/firms/achkar-law');
+  const sw = await getRaw(await firmAt('achkar-law'));
   ok(sw.headers.get('x-lawdb-source') === 'database' && sw.text.includes('Achkar Law') && sw.text.includes('North York employment law firm acting for employees and employers'), 'an existing firm renders from the database and keeps its written description');
   // the Google rating is shown (named as Google's) but never marked up as the page's own rating
   let swLd = null;
@@ -301,28 +310,28 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(swLd && swLd['@type'] === 'LegalService' && !('aggregateRating' in swLd) && !('review' in swLd), 'a rated firm\'s structured data carries no rating (the Google rating is not LawDB\'s to mark up)');
   ok(/from \d+ Google reviews/.test(sw.text), 'the Google rating is still shown on the page, named as Google\'s');
   ok(/<a class="pa-card" href="\/ontario\/employment-lawyers">/.test(sw.text) && !/rank-panel|ranks in /.test(sw.text), 'the page links to the practice-area page, and has no "How this firm ranks" panel');
-  const amlea = await getRaw('/firms/amlea-avocats');
+  const amlea = await getRaw(await firmAt('amlea-avocats'));
   ok(amlea.headers.get('x-lawdb-source') === 'database' && amlea.text.includes('Amlea Avocats') && !/rank-panel|rank-grid|ranks in Montreal/.test(amlea.text), 'a firm that used to carry the ranking panel does not any more, and its page is built the same way as every other');
   // the database page is laid out like MSPdatabase: breadcrumb, round-logo header with @handle and tagline, one Follow button (the Worker adds no second Follow line), the booking button in the pill row,
   // the map and address card right under the header, and a "Firms you may like" column
   const swc = (sw.text.match(/data-follow="achkar-law"/g) || []).length;
-  ok(sw.text.includes('<body class="pg-firm pg-msp">') && sw.text.includes('<nav class="pf-crumb"') && sw.text.includes('<a href="/ontario/">Ontario</a>') && sw.text.includes('class="pf-handle">@achkar-law</p>'), 'the firm page has the breadcrumb, and the name is followed by the @handle');
+  ok(sw.text.includes('<body class="pg-firm pg-msp" data-firm="achkar-law">') && sw.text.includes('<nav class="pf-crumb"') && sw.text.includes('<a href="/ontario/">Ontario</a>') && sw.text.includes('class="pf-handle">@achkar-law</p>'), 'the firm page has the breadcrumb, and the name is followed by the @handle');
   ok(swc === 1 && !sw.text.includes('lw-fline') && !sw.text.includes('data-slot="book"') && sw.text.indexOf('li-book-row') > sw.text.indexOf('li-actions pf-actions') && sw.text.indexOf('li-book-row') < sw.text.indexOf('lw-claim'), 'the database page has one Follow button, the booking button inside the button row, and the claim line under the row');
   const at = (t, k) => t.indexOf(k);
   // the profile header card is laid out like lawdb.ai's: Request a consultation first (it replaced Message), then the phone number, Book a call and Follow, and a Call / Request a consultation bar for phones
   ok(sw.text.includes('class="pf-btn pf-primary" href="#contact" data-open-contact') && sw.text.includes('<span>Request a consultation</span>') && !sw.text.includes('<span>Message</span>') && at(sw.text, 'pf-primary') < at(sw.text, 'class="pf-btn" href="tel:') && at(sw.text, 'class="pf-btn" href="tel:') < at(sw.text, 'data-follow="achkar-law"'), 'the header card has a Request a consultation button first (not Message), then the phone number and Follow');
   ok(/<div class="pf-sticky"><a class="sk-call" href="tel:[^"]+"[^>]*>[\s\S]*?Call<\/a><a class="sk-msg" href="#contact" data-open-contact>Request a consultation<\/a><\/div>/.test(sw.text) && at(sw.text, 'class="pf-sticky"') > at(sw.text, '</aside>') - 1, 'a phone bar at the bottom of the firm page has Call and Request a consultation');
-  ok(at(sw.text, 'class="pf-loc"') > at(sw.text, 'class="lead-slim') && at(sw.text, 'class="pf-loc"') < at(sw.text, 'class="lw-rate"') && at(sw.text, 'class="article"') < at(sw.text, 'class="lead-slim') && sw.text.includes('class="pf-addr"') && !sw.text.includes('Shaded:'), 'the location card (map and address) sits right under the contact card, then the member ratings; the description is above the contact card');
+  ok(at(sw.text, 'class="pf-loc"') > at(sw.text, 'class="lead-slim') && (LAWDB_RATINGS ? at(sw.text, 'class="pf-loc"') < at(sw.text, 'class="lw-rate"') : !sw.text.includes('lw-rate')) && at(sw.text, 'class="article"') < at(sw.text, 'class="lead-slim') && sw.text.includes('class="pf-addr"') && !sw.text.includes('Shaded:'), 'the location card (map and address) sits right under the contact card, then the member ratings; the description is above the contact card');
   ok(!sw.text.includes('class="map-embed"') && !/Law firm serving [A-Za-z ]+, Canada\./.test(sw.text), 'the old map block and its caption line are gone from the database page');
   ok((sw.text.match(/<aside class="pf-aside"/g) || []).length <= 1 && /<h1 class="li-name">Achkar Law<\/h1>/.test(sw.text), 'the "Firms you may like" column is there at most once, and the page has one h1 with the firm name');
-  ok(sw.text.includes('data-lawdb-rating="achkar-law"') && sw.text.includes('class="pf-mi pf-lrate"') && sw.text.indexOf('data-lawdb-rating') < sw.text.indexOf('class="li-actions pf-actions"') && sw.text.includes('class="lw-rate"'), 'a database page carries a LawDB rating link in its header, beside the Google rating, and the member-ratings box');
+  ok(LAWDB_RATINGS ? (sw.text.includes('data-lawdb-rating="achkar-law"') && sw.text.includes('class="pf-mi pf-lrate"') && sw.text.indexOf('data-lawdb-rating') < sw.text.indexOf('class="li-actions pf-actions"') && sw.text.includes('class="lw-rate"')) : (!sw.text.includes('data-lawdb-rating') && !sw.text.includes('pf-lrate') && !sw.text.includes('Rate this firm') && !sw.text.includes('class="lw-rate"') && !sw.text.includes('data-rate=') && sw.text.includes('Google reviews')), LAWDB_RATINGS ? 'a database page carries a LawDB rating link in its header, beside the Google rating, and the member-ratings box' : 'a database page has no LawDB rating link and no member-ratings box (hidden for now), and keeps the Google rating');
   ok(at(sw.text, 'class="article"') < at(sw.text, 'class="pa-wrap"') && at(sw.text, 'class="pa-wrap"') < at(sw.text, 'class="lead-slim') && sw.text.includes('<h2>Practice areas</h2>') && !sw.text.includes('<h2>Services</h2>'), 'a database page shows its practice areas right under the description, above the contact card');
   ok((await call('PATCH', '/api/admin/firms/achkar-law', { pageMode: 'static' })).status === 422, 'there is no page style to choose any more: the setting is refused');
 
   // owner-style edits show on the rendered page
   const patch = await call('PATCH', `/api/admin/firms/${slug2}`, { about: 'Updated about text', tags: ['Tax'], hours: null });
   ok(patch.status === 200, 'edit about, practice areas and clear hours');
-  const pg2 = await getRaw('/firms/' + slug2);
+  const pg2 = await getRaw(await firmAt(slug2));
   ok(pg2.text.includes('Updated about text') && pg2.text.includes('<li>Tax</li>') && !pg2.text.includes('class="hours-card"'), 'edits and cleared hours show on the page');
 
   // ---- the admin's Edit Profile page: the firms table with filters, more editable fields, hiding a firm, importing many
@@ -338,13 +347,13 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     { name: 'No Province Law', city: 'Ottawa' }] });
   ok(imp.status === 200 && imp.data.created === 2 && imp.data.results[0].ok && imp.data.results[1].ok && !imp.data.results[2].ok && /province/i.test(imp.data.results[2].error), 'an import adds the good rows and reports the bad one, without stopping');
   const alpha = imp.data.results[0].slug;
-  ok((await getRaw('/firms/' + alpha)).status === 404 && !(await getRaw('/sitemap-firms.xml')).text.includes(`/firms/${alpha}<`), 'a hidden firm is shown nowhere: its page is a 404 and it is not in the sitemap');
+  ok((await getRaw(await firmAt(alpha))).status === 404 && !(await getRaw('/sitemap-firms.xml')).text.includes((await firmAt(alpha)) + '<'), 'a hidden firm is shown nowhere: its page is a 404 and it is not in the sitemap');
   ok((await call('GET', '/api/admin/firms?status=hidden&limit=100')).data.firms.some((f) => f.slug === alpha), 'the table finds hidden firms');
   const again = await call('POST', '/api/admin/firms/import', { rows: [{ name: `Import Alpha ${tag} Law`, city: 'Ottawa', province: 'ON' }] });
   ok(again.data.created === 0 && again.data.results[0].skipped === true, 'importing a firm that is already listed skips it instead of doubling it');
   ok((await call('POST', '/api/admin/firms/import', { rows: Array.from({ length: 16 }, (_, i) => ({ name: `Too Many ${i}`, city: 'Ottawa', province: 'ON' })) })).status === 422 && (await call('POST', '/api/admin/firms/import', { rows: [] })).status === 422, 'an import takes 1 to 15 firms at a time');
   const ed = (body) => call('PATCH', `/api/admin/firms/${alpha}`, body);
-  ok((await ed({ status: 'live' })).status === 200 && (await getRaw('/firms/' + alpha)).status === 200, 'switching a firm on shows its page');
+  ok((await ed({ status: 'live' })).status === 200 && (await getRaw(await firmAt(alpha))).status === 200, 'switching a firm on shows its page');
   ok((await ed({ status: 'weird' })).status === 422, 'an unknown status is refused');
   ok((await ed({ city: 'Toronto', province: 'ON' })).status === 200 && (await call('GET', `/api/admin/firms/${alpha}`)).data.firm.city === 'Toronto', 'an admin can move a firm to another city');
   ok((await ed({ lat: 10, lng: 10 })).status === 422 && (await ed({ lat: 45.4215 })).status === 422, 'a map position needs both numbers, inside Canada');
@@ -353,7 +362,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(pos.status === 200 && got.lat === 45.4215 && got.lng === -75.6972, 'an admin can set the map position');
   ok((await ed({ social: { facebook: 'https://evil.example.com/x' } })).status === 422 && (await ed({ social: { myspace: 'https://myspace.com/x' } })).status === 422, 'a social profile must be a real profile address on that network');
   ok((await ed({ social: { facebook: 'https://www.facebook.com/alphalaw?utm_source=x', instagram: '' }, offices: [{ name: 'Branch', address: '5 Rideau St, Ottawa, ON' }, { address: '' }], appointmentOnly: true })).status === 200, 'social profiles, other offices and appointment-only can be saved');
-  const alphaPg = (await getRaw('/firms/' + alpha)).text;
+  const alphaPg = (await getRaw(await firmAt(alpha))).text;
   ok(alphaPg.includes('data-profiles') && alphaPg.includes('https://www.facebook.com/alphalaw"') && !alphaPg.includes('utm_source') && alphaPg.includes('class="offices"') && alphaPg.includes('5 Rideau St') && alphaPg.includes('by appointment only'), 'the page shows the profiles box and the other offices');
   ok((await ed({ offices: Array.from({ length: 9 }, (_, i) => ({ address: `${i} Main St` })) })).status === 422 && (await ed({ appointmentOnly: 'yes' })).status === 422, 'at most 8 other offices, and appointment-only is a yes or no');
   const audit1 = (await call('GET', '/api/admin/audit?limit=20')).data.entries.find((e) => e.action === 'firm.update' && e.entity_id === alpha && e.detail && e.detail.social);
@@ -524,7 +533,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // approve (and show the owner's edits on the page)
   ok((await call('PATCH', `/api/admin/members/${pc.id}`, { status: 'maybe' })).status === 422, 'approval status is validated');
   ok((await call('PATCH', `/api/admin/members/${pc.id}`, { status: 'approved' })).status === 200, 'admin approves the owner');
-  ok((await getRaw('/firms/achkar-law')).headers.get('x-lawdb-source') === 'database', 'the firm\'s page is built from the database after approval, as it was before');
+  ok((await getRaw(await firmAt('achkar-law'))).headers.get('x-lawdb-source') === 'database', 'the firm\'s page is built from the database after approval, as it was before');
   const audit2 = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
   ok(audit2.some((e) => e.action === 'mail.dev' && e.detail?.subject === 'You can now manage Achkar Law on LawDB'), 'the owner is emailed when approved');
 
@@ -556,10 +565,10 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     && ['languages', 'founded', 'availability'].every((k) => detGet.strength.items.find((i) => i.key === k).done), 'the owner gets the profile strength: a score out of 100 and a checklist, with the new details counted');
   const mineList = (await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === 'achkar-law');
   ok(mineList && mineList.strength && mineList.strength.score === detGet.strength.score && Array.isArray(mineList.strength.todo) && mineList.strength.todo.length <= 3, "the dashboard's firm card has the strength and at most three things to do next");
-  const detPage = await getRaw('/firms/achkar-law');
+  const detPage = await getRaw(await firmAt('achkar-law'));
   let detLd = null; try { detLd = JSON.parse(detPage.text.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1]); } catch {}
   ok(detPage.text.includes('class="pf-chip is-accepting"') && detPage.text.includes('Accepting new clients') && detPage.text.includes('Virtual consultations available') && /Languages<\/dt><dd>Somali, Amharic, English/.test(detPage.text) && detLd && detLd.knowsLanguage && detLd.knowsLanguage.includes('Somali') && detLd.foundingDate === '1987', 'the page shows whether the firm takes new clients and offers virtual consultations, its languages and founding year, in the page and its structured data');
-  ok((await call('PATCH', '/api/account/firms/achkar-law', { availability: '', virtual: false, languages: [], founded: null })).status === 200 && !(await getRaw('/firms/achkar-law')).text.includes('pf-chip'), 'the details can be cleared again, and the chips go');
+  ok((await call('PATCH', '/api/account/firms/achkar-law', { availability: '', virtual: false, languages: [], founded: null })).status === 200 && !(await getRaw(await firmAt('achkar-law'))).text.includes('pf-chip'), 'the details can be cleared again, and the chips go');
 
   // Verified by LawDB: a Basic owner asks (free), the admin checks, the public page shows it without the name or number
   const vNone = await call('GET', '/api/account/firms/achkar-law/verification');
@@ -569,7 +578,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const vAsk = await call('POST', '/api/account/firms/achkar-law/verification', { registrant: 'Marie Achkar', registrationRef: 'P12345' });
   ok(vAsk.status === 201 && vAsk.data.status === 'requested' && vAsk.data.lawSociety.code === 'ON' && vAsk.data.registrant === 'Marie Achkar' && vAsk.data.registrationRef === 'P12345', 'a Basic owner asks to be verified');
   ok((await call('POST', '/api/account/firms/achkar-law/verification', { registrant: 'Marie Achkar', registrationRef: 'P99999' })).data.registrationRef === 'P99999', 'the owner can change the request before it is checked');
-  const vPageAsked = await getRaw('/firms/achkar-law');
+  const vPageAsked = await getRaw(await firmAt('achkar-law'));
   ok(!vPageAsked.text.includes('is-verified') && !vPageAsked.text.includes('id="verified"'), 'asking shows nothing on the page until the admin has checked');
   const vAskAudit = (await call('GET', '/api/account/me')).status === 200;
   ok(vAskAudit && (await call('GET', '/api/account/firms/achkar-law')).data.strength.items.find((i) => i.key === 'verified').done === false, 'a firm that only asked does not have the points yet');
@@ -603,7 +612,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     && (await call('PUT', '/api/admin/firms/achkar-law/verification', { registrant: 'Marie Achkar', checks: { registration: true, bogus: true } })).status === 422, 'the admin cannot verify without ticking that the lawyer was found in the directory');
   const vDo = await call('PUT', '/api/admin/firms/achkar-law/verification', { registrant: 'Marie Achkar', checks: { identity: true, registration: true, office: false }, note: 'found in the directory' });
   ok(vDo.status === 200 && vDo.data.status === 'verified' && vDo.data.checked.registration === true && vDo.data.checked.office === false && vDo.data.verifiedAt, 'the admin records the checks and verifies the firm');
-  const vPage = await getRaw('/firms/achkar-law');
+  const vPage = await getRaw(await firmAt('achkar-law'));
   ok(vPage.text.includes('class="pf-chip is-verified"') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lso.ca/public-resources/finding-a-lawyer-or-paralegal/lawyer-and-paralegal-directory')
     && vPage.text.includes('The person who manages this profile is who they say they are') && !vPage.text.includes('The office address and phone number match') && vPage.text.includes('It is not an endorsement'), 'the page shows the badge, what was checked, the law society link and that it is not an endorsement');
   ok(!vPage.text.includes('Marie Achkar') && !vPage.text.includes('P99999') && !vPage.text.includes('found in the directory') && !(await getRaw('/api/firms/achkar-law')).text.includes('P99999') && !(await getRaw('/firms_data.json')).text.includes('P99999'), 'the name, the number and the admin\'s note are nowhere on the public page or in the public data');
@@ -616,13 +625,13 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('POST', '/api/account/firms/achkar-law/verification', { registrant: 'Marie Achkar' })).status === 409, 'a verified firm cannot ask again');
   ok((await call('GET', '/api/account/firms/achkar-law')).data.strength.items.find((i) => i.key === 'verified').done === true, 'being verified counts in the profile strength');
   as(adminJar);
-  ok((await call('DELETE', '/api/admin/firms/achkar-law/verification?reason=test')).status === 200 && !(await getRaw('/firms/achkar-law')).text.includes('is-verified'), 'the admin can remove the verification, and the badge goes');
+  ok((await call('DELETE', '/api/admin/firms/achkar-law/verification?reason=test')).status === 200 && !(await getRaw(await firmAt('achkar-law'))).text.includes('is-verified'), 'the admin can remove the verification, and the badge goes');
   ok((await call('GET', '/api/admin/firms/achkar-law/verification')).data.status === 'none' && (await call('DELETE', '/api/admin/firms/achkar-law/verification')).status === 404, 'a removed verification is gone (removing it again says so)');
   ok((await call('GET', '/api/admin/audit?limit=200')).data.entries.some((e) => e.action === 'firm.unverify' && e.entity_id === 'achkar-law'), 'the removal is in the activity log');
   as(o1.jar);
   const edit = await call('PATCH', '/api/account/firms/achkar-law', { about: 'Owner wrote this & that "quoted" text', phone: '613-555-0100' });
   ok(edit.status === 200 && edit.data.changed.includes('about'), 'a Featured owner edits their own firm');
-  const opage = await getRaw('/firms/achkar-law');
+  const opage = await getRaw(await firmAt('achkar-law'));
   ok(opage.text.includes('Owner wrote this &amp; that &quot;quoted&quot; text') && opage.text.includes('613-555-0100'), 'the owner\'s text is on the page and escaped');
   as(adminJar);
   await call('PATCH', '/api/admin/firms/achkar-law', { featured: false });
@@ -645,7 +654,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // a Basic firm gets every enquiry by email but cannot read or manage them in the dashboard (that is a Featured benefit)
   const locked = await call('GET', '/api/account/firms/achkar-law/leads');
   ok(locked.status === 200 && locked.data.locked === true && locked.data.summary.total >= 1 && locked.data.leads.length === 0 && !JSON.stringify(locked.data).includes(note1), 'a Basic owner sees only the count, not the enquiries');
-  ok(locked.data.upgradeUrl === null || /^https:\/\/buy\.stripe\.com\//.test(locked.data.upgradeUrl), 'a Basic owner is offered the upgrade');
+  ok(upgradeMode(locked.data.upgradeUrl, 'achkar-law') !== 'bad', 'a Basic owner is offered the upgrade (our own checkout, a payment link, or nothing when neither is set up)');
   ok((await call('GET', '/api/account/firms/achkar-law/leads.csv')).status === 403, 'a Basic owner cannot export enquiries');
   ok((await call('PATCH', '/api/account/leads/1', { status: 'contacted' })).status === 403 || (await call('PATCH', '/api/account/leads/1', { status: 'contacted' })).status === 404, 'a Basic owner cannot manage enquiries');
   const me0 = (await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === 'achkar-law');
@@ -707,7 +716,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('GET', '/api/firms/' + nslug)).status === 404, 'a pending firm is not in the public API');
   ok(!(await call('GET', '/api/firms?limit=500')).data.some((f) => f.slug === nslug), 'a pending firm is not in the public list');
   ok(!(await getRaw('/firms_data.json')).text.includes(nslug), 'a pending firm is not in the data file');
-  ok((await getRaw('/firms/' + nslug)).status === 404, 'a pending firm\'s page is not public');
+  ok((await getRaw(await firmAt(nslug))).status === 404, 'a pending firm\'s page is not public');
   ok((await call('POST', '/api/account/firms', newBody)).status === 401, 'creating a listing needs sign-in');
   as(o2.jar);
   ok((await call('POST', '/api/account/firms', { ...newBody, name: 'Other Firm ' + run })).status === 201, 'a second pending request is allowed');
@@ -719,7 +728,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(nm && nm.isNewListing && nm.hasCoordinates === false, 'admin sees the new listing, flagged as new, without map coordinates');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved', lat: 0, lng: 0 })).status === 422, 'coordinates outside Canada are refused');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved' })).status === 200, 'admin approves and publishes the new listing without typing any coordinates');
-  const live = await getRaw('/firms/' + nslug);
+  const live = await getRaw(await firmAt(nslug));
   ok(live.status === 200 && live.headers.get('x-lawdb-source') === 'database' && live.text.includes('Birchwood &amp; &quot;Legal&quot;'), 'the approved firm has a public page, name escaped');
   const pubNew = (await call('GET', '/api/firms/' + nslug)).data;
   ok(pubNew.lat >= 41 && pubNew.lat <= 84 && pubNew.lng >= -142 && pubNew.lng <= -52 && pubNew.approxCoords === true, 'the approved firm is in the public API with a pin in the middle of its city');
@@ -731,6 +740,72 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('PATCH', `/api/account/firms/${nslug}`, { phone: '613-555-0155', hours: { 1: [['08:00', '16:30']] } })).status === 200, 'the owner of a new listing can edit it once live');
   cookie = '';
   ok(isDeepStrictEqual((await call('GET', '/api/firms/' + nslug)).data.hours, { 1: [['08:00', '16:30']] }), 'owner hours reach the public data');
+
+  // a new listing's logo and cover: given while adding the firm, or, when it gave none, found on its own website the moment an admin approves it
+  {
+    const padded = (png, n) => Buffer.concat([png.subarray(0, 33), pngChunk('tEXt', Buffer.concat([Buffer.from('Comment\0'), Buffer.alloc(n, 65)])), png.subarray(33)]); // a real PNG, made big enough to look like a photo
+    const siteLogo = makePng(180, 180, 90), siteCover = padded(makePng(1800, 800, 140), 30000);
+    const firmSite = http.createServer((req, res) => {
+      const send = (type, body) => { res.writeHead(200, { 'content-type': type }); res.end(body); };
+      if (req.url === '/robots.txt') return send('text/plain', 'User-agent: *\nDisallow: /private');
+      if (req.url === '/') return send('text/html', '<html><head><link rel="apple-touch-icon" sizes="180x180" href="/touch.png"></head><body><div class="hero"><img src="/office.png" width="1800" height="800"></div></body></html>');
+      if (req.url === '/touch.png') return send('image/png', siteLogo);
+      if (req.url === '/office.png') return send('image/png', siteCover);
+      res.writeHead(404); res.end('nope');
+    });
+    await new Promise((r) => firmSite.listen(0, '127.0.0.1', r));
+    const siteOrigin = `http://127.0.0.1:${firmSite.address().port}/`;
+    const waitFor = async (fn, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await new Promise((r) => setTimeout(r, 400)); } };
+    const approve = async (slug) => { as(adminJar); const m = (await call('GET', '/api/admin/members')).data.members.find((x) => x.slug === slug); return (await call('PATCH', `/api/admin/members/${m.id}`, { status: 'approved' })).status; };
+
+    // 1. a firm that gives no pictures: the website supplies both
+    const fa = await signUp(`fillA-${run}@example.com`);
+    as(fa.jar);
+    const ma = await call('POST', '/api/account/firms', { ...newBody, name: `Lookup Legal ${run}`, website: siteOrigin });
+    ok(ma.status === 201, 'a new listing with a website is submitted');
+    const aSlug = ma.data.slug;
+    // 2. a firm that gives its own logo and cover
+    const fb = await signUp(`fillB-${run}@example.com`);
+    as(fb.jar);
+    const mb = await call('POST', '/api/account/firms', { ...newBody, name: `Own Pictures Legal ${run}`, website: siteOrigin });
+    const bSlug = mb.data.slug;
+    const bBase = `/api/account/firms/${bSlug}/images`;
+    const myLogo = makePng(200, 200, 60), myCover = makeJpeg(1500, 500);
+    const bLogo = await rawCall('POST', bBase + '?kind=logo', myLogo, 'image/png');
+    const bCover = await rawCall('POST', bBase + '?kind=cover', myCover, 'image/jpeg');
+    ok(bLogo.status === 201 && bCover.status === 201, 'the person adding a firm can give it a logo and a cover while it waits for approval');
+    ok((await rawCall('POST', bBase + '?kind=photo', makePng(200, 150), 'image/png')).status === 403, 'photos wait until the listing is approved');
+    ok((await rawCall('POST', bBase + '?kind=logo', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'image/svg+xml')).status === 415, 'a picture that is not a real JPEG, PNG or WebP is refused');
+    ok((await fetch(BASE + bLogo.data.image.url)).status === 404, 'a waiting listing\'s pictures are not public');
+    as(fa.jar);
+    ok((await rawCall('POST', bBase + '?kind=logo', makePng(100, 100), 'image/png')).status === 403, 'another person cannot add pictures to somebody else\'s waiting listing');
+    cookie = '';
+    ok((await rawCall('POST', bBase + '?kind=logo', makePng(100, 100), 'image/png')).status === 401, 'adding pictures needs sign-in');
+
+    // approving starts the look-up; the answer does not wait for the website
+    ok(await approve(aSlug) === 200 && await approve(bSlug) === 200, 'admin approves both listings');
+    cookie = '';
+    const filled = await waitFor(async () => { const d = (await call('GET', '/api/firms/' + aSlug)).data; return d && /^img\//.test(d.src || '') && /^img\//.test(d.heroImage || '') ? d : null; });
+    ok(!!filled && filled.type === 'logo', 'a firm that gave no pictures gets its logo and cover from its own website as soon as it is approved');
+    const lg = await fetch(BASE + '/' + filled.src), cv = await fetch(BASE + '/' + filled.heroImage);
+    ok(lg.status === 200 && Buffer.from(await lg.arrayBuffer()).equals(siteLogo) && cv.status === 200 && Buffer.from(await cv.arrayBuffer()).equals(siteCover), 'they are copies of the website\'s own pictures, kept on LawDB');
+    ok((await getRaw(await firmAt(aSlug))).text.includes(filled.src), 'the new logo is on the firm\'s page');
+    const own = (await call('GET', '/api/firms/' + bSlug)).data;
+    ok(own.src === `img/${bLogo.data.image.id}` && own.heroImage === `img/${bCover.data.image.id}`, 'a firm that gave its own pictures keeps them');
+    as(adminJar);
+    await new Promise((r) => setTimeout(r, 1500)); // the look-up for the second firm has nothing to do; give it time to finish before reading the log
+    const fills = (await call('GET', '/api/admin/audit?action=site.fill&limit=50')).data.entries;
+    const fa1 = fills.find((e) => e.entity_id === aSlug);
+    ok(fa1 && fa1.detail.logo === siteOrigin + 'touch.png' && fa1.detail.cover === siteOrigin + 'office.png', 'the look-up is written to the activity log, with where each picture came from');
+    ok(!fills.some((e) => e.entity_id === bSlug && (e.detail.logo || e.detail.cover)), 'nothing was taken for the firm that already had its pictures');
+    // the admin button
+    ok((await call('POST', `/api/admin/firms/${aSlug}/fill-from-site`)).data.skipped === 'nothing is missing', 'the admin\'s "look now" button does nothing when nothing is missing');
+    ok((await call('POST', '/api/admin/firms/no-such-firm/fill-from-site')).status === 404, 'and says so for an unknown firm');
+    as(fa.jar);
+    ok((await call('POST', `/api/admin/firms/${aSlug}/fill-from-site`)).status === 403, 'an owner cannot use the admin\'s button');
+    firmSite.close();
+    cookie = '';
+  }
 
   // blog cards: a firm's public feed becomes small cards (headline, short excerpt, link to the firm's own site)
   const days = (n) => new Date(Date.now() - n * 86400000).toUTCString();
@@ -809,18 +884,18 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const setFeed = await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { feedUrl: origin + '/feed.xml' });
   ok(setFeed.status === 200 && setFeed.data.feed.status === 'ok' && setFeed.data.posts.length === 6, 'the admin sets a firm\'s feed and it is read at once');
   // every firm's articles are on an Articles page of their own, never at the bottom of the Overview
-  const featPage = (await getRaw('/firms/' + featSlug)).text; // the Overview
-  const artRes = await getRaw(`/firms/${featSlug}/articles`);
+  const featPage = (await getRaw(await firmAt(featSlug))).text; // the Overview
+  const artRes = await getRaw((await firmAt(featSlug)) + '/articles');
   const artPage = artRes.text;
   const cardCount = (artPage.match(/<article class="fa-row">/g) || []).length;
   ok(!featPage.includes('class="fa"') && !featPage.includes('class="fa-row"') && !featPage.includes('Charged With Impaired Driving'), 'the Overview has no articles at the bottom: they are on their own page');
-  ok(artRes.status === 200 && cardCount === 3 && /href="\/firms\/daniel-brown-law-llp\/articles" aria-current="page">Articles <span class="n">3<\/span>/.test(artPage) && /<a href="\/firms\/daniel-brown-law-llp">Overview<\/a>/.test(artPage) && /href="\/firms\/daniel-brown-law-llp\/articles">Articles <span class="n">3<\/span>/.test(featPage), 'the firm\'s articles are on an Articles page of their own, with an Articles tab next to Overview');
-  ok(!artRes.headers.get('x-robots-tag') && /<link rel="canonical" href="https:\/\/lawdb.ca\/firms\/daniel-brown-law-llp\/articles">/.test(artPage), 'a Featured firm\'s Articles page is offered to search engines, with its own canonical');
+  ok(artRes.status === 200 && cardCount === 3 && /href="\/daniel-brown-law-llp\/articles" aria-current="page">Articles <span class="n">3<\/span>/.test(artPage) && /<a href="\/daniel-brown-law-llp">Overview<\/a>/.test(artPage) && /href="\/daniel-brown-law-llp\/articles">Articles <span class="n">3<\/span>/.test(featPage), 'the firm\'s articles are on an Articles page of their own, with an Articles tab next to Overview');
+  ok(!artRes.headers.get('x-robots-tag') && /<link rel="canonical" href="https:\/\/lawdb.ca\/daniel-brown-law-llp\/articles">/.test(artPage), 'a Featured firm\'s Articles page is offered to search engines, with its own canonical');
   ok(artPage.includes('Charged With Impaired Driving') && artPage.includes('Tom &amp; Jerry&#x27;s Guide') && !artPage.includes('evil.example') && !artPage.includes('<script>alert') && !artPage.includes('onerror=alert'), 'card text is escaped and off-site links never appear');
   const storyHref = (/href="(\/news\/daniel-brown-law-llp\/charged-with-impaired-driving-what-happens-next-\d+)"/.exec(artPage) || [])[1];
   ok(!!storyHref && !artPage.includes(`href="${origin}/blog/impaired"`), 'each article opens the story\'s own LawDB page');
   const story = await getRaw(storyHref || '/news/none/x-1');
-  ok(story.status === 200 && story.text.includes('<h1>Charged With Impaired Driving: What Happens Next</h1>') && story.text.includes(`href="${origin}/blog/impaired"`) && story.text.includes('Read the full article on 127.0.0.1') && story.text.includes(`rel="canonical" href="https://lawdb.ca${storyHref}"`) && story.text.includes('"@type":"BreadcrumbList"') && story.text.includes('href="/firms/daniel-brown-law-llp"') && !story.text.includes('<script>alert') && !story.text.includes('onerror=alert'), 'the story page shows the headline, the firm, the preview, a link to the full article, and a canonical address');
+  ok(story.status === 200 && story.text.includes('<h1>Charged With Impaired Driving: What Happens Next</h1>') && story.text.includes(`href="${origin}/blog/impaired"`) && story.text.includes('Read the full article on 127.0.0.1') && story.text.includes(`rel="canonical" href="https://lawdb.ca${storyHref}"`) && story.text.includes('"@type":"BreadcrumbList"') && story.text.includes('href="/daniel-brown-law-llp"') && !story.text.includes('<script>alert') && !story.text.includes('onerror=alert'), 'the story page shows the headline, the firm, the preview, a link to the full article, and a canonical address');
   ok(story.text.includes('This is a short preview') && !story.text.includes(longText.repeat(2)), 'the page carries only the short preview, never the full article');
   const part = await getRaw(storyHref + '?partial=1');
   ok(part.status === 200 && !/<html|<head/i.test(part.text) && part.text.includes('class="st"') && part.headers.get('x-robots-tag') === 'noindex', 'the expanded view is just the story (and is not indexed on its own)');
@@ -833,17 +908,17 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(smap.status === 200 && /xml/.test(smap.headers.get('content-type')) && smap.text.includes(`<loc>https://lawdb.ca${storyHref}</loc>`) && (smap.text.match(/<loc>/g) || []).length >= 5 && !smap.text.includes('evil.example'), 'the story sitemap lists every story page');
   ok(/Sitemap: https:\/\/lawdb.ca\/sitemap-news.xml/.test(readFileSync(new URL('../robots.txt', import.meta.url), 'utf8')), 'robots.txt announces the story sitemap');
   ok(artPage.includes(`<img src="${origin}/img/a.jpg"`) && artPage.includes('class="fa-pic"') && /referrerpolicy="no-referrer"/.test(artPage) && /loading="lazy"/.test(artPage) && !artPage.includes('javascript:alert') && !artPage.includes('data:image'), 'articles show the picture (lazy, no referrer) and never an unsafe address');
-  ok(!(await getRaw('/firms/torkin-manes-llp')).text.includes('class="fa-row"') && (await getRaw('/firms/torkin-manes-llp/articles')).status === 404, 'other firms are not affected: a firm with no articles has no Articles page');
-  ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { enabled: false })).status === 200 && (await getRaw('/firms/' + featSlug + '/articles')).status === 404 && !/>Articles <span class="n">/.test((await getRaw('/firms/' + featSlug)).text), 'switching a firm\'s articles off removes them, the page and the tab');
+  ok(!(await getRaw(await firmAt('torkin-manes-llp'))).text.includes('class="fa-row"') && (await getRaw((await firmAt('torkin-manes-llp')) + '/articles')).status === 404, 'other firms are not affected: a firm with no articles has no Articles page');
+  ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { enabled: false })).status === 200 && (await getRaw((await firmAt(featSlug)) + '/articles')).status === 404 && !/>Articles <span class="n">/.test((await getRaw(await firmAt(featSlug))).text), 'switching a firm\'s articles off removes them, the page and the tab');
   ok((await getRaw(storyHref)).status === 404 && !(await getRaw('/sitemap-news.xml')).text.includes(storyHref), 'a switched-off firm\'s story pages disappear too');
-  ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { enabled: true })).status === 200 && (await getRaw('/firms/' + featSlug + '/articles')).text.includes('class="fa-row"'), 'and back on');
+  ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { enabled: true })).status === 200 && (await getRaw((await firmAt(featSlug)) + '/articles')).text.includes('class="fa-row"'), 'and back on');
 
   // bad feeds
   feedBroken = true; // the same feed starts failing, as a real site sometimes does
   const brokenFeed = await call('POST', `/api/admin/firms/${featSlug}/feed/refresh`);
   feedBroken = false;
   ok(brokenFeed.data.result.status === 'error' && brokenFeed.data.feed.status === 'error' && brokenFeed.data.posts.length === 6, 'a broken feed is reported and the earlier posts are kept');
-  ok((await getRaw('/firms/' + featSlug + '/articles')).text.includes('class="fa-row"'), 'the Articles page keeps showing the earlier articles');
+  ok((await getRaw((await firmAt(featSlug)) + '/articles')).text.includes('class="fa-row"'), 'the Articles page keeps showing the earlier articles');
   ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { feedUrl: origin + '/html' })).data.feed.status === 'error', 'a page that is not a feed is reported');
   ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { feedUrl: 'https://10.0.0.1/feed' })).status === 422 && (await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { feedUrl: 'http://example.com/feed' })).status === 422, 'unsafe addresses are refused when saving');
   ok((await call('PATCH', `/api/admin/firms/${featSlug}/feed`, { colour: 'red' })).status === 422, 'unknown settings are refused');
@@ -867,15 +942,15 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o2.jar);
   ok((await call('GET', '/api/account/firms/achkar-law/feed')).status === 403 && (await call('PATCH', '/api/account/firms/achkar-law/feed', { enabled: false })).status === 403, 'another owner cannot touch this firm\'s cards');
   as(o1.jar);
-  const achArt = await getRaw('/firms/achkar-law/articles');
-  ok(achArt.status === 200 && achArt.text.includes('class="fa-row"') && !(await getRaw('/firms/achkar-law')).text.includes('class="fa-row"'), 'every firm\'s articles are on its Articles page (a Basic firm\'s too), not on its Overview');
+  const achArt = await getRaw((await firmAt('achkar-law')) + '/articles');
+  ok(achArt.status === 200 && achArt.text.includes('class="fa-row"') && !(await getRaw(await firmAt('achkar-law'))).text.includes('class="fa-row"'), 'every firm\'s articles are on its Articles page (a Basic firm\'s too), not on its Overview');
   ok(achArt.headers.get('x-robots-tag') === 'noindex, follow' && /<meta name="robots" content="noindex,follow">/.test(achArt.text), 'a Basic firm\'s Articles page is for visitors only: noindex, follow (its story pages are not offered to search engines either)');
   {
     const sm = (await getRaw('/sitemap-firms.xml')).text;
-    ok(sm.includes('<loc>https://lawdb.ca/firms/daniel-brown-law-llp/articles</loc>') && !sm.includes('/firms/achkar-law/articles'), 'the firm sitemap lists a Featured firm\'s Articles page and not a Basic firm\'s');
+    ok(sm.includes('<loc>https://lawdb.ca' + (await firmAt('daniel-brown-law-llp')) + '/articles</loc>') && !sm.includes((await firmAt('achkar-law')) + '/articles'), 'the firm sitemap lists a Featured firm\'s Articles page and not a Basic firm\'s');
   }
   ok((await call('GET', '/api/account/firms/achkar-law/feed')).data.posts.length >= 2, 'the owner sees their feed status');
-  ok((await call('PATCH', '/api/account/firms/achkar-law/feed', { enabled: false })).status === 200 && (await getRaw('/firms/achkar-law/articles')).status === 404, 'an owner switches their cards off');
+  ok((await call('PATCH', '/api/account/firms/achkar-law/feed', { enabled: false })).status === 200 && (await getRaw((await firmAt('achkar-law')) + '/articles')).status === 404, 'an owner switches their cards off');
   ok((await call('PATCH', '/api/account/firms/achkar-law/feed', { enabled: true })).status === 200, 'and on again');
   ok((await call('POST', '/api/account/firms/achkar-law/feed/refresh')).status === 429, 'an owner cannot re-check within minutes of the last check');
   as(adminJar);
@@ -922,14 +997,15 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const poolText = readFileSync(new URL('../src/render/home-pool.generated.js', import.meta.url), 'utf8');
   const dailyOf = (html) => (html.match(/<!--more-firms-->([\s\S]*)<!--\/more-firms-->/) || [, ''])[1];
   const dailyA = dailyOf((await getRaw('/')).text), dailyB = dailyOf((await getRaw('/')).text);
-  const dailySlugs = [...dailyA.matchAll(/<h3><a href="\/firms\/([^"]+)"/g)].map((m) => m[1]);
+  const handleToSlug = Object.fromEntries(Object.entries(loadHandles()).map(([slug, h]) => [h, slug])); // the cards link to /<handle>; the pool and the saved list are slugs
+  const dailySlugs = [...dailyA.matchAll(/<h3><a href="\/([^"]+)"/g)].map((m) => handleToSlug[m[1]] || m[1]);
   ok(dailySlugs.length === 12 && new Set(dailySlugs).size === 12 && dailySlugs.every((s) => poolText.includes(`"${s}"`)) && dailyA === dailyB, "the home page shows 12 top-rated firms, all from the daily pool, the same on every visit");
   // This test database only has the original 377 firms, which have no cover pictures stored, so there are too few eligible firms and the page rightly keeps its saved cards
   // (no header). The daily pick itself is proven by scripts/test-home-daily.mjs and, on a database like the real one, by the header: x-lawdb-home-strip: daily.
   const savedList = JSON.parse(readFileSync(new URL('../data/home-firms.json', import.meta.url), 'utf8')).firms;
   const stripHeader = (await getRaw('/')).headers.get('x-lawdb-home-strip');
   ok(stripHeader === 'daily' ? JSON.stringify(dailySlugs) !== JSON.stringify(savedList) : (stripHeader === null && JSON.stringify(dailySlugs) === JSON.stringify(savedList)), "the strip says which it is: today's pick (header, and not the saved list) or the saved cards (no header)");
-  ok(!dailyA.includes('/firms/blottman') && !dailyA.includes('/firms/barbarian-law') && dailyA.includes('class="lc-rate"') && dailyA.includes('class="lc-call"'), 'no Featured firm is in the rotation, and the cards carry the rating and the Call button');
+  ok(!dailyA.includes('href="/blottman') && !dailyA.includes('href="/barbarianlaw') && !dailyA.includes('href="/barbarian-law') && dailyA.includes('class="lc-rate"') && dailyA.includes('class="lc-call"'), 'no Featured firm is in the rotation, and the cards carry the rating and the Call button');
   const home = await getRaw('/');
   ok(/<section class="hn" id="homeNews"(?! hidden)/.test(home.text) && /<div class="lw-bc-grid lw-feed hn-track" id="homeNewsGrid"[^>]*>\s*<article class="lw-bc/.test(home.text), 'the home page shows a short news row under the search bar (the section is un-hidden once there are articles)');
   ok(/<a class="hn-seeall" href="\/news">See all LawDB News/.test(home.text) && !home.text.includes('homeNewsMore') && (home.text.match(/<article[^>]* class="lw-bc[ "]/g) || []).length <= 6, 'the row is short and ends with a link to the full LawDB News page (no long feed on the home page)');
@@ -968,7 +1044,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   const poNews = (await getRaw('/news')).text;
   ok(!poNews.includes('>Achkar Law<') && poNews.includes('Daniel Brown Law LLP'), 'a page-only firm is not on LawDB News');
-  const poPage = (await getRaw('/firms/achkar-law/articles')).text;
+  const poPage = (await getRaw((await firmAt('achkar-law')) + '/articles')).text;
   ok(poPage.includes('class="fa-row"') && !poPage.includes('data-story') && !poPage.includes('data-save=') && poPage.includes(`href="${origin}/blog/`), 'its Articles page still shows the cards, linking straight to the firm\'s articles');
   ok(!!achHref && (await getRaw(achHref)).status === 404 && !(await getRaw('/sitemap-news.xml')).text.includes('/news/achkar-law/'), 'a page-only firm has no LawDB story pages and none in the story sitemap');
   as(adminJar);
@@ -1022,12 +1098,12 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // a city case-type page carries the sign-in page's top bar: the links, a divider, and one outlined Sign in button (no consultation button, no Join now)
     const cityPage = f === 'ontario/toronto/family-lawyers.html';
     const navWant = home ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms'] : cityPage ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in'] : ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in', 'Request a Consultation'];
-    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'New listed firms', 'Grow Leads to Your Law Firm', 'Contact Us', 'About Us', 'Sign in', 'Get Featured', 'List your firm free'];
+    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'New listed firms', 'Grow Leads to Your Law Firm', 'Contact Us', 'Sign in', 'Get Featured', 'List your firm free'];
     const topBar = home ? /<div class="hdr-auth"><a class="hdr-signin" href="\/account\/">Sign in<\/a><\/div>/.test(h) : true;
-    ok(isDeepStrictEqual(labels(navOf(h)), navWant) && isDeepStrictEqual(labels(drawerOf(h)), drawerWant) && topBar, `${f}: the menu has three items and Sign in; the hamburger menu ends its links with Contact Us, About Us and one Sign in button, once${home ? '; the home page top bar has one Sign in button' : ''}`);
+    ok(isDeepStrictEqual(labels(navOf(h)), navWant) && isDeepStrictEqual(labels(drawerOf(h)), drawerWant) && topBar, `${f}: the menu has three items and Sign in; the hamburger menu ends its links with Contact Us and one Sign in button, once${home ? '; the home page top bar has one Sign in button' : ''}`);
     ok(/<a class="menu-cta" href="\/account\/">Sign in<\/a>/.test(drawerOf(h)) && !/book-a-call/.test(drawerOf(h)) && (drawerOf(h).match(/>Sign in</g) || []).length === 1, `${f}: the drawer's gold button is Sign in (to the account page), and Sign in is there once`);
     const firmsCol = (h.match(/<h4>For Law Firms<\/h4>\s*<ul>(.*?)<\/ul>/s) || [])[1] || '';
-    ok(isDeepStrictEqual(labels(firmsCol), ['For Law Firms', 'List Your Firm (Free)', 'Get Featured', 'Manage Your Listing', 'Grow Your Practice']), `${f}: the footer's firms column has no repeats`);
+    ok(isDeepStrictEqual(labels(firmsCol), ['For Law Firms', 'List Your Firm (Free)', 'Get Featured', 'Lead Marketplace', 'Manage Your Listing', 'Grow Your Practice']), `${f}: the footer's firms column has no repeats (the Lead Marketplace link included)`);
     const clientsCol = (h.match(/<h4>For Clients<\/h4>\s*<ul>(.*?)<\/ul>/s) || [])[1] || '';
     ok(isDeepStrictEqual(labels(clientsCol), ['Find Your Lawyer', 'Browse by Case Type', 'LawDB News', 'Blog', 'How LawDB Works', 'Request a Consultation']), `${f}: the footer's clients column is complete`);
     ok(['https://x.com/lawdbca', 'https://www.facebook.com/profile.php?id=61595212632512', 'https://www.linkedin.com/in/lawdb'].every((u) => h.includes(`<a href="${u}" target="_blank" rel="noopener me"`)), `${f}: the footer links LawDB's own X, Facebook and LinkedIn pages`);
@@ -1055,7 +1131,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(Buffer.from(await got.arrayBuffer()).equals(makePng(100, 100, 120)), 'the picture comes back byte for byte');
   const afterLogo = (await call('GET', '/api/firms/achkar-law')).data;
   ok(afterLogo.type === 'logo' && afterLogo.src === `img/${logo1.data.image.id}`, 'the logo is in the firm\'s public record');
-  ok((await getRaw('/firms/achkar-law')).text.includes(`img/${logo1.data.image.id}`), 'the logo is on the firm\'s page');
+  ok((await getRaw(await firmAt('achkar-law'))).text.includes(`img/${logo1.data.image.id}`), 'the logo is on the firm\'s page');
   const logo2 = await rawCall('POST', base + '?kind=logo', makePng(120, 120, 80), 'image/png');
   ok(logo2.status === 201 && (await fetch(BASE + logo1.data.image.url)).status === 404, 'a new logo replaces the old one');
   ok((await call('GET', '/api/firms/achkar-law')).data.src === `img/${logo2.data.image.id}`, 'the public record points at the new logo');
@@ -1080,13 +1156,13 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // cover and photos
   const cover = await rawCall('POST', base + '?kind=cover', makeJpeg(1200, 400), 'image/jpeg');
   ok(cover.status === 201, 'an owner uploads a cover picture (JPEG)');
-  const coverPage = (await getRaw('/firms/achkar-law')).text;
+  const coverPage = (await getRaw(await firmAt('achkar-law'))).text;
   ok(coverPage.includes(`img/${cover.data.image.id}`) && coverPage.includes(`og:image" content="https://lawdb.ca/img/${cover.data.image.id}"`), 'the cover shows on the page and in its share preview');
   const photoIds = [];
   for (let i = 0; i < 6; i++) { const r = await rawCall('POST', `${base}?kind=photo&alt=${encodeURIComponent('Our office ' + i)}`, i % 2 ? makeWebp(800, 600) : makePng(200 + i, 150), i % 2 ? 'image/webp' : 'image/png'); if (r.status === 201) photoIds.push(r.data.image.id); }
   ok(photoIds.length === 6, 'an owner uploads six photos (PNG and WebP)');
   ok((await badUpload(makePng(100, 100), 'image/png')) === 409, 'a seventh photo is refused');
-  const photoPage = (await getRaw('/firms/achkar-law')).text;
+  const photoPage = (await getRaw(await firmAt('achkar-law'))).text;
   ok(photoIds.every((id) => photoPage.includes(`/img/${id}`)) && photoPage.includes('alt="Our office 3"') && photoPage.includes('class="photo-grid"'), 'the photos show on the page with their descriptions');
   ok((await call('GET', base)).data.images.length === 7, 'the owner sees all their pictures');
   as(o2.jar);
@@ -1109,6 +1185,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o1.jar);
 
   // Stripe: a signed payment makes a verified owner's firm Featured; the end of the subscription reverses it
+  const stripeSeen = []; let stripeMode = 'ok'; // what the stand-in for api.stripe.com was asked, and whether it is working (filled in by the checkout tests below)
   const WHSEC = process.env.SMOKE_STRIPE_SECRET || 'whsec_smoke_test_secret';
   const evId = () => 'evt_' + Math.random().toString(36).slice(2, 12);
   const mkEvent = (type, object, id = evId()) => ({ id, object: 'event', type, data: { object } });
@@ -1141,8 +1218,111 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // the owner's plan card
   as(o1.jar);
   const plan0 = (await call('GET', '/api/account/firms/achkar-law/plan')).data;
-  const upUrl = new URL(plan0.upgradeUrl);
-  ok(plan0.featured === false && plan0.price === '$199 / month' && upUrl.origin === 'https://buy.stripe.com' && upUrl.searchParams.get('client_reference_id') === 'achkar-law' && upUrl.searchParams.get('prefilled_email') === ownerEmail1 && plan0.portalUrl === null, 'a Basic firm\'s owner gets an upgrade link with the firm and email attached');
+  const mode0 = upgradeMode(plan0.upgradeUrl, 'achkar-law');
+  const upUrl = mode0 === 'link' ? new URL(plan0.upgradeUrl) : null;
+  ok(plan0.featured === false && plan0.price === '$199 / month' && mode0 !== 'bad' && (mode0 !== 'link' || (upUrl.origin === 'https://buy.stripe.com' && upUrl.searchParams.get('client_reference_id') === 'achkar-law' && upUrl.searchParams.get('prefilled_email') === ownerEmail1)) && plan0.portalUrl === null, 'a Basic firm\'s owner gets an upgrade button (a payment link has the firm and email attached)');
+  ok(KEYED_CHECKOUT ? mode0 === 'route' : mode0 !== 'route', KEYED_CHECKOUT ? 'with a Stripe key the button is the site\'s own checkout route' : 'without a Stripe key the button is not the checkout route');
+
+  // Pay by card: the site's own checkout makes the Stripe page at the right price and fixes the firm and the owner's email to it
+  if (KEYED_CHECKOUT) {
+    const stripeApi = http.createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        stripeSeen.push({ path: req.url, method: req.method, auth: req.headers.authorization || '', type: req.headers['content-type'] || '', form: Object.fromEntries(new URLSearchParams(raw)) });
+        if (stripeMode === 'down') { res.writeHead(500, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { type: 'api_error', message: 'something broke' } })); }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ id: 'cs_test_' + stripeSeen.length, url: 'https://checkout.stripe.com/c/pay/cs_test_' + stripeSeen.length }));
+      });
+    });
+    await new Promise((r, rej) => { stripeApi.once('error', rej); stripeApi.listen(8796, '127.0.0.1', r); });
+    stripeApi.unref();
+    const UP = '/api/account/firms/achkar-law/upgrade';
+    const lastSent = () => stripeSeen[stripeSeen.length - 1] || {};
+    as(o1.jar);
+    const n0 = stripeSeen.length;
+    const up = await call('GET', UP);
+    const sent = lastSent(), f = sent.form || {};
+    ok(up.status === 303 && /^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_/.test(up.headers.get('location') || '') && stripeSeen.length === n0 + 1, 'Upgrade to Featured opens a Stripe payment page that the site made');
+    ok(sent.method === 'POST' && sent.path === '/v1/checkout/sessions' && /^Bearer sk_test_/.test(sent.auth) && sent.type.startsWith('application/x-www-form-urlencoded'), 'it asks Stripe for the page with the secret key, as a form');
+    ok(f.mode === 'subscription' && f['line_items[0][price_data][unit_amount]'] === '19900' && f['line_items[0][price_data][currency]'] === 'cad' && f['line_items[0][price_data][recurring][interval]'] === 'month' && f['line_items[0][quantity]'] === '1', 'the page is a $199 CAD monthly subscription (the price comes from plans.js)');
+    ok(f.client_reference_id === 'achkar-law' && f.customer_email === ownerEmail1.toLowerCase(), 'the firm and the signed-in owner\'s email are fixed to the payment, so it is matched to them');
+    ok((f.success_url || '').endsWith('/thank-you?for=firm&firm=achkar-law') && (f.cancel_url || '').endsWith('/account/#edit/achkar-law') && !JSON.stringify(up.headers).includes('sk_test'), 'Stripe sends the owner to the thank-you page after paying, and back to their dashboard if they leave, and the key is nowhere in the answer');
+    cookie = '';
+    const out = await call('GET', UP);
+    ok(out.status === 303 && out.headers.get('location') === '/account/' && stripeSeen.length === n0 + 1, 'signed out, the owner is sent to sign in and Stripe is not asked');
+    as(o2.jar);
+    const other = await call('GET', UP);
+    ok(other.status === 303 && other.headers.get('location') === '/account/?pay=no#edit/achkar-law' && stripeSeen.length === n0 + 1, 'someone who does not manage the firm cannot open a payment page for it');
+    as(o1.jar);
+    const nope = await call('GET', '/api/account/firms/no-such-firm-zz/upgrade');
+    ok(nope.status === 303 && nope.headers.get('location') === '/account/?pay=no#edit/no-such-firm-zz' && stripeSeen.length === n0 + 1, 'a firm that does not exist gets none either');
+    stripeMode = 'down';
+    const dn = await call('GET', UP);
+    stripeMode = 'ok';
+    ok(dn.status === 303 && dn.headers.get('location') === '/account/?pay=error#edit/achkar-law' && !(dn.headers.get('location') || '').includes('broke'), 'when Stripe is down the owner is sent back with a short code, never Stripe\'s own words');
+    // each owner may open only so many payment pages an hour (each one is a real object at Stripe)
+    let busy = null;
+    for (let i = 0; i < 12 && !busy; i++) { const r = await call('GET', UP); if ((r.headers.get('location') || '').includes('pay=busy')) busy = r; }
+    ok(!!busy && busy.headers.get('location') === '/account/?pay=busy#edit/achkar-law', 'opening payment pages over and over is stopped after a few');
+  }
+
+  // The individual lawyer plan ($49 a month): the admin makes a payment link, the lawyer opens it, Stripe's signed notice switches their page on, and the end of the subscription switches it off
+  if (KEYED_CHECKOUT) {
+    as(adminJar);
+    const made = await call('POST', '/api/admin/firms', { name: `Lawyer Plan Smoke LLP ${run}`, city: 'Toronto', province: 'ON', address: '2 Smoke St, Toronto, ON M5V 1A1', phone: '+14165550111', website: 'https://example.com', lat: 43.65, lng: -79.38, tags: ['Corporate Law'], caseTypes: ['business'], about: 'We act for owners and managers of growing companies in Toronto, from incorporation and shareholder agreements through to sales of the business and the disputes that come with them.' });
+    const LF = made.data.slug;
+    ok(made.status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Ann Quokka', title: 'Partner', callYear: 2005, languages: ['French'] })).status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Bo Quokka', title: 'Associate', callYear: 2015 })).status === 201, 'a firm with two lawyers (the Lawyers page appears with two)');
+    const handle = ((await call('GET', '/api/firms/' + LF)).data || {}).handle || LF;
+    const lawyersPage = async () => (await getRaw(`/${handle}/lawyers`)).text;
+    const before = await lawyersPage();
+    ok(before.includes('Ann Quokka') && before.includes('Bo Quokka') && !before.includes('href="/annquokka"') && (await getRaw('/annquokka')).status === 404, 'before anything is paid both lawyers are Basic listings: no page of their own');
+    cookie = '';
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 401, 'only an admin can make a payment link');
+    as(o1.jar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 403, 'an owner cannot either');
+    as(adminJar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/nobody/pay-link`)).status === 404, 'a lawyer who is not on the list gets none');
+    const link = await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`);
+    ok(link.status === 201 && /\/api\/pay\/lawyer\/[0-9a-f]{48}$/.test(link.data.url) && link.data.price === 49 && link.data.days === 14, 'the admin gets a link for Ann: $49, good for 14 days');
+    const path = new URL(link.data.url).pathname;
+    cookie = '';
+    const seen0 = stripeSeen.length;
+    const opened = await call('GET', path);
+    const asked = stripeSeen[stripeSeen.length - 1] || {}, lf = asked.form || {};
+    ok(opened.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(opened.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'the lawyer opens it (no sign-in) and lands on a Stripe payment page');
+    ok(lf.mode === 'subscription' && lf['line_items[0][price_data][unit_amount]'] === '4900' && lf['line_items[0][price_data][recurring][interval]'] === 'month' && lf.client_reference_id === `lawyer:${LF}:ann-quokka` && lf['subscription_data[metadata][kind]'] === 'lawyer', 'it is a $49 monthly subscription that names the firm and the lawyer');
+    ok((await call('GET', '/api/pay/lawyer/' + '0'.repeat(48))).status === 410 && (await call('GET', '/api/pay/lawyer/nonsense')).status === 410, 'a link that is not ours is "no longer valid"');
+    // Stripe's signed notice: paid
+    const subId = `sub_lawyer_${run}`;
+    const paid = mkEvent('checkout.session.completed', { id: `cs_lawyer_${run}`, mode: 'subscription', payment_status: 'paid', subscription: subId, customer: `cus_l_${run}`, amount_total: 4900, currency: 'cad', client_reference_id: `lawyer:${LF}:ann-quokka`, customer_details: { email: `ann-${run}@example.com` } });
+    cookie = '';
+    ok((await stripePost(paid)).status === 200 && (await stripePost(paid)).data.duplicate === true, 'the signed notice is applied once, however often Stripe sends it');
+    as(adminJar);
+    const ann = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(ann.solo === true && ann.featured === true && ann.hasPage === true, 'Ann is on her individual plan, with a page of her own, though her firm is not Featured');
+    const after = await lawyersPage();
+    ok(after.includes('href="/annquokka"') && !after.includes('href="/bo-quokka"') && !/href="\/boquokka"/.test(after), 'the firm\'s Lawyers page links to Ann\'s page and not to Bo\'s');
+    const annPage = await getRaw('/annquokka');
+    ok(annPage.status === 200 && annPage.text.includes('Ann Quokka') && (await getRaw('/boquokka')).status === 404, 'Ann\'s page is live at lawdb.ca/annquokka; Bo, who has not paid, has none');
+    ok((await auditSubjects()).includes('Featured lawyer: Ann Quokka is on'), 'the admin is emailed that her page is on');
+    as(adminJar);
+    ok((await call('GET', '/api/admin/payments')).data.needsReview.every((p) => p.id !== subId), 'a lawyer\'s payment never lands among the firms\' payments waiting for review');
+    // the firm cannot take away a page that is being paid for, or the lawyer from its list
+    as(o1.jar);
+    // the plan card of the firm is unchanged: still Basic, and the lawyer's plan did not make the firm Featured
+    ok((await call('GET', '/api/firms/' + LF)).data.featured === false, 'the lawyer\'s plan does not make the firm Featured');
+    // the end of the subscription switches the page off
+    cookie = '';
+    ok((await stripePost(mkEvent('customer.subscription.updated', { id: subId, customer: `cus_l_${run}`, status: 'past_due', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200 && (await getRaw('/annquokka')).status === 200, 'a failed card keeps the page on while Stripe retries');
+    ok((await stripePost(mkEvent('customer.subscription.deleted', { id: subId, customer: `cus_l_${run}`, status: 'canceled', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200, 'Stripe says the subscription ended');
+    as(adminJar);
+    const annEnd = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(!annEnd.solo && !annEnd.featured && (await getRaw('/annquokka')).status === 404 && !(await lawyersPage()).includes('href="/annquokka"'), 'her page is off again, and her name is back to a Basic listing on the Lawyers page');
+    ok((await auditSubjects()).includes("Featured lawyer: Ann Quokka's plan ended"), 'the admin is told it ended');
+    cookie = '';
+    ok((await call('GET', path)).status === 303, 'her link still works until it expires (she can come back), and opens a new payment page');
+  }
   as(o2.jar);
   ok((await call('GET', '/api/account/firms/achkar-law/plan')).status === 403, 'another owner cannot see this plan');
   cookie = '';
@@ -1157,6 +1337,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(JSON.parse((await getRaw('/firms_data.json')).text).find((f) => f.slug === 'achkar-law').featured === true, 'the directory shows it as Featured');
   const planA = (await planOf(o1.jar, 'achkar-law')).data;
   ok(planA.featured && planA.subscription.status === 'active' && planA.upgradeUrl === null && /^https:\/\/billing\.stripe\.com/.test(planA.portalUrl), 'the owner now sees Featured and a manage-billing link');
+  if (KEYED_CHECKOUT) { const n = stripeSeen.length; as(o1.jar); const again = await call('GET', '/api/account/firms/achkar-law/upgrade'); ok(again.headers.get('location') === '/account/?pay=no#edit/achkar-law' && stripeSeen.length === n, 'a firm that is already Featured cannot be sold Featured twice'); }
   ok((await auditSubjects()).includes('Achkar Law is now Featured on LawDB'), 'the owner is emailed that they are Featured');
   cookie = '';
   ok((await stripePost(subEvent('customer.subscription.updated', subA, 'active', { cancel_at_period_end: true }))).status === 200, 'a renewal/cancel-at-period-end notice is accepted');
@@ -1169,7 +1350,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   ok((await stripePost(subEvent('customer.subscription.updated', subA, 'active'))).status === 200, 'the card works again');
   ok((await stripePost(subEvent('customer.subscription.deleted', subA, 'canceled'))).status === 200 && await firmFeatured('achkar-law') === false, 'when the subscription ends the firm goes back to Basic');
-  ok((await planOf(o1.jar, 'achkar-law')).data.upgradeUrl !== null, 'and the owner can upgrade again');
+  ok((await planOf(o1.jar, 'achkar-law')).data.upgradeUrl !== null || !KEYED_CHECKOUT, 'and the owner can upgrade again (when upgrading is set up)');
   ok((await auditSubjects()).includes('Achkar Law: Featured listing ended'), 'the owner is emailed that it ended');
 
   // a payment we cannot match to an owner changes nothing and waits for the admin
@@ -1248,8 +1429,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     { t: 'pv', p: `/firms/${SLUG}`, m: 1, s: 1, v: 1, r: 'www.google.com', u: 'Spring' },
     { t: 'pv', p: `/firms/${SLUG}`, m: 0, s: 1, v: 1, r: '' },
     { t: 'pv', p: `/firms/${SLUG}`, m: 1, s: 0, v: 1 },
-    { t: 'pv', p: `/firms/${SLUG}`, m: 1, s: 0, v: 0 },
-    { t: 'ev', e: 'call', p: `/firms/${SLUG}` }, { t: 'ev', e: 'call', p: `/firms/${SLUG}` }, { t: 'ev', e: 'website', p: `/firms/${SLUG}` },
+    { t: 'pv', p: `/${SLUG}`, m: 1, s: 0, v: 0 }, // the page's own address, /<handle>: counted for the firm all the same
+    { t: 'ev', e: 'call', p: `/firms/${SLUG}` }, { t: 'ev', e: 'call', p: `/${SLUG}` }, { t: 'ev', e: 'website', p: `/firms/${SLUG}` },
     { t: 'ev', e: 'message', p: `/firms/${SLUG}` }, { t: 'ev', e: 'social-linkedin', p: `/firms/${SLUG}` },
     { t: 'pv', p: '/firms/no-such-firm-xyz', v: 1 }, // not a firm: counted for nobody
   ];
@@ -1276,7 +1457,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o1.jar); // (auditSubjects looks at the activity log as the admin)
   ok((await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === SLUG).trialEnds, 'the dashboard knows the free month is running');
   const planT = (await call('GET', `/api/account/firms/${SLUG}/plan`)).data;
-  ok(planT.trial.status === 'active' && /^https:\/\/buy\.stripe\.com\//.test(planT.upgradeUrl) && new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG && planT.trialAvailable === false, 'the plan card shows the running free month, with the link to keep Featured');
+  const modeT = upgradeMode(planT.upgradeUrl, SLUG);
+  ok(planT.trial.status === 'active' && modeT !== 'bad' && (modeT !== 'link' || new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG) && (!KEYED_CHECKOUT || modeT === 'route') && planT.trialAvailable === false, 'the plan card shows the running free month, with the button to keep Featured');
 
   // a second address for enquiries: a Featured benefit, never public
   const INTAKE = `intake-${run}@achkar-intake.example`;
@@ -1293,7 +1475,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(setIntake.status === 200 && setIntake.data.changed.includes('enquiryEmail') && (await call('GET', `/api/account/firms/${SLUG}`)).data.enquiryEmail === INTAKE, 'a Featured firm can add a second address for enquiries (kept in lower case)');
   const toBoth = await leadTo('both');
   ok(toBoth.status === 201 && toBoth.to.includes(INTAKE) && toBoth.to.includes(ownerEmail1.toLowerCase()), 'the next enquiry is emailed to the owner and to that address');
-  const pub = [await getRaw('/api/firms/' + SLUG), await getRaw('/firms_data.json'), await getRaw('/firms/' + SLUG), await getRaw('/api/firms?limit=500')];
+  const pub = [await getRaw('/api/firms/' + SLUG), await getRaw('/firms_data.json'), await getRaw(await firmAt(SLUG)), await getRaw('/api/firms?limit=500')];
   ok(pub.every((r) => !r.text.includes(INTAKE) && !r.text.includes('intake-')) && !JSON.stringify((await call('GET', `/api/account/firms/${SLUG}/plan`)).data).includes(INTAKE), 'the address is never in the public firm data, the page or the plan card');
 
   // the full dashboard
@@ -1350,7 +1532,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await auditSubjects()).some((x) => /Achkar Law: your free month has ended/.test(x || '')), 'and the owner is emailed a recap');
   as(o1.jar);
   const ended = (await call('GET', `/api/account/firms/${SLUG}/analytics`)).data;
-  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && ended.plan.upgradeUrl !== null && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free month');
+  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && (ended.plan.upgradeUrl !== null || !KEYED_CHECKOUT) && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free month');
   ok((await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 409, 'a firm gets one free month; a second is refused');
   const toOwnerOnly = await leadTo('after');
   ok(toOwnerOnly.status === 201 && !toOwnerOnly.to.includes(INTAKE) && toOwnerOnly.to.includes(ownerEmail1.toLowerCase()), 'back on Basic, enquiries go only to the people who manage the listing (the second address is kept, not used)');
@@ -1429,7 +1611,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(rp.status === 200 && rp.text.includes('Report: Achkar Law') && rp.text.includes('value="achkar-law"'), 'the report page names the firm');
   ok(rp.text.indexOf('id="rp-out"') > rp.text.indexOf('</form>'), 'the report page\'s thank-you message is outside the form it hides');
   ok((await getRaw('/report-listing?firm=nope')).text.includes('Report a listing'), 'the report page works for an unknown firm');
-  const profileText = (await getRaw('/firms/achkar-law')).text;
+  const profileText = (await getRaw(await firmAt('achkar-law'))).text;
   ok(!profileText.includes('Report this listing') && !profileText.includes('Shaded:') && (profileText.includes('Law firm serving Ontario, Canada.') || /class="li-tag">[^<]*serving [^<]*, Ontario\./.test(profileText)), 'profile: no disclaimer or map caption; the page names the province (the line under a hand-built page\'s map, or the tagline under the name on a database page)');
   const rep = await call('POST', '/api/leads', { name: 'Reporter', email: `reporter-${run}@example.com`, form: 'report-listing', reportedFirm: 'achkar-law', reason: 'inaccurate', message: 'The phone number is wrong' });
   ok(rep.status === 201, 'a visitor reports a listing');
@@ -1440,6 +1622,291 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('GET', '/api/admin/stats')).data.openReports >= 1, 'the overview counts open reports');
   as(o1.jar);
   ok(!(await call('GET', '/api/account/firms/achkar-law/leads')).data?.leads?.some((l) => l.email === `reporter-${run}@example.com`), 'a report is never shown to the firm it is about');
+
+  // The Lead Marketplace "coming soon" page (marketplace.html): served, says nothing is available yet, has no form (no waitlist), and is in the sitemap
+  const mkPage = await getRaw('/marketplace');
+  ok(mkPage.status === 200 && mkPage.text.includes('Nothing available right now') && mkPage.text.includes('Inquiries will come soon') && mkPage.text.includes('Example lead, not a real inquiry'), 'the Lead Marketplace page is served: nothing available right now, inquiries coming soon, and its example is labelled as not real');
+  ok(!/<form\b|<input\b/.test(mkPage.text) && mkPage.text.includes('rel="canonical" href="https://lawdb.ca/marketplace"') && (await getRaw('/sitemap.xml')).text.includes('https://lawdb.ca/marketplace</loc>'), 'it has no form, and it is in the sitemap');
+  ok(mkPage.text.includes('How a firm gets started and pays') && mkPage.text.includes('href="/account/#market"') && mkPage.text.includes('Sign in and get verified'), 'the marketplace page tells a firm how to get verified, add credits and unlock');
+  // the page Stripe sends people to after paying
+  const ty = await getRaw('/thank-you?for=firm&firm=achkar-law');
+  ok(ty.status === 200 && ty.text.includes('id="tyRenews"') && ty.text.includes('content="noindex,nofollow"') && (await getRaw('/thank-you.js')).status === 200 && !(await getRaw('/sitemap.xml')).text.includes('thank-you'), 'the thank-you page is served, kept out of search results and the sitemap, and its script loads');
+
+  // ============================================================ Lead Marketplace (dark until the admin opens it)
+  {
+    cookie = '';
+    const MA = 'torkin-manes-llp', MB = 'daniel-brown-law-llp'; // A is Featured (a head start), B is Basic
+    const A = `/api/account/firms/${MA}/marketplace`, B = `/api/account/firms/${MB}/marketplace`;
+    const mkIp = () => ({ 'cf-connecting-ip': freshIp() });
+    const person = { name: 'Zed Quokka', email: `mk-person-${run}@example.com`, phone: '613 555 0142', practiceArea: 'injury', province: 'ON', city: 'Ottawa', urgency: 'week', consent: 'yes',
+      description: 'My name is Zed Quokka and a van rear-ended my car on Bank Street last Tuesday. I need advice about an insurance claim and my injuries.' };
+    const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+    const tick = () => fetch(BASE + '/__scheduled?cron=*/5+*+*+*+*', { signal: AbortSignal.timeout(60000) });
+    const mails = async (subjectStart, to) => { as(adminJar); return (await call('GET', '/api/admin/audit?limit=300')).data.entries.filter((e) => e.action === 'mail.dev' && (!to || e.entity_id === to) && (e.detail?.subject || '').startsWith(subjectStart)); };
+
+    // closed: nothing reachable
+    ok((await call('GET', '/api/marketplace/status')).data.open === false, 'the Lead Marketplace is closed until the admin opens it');
+    ok((await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 503, 'while it is closed the request form is refused');
+    // the Contact page's optional box while the marketplace is closed: the message is accepted as ever and nothing is listed (the box is hidden then, so this is only a stale page)
+    const ctClosedEmail = `mk-ct-closed-${run}@example.com`;
+    ok((await call('POST', '/api/leads', { form: 'contact', name: 'Closed Box', email: ctClosedEmail, message: 'I was in a car accident last week and need a lawyer to help with my injury claim.', shareWider: 'yes', practiceArea: 'injury', province: 'ON' }, mkIp())).status === 201, 'a Contact page message with the box ticked is accepted while the marketplace is closed');
+    const o3 = await signUp(`owner3-${run}@example.com`), o4 = await signUp(`owner4-${run}@example.com`);
+    for (const [o, slug, n] of [[o3, MA, 'Third Owner'], [o4, MB, 'Fourth Owner']]) {
+      as(o.jar); await call('POST', '/api/account/claims', { slug, contactName: n, acceptTerms: true });
+      as(adminJar);
+      const pend = (await call('GET', '/api/admin/members')).data.members.find((m) => m.email === `owner${slug === MA ? 3 : 4}-${run}@example.com` && m.status === 'pending');
+      await call('PATCH', `/api/admin/members/${pend.id}`, { status: 'approved' });
+    }
+    as(o3.jar);
+    ok((await call('GET', A)).data.open === false && (await call('GET', `${A}/board`)).status === 404, 'while it is closed a firm sees no previews and no tab');
+
+    // the admin opens it (settings are checked), with a head start short enough to test
+    as(adminJar);
+    ok((await call('PUT', '/api/admin/marketplace/config', { open: 'yes' })).status === 422 && (await call('PUT', '/api/admin/marketplace/config', { nope: 1 })).status === 422 && (await call('PUT', '/api/admin/marketplace/config', { prices: { family: 0 } })).status === 422, 'settings are checked: a bad switch, an unknown setting and a zero price are refused');
+    const origA = (await call('GET', `/api/admin/firms/${MA}`)).data, origB = (await call('GET', `/api/admin/firms/${MB}`)).data;
+    ok((await call('PUT', '/api/admin/marketplace/config', { open: true, headStartMinutes: 0.2 })).status === 200, 'the admin opens the Lead Marketplace');
+    await call('PATCH', `/api/admin/firms/${MA}`, { featured: true }); await call('PATCH', `/api/admin/firms/${MB}`, { featured: false });
+    cookie = '';
+    { const st = (await call('GET', '/api/marketplace/status')).data; ok(st.open === true && typeof st.available === 'number' && Object.keys(st).sort().join() === 'available,open', 'anyone can see that it is open and how many inquiries are waiting: a number, and nothing else'); }
+
+    // unverified firms and visitors see nothing
+    as(o3.jar);
+    const g0 = await call('GET', A);
+    ok(g0.data.open === true && g0.data.eligible === false && /verified/i.test(g0.data.reason) && (await call('GET', `${A}/board`)).status === 403 && (await call('POST', `${A}/leads/1/unlock`)).status === 403, 'a firm that is not verified is told so and cannot see or unlock anything');
+    cookie = '';
+    ok((await call('GET', `${A}/board`)).status === 401 && (await call('GET', '/api/admin/marketplace/leads')).status === 401, 'a logged-out visitor cannot see a preview or the admin queue');
+    as(o4.jar);
+    ok((await call('GET', `${A}/board`)).status === 403, 'another firm\'s owner cannot use this firm\'s marketplace');
+
+    // the admin verifies both firms, the owners choose what they want, and credits are added
+    as(adminJar);
+    for (const [slug, who] of [[MA, 'Pat Torkin'], [MB, 'Dan Brown']]) ok((await call('PUT', `/api/admin/firms/${slug}/verification`, { registrant: who, lawSociety: 'ON', checks: { registration: true, identity: true } })).status === 200, `the admin verifies ${slug}`);
+    for (const [o, base] of [[o3, A], [o4, B]]) {
+      as(o.jar);
+      ok((await call('GET', base)).data.eligible === true && (await call('PATCH', base, { practiceAreas: ['injury'], provinces: ['ON'], alerts: 'instant' })).status === 200, 'a verified firm opens the marketplace and sets what it wants to see');
+      ok((await call('PATCH', base, { practiceAreas: ['nonsense'] })).status === 422 && (await call('PATCH', base, { alerts: 'sometimes' })).status === 422, 'preferences are checked');
+    }
+    as(adminJar);
+    ok((await call('POST', `/api/admin/marketplace/firms/${MA}/credits`, { amount: 200, note: 'smoke' })).data.balance === 200 && (await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: 100, note: 'smoke' })).data.balance === 100, 'the admin adds credits');
+    ok((await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: -500, type: 'adjust' })).status === 409 && (await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: -5, type: 'promo' })).status === 422, 'a balance can never go below zero, and only an adjustment takes credits away');
+
+    // a Stripe top-up (a payment link opened with client_reference_id "mp:<slug>"): one ledger row per payment
+    const topSess = 'cs_mk_' + run;
+    const topEv = () => stripePost(mkEvent('checkout.session.completed', { id: topSess, mode: 'payment', payment_status: 'paid', amount_total: 5000, currency: 'cad', client_reference_id: `mp:${MB}` }));
+    ok((await topEv()).status === 200 && (await topEv()).status === 200, 'a Stripe top-up is accepted, also when Stripe sends it twice');
+    as(o4.jar);
+    ok((await call('GET', B)).data.balance === 150 && (await call('GET', `${B}/ledger`)).data.ledger.filter((r) => r.type === 'topup').length === 1, 'the top-up added 50 credits, once');
+    as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: -50, type: 'adjust' }); // back to 100 for the tests below
+
+    // buying credits by card: preset buttons and an "other amount", each a link to the site's own checkout, with the firm and the owner fixed to the payment
+    if (KEYED_CHECKOUT) {
+      as(o4.jar);
+      const info = (await call('GET', B)).data;
+      ok(info.topUps.map((t) => t.credits).join() === '100,250,500' && info.topUps[0].url === `${B}/topup?dollars=100` && info.topUpRange.min === 25 && info.topUpRange.max === 5000, 'the marketplace tab offers 100, 250 and 500 credits and an "other amount" range');
+      const seen0 = stripeSeen.length;
+      const tp = await call('GET', `${B}/topup?dollars=400`);
+      const sent = stripeSeen[stripeSeen.length - 1] || {}, f = sent.form || {};
+      ok(tp.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(tp.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'buying credits opens a Stripe payment page');
+      ok(f.mode === 'payment' && f['line_items[0][price_data][unit_amount]'] === '40000' && f['line_items[0][price_data][currency]'] === 'cad' && f.client_reference_id === `mp:${MB}` && f.customer_email === `owner4-${run}@example.com`.toLowerCase() && (f.success_url || '').endsWith(`/thank-you?for=credits&firm=${MB}`), 'it is one payment of 400 CAD for 400 credits, with the firm and the owner\'s email attached');
+      for (const bad of ['5', '24', '5001', '99999', 'abc', '12.5', '-100', '1e3', '']) {
+        const r = await call('GET', `${B}/topup${bad === '' ? '' : `?dollars=${encodeURIComponent(bad)}`}`);
+        ok(r.status === 303 && r.headers.get('location') === `/account/?pay=amount#market/${MB}`, `an amount of "${bad}" is refused before Stripe is asked`);
+      }
+      ok(stripeSeen.length === seen0 + 1, 'and none of those reached Stripe');
+      as(o3.jar);
+      ok((await call('GET', `${B}/topup?dollars=100`)).headers.get('location') === `/account/?pay=market#market/${MB}` && stripeSeen.length === seen0 + 1, 'another firm\'s owner cannot buy credits for this firm');
+      cookie = '';
+      ok((await call('GET', `${B}/topup?dollars=100`)).headers.get('location') === '/account/' && stripeSeen.length === seen0 + 1, 'signed out, the buyer is sent to sign in');
+    }
+
+    // intake: consent is required, junk is not listed, sensitive requests wait, a good one is listed once
+    cookie = '';
+    ok((await call('POST', '/api/marketplace/inquiries', { ...person, consent: '' }, mkIp())).status === 422, 'a request without the consent box ticked is refused');
+    ok((await call('POST', '/api/marketplace/inquiries', { ...person, email: 'nope' }, mkIp())).status === 422 && (await call('POST', '/api/marketplace/inquiries', { ...person, practiceArea: 'x' }, mkIp())).status === 422 && (await call('POST', '/api/marketplace/inquiries', { ...person, description: 'help' }, mkIp())).status === 422, 'missing or unusable fields are refused with a reason');
+    ok((await call('POST', '/api/marketplace/inquiries', { ...person, botcheck: '1' }, mkIp())).status === 201, 'a robot is told it worked');
+    ok((await call('POST', '/api/marketplace/inquiries', { ...person, email: `mk-junk-${run}@example.com`, description: 'Buy cheap viagra and crypto casino now, click here for a loan offer please' }, mkIp())).status === 201, 'spam gets the same answer as a real request');
+    ok((await call('POST', '/api/marketplace/inquiries', { ...person, email: `mk-held-${run}@example.com`, practiceArea: 'family', description: 'I am afraid for my safety and my husband hit me last night, I need a lawyer to help me leave the house.' }, mkIp())).status === 201, 'a sensitive request is accepted');
+    // the optional box on a firm's own form: the enquiry still goes to that firm, and an inquiry is added for ONE OTHER firm
+    const fpEmail = `mk-fp-${run}@example.com`;
+    ok((await call('POST', '/api/leads', { name: 'Firm Page Person', email: fpEmail, message: 'A van hit me in a parking lot last week and I need advice about an insurance claim for my injuries.', form: 'firm-profile', firm: MA, firmName: 'Torkin Manes LLP', shareWider: 'yes' }, mkIp())).status === 201
+      && (await call('POST', '/api/leads', { name: 'No Box Person', email: `mk-nobox-${run}@example.com`, message: 'A van hit me in a parking lot last week and I need advice about an insurance claim for my injuries.', form: 'firm-profile', firm: MA, firmName: 'Torkin Manes LLP' }, mkIp())).status === 201, 'enquiries are sent through a firm\'s form, with and without the optional box');
+    // the Contact page's optional box: a message sent with it ticked becomes an inquiry one firm can unlock; without it, it stays a plain message to LawDB
+    {
+      const doors = async () => { as(adminJar); return (await call('GET', '/api/admin/marketplace')).data; };
+      const inList = async (status, email) => { as(adminJar); return (await call('GET', `/api/admin/marketplace/leads?status=${status}`)).data.leads.filter((l) => l.details?.email === email); };
+      const contactLeads = async () => { as(adminJar); const d = (await call('GET', '/api/admin/leads?limit=100')).data; return d.leads || d; };
+      const total = (o) => Object.values(o || {}).reduce((n, v) => n + v, 0);
+      const base = { form: 'contact', name: 'Wanda Winnipeg', message: 'I need help with a work permit extension and my employer has not filed the paperwork yet.', page: '/contact' };
+      const boxed = { ...base, shareWider: 'yes', practiceArea: 'immigration', province: 'MB', city: 'Winnipeg', urgency: 'month', phone: '204 555 0187' };
+      const ctEmail = `mk-ct-${run}@example.com`;
+      cookie = '';
+      const before = total((await doors()).bySource['contact-page']);
+      ok(before === 0 && (await inList('approved', ctClosedEmail)).length === 0, 'nothing from the Contact page was listed while the marketplace was closed');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: ctEmail }, mkIp())).status === 201, 'a Contact page message with the box ticked is accepted');
+      const listed = await inList('approved', ctEmail);
+      ok(listed.length === 1 && listed[0].source === 'contact-page' && listed[0].sourceLabel === 'Contact page' && listed[0].practice_area === 'immigration' && listed[0].province === 'MB', 'it is listed once, marked as having come through the Contact page');
+      ok(listed[0].summary_public.startsWith('Immigration inquiry in Winnipeg, MB') && !/Wanda|Winnipeg Street|mk-ct|204 555|employer/.test(listed[0].summary_public), 'the public summary names the kind of lawyer and the place, never the person or her words');
+      ok(listed[0].consent && listed[0].consent.form === 'contact-page' && listed[0].consent.page === '/contact' && listed[0].consent.version === 'mp-inquiry-2026-11-v1' && !('ipHash' in listed[0].consent) && !('userAgent' in listed[0].consent), 'the admin sees which wording was agreed to, when, and on which page (not the browser or the address)');
+      ok((await contactLeads()).some((l) => l.email === ctEmail && l.form === 'contact'), 'the message itself is also kept with the other Contact page messages, as before');
+      ok((await mails('We have your request', ctEmail)).length === 1, 'the person gets one confirmation email');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: ctEmail }, mkIp())).status === 201 && (await inList('approved', ctEmail)).length === 1, 'the same message sent twice is one inquiry');
+      const noBox = `mk-ct-nobox-${run}@example.com`;
+      cookie = '';
+      const t1 = total((await doors()).bySource['contact-page']);
+      ok((await call('POST', '/api/leads', { ...base, email: noBox, practiceArea: 'immigration', province: 'MB' }, mkIp())).status === 201 && total((await doors()).bySource['contact-page']) === t1, 'a message without the box ticked is read by LawDB only: nothing is listed, even with the other fields filled in');
+      // the box needs the details a firm needs, and says so before anything is saved
+      const lack = async (extra, what) => { cookie = ''; const em = `mk-ct-lack-${what}-${run}@example.com`; const r = await call('POST', '/api/leads', { ...boxed, email: em, ...extra }, mkIp()); const saved = (await contactLeads()).some((l) => l.email === em); return r.status === 422 && !saved && typeof r.data.error === 'string'; };
+      ok(await lack({ practiceArea: '' }, 'area') && await lack({ practiceArea: 'astrology' }, 'area2') && await lack({ province: '' }, 'prov') && await lack({ province: 'ZZ' }, 'prov2') && await lack({ message: 'help me' }, 'short') && await lack({ phone: '12345' }, 'phone'),
+        'with the box ticked, a missing or unknown kind of lawyer or province, a too-short message or a phone number that cannot be one is refused with a reason, and nothing is saved');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-bot-${run}@example.com`, botcheck: '1' }, mkIp())).status === 200 && (await inList('approved', `mk-ct-bot-${run}@example.com`)).length === 0, 'a robot that fills the hidden field is told it worked and nothing is listed');
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-spam-${run}@example.com`, message: 'Buy cheap viagra and crypto casino now, click here for a loan offer please' }, mkIp())).status === 201 && (await inList('approved', `mk-ct-spam-${run}@example.com`)).length === 0, 'spam through the Contact page gets the same answer and is not listed');
+      // a firm's own page works as before: the inquiry says it came through a firm's page, and that firm is never offered it
+      const fp = (await inList('approved', fpEmail))[0] || (await inList('held', fpEmail))[0];
+      ok(fp && fp.source === 'firm-page' && fp.sourceLabel === "A firm's own page" && fp.source_firm === MA, 'an inquiry from a firm\'s page is still marked as such, with the firm it was sent to');
+      // a whole door can be held for review, then released
+      as(adminJar);
+      ok((await call('PUT', '/api/admin/marketplace/config', { holdSources: ['nope'] })).status === 422 && (await call('PUT', '/api/admin/marketplace/config', { holdSources: 'contact-page' })).status === 422, 'only real doors can be held');
+      ok((await call('PUT', '/api/admin/marketplace/config', { holdSources: ['contact-page'] })).status === 200, 'the admin can hold every inquiry from the Contact page for review');
+      const heldEmail = `mk-ct-held-${run}@example.com`;
+      const heldMails0 = (await mails('Inquiry waiting for review')).length;
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: heldEmail, practiceArea: 'wills', message: 'My mother passed away in March and I need help as the executor of her will and estate.' }, mkIp())).status === 201, 'a Contact page message is accepted while its door is held');
+      const h1 = (await inList('held', heldEmail))[0];
+      ok(h1 && h1.hold_reason === 'Contact page inquiries wait for review' && (await inList('approved', heldEmail)).length === 0 && (await mails('Inquiry waiting for review')).length === heldMails0 + 1, 'it waits for the admin, who is emailed, instead of being listed');
+      as(adminJar);
+      ok((await call('POST', `/api/admin/marketplace/leads/${h1.id}/decision`, { action: 'reject' })).status === 200 && (await call('PUT', '/api/admin/marketplace/config', { holdSources: [] })).status === 200, 'the admin rejects it and lets the door list by itself again');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-after-${run}@example.com`, practiceArea: 'wills', message: 'My father left a will and I am the executor, so I need a lawyer to guide me through probate.' }, mkIp())).status === 201 && (await inList('approved', `mk-ct-after-${run}@example.com`)).length === 1, 'once released, new Contact page inquiries are listed straight away again');
+      // what a firm sees: a preview like any other, and the admin sees where inquiries come from
+      as(o3.jar);
+      const wide = await call('GET', `${A}/board?widen=1`);
+      const ctCard = (wide.data.leads || []).find((l) => l.summary.startsWith('Immigration inquiry in Winnipeg, MB'));
+      ok(ctCard && ctCard.price === 80 && !/Wanda|mk-ct|204 555|employer|paperwork/.test(JSON.stringify(ctCard)), 'a firm sees the Contact page inquiry as a preview at the immigration price, with nothing about the person');
+      const d2 = await doors();
+      ok(d2.sources['contact-page'] === 'Contact page' && d2.bySource['contact-page'].approved >= 2 && d2.bySource['contact-page'].rejected >= 1 && total(d2.bySource['contact-page']) >= 3 && d2.bySource['firm-page'] && d2.bySource.general, 'the admin overview counts what came in through each door');
+    }
+    const t0 = Date.now();
+    ok((await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 201 && (await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 201, 'a good request is accepted (and the same request twice is one)');
+    as(adminJar);
+    const approved = (await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads.filter((l) => l.details?.email === person.email);
+    ok(approved.length === 1 && approved[0].summary_public.startsWith('Personal Injury inquiry in Ottawa, ON:') && approved[0].summary_public.includes('a car accident'), 'it is listed once, with a summary made from topics only');
+    ok(!/Quokka|Bank Street|mk-person|613|Tuesday/.test(approved[0].summary_public), 'the public summary has no name, street, email, phone or date');
+    // the public page's "inquiries waiting right now" is the number of listed inquiries, and the status shows nothing about any of them
+    { const adminSees = (await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads.length; cookie = ''; const st = (await call('GET', '/api/marketplace/status')).data; ok(st.available === adminSees && st.available >= 1 && !JSON.stringify(st).match(/Quokka|Ottawa|inquiry|summary|mk-person/i), `the public status counts the ${st.available} inquiries waiting and carries nothing about them`); as(adminJar); }
+    ok((await call('GET', '/api/admin/marketplace/leads?status=rejected')).data.leads.some((l) => l.summary_public.startsWith('Personal Injury') && l.details === null), 'the spam is kept as rejected, with its details cleared');
+    const held = (await call('GET', '/api/admin/marketplace/leads?status=held')).data.leads.find((l) => l.details?.email === `mk-held-${run}@example.com`);
+    ok(held && /sensitive/.test(held.hold_reason) && (await mails('Inquiry waiting for review')).length >= 1, 'a sensitive request waits for the admin, who is emailed');
+    ok((await mails('We have your request', person.email)).length === 1 && (await mails('We have your request', `mk-junk-${run}@example.com`)).length === 0, 'the person gets one confirmation email (not for junk)');
+    const stored = JSON.parse(JSON.stringify(approved[0]));
+    ok(stored.practice_area === 'injury' && stored.status === 'approved' && !!stored.expires_at, 'the inquiry has its practice area, province and expiry');
+
+    // the board: a preview only (never the person's details), Featured first, Basic after the head start
+    as(o3.jar);
+    const bA = await call('GET', `${A}/board`);
+    const leadA = bA.data.leads.find((l) => l.summary.includes('Ottawa'));
+    ok(leadA && leadA.price === 150 && leadA.priceTier === 'full' && leadA.headStart === true && leadA.urgencyLabel === 'This week', 'a Featured firm sees the inquiry at once, at full price');
+    ok(!/Quokka|Bank Street|mk-person|613 555|rear-ended|Tuesday/.test(JSON.stringify(bA.data)), 'the preview carries no name, email, phone or words of the description');
+    as(o4.jar);
+    ok((await call('GET', `${B}/board`)).data.leads.length === 0 && (await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', B)).data.balance === 100, 'a Basic firm does not see it until the head start is over, cannot unlock it early, and is not charged');
+    await tick();
+    ok((await mails('New inquiry: Personal Injury in Ottawa', `owner3-${run}@example.com`)).length === 1 && (await mails('New inquiry: Personal Injury in Ottawa', `owner4-${run}@example.com`)).length === 0, 'the first wave of alerts goes to the matching Featured firm only');
+    await sleepMs(Math.max(0, 13500 - (Date.now() - t0)));
+    await tick();
+    ok((await mails('New inquiry: Personal Injury in Ottawa', `owner4-${run}@example.com`)).length === 1 && (await mails('New inquiry: Personal Injury in Ottawa', `owner3-${run}@example.com`)).length === 1, 'when the head start is over the Basic firm is told, and nobody is told twice');
+    ok((await mails('New inquiry', `owner1-${run}@example.com`)).length === 0 && (await mails('New inquiry: Family')).length === 0, 'a firm the inquiry does not match, and an inquiry still on hold, send no alerts');
+    as(o4.jar);
+    const bB = await call('GET', `${B}/board`);
+    ok(bB.data.leads.some((l) => l.id === leadA.id && l.headStart === false), 'now the Basic firm sees it too');
+    as(adminJar);
+    const fpLeads = (await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads;
+    const fp = fpLeads.find((l) => l.details?.email === fpEmail);
+    ok(fp && fp.source === 'firm-page' && fp.source_firm === MA && !fpLeads.some((l) => l.details?.email === `mk-nobox-${run}@example.com`), 'the box adds the enquiry to the marketplace (and only when ticked), remembering which firm it was sent to');
+    as(o3.jar);
+    ok((await call('GET', `${A}/board?widen=1`)).data.leads.every((l) => l.id !== (fp || {}).id) && (await call('GET', `/api/account/firms/${MA}/leads`)).status === 200, 'the firm it was sent to is never offered it again (it has the enquiry already)');
+    as(o4.jar);
+    ok((await call('GET', `${B}/board?widen=1`)).data.leads.some((l) => l.id === (fp || {}).id), 'another firm is offered it');
+
+    // one buyer, one charge
+    ok((await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 402 && (await call('GET', B)).data.balance === 100, 'not enough credits: refused, nothing charged');
+    as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: 100, note: 'top up for the race' });
+    const race = await Promise.all([call('POST', `${A}/leads/${leadA.id}/unlock`, null, { cookie: o3.jar, 'cf-connecting-ip': RUN_IP }), call('POST', `${B}/leads/${leadA.id}/unlock`, null, { cookie: o4.jar, 'cf-connecting-ip': RUN_IP })]);
+    const wins = race.filter((r) => r.status === 200), losses = race.filter((r) => r.status === 409);
+    ok(wins.length === 1 && losses.length === 1, 'two firms unlock the same inquiry at the same moment: exactly one succeeds');
+    const winnerIsA = race[0].status === 200, win = wins[0].data;
+    ok(win.lead.name === 'Zed Quokka' && win.lead.email === person.email && win.lead.phone === '613 555 0142' && /rear-ended/.test(win.lead.description) && win.lead.pricePaid === 150, 'the winner gets the name, email, phone and description');
+    as(o3.jar); const balA = (await call('GET', A)).data.balance; const ledA = (await call('GET', `${A}/ledger`)).data.ledger;
+    as(o4.jar); const balB = (await call('GET', B)).data.balance; const ledB = (await call('GET', `${B}/ledger`)).data.ledger;
+    ok((winnerIsA ? balA === 50 && balB === 200 : balA === 200 && balB === 50) && ledA.filter((r) => r.type === 'unlock').length + ledB.filter((r) => r.type === 'unlock').length === 1, 'one charge of 150 credits, one unlock row, and the other firm paid nothing');
+    const winJar = winnerIsA ? o3.jar : o4.jar, loseJar = winnerIsA ? o4.jar : o3.jar, winBase = winnerIsA ? A : B, loseBase = winnerIsA ? B : A;
+    as(winJar);
+    ok((await call('POST', `${winBase}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', winBase)).data.balance === (winnerIsA ? 50 : 50), 'a second click by the winner does not charge again');
+    ok((await call('GET', `${winBase}/unlocked`)).data.leads.length === 1 && (await call('GET', `${winBase}/board`)).data.leads.every((l) => l.id !== leadA.id), 'the inquiry is in the winner\'s unlocked list and gone from its board');
+    as(loseJar);
+    ok((await call('GET', `${loseBase}/board`)).data.leads.every((l) => l.id !== leadA.id) && (await call('GET', `${loseBase}/unlocked`)).data.leads.length === 0, 'it disappears for the other firm, which never gets the details');
+
+    // bad leads: reported within the window, decided by the admin, refunded as credit once
+    as(winJar);
+    ok((await call('POST', `${winBase}/unlocked/${leadA.id}/report`, { reason: 'because' })).status === 422, 'a report needs one of the listed reasons');
+    ok((await call('POST', `${winBase}/unlocked/${leadA.id}/report`, { reason: 'disconnected', note: 'rings out' })).status === 200 && (await call('POST', `${winBase}/unlocked/${leadA.id}/report`, { reason: 'fake' })).status === 409, 'a firm reports a bad inquiry, once');
+    as(loseJar);
+    ok((await call('POST', `${loseBase}/unlocked/${leadA.id}/report`, { reason: 'fake' })).status === 404, 'a firm cannot report an inquiry it did not unlock');
+    as(adminJar);
+    const reps = (await call('GET', '/api/admin/marketplace/reports')).data.reports;
+    const rep = reps.find((r) => r.leadId === leadA.id);
+    ok(rep && rep.reason === 'disconnected' && rep.pricePaid === 150 && (await mails('Bad inquiry reported')).length >= 1, 'the admin sees the report and is emailed');
+    ok((await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'maybe' })).status === 422, 'a decision is approve or deny');
+    ok((await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'approve', note: 'Number is disconnected' })).status === 200 && (await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'approve' })).status === 404, 'the admin refunds it, and a second decision does nothing');
+    as(winJar);
+    ok((await call('GET', winBase)).data.balance === 200 && (await call('GET', `${winBase}/ledger`)).data.ledger.filter((r) => r.type === 'refund').length === 1 && (await mails('Credits returned for inquiry')).length === 1, 'the 150 credits came back as credit, once, and the firm was emailed');
+    as(winJar);
+    ok((await call('GET', `${winBase}/unlocked`)).data.leads[0].report.status === 'approved', 'the firm sees the report was approved');
+
+    // held inquiries: approve lists it (and starts its alerts), reject clears the details
+    as(adminJar);
+    ok((await call('POST', `/api/admin/marketplace/leads/${held.id}/decision`, { action: 'approve' })).status === 200 && (await call('POST', `/api/admin/marketplace/leads/${held.id}/decision`, { action: 'reject' })).status === 409, 'the admin approves a held inquiry, and it is no longer on hold');
+    ok((await call('GET', '/api/admin/marketplace/leads?status=approved')).data.leads.some((l) => l.id === held.id), 'it is listed from then on');
+    cookie = '';
+    await call('POST', '/api/marketplace/inquiries', { ...person, email: `mk-held2-${run}@example.com`, practiceArea: 'family', description: 'My ex threatened to kill me last week and I need a lawyer about a protection order.' }, mkIp());
+    as(adminJar);
+    const held2 = (await call('GET', '/api/admin/marketplace/leads?status=held')).data.leads.find((l) => l.details?.email === `mk-held2-${run}@example.com`);
+    ok((await call('POST', `/api/admin/marketplace/leads/${held2.id}/decision`, { action: 'reject' })).status === 200 && (await call('GET', '/api/admin/marketplace/leads?status=rejected')).data.leads.find((l) => l.id === held2.id).details === null, 'the admin rejects one: its details are cleared');
+
+    // price drops after the full-price hours, and an inquiry expires (fractions of a day make this testable)
+    ok((await call('PUT', '/api/admin/marketplace/config', { fullHours: 0.0005, expiryDays: 0.00025 })).status === 200, 'the admin sets a short price schedule for the test');
+    cookie = '';
+    await call('POST', '/api/marketplace/inquiries', { ...person, email: `mk-decay-${run}@example.com`, description: 'A dog bit my leg at the park yesterday and I would like advice about what I can claim.' }, mkIp());
+    as(winJar);
+    const early = (await call('GET', `${winBase}/board`)).data.leads.find((l) => l.summary.includes('a dog bite'));
+    await sleepMs(3000);
+    const later = (await call('GET', `${winBase}/board`)).data.leads.find((l) => l.summary.includes('a dog bite'));
+    ok(early && later && later.priceTier === 'discount' && later.price === 90, 'after the full-price hours the price drops (150 becomes 90)');
+    await sleepMs(20000);
+    await tick();
+    ok(!(await call('GET', `${winBase}/board`)).data.leads.some((l) => l.summary.includes('a dog bite')) && (await call('POST', `${winBase}/leads/${later.id}/unlock`)).status === 409, 'an expired inquiry is never shown and cannot be unlocked');
+    as(adminJar);
+    ok((await call('GET', '/api/admin/marketplace/leads?status=expired')).data.leads.some((l) => l.id === later.id && l.details === null), 'an expired inquiry is marked expired and its details are cleared');
+    await call('PUT', '/api/admin/marketplace/config', { fullHours: 48, expiryDays: 7, headStartMinutes: 20 });
+
+    // the admin's view: money adds up, the ledger is complete, and a firm can only see its own
+    const ov = (await call('GET', '/api/admin/marketplace')).data;
+    ok(ov.stats.unlocks === 1 && ov.stats.creditsSold === 150 && ov.stats.creditsRefunded === 150 && ov.stats.netRevenue === 0 && ov.stats.topUps === 50, 'the overview adds up: 150 sold, 150 refunded, 50 topped up');
+    const led = (await call('GET', '/api/admin/marketplace/ledger')).data.ledger;
+    const sum = (slug) => led.filter((r) => r.firmSlug === slug).reduce((n, r) => n + r.amount, 0);
+    as(o3.jar); const finalA = (await call('GET', A)).data.balance; as(o4.jar); const finalB = (await call('GET', B)).data.balance;
+    ok(sum(MA) === finalA && sum(MB) === finalB, 'each firm\'s balance is exactly the sum of its ledger rows');
+    ok((await call('GET', `${A}/ledger`)).status === 403, 'a firm cannot read another firm\'s ledger');
+
+    // put everything back
+    as(adminJar);
+    for (const slug of [MA, MB]) await call('DELETE', `/api/admin/firms/${slug}/verification?reason=smoke`);
+    await call('PATCH', `/api/admin/firms/${MA}`, { featured: !!origA.featured }); await call('PATCH', `/api/admin/firms/${MB}`, { featured: !!origB.featured });
+    await call('PUT', '/api/admin/marketplace/config', { open: false });
+    cookie = '';
+    ok((await call('GET', '/api/marketplace/status')).data.open === false, 'the admin closes it again');
+  }
 
   // enquiry flood limit per requester address (the 16th within an hour is refused)
   cookie = '';
@@ -1632,7 +2099,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('DELETE', `/api/account/follow/${F}`)).data.followers === 1 && (await call('GET', '/api/account/feed')).data.stories.length === 0, 'unfollowing lowers the count and empties the feed');
     ok((await call('POST', '/api/account/follow', { slug: F }, { origin: 'https://evil.example' })).status === 403, 'follow actions from other sites are refused');
     cookie = '';
-    const fp = await getRaw('/firms/torys-llp');
+    const fp = await getRaw(await firmAt('torys-llp'));
     ok(fp.headers.get('x-lawdb-source') === 'database' && fp.text.includes('data-follow="torys-llp"') && fp.text.includes('<script src="/follow.js" defer></script>'), 'a firm page carries the Follow button');
     // Book a call: locked until a firm is Featured and has a booking link
     ok(fp.text.includes('class="li-btn li-book li-book-off"') && fp.text.includes('Book a call'), 'every firm page has a greyed-out Book a call button until the firm is Featured and has a booking link');
@@ -1641,21 +2108,21 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('PATCH', '/api/admin/firms/torys-llp', { bookingUrl: 'https://calendly.com/torys/30min?month=2020-01&utm_source=x' })).status === 200, 'an admin can add a booking link');
     cookie = '';
     // Booking is a Featured benefit: the link is saved, but the button stays locked (and the link is not in the page) until the firm is Featured
-    const bkLocked = (await getRaw('/firms/torys-llp')).text;
-    ok(bkLocked.includes('class="li-btn li-book li-book-off"') && bkLocked.includes('li-book-tag') && bkLocked.includes('Online booking is a Featured feature') && !bkLocked.includes('calendly.com/torys'), 'with a booking link saved, the button stays locked (with a Featured tag) on a firm that is not Featured, and the link is not in the page');
+    const bkLocked = (await getRaw(await firmAt('torys-llp'))).text;
+    ok(bkLocked.includes('class="li-btn li-book li-book-off"') && !bkLocked.includes('li-book-tag') && bkLocked.includes('Online booking is a Featured feature') && !bkLocked.includes('calendly.com/torys'), 'with a booking link saved, the button stays greyed out (no padlock, no Featured tag) on a firm that is not Featured, and the link is not in the page');
     as(adminJar);
     await call('PATCH', '/api/admin/firms/torys-llp', { featured: true });
     cookie = '';
-    const bk = (await getRaw('/firms/torys-llp')).text;
+    const bk = (await getRaw(await firmAt('torys-llp'))).text;
     ok(bk.includes('class="li-btn li-book" href="https://calendly.com/torys/30min"') && !bk.includes('class="li-btn li-book li-book-off"') && bk.includes('rel="noopener nofollow"'), 'once the firm is Featured the saved link goes live: the button is active and opens it in a new tab, with the month and tracking parts dropped');
     as(adminJar);
     await call('PATCH', '/api/admin/firms/torys-llp', { featured: false });
     cookie = '';
-    ok((await getRaw('/firms/torys-llp')).text.includes('class="li-btn li-book li-book-off"'), 'and it locks again when the firm stops being Featured');
+    ok((await getRaw(await firmAt('torys-llp'))).text.includes('class="li-btn li-book li-book-off"'), 'and it locks again when the firm stops being Featured');
     as(adminJar);
     ok((await call('PATCH', '/api/admin/firms/torys-llp', { bookingUrl: '' })).status === 200, 'the booking link can be removed');
     cookie = '';
-    ok((await getRaw('/firms/torys-llp')).text.includes('class="li-btn li-book li-book-off"'), 'removing it leaves the button locked');
+    ok((await getRaw(await firmAt('torys-llp'))).text.includes('class="li-btn li-book li-book-off"'), 'removing it leaves the button locked');
     const jsf = await getRaw('/follow.js');
     ok(jsf.status === 200 && /javascript/.test(jsf.headers.get('content-type') || '') && !/eval\(|document\.write|innerHTML/.test(jsf.text), 'the Follow script is plain and never builds markup from data');
     const nw = (await getRaw('/news')).text;
@@ -1937,9 +2404,9 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const acct = (await getRaw('/account/')).text;
     ok(acct.includes('class="site-header lw-light"') && acct.includes('/lw-app.js') && acct.includes('/account/shell.css'), 'the account page uses the same header as the rest of the site and loads the member shell');
     const lwa = (await getRaw('/lw-app.js')).text;
-    ok(lwa.includes('lw-tabbar') && lwa.includes('/api/account/feed') && lwa.includes('/lw-app.css') && (await getRaw('/lw-app.css')).text.includes('.lw-panel') && (await getRaw('/site.js')).text.includes('/lw-app.js'), 'signed-in visitors get the avatar, account panel, phone tab bar and home feed on every page');
-    const rp = (await getRaw(`/firms/${R}`)).text;
-    ok(rp.includes(`data-rate="${R}"`) && rp.includes('id="rate"') && rp.includes('/follow.js'), 'firm pages carry the member-ratings box');
+    ok(!lwa.includes('lw-tabbar') && !lwa.includes('lw-has-tabs') && lwa.includes('/api/account/feed') && lwa.includes('/lw-app.css') && (await getRaw('/lw-app.css')).text.includes('.lw-panel') && (await getRaw('/site.js')).text.includes('/lw-app.js'), 'signed-in visitors get the avatar, account panel and home feed on every page (and no bar along the bottom of a phone)');
+    const rp = (await getRaw(await firmAt(R))).text;
+    ok(LAWDB_RATINGS ? (rp.includes(`data-rate="${R}"`) && rp.includes('id="rate"') && rp.includes('/follow.js')) : (!rp.includes('data-rate=') && !rp.includes('id="rate"') && rp.includes('/follow.js')), LAWDB_RATINGS ? 'firm pages carry the member-ratings box' : 'firm pages do not carry the member-ratings box (hidden for now)');
     // the rating dialog must not share class names with the signed-in app (lw-app.css hides .lw-ov and makes it click-through, which made the dialog invisible for signed-in members)
     const fjs = (await getRaw('/follow.js')).text; const lwcss = (await getRaw('/lw-app.css')).text;
     const dialogClasses = ['lwr-ov', 'lwr-x'];
@@ -1976,7 +2443,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const brief = await call('GET', '/api/account/search?slug=achkar-law');
     ok(brief.data.firms.length === 1 && brief.data.firms[0].slug === 'achkar-law', 'a claim button can open one exact firm');
     ok((await call('GET', '/api/account/search?slug=nope-xyz')).data.firms.length === 0, 'an unknown firm slug finds nothing');
-    const page = (await getRaw('/firms/achkar-law')).text;
+    const page = (await getRaw(await firmAt('achkar-law'))).text;
     ok(page.includes('data-claim="achkar-law"') || page.includes('Managed by the firm'), 'firm pages show Claim this listing (or Managed by the firm)');
     const fjs = (await getRaw('/follow.js')).text;
     ok(fjs.includes("type: 'claim'") && fjs.includes('data-claim'), 'the claim button opens the sign-in popup when signed out');
@@ -2006,17 +2473,17 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const nowAt = (await call('GET', `/api/admin/firms/${addrB}`)).data;
   ok(nowAt.slug === addrB && nowAt.firm.slug === addrB && nowAt.firm.name === `Address Test Firm ${run}` && (await call('GET', `/api/admin/firms/${addrA}`)).status === 404, 'the firm is found at the new address only, and its record carries the new address too');
   ok((await call('GET', `/api/admin/firms/${addrB}/verification`)).data.status === 'verified' && (await call('GET', `/api/admin/firms/${addrB}/analytics`)).data.plan?.trial?.status === 'active', 'its verification and free month came with it');
-  const pgNew = await hopTo('/firms/' + addrB), pgOld = await hopTo('/firms/' + addrA);
-  ok(pgNew.status === 200 && pgNew.text.includes(`/firms/${addrB}`) && !pgNew.text.includes(`/firms/${addrA}"`), 'the new address shows the page, naming only the new address');
-  ok(pgOld.status === 301 && pgOld.location === `/firms/${addrB}`, 'the old address redirects to it for good (301)');
-  ok((await hopTo(`/firms/${addrA}?utm=x`)).location === `/firms/${addrB}?utm=x`, 'a redirect keeps what follows the address');
+  const pgNew = await hopTo(hdl(addrB)), pgOld = await hopTo('/firms/' + addrA);
+  ok(pgNew.status === 200 && pgNew.text.includes(hdl(addrB)) && !pgNew.text.includes(`${hdl(addrA)}"`), 'the new address shows the page, naming only the new address');
+  ok(pgOld.status === 301 && pgOld.location === hdl(addrB), 'the old address redirects to it for good (301)');
+  ok((await hopTo(`/firms/${addrA}?utm=x`)).location === `${hdl(addrB)}?utm=x`, 'a redirect keeps what follows the address');
   const addrMap = (await getRaw('/sitemap-firms.xml')).text;
-  ok(addrMap.includes(`/firms/${addrB}<`) && !addrMap.includes(`/firms/${addrA}<`), 'the firms sitemap lists the new address and not the old one');
+  ok(addrMap.includes((await firmAt(addrB)) + '<') && !addrMap.includes((await firmAt(addrA)) + '<'), 'the firms sitemap lists the new address and not the old one');
   ok((await call('GET', '/api/admin/audit?limit=100')).data.entries.some((e) => e.action === 'firm.rename_slug' && e.entity_id === addrB), 'the change is in the activity log');
   // again: the first old address follows the firm, there are no chains
-  ok((await call('PUT', `/api/admin/firms/${addrB}/slug`, { slug: addrC })).status === 200 && (await hopTo('/firms/' + addrA)).location === `/firms/${addrC}` && (await hopTo('/firms/' + addrB)).location === `/firms/${addrC}` && (await hopTo('/firms/' + addrC)).status === 200, 'a second change: both old addresses go straight to the newest one');
+  ok((await call('PUT', `/api/admin/firms/${addrB}/slug`, { slug: addrC })).status === 200 && (await hopTo('/firms/' + addrA)).location === hdl(addrC) && (await hopTo('/firms/' + addrB)).location === hdl(addrC) && (await hopTo('/' + addrA)).location === hdl(addrC) && (await hopTo(hdl(addrC))).status === 200, 'a second change: both old addresses (/firms/<slug> and /<slug>) go straight to the newest one');
   // and back to an old address: it is live again, the others still redirect
-  ok((await call('PUT', `/api/admin/firms/${addrC}/slug`, { slug: addrA })).status === 200 && (await hopTo('/firms/' + addrA)).status === 200 && (await hopTo('/firms/' + addrB)).location === `/firms/${addrA}` && (await hopTo('/firms/' + addrC)).location === `/firms/${addrA}`, 'changing back to a former address makes it live again; the others redirect to it');
+  ok((await call('PUT', `/api/admin/firms/${addrC}/slug`, { slug: addrA })).status === 200 && (await hopTo(hdl(addrA))).status === 200 && (await hopTo('/firms/' + addrB)).location === hdl(addrA) && (await hopTo('/firms/' + addrC)).location === hdl(addrA), 'changing back to a former address makes it live again; the others redirect to it');
   // refusals
   const refuseAddr = async (path, body) => (await call('PUT', path, body)).status;
   ok(await refuseAddr(`/api/admin/firms/${addrA}/slug`, { slug: 'achkar-law' }) === 409 && await refuseAddr(`/api/admin/firms/${addrA}/slug`, { slug: addrA }) === 422 && await refuseAddr('/api/admin/firms/no-such-firm-xyz/slug', { slug: 'fine-address' }) === 404, 'an address another firm has, the same address, and an unknown firm are refused');
@@ -2067,10 +2534,10 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('GET', `/api/account/firms/${keepSlug}/leads`)).data.summary.total >= 1, "the duplicate's enquiry is now on the kept listing");
     as(adminJar);
     const hopM = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: r.headers.get('location') }; };
-    ok((await hopM('/firms/' + dup)).status === 301 && (await hopM('/firms/' + dup)).location === `/firms/${keepSlug}`, "the duplicate's old address redirects to the kept page for good");
-    ok((await hopM('/firms/' + keepSlug)).status === 200, 'the kept page is live');
+    ok((await hopM('/firms/' + dup)).status === 301 && (await hopM('/firms/' + dup)).location === await firmAt(keepSlug), "the duplicate's old address redirects to the kept page for good");
+    ok((await hopM(await firmAt(keepSlug))).status === 200, 'the kept page is live');
     const mapM = await (await fetch(BASE + '/sitemap-firms.xml')).text();
-    ok(mapM.includes(`/firms/${keepSlug}<`) && !mapM.includes(`/firms/${dup}<`), 'the firms sitemap lists the kept listing and not the duplicate');
+    ok(mapM.includes((await firmAt(keepSlug)) + '<') && !mapM.includes((await firmAt(dup)) + '<'), 'the firms sitemap lists the kept listing and not the duplicate');
     const logM = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
     ok(logM.some((e) => e.action === 'firm.merge' && e.entity_id === keepSlug && e.detail?.from === dup), 'the merge is in the activity log');
     ok(logM.some((e) => e.action === 'mail.dev' && e.detail?.subject === `You can now manage Merge Keeper ${run} on LawDB`), 'the owner is emailed that they now manage the kept listing');
@@ -2078,7 +2545,69 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // a duplicate that was itself reached through an older address: that older address follows to the kept listing
     const dup2 = (await call('POST', '/api/admin/firms', { ...body, name: `Merge Second ${run}` })).data.slug;
     const dup2New = `merge-second-new-${run}`;
-    ok((await call('PUT', `/api/admin/firms/${dup2}/slug`, { slug: dup2New })).status === 200 && await mergeStatus(dup2New, keepSlug) === 200 && (await hopM('/firms/' + dup2)).location === `/firms/${keepSlug}` && (await hopM('/firms/' + dup2New)).location === `/firms/${keepSlug}`, "an older address of a merged listing also goes straight to the kept one");
+    ok((await call('PUT', `/api/admin/firms/${dup2}/slug`, { slug: dup2New })).status === 200 && await mergeStatus(dup2New, keepSlug) === 200 && (await hopM('/firms/' + dup2)).location === await firmAt(keepSlug) && (await hopM('/firms/' + dup2New)).location === await firmAt(keepSlug), "an older address of a merged listing also goes straight to the kept one");
+  }
+
+  // one company, one profile: a firm that made a listing for each city is merged into ONE profile, each other city becoming an office inside it
+  {
+    as(adminJar);
+    const name = `Onecompany Injury Lawyers ${run}`;
+    const mkc = async (city, province, extra = {}) => (await call('POST', '/api/admin/firms', { name, city, province, address: `1 ${city} St, ${city}`, phone: '+14165550130', website: 'https://example.com', tags: ['Personal Injury'], caseTypes: ['injury'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), ...extra })).data.slug;
+    const mainS = await mkc('Vancouver', 'BC');
+    const calS = await mkc('Calgary', 'AB', { address: '1122 4 St SW, Calgary, AB T2R 1M1', phone: '+18888961352', website: 'https://calgary.example/' });
+    const halS = await mkc('Halifax', 'NS', { address: '5670 Spring Garden Rd #701, Halifax, NS B3J 1H6', phone: '+18777148282' });
+    const otherS = (await call('POST', '/api/admin/firms', { name: `Different Firm ${run}`, city: 'Calgary', province: 'AB', address: '9 Other St, Calgary', phone: '+14165550131', website: 'https://example.com', tags: ['Injury'], caseTypes: ['injury'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ') })).data.slug;
+    const handleOf = async (slug) => (await call('GET', '/api/firms/' + slug)).data.handle || slug;
+    const calHandle = await handleOf(calS), halHandle = await handleOf(halS);
+    // an owner for the Calgary listing (the "claim" that started this), and a picture on it
+    const ownerC = await signUp(`onecompany-owner-${run}@example.com`, freshIp());
+    as(ownerC.jar);
+    ok((await call('POST', '/api/account/claims', { slug: calS, contactName: 'Jeff Owner', acceptTerms: true })).status === 201, 'the Calgary office is claimed by its owner');
+    as(adminJar);
+    const claim = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === calS);
+    ok(claim && claim.sameName.length === 2 && claim.sameName.map((x) => x.slug).sort().join() === [halS, mainS].sort().join(), 'Approvals flags a request for a firm that is listed in other cities, by name');
+    ok((await call('PATCH', `/api/admin/members/${claim.id}`, { status: 'approved' })).status === 200, 'the admin approves the owner');
+    const pic = await rawCall('POST', `/api/admin/firms/${calS}/images?kind=logo`, makePng(120, 120, 70), 'image/png');
+    ok(pic.status === 201, 'the Calgary listing has a picture');
+    const picUrl = pic.data.image.url;
+
+    // who can see and use it
+    const same = await call('GET', `/api/admin/firms/${mainS}/same-name`);
+    ok(same.status === 200 && same.data.listings.map((l) => l.slug).sort().join() === [calS, halS].sort().join(), 'the profile lists the other listings with exactly its name (not a different firm)');
+    ok((await call('POST', '/api/admin/firms/no-such-firm/merge-same-name')).status === 404, 'an unknown firm cannot be merged into');
+    as(ownerC.jar);
+    ok((await call('GET', `/api/admin/firms/${mainS}/same-name`)).status === 403 && (await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).status === 403, 'a firm owner cannot merge anything');
+    cookie = '';
+    ok((await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).status === 401, 'nor a visitor');
+
+    // one click
+    as(adminJar);
+    const done = await call('POST', `/api/admin/firms/${mainS}/merge-same-name`);
+    ok(done.status === 200 && done.data.merged.map((m) => m.city).sort().join() === 'Calgary,Halifax' && done.data.failed.length === 0 && done.data.owners === 1, 'one click merges the other listings into the profile, and the owner is told');
+    const prof = (await call('GET', '/api/firms/' + mainS)).data;
+    const offs = prof.offices || [];
+    ok(offs.length === 2 && offs.some((o) => o.name === 'Calgary' && /1122 4 St SW/.test(o.address) && o.phone === '+18888961352' && o.website === 'https://calgary.example/') && offs.some((o) => o.name === 'Halifax' && o.phone === '+18777148282' && o.website === 'https://example.com'), 'each city is now an office inside the one profile, with its own address, phone and website');
+    cookie = '';
+    const page = await getRaw(await firmAt(mainS));
+    ok(page.status === 200 && page.text.includes('<h2>Offices</h2>') && page.text.includes('1122 4 St SW') && page.text.includes('(888) 896-1352') && page.text.includes('5670 Spring Garden Rd') && page.text.includes('calgary.example'), 'the profile page lists the offices with their phone numbers and websites');
+    ok((await call('GET', '/api/firms/' + calS)).status === 404 && (await call('GET', '/api/firms/' + halS)).status === 404, 'the other listings are gone');
+    ok(!(await call('GET', '/api/firms?limit=500')).data.some((f) => f.slug === calS || f.slug === halS) && (await call('GET', '/api/firms/' + otherS)).status === 200, 'they are not in the public list, and a firm with a different name is untouched');
+    const hop = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: new URL(r.headers.get('location') || '/x', BASE).pathname }; };
+    const mainPath = await firmAt(mainS);
+    const h1 = await hop('/firms/' + calS), h2 = await hop('/' + calHandle), h3 = await hop('/' + halHandle), h4 = await hop('/' + calS);
+    ok([h1, h2, h3, h4].every((h) => h.status === 301 && h.location === mainPath), "each removed listing's old address, and its current /<handle> address, leads to the one profile in a single permanent step");
+    ok((await fetch(BASE + picUrl)).status === 404, "the removed listing's picture is gone");
+    as(ownerC.jar);
+    ok((await call('GET', '/api/account/me')).data.memberships.some((m) => m.slug === mainS && m.status === 'approved') && (await call('GET', '/api/account/firms/' + mainS)).status === 200, 'its owner now manages the one profile');
+    as(adminJar);
+    const logF = (await call('GET', `/api/admin/audit?action=firm.merge&entity_id=${mainS}&limit=10`)).data.entries;
+    ok(logF.length === 2 && logF.every((e) => e.detail.office) && logF.some((e) => e.detail.picturesDeleted === 1), 'each merge is in the activity log with the office it added');
+    ok((await call('POST', `/api/admin/firms/${mainS}/merge-same-name`)).data.merged.length === 0, 'doing it again finds nothing more to merge');
+    // the ordinary merge box can do the same for one listing, and a profile that is full refuses
+    const mk2 = await mkc('Winnipeg', 'MB', { address: '7 Winnipeg St, Winnipeg, MB' });
+    ok((await call('POST', `/api/admin/firms/${mk2}/merge`, { into: mainS, asOffice: true })).data.office?.name === 'Winnipeg', 'the ordinary merge box can keep a listing as an office too');
+    const w2 = await mkc('Regina', 'SK', { address: '8 Regina St, Regina, SK' });
+    ok((await call('POST', `/api/admin/firms/${w2}/merge`, { into: mainS })).data.office === null && (await call('GET', '/api/firms/' + mainS)).data.offices.length === 3, 'without the box ticked, a merge changes no offices');
   }
 
   // office pages: a page for every office, one Featured plan. The pages follow the main listing's plan; only a Featured firm can add one; the links survive a rename.
@@ -2112,12 +2641,12 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     await call('PATCH', `/api/admin/firms/${mainS}`, { featured: true });
 
     // the pages link to each other, and the links survive a change of address
-    const pageOf = async (slug) => (await getRaw(`/firms/${slug}`)).text;
+    const pageOf = async (slug) => (await getRaw(await firmAt(slug))).text;
     const mainPage = await pageOf(mainS), offPage = await pageOf(offS);
-    ok(mainPage.includes('Other locations') && mainPage.includes(`href="/firms/${offS}"`) && offPage.includes(`href="/firms/${mainS}"`), "each page links to the firm's other pages");
+    ok(mainPage.includes('Other locations') && mainPage.includes(`href="${await firmAt(offS)}"`) && offPage.includes(`href="${await firmAt(mainS)}"`), "each page links to the firm's other pages");
     const mainNew = `office-main-new-${run}`;
     ok((await call('PUT', `/api/admin/firms/${mainS}/slug`, { slug: mainNew })).status === 200 && (await call('GET', `/api/admin/firms/${offS}`)).data.location?.slug === mainNew && (await call('GET', `/api/admin/firms/${mainNew}`)).data.locations.length === 1, 'changing the main address keeps its office pages linked');
-    ok((await pageOf(offS)).includes(`href="/firms/${mainNew}"`), 'and the office page links to the new address');
+    ok((await pageOf(offS)).includes(`href="${await firmAt(mainNew)}"`), 'and the office page links to the new address');
     ok(await mergeStatus(mainNew, basicS) === 409, 'a firm with office pages cannot be merged away');
 
     // an owner adds an office page: Featured only, hidden until approved, Featured like the main listing
@@ -2135,12 +2664,12 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const added = await call('POST', `/api/account/firms/${mainNew}/locations`, { city: 'Vancouver', province: 'BC', address: '1 Granville St, Vancouver, BC V6C 1T2', phone: '604 555 0100' });
     const newOff = added.data.slug;
     ok(added.status === 201 && added.data.status === 'pending' && !!newOff, 'a Featured firm adds an office page; it waits for approval' + (added.status === 201 ? '' : ` (got ${added.status} ${JSON.stringify(added.data)})`));
-    ok((await getRaw(`/firms/${newOff}`)).status !== 200 || !(await pageOf(newOff)).includes('Vancouver'), 'the new office page is not public yet');
+    ok((await getRaw(await firmAt(newOff))).status !== 200 || !(await pageOf(newOff)).includes('Vancouver'), 'the new office page is not public yet');
     ok((await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === newOff)?.mainSlug === mainNew, 'the dashboard knows it is an office page');
     as(adminJar);
     const pend = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === newOff);
     ok(pend && pend.mainSlug === mainNew && pend.isNewListing, "the admin's Approvals shows which firm it is an office of");
-    ok((await call('PATCH', `/api/admin/members/${pend.id}`, { status: 'approved', lat: 49.28, lng: -123.12 })).status === 200 && (await getRaw(`/firms/${newOff}`)).status === 200, 'approving publishes the office page');
+    ok((await call('PATCH', `/api/admin/members/${pend.id}`, { status: 'approved', lat: 49.28, lng: -123.12 })).status === 200 && (await getRaw(await firmAt(newOff))).status === 200, 'approving publishes the office page');
     ok(await feat(newOff), 'the new office page is Featured like the main listing');
     as(ownerO.jar);
     const plan = (await call('GET', `/api/account/firms/${newOff}/plan`)).data;
@@ -2160,6 +2689,108 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('DELETE', `/api/admin/firms/${offS}/location`)).status === 200 && !(await feat(offS)) && (await call('GET', `/api/admin/firms/${offS}`)).data.location === null, 'unlinking makes it an ordinary Basic listing again');
     ok((await call('DELETE', `/api/admin/firms/${offS}/location`)).status === 404, 'unlinking twice finds nothing');
     ok(await feat(mainNew) && await feat(newOff), 'the rest of the family is untouched');
+  }
+
+  // --- one company, one profile: every company that has a listing per city is folded into one profile (admin only), end to end, ending with the whole real directory
+  {
+    as(adminJar);
+    const site = `https://zeta-${run}.example`;
+    const body = (name, city, province, website, extra = {}) => ({ name, city, province, address: `1 ${city} St, ${city}, ${province}`, phone: '+14165550140', website, tags: ['Business Law'], caseTypes: ['business'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), ...extra });
+    const mk = async (b) => (await call('POST', '/api/admin/firms', b)).data.slug;
+    const newListing = (name, city, province, website) => ({ name, city, province, address: `5 ${city} Ave, ${city}, ${province}`, phone: '+14165550150', website, tags: ['Business Law'], caseTypes: ['business'], about: 'We help businesses.' });
+    // a company with a listing in Toronto (tagged with its city, and with an owner), Calgary and Montreal (tagged differently), all on one website (one with a path)
+    const zT = await mk(body(`Zeta ${run} Partners (Toronto)`, 'Toronto', 'ON', site));
+    const zC = await mk(body(`Zeta ${run} Partners (Calgary)`, 'Calgary', 'AB', site + '/offices/calgary'));
+    const zM = await mk(body(`Zeta ${run} Partners LLP (Montreal)`, 'Montreal', 'QC', site + '/'));
+    // two listings in ONE city on one website: a duplicate, not locations
+    const dA = await mk(body(`Delta Law ${run}`, 'Halifax', 'NS', `https://delta-${run}.example`));
+    const dB = await mk(body(`Delta Law Office ${run}`, 'Halifax', 'NS', `https://delta-${run}.example`));
+    // the same name in two cities with different websites: to be checked by a person
+    const kA = await mk(body(`Kappa Immigration ${run}`, 'Montreal', 'QC', `https://kappa-a-${run}.example`));
+    const kB = await mk(body(`Kappa Immigration ${run}`, 'Ottawa', 'ON', `https://kappa-b-${run}.example`));
+    const lA = await mk(body(`Lambda Immigration ${run}`, 'Winnipeg', 'MB', `https://lambda-a-${run}.example`));
+    const lB = await mk(body(`Lambda Immigration ${run}`, 'Regina', 'SK', `https://lambda-b-${run}.example`));
+  const ownerZ = await signUp(`zeta-owner-${run}@example.com`, freshIp());
+    as(ownerZ.jar);
+    ok((await call('POST', '/api/account/claims', { slug: zT, contactName: 'Zed Owner', acceptTerms: true })).status === 201, 'the Toronto office of a company is claimed by its owner');
+    as(adminJar);
+    const zClaim = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === zT);
+    ok(zClaim && (await call('PATCH', `/api/admin/members/${zClaim.id}`, { status: 'approved' })).status === 200, 'the admin approves the owner');
+    const handleOf = async (slug) => (await call('GET', '/api/firms/' + slug)).data.handle || slug;
+    const handleC = await handleOf(zC);
+
+    const ml = await call('GET', '/api/admin/multi-location');
+    const zGroup = ml.data.sure.find((x) => x.main.slug === zT);
+    ok(ml.status === 200 && zGroup && zGroup.others.map((o) => o.slug).sort().join() === [zC, zM].sort().join() && zGroup.main.owners === 1, 'the list finds the company by its website and name, with the listing that has an owner as the one to keep');
+    ok(!ml.data.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === dA || m.slug === dB)), 'two listings in one city are not offered as locations');
+    ok(ml.data.check.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [kA, kB].sort().join()) && !ml.data.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === kA)), 'the same name on different websites is a "check" group, not a sure one');
+    ok(ml.data.sure.length >= 10, `the directory's own multi-office firms are listed too (${ml.data.sure.length} sure groups)`);
+    as(ownerZ.jar);
+    ok((await call('GET', '/api/admin/multi-location')).status === 403 && (await call('POST', '/api/admin/multi-location/merge', { main: zT })).status === 403, 'a firm owner cannot see or merge them');
+    cookie = '';
+    ok((await call('GET', '/api/admin/multi-location')).status === 401 && (await call('POST', '/api/admin/multi-location/merge', { all: true })).status === 401, 'nor a visitor');
+    as(adminJar);
+    ok((await call('POST', '/api/admin/multi-location/merge', { main: zC })).status === 409, 'asking to keep a listing that is not the one that would be kept is refused (a stale screen)');
+    ok((await call('POST', '/api/admin/multi-location/merge', {})).status === 422, 'and so is a request that says nothing');
+    ok((await call('GET', '/api/firms/' + zC)).status === 200, 'a refused merge changes nothing');
+
+    // only a firm that pays for Featured may have several listings: anyone else gets ONE profile
+    const pSite = `https://pi-${run}.example`;
+    const pT = await mk(body(`Pi ${run} Partners LLP`, 'Toronto', 'ON', pSite));
+    const pC = await mk(body(`Pi ${run} Partners LLP`, 'Calgary', 'AB', pSite));
+    ok((await call('PATCH', `/api/admin/firms/${pT}`, { featured: true })).status === 200, 'one company pays for Featured');
+    const ml2 = (await call('GET', '/api/admin/multi-location')).data;
+    ok(ml2.paying.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [pT, pC].sort().join()) && !ml2.sure.some((x) => [x.main, ...x.others].some((m) => m.slug === pT)), 'a company with a Featured listing is shown as paying, and is not offered for merging');
+    ok((await call('POST', '/api/admin/multi-location/merge', { main: pT })).status === 409, 'merging it is refused, even when asked for by hand');
+    as(ownerZ.jar);
+    const sameAgain = await call('POST', '/api/account/firms', { ...newListing(`Zeta ${run} Partners LLP`, 'Ottawa', 'ON', site), contactName: 'Zed Owner', acceptTerms: true });
+    ok(sameAgain.status === 409 && /already listed/.test(sameAgain.data.error) && /Featured benefit/.test(sameAgain.data.error), 'a new listing for another location of a company that does not pay is refused, with the way to do it (an office in its one profile)');
+    const payNew = await call('POST', '/api/account/firms', { ...newListing(`Pi ${run} Partners LLP`, 'Ottawa', 'ON', pSite), contactName: 'Zed Owner', acceptTerms: true });
+    ok(payNew.status === 201, 'the same for a company that pays for Featured is allowed: it may have a listing for each office');
+    const stranger = await signUp(`zeta-stranger-${run}@example.com`, freshIp());
+    as(stranger.jar);
+    const second = await call('POST', '/api/account/claims', { slug: zC, contactName: 'Zeta Other', acceptTerms: true });
+    ok(second.status === 409 && /already has a profile/.test(second.data.error) && /Offices/.test(second.data.error), 'claiming another location of a company that someone already manages, and that does not pay, is refused');
+    ok((await call('POST', '/api/account/claims', { slug: pC, contactName: 'Pi Other', acceptTerms: true })).status === 201, 'a company that pays may have each of its listings claimed');
+    as(adminJar);
+
+    // one group
+    const one = await call('POST', '/api/admin/multi-location/merge', { main: zT });
+    ok(one.status === 200 && one.data.groups === 1 && one.data.merged === 2 && one.data.failed.length === 0, 'one click folds the other two listings into the profile');
+    const zp = (await call('GET', '/api/firms/' + zT)).data;
+    ok(zp.name === `Zeta ${run} Partners`, 'the kept name loses the city tag now that it covers several cities');
+    ok((zp.offices || []).length === 2 && zp.offices.some((o) => o.name === 'Calgary') && zp.offices.some((o) => o.name === 'Montreal' && o.phone === '+14165550140' && o.website === site + '/'), "each other city is an office in the profile, with its own address, phone and website");
+    ok((await call('GET', '/api/firms/' + zC)).status === 404 && (await call('GET', '/api/firms/' + zM)).status === 404, 'the other listings are gone');
+    const hopZ = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: new URL(r.headers.get('location') || '/x', BASE).pathname }; };
+    const zPath = await firmAt(zT);
+    const hz = [await hopZ('/firms/' + zC), await hopZ('/' + handleC)];
+    ok(hz.every((h) => h.status === 301 && h.location === zPath), "each old address, the /<handle> one included, goes to the one profile in a single step");
+    ok(!(await call('GET', '/api/admin/multi-location')).data.sure.some((x) => x.main.slug === zT), 'the company is no longer in the list');
+    ok((await call('GET', '/api/admin/multi-location')).data.sure.some((x) => x.main.slug === 'torys-llp'), 'the real firms still are');
+    const act = (await call('GET', `/api/admin/audit?action=firm.rename_tag&entity_id=${zT}`)).data.entries;
+    ok(act.length === 1 && act[0].detail.to === `Zeta ${run} Partners`, 'dropping the tag from the name is in the activity log');
+
+    // a "check" group is merged by a person, one at a time
+    const kc = (await call('GET', '/api/admin/multi-location')).data.check.find((x) => [x.main, ...x.others].some((m) => m.slug === kA));
+    const kMain = kc.main.slug;
+    const kOne = await call('POST', '/api/admin/multi-location/merge', { main: kMain });
+    ok(kOne.status === 200 && kOne.data.merged === 1 && (await call('GET', '/api/firms/' + kMain)).data.offices.length === 1, 'a "check" group is merged on its own, when a person says so');
+
+    // every sure group, the real directory included
+    const dupsBefore = (await call('GET', '/api/admin/multi-location')).data.sure;
+    const nOthers = dupsBefore.reduce((n, x) => n + x.others.length, 0);
+    const all = await call('POST', '/api/admin/multi-location/merge', { all: true });
+    // a listing that has office pages of its own is refused (unlink them first); nothing else may be
+    const refused = all.data.failed;
+    ok(all.status === 200 && all.data.groups === dupsBefore.length && all.data.merged + refused.length === nOthers && refused.every((x) => /office pages of its own/.test(x.error)), `one click merges every sure group (${all.data.groups} companies, ${all.data.merged} of ${nOthers} listings folded in; refused, as it should be: ${JSON.stringify(refused.map((x) => x.slug))})`);
+    const after = await call('GET', '/api/admin/multi-location');
+    ok(after.data.sure.every((x) => x.others.every((o) => refused.some((r) => r.slug === o.slug))), 'and nothing is left to merge except what was refused');
+    ok((await call('GET', '/api/firms/' + pT)).status === 200 && (await call('GET', '/api/firms/' + pC)).status === 200, 'merge all left the paying company\'s listings alone')
+    const torys = (await call('GET', '/api/firms/torys-llp')).data;
+    ok(torys && (torys.offices || []).some((o) => o.name === 'Calgary') && (await call('GET', '/api/admin/firms?q=torys')).data.firms.filter((x) => /^Torys/.test(x.name)).length === 1, 'Torys is one profile with Calgary inside it');
+    const dupLeft = await call('GET', '/api/admin/multi-location');
+    ok(dupLeft.data.check.some((x) => [x.main, ...x.others].map((m) => m.slug).sort().join() === [lA, lB].sort().join()) && (await call('GET', '/api/firms/' + lA)).status === 200 && (await call('GET', '/api/firms/' + lB)).status === 200, 'the "check" groups (the same name, a website each) are left for a person: "merge all" never touches them');
+    ok((await call('GET', '/api/firms/' + dA)).status === 200 && (await call('GET', '/api/firms/' + dB)).status === 200, 'the two listings in one city were left alone');
   }
 }
 

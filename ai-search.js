@@ -85,9 +85,9 @@
       if (f.why) c.appendChild(el('small', 'aic-why', t('why') + f.why));
       if (f.blurb) c.appendChild(el('p', null, f.blurb));
       var btns = el('div', 'aic-btns');
-      var v = el('a', 'go', t('view')); v.href = '/firms/' + encodeURIComponent(f.slug); btns.appendChild(v);
+      var v = el('a', 'go', t('view')); v.href = '/' + encodeURIComponent(f.handle || f.slug); btns.appendChild(v);
       if (f.phone) { var p = el('a', 'call', t('call')); p.href = 'tel:' + f.phone; btns.appendChild(p); }
-      var q = el('a', 'ask', t('ask')); q.href = '/firms/' + encodeURIComponent(f.slug) + (ev.summary ? '?ask=' + encodeURIComponent(ev.summary) + (lang === 'fr' ? '&lang=fr' : '') : '') + '#contact'; btns.appendChild(q);
+      var q = el('a', 'ask', t('ask')); q.href = '/' + encodeURIComponent(f.handle || f.slug) + (ev.summary ? '?ask=' + encodeURIComponent(ev.summary) + (lang === 'fr' ? '&lang=fr' : '') : '') + '#contact'; btns.appendChild(q);
       c.appendChild(btns); wrap.appendChild(c);
     });
     log.appendChild(wrap);
@@ -205,14 +205,28 @@
   }
   if (mount) { launch.classList.add('hide'); watch(); }
 
-  // a small hint, once per visit, after a few seconds, on pages where the chat is not already in view
+  // A small hint on pages where the chat is not already in view. Calm on purpose (the owner did not want it popping up the moment a page opens, or every time):
+  // it waits a while, stays a few seconds, fades by itself, and is not shown again for a day on this device. It also keeps quiet while anything else is asking for
+  // attention (the location question, the sign-in sheet, a field being typed in) and tries again a little later, a few times at most.
+  var NUDGE_AT = 'lawdb-ai-nudge-at', NUDGE_WAIT = 9000, NUDGE_SHOWN = 6000, NUDGE_RETRY = 5000, NUDGE_TRIES = 3, NUDGE_DAY = 24 * 3600 * 1000;
   if (!mount) {
-    var seen = false; try { seen = sessionStorage.getItem(NUDGE) === '1' || S.events.length > 2; } catch (e) {}
-    if (!seen) setTimeout(function () {
-      if (isOpen() || document.hidden) return;
+    var seen = false;
+    try { seen = sessionStorage.getItem(NUDGE) === '1' || S.events.length > 2 || Date.now() - Number(localStorage.getItem(NUDGE_AT) || 0) < NUDGE_DAY; } catch (e) {}
+    var remember = function () { try { sessionStorage.setItem(NUDGE, '1'); localStorage.setItem(NUDGE_AT, String(Date.now())); } catch (er) {} };
+    var busy = function () {
+      var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      return isOpen() || document.hidden || typing || !!document.getElementById('lwloc') || document.body.classList.contains('has-sheet') || document.documentElement.classList.contains('aic-lock');
+    };
+    var gone = function () { if (nudge) { nudge.remove(); nudge = null; } };
+    var tryShow = function (left) {
+      if (nudge) return;
+      if (busy()) { if (left > 0) setTimeout(function () { tryShow(left - 1); }, NUDGE_RETRY); return; }
       nudge = el('div', 'aic-nudge'); nudge.appendChild(el('span', null, t('nudge')));
-      var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', t('dismiss')); x.addEventListener('click', function (e) { e.stopPropagation(); nudge.remove(); nudge = null; try { sessionStorage.setItem(NUDGE, '1'); } catch (er) {} });
+      var x = el('button', null, '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', t('dismiss')); x.addEventListener('click', function (e) { e.stopPropagation(); gone(); });
       nudge.appendChild(x); nudge.addEventListener('click', open); document.body.appendChild(nudge);
-    }, 7000);
+      remember(); // counted as shown now, so a reload does not show it again
+      setTimeout(function () { if (!nudge) return; var n = nudge; n.classList.add('out'); setTimeout(function () { if (nudge === n) gone(); }, 450); }, NUDGE_SHOWN);
+    };
+    if (!seen) setTimeout(function () { tryShow(NUDGE_TRIES); }, NUDGE_WAIT);
   }
 })();

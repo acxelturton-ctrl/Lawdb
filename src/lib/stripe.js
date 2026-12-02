@@ -1,14 +1,15 @@
-// Stripe Featured subscriptions, driven entirely by Stripe's signed webhooks (no Stripe API key is needed or stored).
+// Stripe Featured subscriptions, driven entirely by Stripe's signed webhooks (the webhook needs no Stripe API key; the optional Checkout key lives in src/lib/stripe-checkout.js).
 //
 // - A payment from an approved owner of the firm named in the checkout link makes the firm Featured.
 // - A payment we cannot match (different email, no firm named) is parked for the admin; nobody becomes Featured by guesswork.
 // - When the subscription ends the firm goes back to Basic, unless it was already Featured before it paid (set by hand).
 
+import { creditTopUp } from './marketplace.js';
+import { checkoutEnabled, upgradePath } from './stripe-checkout.js';
 import { audit } from './audit.js';
 import { FIRM_PRICE_LABEL } from './plans.js';
 import { adminEmails } from './auth.js';
 import { syncLocationFeatured, mainOf } from './locations.js';
-import { isLawyerRef, onLawyerCheckout, onLawyerSubscription } from './lawyer-billing.js';
 import { mailInBackground, featuredOnEmail, featuredOffEmail, paymentReviewEmail, paymentFailedEmail } from './email.js';
 
 export const FEATURED_PRICE_LABEL = FIRM_PRICE_LABEL; // the firm plan (src/lib/plans.js)
@@ -154,18 +155,32 @@ async function onSubscription(env, sub, exec, origin) {
   }
 }
 
+// Lead Marketplace credits: a one-time payment made through a top-up payment link opened with client_reference_id "mp:<firm slug>". Credits are dollars; one ledger row per
+// Stripe session, so a repeated webhook adds nothing.
+async function onMarketplaceTopUp(env, session) {
+  const slug = String(session.client_reference_id).slice(3);
+  if (session.payment_status !== 'paid') return audit(env, null, 'stripe.ignored', 'event', session.id, { reason: 'top-up not paid yet' });
+  const r = await creditTopUp(env, { slug, amountCents: session.amount_total, sessionId: session.id });
+  if (!r.ok) await audit(env, null, 'stripe.ignored', 'event', session.id, { reason: `top-up: ${r.reason}`, slug });
+}
+
+// The individual lawyer plan (src/lib/lawyer-billing.js) is loaded only when one of its notices arrives: it reaches the lawyer editor, which reaches the picture code, which reaches this
+// file, and a static import here would make that a circle (a module read before it has finished loading).
+const lawyerBilling = () => import('./lawyer-billing.js');
+
 export async function handleStripeEvent(env, event, exec, origin) {
   const obj = event.data?.object;
   if (!obj) return;
   switch (event.type) {
-    case 'checkout.session.completed': return isLawyerRef(obj.client_reference_id) ? onLawyerCheckout(env, obj, exec, origin) : onCheckoutCompleted(env, obj, exec, origin);
+    case 'checkout.session.completed':
+      if (obj.mode === 'payment' && String(obj.client_reference_id || '').startsWith('mp:')) return onMarketplaceTopUp(env, obj);
+      if (String(obj.client_reference_id || '').startsWith('lawyer:')) return (await lawyerBilling()).onLawyerCheckout(env, obj, exec, origin); // an individual lawyer's plan
+      return onCheckoutCompleted(env, obj, exec, origin);
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
-    case 'customer.subscription.deleted': {
-      const sub = event.type === 'customer.subscription.deleted' ? { ...obj, status: 'canceled' } : obj;
-      if (await onLawyerSubscription(env, sub)) return; // a Featured lawyer subscription, not a firm plan
-      return onSubscription(env, sub, exec, origin);
-    }
+    case 'customer.subscription.deleted':
+    { const sub = event.type === 'customer.subscription.deleted' ? { ...obj, status: 'canceled' } : obj;
+      return sub.metadata?.kind === 'lawyer' ? (await lawyerBilling()).onLawyerSubscription(env, sub, exec, origin) : onSubscription(env, sub, exec, origin); }
     default: return; // everything else is none of our business
   }
 }
@@ -221,10 +236,12 @@ export async function planInfo(env, user, slug) {
   const sub = await env.DB.prepare("SELECT status, period_end AS periodEnd, cancel_at_period_end AS cancelAtPeriodEnd FROM firm_subscriptions WHERE firm_slug = ? AND status IN ('active','past_due') ORDER BY created_at DESC LIMIT 1").bind(slug).first();
   const featured = !!firm?.featured;
   const base = (env.STRIPE_PAYMENT_LINK || '').trim();
-  // The checkout link is for Basic firms, and for a firm in its free month (that is how it keeps Featured).
-  const upgradeUrl = (!featured || trialRow?.status === 'active') && firm?.status === 'live' && /^https:\/\/buy\.stripe\.com\//.test(base)
-    ? `${base}${base.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(slug)}&prefilled_email=${encodeURIComponent(user.email)}`
-    : null;
+  // The upgrade button is for Basic firms, and for a firm in its free month (that is how it keeps Featured). With a Stripe key set it is our own checkout route (the price comes
+  // from src/lib/plans.js, src/routes/checkout.js); without one, the payment link, if there is one.
+  const mayUpgrade = (!featured || trialRow?.status === 'active') && firm?.status === 'live';
+  let upgradeUrl = null;
+  if (mayUpgrade && checkoutEnabled(env)) upgradeUrl = upgradePath(slug);
+  else if (mayUpgrade && /^https:\/\/buy\.stripe\.com\//.test(base)) upgradeUrl = `${base}${base.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(slug)}&prefilled_email=${encodeURIComponent(user.email)}`;
   const portal = (env.STRIPE_PORTAL_URL || '').trim();
   return {
     featured,

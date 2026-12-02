@@ -19,6 +19,7 @@ const TABLES = {
   blog_posts: 'SELECT * FROM blog_posts ORDER BY rowid',
   firm_members: 'SELECT * FROM firm_members ORDER BY id',
   firm_subscriptions: 'SELECT * FROM firm_subscriptions ORDER BY created_at',
+  lawyer_subscriptions: 'SELECT * FROM lawyer_subscriptions ORDER BY created_at', // individual lawyer plans (the pay links are one-time secrets and are not backed up)
   firm_trials: 'SELECT * FROM firm_trials ORDER BY firm_slug', // the free months (the per-firm view counters are derived and not backed up)
   firm_locations: 'SELECT * FROM firm_locations ORDER BY main_slug, location_slug', // which listings are office pages of which firm
   firm_redirects: 'SELECT * FROM firm_redirects ORDER BY old_slug', // old page addresses that redirect to a firm's new address
@@ -28,7 +29,6 @@ const TABLES = {
   users: 'SELECT id, email, role, disabled, created_at, last_login_at FROM users ORDER BY id', // never tokens or sessions
   firm_images: 'SELECT * FROM firm_images ORDER BY created_at, id', // the files themselves are in the lawdb-images bucket
   lawyer_photos: 'SELECT * FROM lawyer_photos ORDER BY created_at, id', // which picture belongs to which lawyer (the files are in the same bucket)
-  lawyer_subscriptions: 'SELECT * FROM lawyer_subscriptions ORDER BY created_at',
   leads: 'SELECT * FROM leads ORDER BY id',
   firm_ratings: 'SELECT * FROM firm_ratings ORDER BY user_id, firm_slug',
   follows: 'SELECT * FROM follows ORDER BY user_id, firm_slug',
@@ -37,6 +37,11 @@ const TABLES = {
   projects: 'SELECT * FROM projects ORDER BY id', // the owner's Future projects list
   journal: 'SELECT * FROM journal ORDER BY day', // the daily journal with the owner's notes
   outreach: 'SELECT * FROM outreach ORDER BY id', // the owner's Outreach desk (who was contacted, where it stands, when to follow up)
+  marketplace_config: 'SELECT * FROM marketplace_config ORDER BY key', // Lead Marketplace: the admin's settings
+  marketplace_firms: 'SELECT * FROM marketplace_firms ORDER BY firm_slug', // each firm's credit balance and what it wants to see
+  marketplace_leads: 'SELECT * FROM marketplace_leads ORDER BY id', // the inquiries, with the consent record of each
+  marketplace_ledger: 'SELECT * FROM marketplace_ledger ORDER BY id', // every top-up, unlock, refund and grant: money, so it is backed up
+  marketplace_reports: 'SELECT * FROM marketplace_reports ORDER BY id',
 };
 const PAGE = 2000;
 
@@ -73,7 +78,7 @@ export async function runBackup(env, actor) {
 
 export async function housekeeping(env) {
   const run = (sql) => env.DB.prepare(sql).run();
-  const [sessions, tokens, ips1, ips2, leads, logs, , statsPruned] = await Promise.all([
+  const [sessions, tokens, ips1, ips2, leads, logs, , statsPruned, mpIps, mpDetails] = await Promise.all([
     run("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     run("DELETE FROM login_tokens WHERE expires_at < datetime('now', '-1 day')"),
     run(`UPDATE login_tokens SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < datetime('now', '-${RETENTION.ipHashDays} days')`),
@@ -84,9 +89,13 @@ export async function housekeeping(env) {
     run(`DELETE FROM audit_log WHERE at < datetime('now', '-${RETENTION.auditMonths} months')`),
     run("DELETE FROM stripe_events WHERE received_at < datetime('now', '-90 days')"),
     pruneStats(env), // traffic counts: 400 days, and the unmatched search words 90 days (see the privacy policy)
+    // Lead Marketplace: the abuse-prevention hash goes after 7 days like every other (the consent record keeps its own hash, as the privacy policy says), and the person's
+    // details after 12 months (an inquiry nobody unlocked has lost them already, when it expired).
+    run(`UPDATE marketplace_leads SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < datetime('now', '-${RETENTION.ipHashDays} days')`),
+    run(`UPDATE marketplace_leads SET details = NULL WHERE details IS NOT NULL AND created_at < datetime('now', '-${RETENTION.leadMonths} months')`),
   ]);
   const n = (r) => r.meta?.changes ?? 0;
-  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2), leadsAnonymised: n(leads), auditDeleted: n(logs), statsDeleted: statsPruned };
+  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2) + n(mpIps), leadsAnonymised: n(leads) + n(mpDetails), auditDeleted: n(logs), statsDeleted: statsPruned };
   await audit(env, null, 'housekeeping.ok', 'system', 'nightly', detail);
   return detail;
 }

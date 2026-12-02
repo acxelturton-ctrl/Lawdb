@@ -64,7 +64,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const openPlan = () => { if (planEl) { planEl.open = true; planEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   const lockNote = (why) => h('p', { class: 'ed-lock' }, icon('lock'), h('span', null, why, ' ', h('button', { type: 'button', class: 'linkish', onclick: openPlan }, 'Unlock with Featured')));
   const social0 = firm.social && typeof firm.social === 'object' ? firm.social : {};
-  const offices0 = (Array.isArray(firm.offices) ? firm.offices : []).map((o) => ({ name: o.name || '', address: o.address || '' }));
+  const offices0 = (Array.isArray(firm.offices) ? firm.offices : []).map((o) => ({ name: o.name || '', address: o.address || '', phone: o.phone || '', website: o.website || '' }));
 
   const details0 = firm.details && typeof firm.details === 'object' ? firm.details : {};
   const lang0 = (Array.isArray(details0.languages) ? details0.languages : []).filter((l) => LANGUAGES.includes(l));
@@ -100,21 +100,25 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const cats = categoryChecks(firm.caseTypes);
   const hrs = hoursEditor(data.hours);
 
-  // Other offices: a name and an address each.
+  // The firm's other locations, all in this one profile: a name (usually the city), an address, and optionally that office's own phone and website.
   const officeList = h('div', { class: 'office-list' });
   const officeRows = [];
-  function addOffice(o = { name: '', address: '' }) {
-    const name = text(o.name, { placeholder: 'Name (optional)', maxlength: 80, 'aria-label': 'Office name' });
+  function addOffice(o = { name: '', address: '', phone: '', website: '' }) {
+    const name = text(o.name, { placeholder: 'City or name (optional)', maxlength: 80, 'aria-label': 'Office name' });
     const address = text(o.address, { placeholder: 'Street address, city, province', maxlength: 300, 'aria-label': 'Office address' });
-    const row = { name, address, el: null };
+    const phone = text(o.phone || '', { placeholder: 'Phone (optional)', maxlength: 30, 'aria-label': 'Office phone' });
+    const website = text(o.website || '', { placeholder: 'Website (optional)', maxlength: 300, 'aria-label': 'Office website' });
+    const row = { name, address, phone, website, el: null };
     const remove = h('button', { type: 'button', class: 'ed-x', 'aria-label': 'Remove this office', onclick: () => { officeRows.splice(officeRows.indexOf(row), 1); row.el.remove(); changed(); } }, '×');
-    row.el = h('div', { class: 'office-row' }, name, address, remove);
+    row.el = h('div', { class: 'office-row' }, name, address, remove, h('div', { class: 'office-extra' }, phone, website));
     officeRows.push(row); officeList.append(row.el);
   }
   offices0.forEach(addOffice);
 
   // ---- what changed
-  const currentOffices = () => officeRows.map((r) => ({ name: r.name.value.trim(), address: r.address.value.trim() })).filter((o) => o.address).map((o) => (o.name ? o : { address: o.address }));
+  // an office as it is stored: only the parts that are filled in, in a fixed order, so "nothing changed" is easy to tell
+  const tidyOffice = (o) => ({ ...(o.name ? { name: o.name } : {}), address: o.address, ...(o.phone ? { phone: o.phone } : {}), ...(o.website ? { website: o.website } : {}) });
+  const currentOffices = () => officeRows.map((r) => ({ name: r.name.value.trim(), address: r.address.value.trim(), phone: r.phone.value.trim(), website: r.website.value.trim() })).filter((o) => o.address).map(tidyOffice);
   const num = (v) => (String(v).trim() === '' ? null : Number(v));
   function collect() {
     const p = {};
@@ -143,7 +147,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
       const s = Object.fromEntries(SOCIALS.map(([k]) => [k, social[k].value.trim()]).filter(([, v]) => v));
       const s0 = Object.fromEntries(SOCIALS.map(([k]) => [k, (social0[k] || '').trim()]).filter(([, v]) => v));
       if (JSON.stringify(s) !== JSON.stringify(s0)) p.social = s;
-      const o = currentOffices(); if (JSON.stringify(o) !== JSON.stringify(offices0.filter((x) => x.address).map((x) => (x.name ? x : { address: x.address })))) p.offices = o;
+      const o = currentOffices(); if (JSON.stringify(o) !== JSON.stringify(offices0.filter((x) => x.address).map(tidyOffice))) p.offices = o;
       if (c.appointmentOnly.checked !== !!firm.appointmentOnly) p.appointmentOnly = c.appointmentOnly.checked;
       put('availability', c.availability.value, firm.availability || '');
       if (c.virtual.checked !== (firm.virtual === true)) p.virtual = c.virtual.checked;
@@ -211,7 +215,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   // ---- Profile Images (a collapsible bar, loaded when it is opened)
   let pics = null;
   const imagesBar = isNew ? null : h('details', { class: 'ed-collapse', ontoggle: (e) => {
-    if (e.target.open && !pics) { pics = picturesPanel(`${base}/images`, { locked }); e.target.querySelector('.inner').replaceChildren(pics); }
+    if (e.target.open && !pics) { pics = picturesPanel(`${base}/images`, { locked, fillUrl: mode === 'admin' && data.status === 'live' ? `${base}/fill-from-site` : '' }); e.target.querySelector('.inner').replaceChildren(pics); }
   } }, h('summary', null, 'Profile Images'), h('div', { class: 'inner' }, h('p', { class: 'muted' }, 'Loading…')));
 
   // ---- Lawyers (a collapsible bar, loaded when it is opened): confirm, correct, hide, add or remove lawyers, and their pictures
@@ -288,6 +292,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     const look = h('button', { type: 'button' }, 'Look up');
     const go = h('button', { type: 'button', class: 'danger', hidden: true }, 'Merge and delete this listing');
     const msg = h('div', { class: 'ed-out' });
+    const asOffice = h('input', { type: 'checkbox' });
     let keep = null;
     input.addEventListener('input', () => { keep = null; go.hidden = true; go.textContent = 'Merge and delete this listing'; msg.replaceChildren(); });
     look.addEventListener('click', async () => {
@@ -308,7 +313,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
       if (go.dataset.sure !== keep) { go.dataset.sure = keep; go.textContent = 'Click again to confirm: delete @' + slug; return; }
       go.disabled = true;
       try {
-        await api('POST', `/api/admin/firms/${slug}/merge`, { into: keep });
+        await api('POST', `/api/admin/firms/${slug}/merge`, { into: keep, asOffice: asOffice.checked });
         location.hash = `#firms/edit/${keep}`;
         location.reload();
       } catch (err) { msg.replaceChildren(note('msg-err', err.message)); go.disabled = false; go.textContent = 'Merge and delete this listing'; delete go.dataset.sure; }
@@ -316,7 +321,38 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     return h('details', { class: 'ed-addr' }, h('summary', null, 'Merge into another listing (duplicate)'),
       h('p', { class: 'ed-hint' }, 'Use this when the same firm is listed twice. Enter the address of the listing to KEEP; this one is removed.'),
       h('div', { class: 'row' }, h('span', { class: 'ed-prefix' }, 'lawdb.ca/firms/'), input, look),
+      h('label', { class: 'check' }, asOffice, ' This is the same firm in another city: keep its address, phone and website as an office of the profile to keep'),
       msg, h('div', { class: 'row' }, go));
+  }
+
+  // ---- one company, one profile (admin only): every other listing with exactly this name, folded into this profile with one click
+  function sameNameControl() {
+    const inner = h('div', { class: 'inner' }, h('p', { class: 'muted' }, 'Loading\u2026'));
+    const msg = h('div', { class: 'ed-out' });
+    async function load() {
+      try {
+        const { listings } = await api('GET', `/api/admin/firms/${slug}/same-name`);
+        if (!listings.length) { inner.replaceChildren(h('p', { class: 'ed-hint' }, 'No other listing has this exact name.')); return; }
+        const go = h('button', { type: 'button', class: 'danger' }, `Merge ${listings.length} listing${listings.length === 1 ? '' : 's'} into this profile`);
+        go.addEventListener('click', async () => {
+          if (go.dataset.sure !== '1') { go.dataset.sure = '1'; go.textContent = `Click again to confirm: delete ${listings.length} listing${listings.length === 1 ? '' : 's'} and keep this profile`; return; }
+          go.disabled = true;
+          try {
+            const r = await api('POST', `/api/admin/firms/${slug}/merge-same-name`, {});
+            const ok = r.merged.map((m) => m.city + (m.office ? '' : ' (address already listed)')).join(', ');
+            msg.replaceChildren(note(r.failed.length ? 'msg-err' : 'msg-ok', (r.merged.length ? `Merged: ${ok}. ` : '') + (r.failed.length ? 'Not merged: ' + r.failed.map((f) => `${f.city || f.slug} (${f.error})`).join('; ') + '. ' : '') + (r.owners ? `${r.owners} owner${r.owners === 1 ? '' : 's'} told they can manage this profile.` : '')));
+            setTimeout(() => location.reload(), 2500);
+          } catch (err) { msg.replaceChildren(note('msg-err', err.message)); go.disabled = false; go.textContent = `Merge ${listings.length} listing${listings.length === 1 ? '' : 's'} into this profile`; delete go.dataset.sure; }
+        });
+        inner.replaceChildren(
+          h('p', { class: 'ed-hint' }, 'One company should have one profile. These listings have exactly this name, so they are probably other offices of this firm:'),
+          h('ul', null, listings.map((l) => h('li', null, h('a', { href: '#firms/edit/' + l.slug }, `${l.city}, ${l.province}`), ` (@${l.slug}, ${l.status})`))),
+          h('p', { class: 'ed-hint' }, 'Each one\'s address, phone and website are added to the Offices of this profile; its owners, enquiries and numbers move here; its pictures are deleted; and its address redirects here for good. This cannot be undone.'),
+          h('div', { class: 'row' }, go), msg);
+      } catch (err) { inner.replaceChildren(note('msg-err', err.message)); }
+    }
+    let loaded = false;
+    return h('details', { class: 'ed-addr', ontoggle: (e) => { if (e.target.open && !loaded) { loaded = true; load(); } } }, h('summary', null, 'Same firm in other cities (merge into this profile)'), inner);
   }
 
   // ---- office pages (admin only): a firm with several offices has one page per office and ONE Featured plan; the office pages follow the main listing's plan
@@ -359,6 +395,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     fld('Official Firm Name', c.name),
     !isNew && fld('Username', text('@' + slug, { readonly: true, 'aria-label': 'Username' }), 'The address of the page: lawdb.ca/firms/' + slug + (admin ? '' : '. To change it, write to info@lawdb.ca.')),
     admin && !isNew && addressControl(),
+    admin && !isNew && sameNameControl(),
     admin && !isNew && mergeControl(),
     admin && !isNew && locationControl(),
     !isNew && fld('Tagline', c.blurb, 'Shown in lists and search results.'),

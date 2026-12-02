@@ -24,6 +24,18 @@ const basic = renderFirmPage({ firm });
 const paid = renderFirmPage({ firm: { ...firm, featured: true } });
 ok(anchors(basic, 'zubic.example').length > 0 && anchors(basic, 'zubic.example').every((a) => /\bnofollow\b/.test(relOf(a))), "a free firm's website link on its page is nofollow");
 ok(anchors(paid, 'zubic.example').length > 0 && anchors(paid, 'zubic.example').every((a) => /\bsponsored\b/.test(relOf(a)) && /\bnoopener\b/.test(relOf(a))), "a Featured firm's website link is sponsored (its placement is paid for), and still noopener");
+// a firm with offices in several cities is one profile; each office's own website is an outbound link too
+{
+  const offices = [{ name: 'Calgary', address: '1122 4 St SW, Calgary, AB', phone: '+18888961352', website: 'https://calgary.example/' }, { name: 'Halifax', address: '5670 Spring Garden Rd, Halifax, NS', phone: '(877) 714-8282' }, { name: 'Bad', address: '1 X St', phone: 'x', website: 'javascript:alert(1)' }];
+  const b = renderFirmPage({ firm: { ...firm, offices } }), p = renderFirmPage({ firm: { ...firm, offices, featured: true } });
+  ok(anchors(b, 'calgary.example').length === 1 && anchors(b, 'calgary.example').every((a) => /\bnofollow\b/.test(relOf(a)) && /\bnoopener\b/.test(relOf(a))), "an office's own website link is nofollow on a free firm");
+  ok(anchors(p, 'calgary.example').length === 1 && anchors(p, 'calgary.example').every((a) => /\bsponsored\b/.test(relOf(a))), "and sponsored on a Featured firm");
+  ok(b.includes('href="tel:+18888961352">(888) 896-1352</a>') && b.includes('href="tel:+18777148282">(877) 714-8282</a>'), "each office shows its own phone, as a call link, written the usual way");
+  const section = b.slice(b.indexOf('<section class="offices"'), b.indexOf('</section>', b.indexOf('<section class="offices"')));
+  const badRow = section.slice(section.indexOf('>Bad<'));
+  ok(badRow.includes('1 X St') && !badRow.includes('office-tel') && !badRow.includes('office-site') && !badRow.includes('javascript:'), 'a phone that is not a phone, or a website that is not a web address, is not shown');
+  ok(b.indexOf('Calgary') > -1 && b.indexOf('Halifax') > b.indexOf('Calgary'), 'the offices are listed in the profile, in order');
+}
 const post = { id: 7, title: 'A story title that is long enough', url: 'https://zubic.example/blog/story', publishedAt: '2026-01-02 10:00:00', excerpt: 'x '.repeat(60), image: null };
 const card = cardHtml(post, { byline: 'Zubic Law' });
 ok(anchors(card, 'zubic.example').length > 0 && anchors(card, 'zubic.example').every((a) => !followedPlain(a)), 'a blog card\'s links to the firm\'s own article are nofollow');
@@ -37,7 +49,7 @@ ok(/f\.featured \? 'noopener sponsored' : 'noopener nofollow'/.test(mapJs), 'the
 const blocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/g)].map((m) => JSON.parse(m[1]));
 const [svc, crumbs] = blocks(basic);
 ok(svc['@type'] === 'LegalService' && !('aggregateRating' in svc) && !('review' in svc), 'the firm page still has no rating of its own in its structured data');
-ok(crumbs && crumbs['@type'] === 'BreadcrumbList' && crumbs.itemListElement.map((i) => i.position).join() === '1,2,3,4,5' && crumbs.itemListElement.at(-1).item === 'https://lawdb.ca/firms/zubic-law'
+ok(crumbs && crumbs['@type'] === 'BreadcrumbList' && crumbs.itemListElement.map((i) => i.position).join() === '1,2,3,4,5' && crumbs.itemListElement.at(-1).item === 'https://lawdb.ca/zubic-law'
   && crumbs.itemListElement.map((i) => i.name).join('|') === 'LawDB|Canada|Ontario|Niagara Falls|Zubic Law', 'the firm page has a breadcrumb in its structured data: home, Canada, province, city, the firm, numbered in order');
 const noHub = blocks(renderFirmPage({ firm: { ...firm, city: 'Smallville' } }))[1];
 ok(noHub.itemListElement.length === 4 && noHub.itemListElement.every((i) => i.name !== 'Smallville'), 'a city with no page of its own is left out of the breadcrumb, as in the visible one');
@@ -56,7 +68,7 @@ const rows = (n) => Array.from({ length: n }, (_, i) => ({ slug: `firm-${i}`, up
 ok(FIRM_SITEMAP_LIMIT >= 10000 && FIRM_SITEMAP_LIMIT <= 45000 && STORY_SITEMAP_LIMIT >= 20000 && STORY_SITEMAP_LIMIT <= 45000, 'the sitemap limits have room to grow and stay under the 50,000 addresses one file may hold');
 const small = await firmSitemap({ request: new Request('https://lawdb.ca/sitemap-firms.xml'), env: fakeEnv([...rows(3), { slug: 'thin', updatedAt: '2026-10-01 10:00:00', about: 'too short' }]) });
 const smallXml = await small.text();
-ok(small.status === 200 && (smallXml.match(/<url>/g) || []).length === 3 && !smallXml.includes('/firms/thin<') && !small.headers.has('x-sitemap-truncated') && /<lastmod>2026-10-01<\/lastmod>/.test(smallXml), 'the firms sitemap lists indexable firms with their dates, leaves out a thin one, and does not claim to be cut off');
+ok(small.status === 200 && (smallXml.match(/<url>/g) || []).length === 3 && !smallXml.includes('/thin<') && !small.headers.has('x-sitemap-truncated') && /<lastmod>2026-10-01<\/lastmod>/.test(smallXml), 'the firms sitemap lists indexable firms with their dates, leaves out a thin one, and does not claim to be cut off');
 const origError = console.error; let logged = ''; console.error = (...a) => { logged += a.join(' '); };
 const big = await firmSitemap({ request: new Request('https://lawdb.ca/sitemap-firms.xml'), env: fakeEnv(rows(FIRM_SITEMAP_LIMIT)) });
 console.error = origError;

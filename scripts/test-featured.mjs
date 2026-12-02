@@ -1,6 +1,7 @@
 // Who is marked Featured, and the firm strip on the home page. Only Blottman Legal Services and Barbarian Law have a commission arrangement with
 // LawDB, so only they carry the Featured badge, tick and line. The strip lists the best-rated firms that have a cover photo and their own logo.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { loadHandles } from './lib/firm-handles.mjs';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
@@ -42,7 +43,10 @@ ok(JSON.stringify(named) === JSON.stringify([...DROPPED].sort()) && /featured = 
 const home = readFileSync('index.html', 'utf8');
 const strip = home.slice(home.indexOf('<!--more-firms-->'), home.indexOf('<!--/more-firms-->'));
 const cards = strip.match(/<article class="lc">[\s\S]*?<\/article>/g) || [];
-const slugOf = (c) => (c.match(/<h3><a href="\/firms\/([^"]+)">/) || [])[1];
+const handles = loadHandles();
+const handleOf = (c) => (c.match(/<h3><a href="\/([^"]+)">/) || [])[1]; // the cards link to /<handle>
+const slugOfHandle = Object.fromEntries(Object.entries(handles).map(([slug, h]) => [h, slug]));
+const slugOf = (c) => slugOfHandle[handleOf(c)] || handleOf(c);
 const slugs = cards.map(slugOf);
 const added = JSON.parse(readFileSync('data/home-firms.json', 'utf8')).firms;
 ok(JSON.stringify(slugs) === JSON.stringify(added) && added.length === 12, `the home page strip lists the ${added.length} firms in data/home-firms.json, in order`);
@@ -62,7 +66,7 @@ const read = (p) => readFileSync(p, 'utf8');
 const has = (p, re) => re.test(read(p));
 ok(has('lawdb-map.js', /f\.featured \? 0 : 10/) && has('suggest.js', /\(b\.featured\?1:0\)-\(a\.featured\?1:0\)/) && has('find-lawyers.html', /Featured Partners for this case type/), 'Featured firms really are ranked first in results and in the search box, with a Featured Partners strip on the Find page');
 ok(has('src/routes/firm-page.js', /ORDER BY featured DESC/) && has('src/routes/story-page.js', /ORDER BY featured DESC/), 'Featured firms really are listed first among nearby firms');
-ok(has('src/lib/firm-edit.js', /customizing = admin \|\| !!firm\.featured/) && has('src/lib/images.js', /!admin && !firm\.featured/), 'customizing the page (booking link, second enquiry email, logo, cover, photos) really is Featured-only for owners');
+ok(has('src/lib/firm-edit.js', /customizing = admin \|\| !!firm\.featured/) && has('src/lib/images.js', /!admin && !setup && !firm\.featured/) && has('src/lib/images.js', /setup && kind === 'photo'/), 'customizing the page (booking link, second enquiry email, logo, cover, photos) really is Featured-only for owners (the one exception: the logo and cover given while adding a new firm)');
 ok(!/about: '|blurb: '/.test(read('src/lib/firm-edit.js').match(/const CUSTOMIZING = \{[^}]*\}/)[0]), 'writing the description and tagline is open to a Basic owner (not in the Featured-only list)');
 ok(has('src/lib/leads.js', /export async function isFeatured/) && has('src/routes/account.js', /Exporting enquiries is a Featured benefit/), 'the enquiries dashboard and export really are Featured-only');
 ok(has('src/lib/stories.js', /f\.featured = 1/) && has('src/lib/home-feed.js', /f\.featured \? 25 : 0/), 'Featured stories really get a page search engines can find, and a boost in the home page news strip');

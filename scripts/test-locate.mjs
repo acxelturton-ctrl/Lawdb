@@ -144,6 +144,29 @@ ok(/function keptSpot\(\)/.test(find) && /startNear\(\{ lat: here\.lat, lng: her
 ok(/suggest\.js\?v=6/.test(home) && /suggest\.js\?v=6/.test(find), 'the pages load the new search script');
 ok(/Your location \(only if you say yes\)/.test(policy) && /not stored on our servers/.test(policy) && /14 days/.test(policy) && /90 days/.test(policy) && /never a place/.test(policy), 'the privacy policy says what is asked, what is kept and for how long, and that only the answer is counted');
 
+// ---- the card goes away by itself after 15 seconds
+ok(L.SHOW_MS === 15000, 'the card stays 15 seconds when nobody touches it');
+{
+  const src = readFileSync(new URL('../locate.js', import.meta.url), 'utf8');
+  ok(/timer = setTimeout\(expire, SHOW_MS\)/.test(src) && /loc\.timedOut\(\); hide\(\);/.test(src), 'the card sets that timer when it appears, and hides itself when it runs out');
+  ok(/card\.matches\(':hover'\)/.test(src) && /card\.contains\(doc\.activeElement\)/.test(src) && /setTimeout\(expire, 3000\)/.test(src), 'a finger or mouse on the card, or a button with focus, gives it a few more seconds instead of pulling it away');
+  ok(/if \(timer\) \{ clearTimeout\(timer\); timer = null; \} \/\/ they answered/.test(src) && /function hide\(\) \{ if \(timer\)/.test(src), 'answering, closing it or hiding it cancels the timer, so it can never fire twice or on a card that is gone');
+  const w = world({ permission: 'prompt' });
+  ok(await open(w) === 'ask', 'before it times out, a page asks');
+  w.loc.timedOut();
+  ok(await open(w) === 'none', 'once it has timed out, the other pages of this visit do not show it again');
+  ok(w.loc.lastChoice() === null && w.store.m.size === 0 && w.counts.length === 0, 'it is not taken for a "not now" or a "no": nothing is remembered on the device (14 days / 90 days) and nothing is counted');
+  const next = world({ permission: 'prompt' });
+  next.store.m = w.store.m; // the same device, a new visit (a new tab: the session note is gone)
+  ok(await open(next) === 'ask', 'a new visit asks again');
+  const g = world({ permission: 'granted' });
+  g.loc.timedOut();
+  ok(await open(g) === 'auto', 'if the browser already allows location, the position is still refreshed quietly after a time-out');
+  const kept = world({ permission: 'prompt' });
+  await kept.loc.ask(); kept.loc.timedOut();
+  ok(await open(kept) === 'have', 'a position already kept in this tab still counts as kept');
+}
+
 // ---- the anonymous counts
 ok([...LOCATION_CHOICES].sort().join() === 'auto,fail,later,no,yes', 'five answers are counted');
 ok(JSON.stringify(eventIncs({ t: 'loc', v: 'yes' })) === '[["loc","yes",""]]' && JSON.stringify(eventIncs({ t: 'loc', v: 'no' })) === '[["loc","no",""]]', 'an answer is one count under "loc"');

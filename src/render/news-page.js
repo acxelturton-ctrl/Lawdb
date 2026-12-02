@@ -2,6 +2,7 @@
 // opens a little wider, and a link to read the full article on the firm's own website. Text only, always escaped.
 import * as C from './firm-chunks.generated.js';
 import { esc, safeUrl } from './firm-page.js';
+import { firmPath } from '../lib/firm-handle.js';
 import { BLOG_CSS, cardHtml, safePostUrl } from './blog-cards.js';
 import { ICON as SOCIAL_ICON } from './story-page.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
@@ -153,7 +154,7 @@ const PROVINCE = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: 'N
 const headOf = (p) => ({
   avatar: avatarOf(p.logo, p.firmName),
   name: p.firmName,
-  href: `/firms/${p.firmSlug}`,
+  href: firmPath({ slug: p.firmSlug, handle: p.firmHandle }),
   featured: !!p.featured,
   place: [p.city, PROVINCE[p.province] || p.province].filter(Boolean).join(', '),
   follow: `<button class="lw-fbtn" type="button" data-follow="${esc(p.firmSlug)}">Follow</button>`,
@@ -216,7 +217,7 @@ function footHtml(p) {
   const soc = cleanSocial(parseJson(p.social));
   const icons = NETWORKS.filter(({ key }) => soc[key]).map(({ key, label }) =>
     `<a href="${esc(soc[key])}" target="_blank" rel="noopener nofollow" aria-label="${esc(p.firmName)} on ${label}" title="${label}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOCIAL_ICON[key]}</svg></a>`).join('');
-  return `<div class="cf">${tags.length ? `<span class="cf-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</span>` : ''}<span class="cf-end">${icons ? `<span class="cf-soc">${icons}</span>` : ''}<a class="cf-go" href="/firms/${esc(p.firmSlug)}">View profile &rarr;</a></span></div>`;
+  return `<div class="cf">${tags.length ? `<span class="cf-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</span>` : ''}<span class="cf-end">${icons ? `<span class="cf-soc">${icons}</span>` : ''}<a class="cf-go" href="${esc(firmPath({ slug: p.firmSlug, handle: p.firmHandle }))}">View profile &rarr;</a></span></div>`;
 }
 
 const fmtDay = (d) => {
@@ -277,7 +278,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     '<title>LawDB News | Articles from Canadian Law Firms | LawDB.ca</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ca/news">',
-    '<meta property="og:title" content="LawDB News"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ca/news">' + `<meta property="og:description" content="${esc(desc)}">`,
+    '<meta property="og:title" content="LawDB News"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ca/news">' + `<meta property="og:description" content="${esc(desc)}">`+ '<meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://lawdb.ca/images/og-lawdb.jpg">',
     '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>',
     C.STYLE + BLOG_CSS + CSS + DIALOG_CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
     '<body>\n  ' + C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, ''),
@@ -296,8 +297,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     '  <div class="news-cta"><div><b>Run a law firm?</b><span>If your website has a blog, LawDB finds it and shows your latest articles here, free, with your logo and a link back to your site. Featured members also get a badge on every story.</span></div><a href="/for-firms">For law firms &rarr;</a></div>',
     '  <p class="news-foot">Headlines and short excerpts come from each firm\'s public blog. The articles belong to the firms that wrote them, and the full text is on their websites. LawDB is an independent directory and does not endorse any article or firm.</p>',
     '  <dialog id="story-dlg" class="st-dlg" aria-label="Story"><button class="st-x" type="button" aria-label="Close">&times;</button><div id="story-body"></div></dialog>',
-    '  ' + C.FOOTER,
-    '<script src="/site.js" defer></script>',
+    '  ' + C.FOOTER, // the footer already loads site.js
     '<script src="/follow.js" defer></script>',
     '<script>' + STORY_JS + '</script>',
     '<script>' + HERO_JS + '</script>',

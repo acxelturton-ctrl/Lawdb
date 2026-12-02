@@ -13,11 +13,11 @@
 <meta property="og:url" content="https://lawdb.ca/contact">
 <meta property="og:site_name" content="LawDB.ca">
 <meta property="og:locale" content="en_CA">
-<meta property="og:image" content="https://lawdb.ca/images/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Contact Us | LawDB.ca">
 <meta name="twitter:description" content="Contact LawDB.ca - looking for a law firm, or a firm that wants to be listed or featured? Send us a message and we'll reply as soon as we can.">
-<meta name="twitter:image" content="https://lawdb.ca/images/og-default.jpg">
+<meta name="twitter:image" content="https://lawdb.ca/images/og-lawdb.jpg">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -138,6 +138,12 @@
 .ct-btn{display:block;margin:26px auto 0;padding:13px 40px;border:0;border-radius:10px;background:#c9a050;color:#2a2a2a;font:inherit;font-weight:700;cursor:pointer}
 .ct-btn:disabled{background:#f7f1e0;color:#5f5f5f;cursor:default}
 .ct-note{font-size:.9rem;color:#5f5f5f;margin-top:16px}
+.ct-mk{margin-top:26px;padding:18px 18px 4px;border:1px solid #ece6d3;border-radius:14px;background:#fffdf8}
+.ct-mk h3{margin:0 0 6px;font-size:1.05rem;color:#2a2a2a}
+.ct-mk p{margin:0 0 4px;font-size:.92rem;color:#5f5f5f;line-height:1.5}
+.ct-card label.ct-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:.92rem;line-height:1.5;margin:14px 0 6px;color:#2a2a2a}
+.ct-card label.ct-consent input{width:auto;flex:none;margin-top:4px}
+.ct-card .ct-opt{font-weight:400;color:#5f5f5f}
 .ct-ok,.ct-err{display:none;border-radius:10px;padding:14px 16px;margin-top:18px}
 .ct-ok{background:#f7f1e0;color:#3a3a3a}.ct-err{background:#f7f1e0;color:#c9a050}
 .hp{position:absolute;left:-9999px}
@@ -160,7 +166,6 @@
   <a href="/new-firms">New listed firms</a>
   <a href="/for-firms">Grow Leads to Your Law Firm</a>
   <a href="/contact">Contact Us</a>
-  <a href="/about">About Us</a>
   <a class="menu-cta" href="/account/">Sign in</a>
   <div class="menu-promo">
     <p class="mp-eyebrow">For law firms and lawyers</p>
@@ -171,10 +176,10 @@
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><b>Analytics dashboard</b>See page views, visitors, every button clicked and where visitors come from, with a weekly email.</span></li>
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9"/></svg></span><span><b>Enquiries dashboard</b>Read, filter, add notes, reply and export every enquiry, and send them to a second email address.</span></li>
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.6 6-11a6 6 0 1 0-12 0c0 5.4 6 11 6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><span><b>Gold pin and badge</b>Stand out on the map, in the search box and on your profile.</span></li>
-      <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg></span><span><b>Lawyers: claim your listing</b>Add your own Featured listing for $99 a month at a Featured firm.</span></li>
+      <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg></span><span><b>Lawyers: claim your listing</b>A page of your own: included for up to 3 lawyers at a Featured firm, or $49 a month on your own.</span></li>
     </ul>
     <a class="mp-cta" href="/list-your-firm?plan=featured">Get Featured</a>
-    <p class="mp-note">Your first 30 days are free, with no card needed. After that Featured is $199 a month for a firm, and $99 a month for each lawyer who adds a listing. Cancel any time.</p>
+    <p class="mp-note">Your first 30 days are free, with no card needed. After that Featured is $199 a month for a firm, with pages for up to 3 of its lawyers included. A lawyer can also have their own page for $49 a month. Cancel any time.</p>
     <a class="mp-alt" href="/list-your-firm">List your firm free</a>
   </div>
 
@@ -217,11 +222,48 @@
       <input id="ctName" name="name" type="text" required placeholder="Your Name" autocomplete="name">
       <label for="ctEmail">Your email</label>
       <input id="ctEmail" name="email" type="email" required placeholder="Email address" autocomplete="email">
+      <div class="ct-mk" id="ctMk" data-market-open="block" hidden>
+        <h3>Want a law firm to contact you?</h3>
+        <p>Tick the box and LawDB may pass your message to one law firm that fits. Leave it unticked and we simply reply to you ourselves and share nothing.</p>
+        <label class="ct-consent"><input type="checkbox" id="ctShare" name="shareWider" value="yes"><span id="ctShareText">I agree that LawDB may share my inquiry and contact details with one law firm that pays to receive it. Only one firm will receive it. LawDB may also contact me about my inquiry.</span></label>
+        <div id="ctMkFields" hidden>
+          <label for="ctArea">What kind of lawyer do you need?</label>
+          <select id="ctArea" name="practiceArea">
+            <option value="">Choose one</option>
+            <option value="family">Family law and divorce</option>
+            <option value="injury">Personal injury</option>
+            <option value="criminal">Criminal defence</option>
+            <option value="immigration">Immigration</option>
+            <option value="wills">Wills and estates</option>
+            <option value="realestate">Real estate</option>
+            <option value="employment">Employment law</option>
+            <option value="business">Business and corporate</option>
+            <option value="litigation">Civil litigation</option>
+            <option value="traffic">Traffic tickets</option>
+          </select>
+          <label for="ctProv">Province</label>
+          <select id="ctProv" name="province">
+            <option value="">Choose one</option>
+            <option value="ON">Ontario</option><option value="QC">Quebec</option><option value="BC">British Columbia</option><option value="AB">Alberta</option><option value="MB">Manitoba</option>
+            <option value="SK">Saskatchewan</option><option value="NS">Nova Scotia</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="PE">Prince Edward Island</option>
+            <option value="NT">Northwest Territories</option><option value="NU">Nunavut</option><option value="YT">Yukon</option>
+          </select>
+          <label for="ctCity">City or town <span class="ct-opt">(optional)</span></label>
+          <input id="ctCity" name="city" type="text" autocomplete="address-level2">
+          <label for="ctUrgency">How soon do you need help?</label>
+          <select id="ctUrgency" name="urgency">
+            <option value="unspecified">Choose one</option>
+            <option value="today">Today</option><option value="week">This week</option><option value="month">Within a month</option><option value="planning">I am planning ahead</option>
+          </select>
+          <label for="ctPhone">Phone <span class="ct-opt">(optional)</span></label>
+          <input id="ctPhone" name="phone" type="tel" autocomplete="tel">
+        </div>
+      </div>
       <button class="ct-btn" type="submit" id="ctBtn">Send</button>
-      <p class="ct-note">Prefer email? Write to <a href="mailto:info@lawdb.ca">info@lawdb.ca</a>. We never share your details. See our <a href="/privacy-policy">privacy policy</a>.</p>
+      <p class="ct-note">Prefer email? Write to <a href="mailto:info@lawdb.ca">info@lawdb.ca</a>. <span data-market-closed>We never share your details.</span><span data-market-open="inline" hidden>We share your details with a law firm only if you tick the box above.</span> See our <a href="/privacy-policy">privacy policy</a>.</p>
       <div class="ct-err" id="ctErr">Something went wrong. Please try again, or email info@lawdb.ca.</div>
     </form>
-    <div class="ct-ok" id="ctOk"><strong>Thanks, your message is on its way.</strong> We will reply as soon as we can.</div>
+    <div class="ct-ok" id="ctOk"><strong>Thanks, your message is on its way.</strong> We will reply as soon as we can.<span id="ctOkShare" hidden> As you agreed, LawDB may offer your request to one law firm that pays to receive it, and if a firm takes it, that firm will contact you. We have emailed you a confirmation.</span></div>
   </div>
   <p class="ct-follow" style="display:flex;align-items:center;justify-content:center;gap:16px;margin:28px 0 0;font-size:1rem"><span>Follow LawDB</span><a href="https://x.com/lawdbca" target="_blank" rel="noopener me" aria-label="LawDB on X" title="X" style="display:inline-flex;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" fill="#2a2a2a" aria-hidden="true" style="display:block"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://www.facebook.com/profile.php?id=61595212632512" target="_blank" rel="noopener me" aria-label="LawDB on Facebook" title="Facebook" style="display:inline-flex;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" fill="#2a2a2a" aria-hidden="true" style="display:block"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a><a href="https://www.linkedin.com/in/lawdb" target="_blank" rel="noopener me" aria-label="LawDB on LinkedIn" title="LinkedIn" style="display:inline-flex;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" fill="#2a2a2a" aria-hidden="true" style="display:block"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a></p>
 </div>
@@ -229,17 +271,32 @@
 document.getElementById('ctForm').addEventListener('submit',function(e){
   e.preventDefault();
   var f=e.target,b=document.getElementById('ctBtn'),err=document.getElementById('ctErr');
+  var fail=function(m){err.textContent=m;err.style.display='block';b.disabled=false;b.textContent='Send';};
   err.style.display='none';
-  if(!f.message.value.trim()||!f.name.value.trim()||!/^\S+@\S+\.\S+$/.test(f.email.value)){err.textContent='Please fill in your message, name and a valid email.';err.style.display='block';return;}
+  if(!f.message.value.trim()||!f.name.value.trim()||!/^\S+@\S+\.\S+$/.test(f.email.value)){fail('Please fill in your message, name and a valid email.');return;}
+  // The optional box (shown only while the Lead Marketplace is open). Ticked: the kind of lawyer and the province are needed, and we wait for the answer so a problem can be fixed.
+  var share=!!(f.shareWider&&f.shareWider.checked);
+  if(share){
+    if(!f.practiceArea.value||!f.province.value){fail('Please choose the kind of lawyer you need and your province, or untick the box.');return;}
+    if(f.message.value.trim().length<25){fail('Please tell us a little more about what you need (a sentence or two), or untick the box.');return;}
+  }
   b.disabled=true;b.textContent='Sending...';
-  // Also keep a copy in our own database. Best effort: the email below stays the source of truth for the visitor.
-  try{fetch('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({form:'contact',name:f.name.value,email:f.email.value,message:f.message.value,botcheck:f.botcheck.checked?'1':'',page:location.pathname})}).catch(function(){});}catch(_){}
-  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)})
-  .then(function(r){return r.json()}).then(function(d){
-    if(!d.success)throw 0;
+  var lead={form:'contact',name:f.name.value,email:f.email.value,message:f.message.value,botcheck:f.botcheck.checked?'1':'',page:location.pathname};
+  if(share){lead.shareWider='yes';lead.phone=f.phone.value;lead.practiceArea=f.practiceArea.value;lead.province=f.province.value;lead.city=f.city.value;lead.urgency=f.urgency.value;}
+  // Also keep a copy in our own database. Without the box this is best effort: the email below stays the source of truth for the visitor.
+  var saved=fetch('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify(lead)});
+  var saveStep=share
+    ? saved.then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){var er=new Error(d.error||'');er.server=true;throw er;}});})
+    : (saved.catch(function(){}),Promise.resolve());
+  saveStep.then(function(){
+    return fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)}).then(function(r){return r.json()}).then(function(d){if(!d.success)throw 0;});
+  }).then(function(){
     f.style.display='none';var o=document.getElementById('ctOk');o.style.display='block';
-  }).catch(function(){err.textContent='Something went wrong. Please try again, or email info@lawdb.ca.';err.style.display='block';b.disabled=false;b.textContent='Send';});
+    if(share)document.getElementById('ctOkShare').hidden=false;
+  }).catch(function(x){fail(x&&x.server&&x.message?x.message:'Something went wrong. Please try again, or email info@lawdb.ca.');});
 });
+// ticking the box asks for the few details a firm needs; unticking hides them again
+(function(){var c=document.getElementById('ctShare'),x=document.getElementById('ctMkFields');if(c&&x)c.addEventListener('change',function(){x.hidden=!c.checked;});})();
 </script>
 
 <footer class="site-footer">
@@ -266,13 +323,14 @@ document.getElementById('ctForm').addEventListener('submit',function(e){
         <li><a href="/for-firms">For Law Firms</a></li>
         <li><a href="/list-your-firm">List Your Firm (Free)</a></li>
         <li><a href="/list-your-firm?plan=featured">Get Featured</a></li>
+        <li><a href="/marketplace">Lead Marketplace</a></li>
         <li><a href="/account/">Manage Your Listing</a></li>
         <li><a href="/grow-your-practice">Grow Your Practice</a></li>
       </ul>
     </div>
     <div>
       <h4>LawDB</h4>
-      <ul><li><a href="/">Home</a></li><li><a href="/contact">Contact Us</a></li><li><a href="/terms">Terms &amp; Conditions</a></li><li><a href="/refund-policy">Refund Policy</a></li><li><a href="/privacy-policy">Privacy Policy</a></li></ul>
+      <ul><li><a href="/">Home</a></li><li><a href="/about">About Us</a></li><li><a href="/contact">Contact Us</a></li><li><a href="/terms">Terms &amp; Conditions</a></li><li><a href="/refund-policy">Refund Policy</a></li><li><a href="/privacy-policy">Privacy Policy</a></li></ul>
     </div>
   </div>
   <div class="foot-bottom">

@@ -1,14 +1,16 @@
 // LawDB firm-owner dashboard. No framework, no build step.
 // SECURITY: everything shown here (including enquiries typed by the public) is inserted as text nodes only.
 
-import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, planPanel, lockIcon, PROVINCES } from '/admin/ui.js';
+import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, planPanel, lockIcon, pictureProblem, sendFirmPicture, PROVINCES } from '/admin/ui.js';
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
+import { viewMarket } from '/account/marketplace.js';
 
 const app = document.getElementById('app');
 const mount = (...nodes) => app.replaceChildren(...nodes);
 let user = null;
 let memberships = [];
+let marketOpen = false; // the Lead Marketplace tab shows only while the admin has opened it
 
 // ---------------------------------------------------------------- sign in / create account
 const ICONS = {
@@ -96,6 +98,7 @@ function shell(active, content, { wide = false } = {}) {
     ['firms', mine.length > 1 ? 'My firms' : mine.length ? 'My firm' : 'Your firm'],
     ['stats', 'Analytics', !unlocked],
     ['leads', 'Enquiries', !unlocked],
+    ...(marketOpen && mine.length ? [['market', 'Lead Marketplace']] : []),
   ];
   const more = [['profile', 'My profile'], ['find', mine.length ? 'Add or claim a firm' : 'Find or add my firm'], ['feed', 'Feed'], ['network', 'My network'], ['saved', 'Saved']];
   const moreActive = more.some(([id]) => id === active);
@@ -221,12 +224,16 @@ function viewFind(slug) {
       website: h('input', { type: 'text', maxlength: 300, placeholder: 'https://' }),
       tags: h('input', { type: 'text', placeholder: 'e.g. Family Law, Divorce, Child Custody' }),
       about: h('textarea', { class: 'tall', maxlength: 2000 }),
+      logo: h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Logo' }),
+      cover: h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Cover picture' }),
     };
     const cats = categoryChecks([]);
     const hrs = hoursEditor(null);
     const go = h('button', { class: 'primary', type: 'submit' }, 'Submit for approval');
     panel.replaceChildren(h('form', { class: 'card', onsubmit: async (e) => {
       e.preventDefault();
+      const picsWrong = pictureProblem(f.logo.files[0], 'Logo') || pictureProblem(f.cover.files[0], 'Cover picture');
+      if (picsWrong) return out.replaceChildren(note('msg-err', picsWrong));
       go.disabled = true;
       try {
         const payload = {
@@ -234,8 +241,22 @@ function viewFind(slug) {
           website: f.website.value, tags: splitTags(f.tags.value), caseTypes: cats.get(), about: f.about.value,
         };
         if (hrs.anyOpen()) payload.hours = hrs.get();
-        await api('POST', '/api/account/firms', payload);
+        const made = await api('POST', '/api/account/firms', payload);
+        // the pictures go up once the listing exists; they stay hidden with it until it is approved
+        const failed = [];
+        for (const [kind, label] of [['logo', 'logo'], ['cover', 'cover picture']]) {
+          const file = f[kind].files[0];
+          if (!file) continue;
+          const why = await sendFirmPicture(made.slug, kind, file);
+          if (why) failed.push(`Your ${label} was not added (${why}).`);
+        }
         await loadMe();
+        if (failed.length) {
+          panel.replaceChildren(h('div', { class: 'card' }, h('h2', null, 'Your firm was submitted'), failed.map((t) => h('p', null, t)),
+            h('p', { class: 'muted' }, 'When your listing is approved we also look on your website for a logo and a cover picture, and you can add your own from your dashboard.'),
+            h('a', { href: '#firms' }, h('button', { type: 'button', class: 'primary' }, 'Go to my firms'))));
+          return;
+        }
         location.hash = '#firms';
       } catch (err) {
         out.replaceChildren(note('msg-err', err.message));
@@ -247,6 +268,9 @@ function viewFind(slug) {
       field('Firm name', f.name), field('City', f.city), field('Province', f.province), field('Address', f.address), field('Phone', f.phone), field('Website', f.website),
       field('Practice areas (comma separated)', f.tags), h('label', null, 'Categories'), cats.el,
       field('About the firm', f.about, 'A few sentences clients will read on your page.'),
+      h('h3', null, 'Your logo and cover (optional)'),
+      h('p', { class: 'muted' }, 'Skip them and, once your listing is approved, we look for your logo and a cover picture on your website. JPEG, PNG or WebP, up to 3 MB each. Only upload pictures you own or have permission to use.'),
+      field('Logo', f.logo, 'A square picture works best.'), field('Cover picture', f.cover, 'The wide picture at the top of your page.'),
       h('label', null, 'Opening hours'), hrs.el,
       h('h3', null, 'About you'), c.el,
       h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
@@ -295,6 +319,19 @@ function viewStats(slug) {
 }
 
 // ---------------------------------------------------------------- enquiries
+// The Lead Marketplace tab: one firm at a time (a person who manages several picks one).
+async function viewMarketTab(slug) {
+  const mine = approved();
+  if (!mine.length) return note('muted', 'Add or claim a firm first.');
+  if (!slug) {
+    if (mine.length === 1) { location.replace(`#market/${mine[0].slug}`); return h('p', { class: 'muted' }, 'Loading…'); }
+    return h('div', null, h('h1', null, 'Lead Marketplace'), mine.map((m) => h('a', { class: 'firm-row', href: `#market/${m.slug}` }, h('span', null, m.name, h('small', null, where(m))))));
+  }
+  const m = mine.find((x) => x.slug === slug);
+  if (!m) return note('msg-err', 'You do not manage that firm.');
+  return viewMarket(slug, m.name);
+}
+
 async function viewLeads(slug) {
   const mine = approved();
   if (!mine.length) {
@@ -581,8 +618,11 @@ function photoCard() {
   return box;
 }
 
+// LawDB member ratings are hidden for now (src/lib/features.js: LAWDB_RATINGS, the same switch for the pages); set both to true to show them again.
+const RATINGS_VISIBLE = false;
+
 async function viewProfile() {
-  const { ratings } = await api('GET', '/api/account/ratings');
+  const ratings = RATINGS_VISIBLE ? (await api('GET', '/api/account/ratings')).ratings : [];
   const f = (id, label, key, extra = {}) => { const i = h('input', { type: 'text', id, value: user[key] || '', maxlength: 100, ...extra }); return [h('label', { for: id }, label), i, i]; };
   const [l1, name] = f('pname', 'Your name', 'name', { autocomplete: 'name' }); const [l2, city] = f('pcity', 'City', 'city', { autocomplete: 'address-level2' });
   const [l3, title] = f('ptitle', 'Job title', 'jobTitle'); const [l4, emp] = f('pemp', 'Law firm or employer', 'employer');
@@ -601,7 +641,7 @@ async function viewProfile() {
     return h('div', { class: 'audit' }, h('div', null, h('a', { href: `/firms/${r.slug}#rate` }, h('b', null, r.name)), ' ', h('span', { class: 'muted' }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + (r.commentStatus === 'pending' ? ' · comment waiting for review' : ''))), r.comment && h('div', { class: 'muted' }, r.comment), h('div', { class: 'row' }, del));
   }) : [h('p', { class: 'muted' }, 'You have not rated any firms yet. Open a firm page and use "Rate this firm".')]));
   drawMine();
-  return h('div', null, h('h1', null, 'Your profile'), h('p', { class: 'muted' }, `Signed in as ${user.email}. Your name personalises your dashboard and emails.`), photoCard(), h('div', { class: 'card' }, form), h('h2', null, 'Your ratings'), mine,
+  return h('div', null, h('h1', null, 'Your profile'), h('p', { class: 'muted' }, `Signed in as ${user.email}. Your name personalises your dashboard and emails.`), photoCard(), h('div', { class: 'card' }, form), ...(RATINGS_VISIBLE ? [h('h2', null, 'Your ratings'), mine] : []),
     h('p', { class: 'muted' }, h('a', { href: '#', title: 'Ends every session on every device', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout-all').catch(() => {}); try { localStorage.setItem('lawdb_in', '0'); sessionStorage.removeItem('lawdb_me'); } catch (err) {} location.replace('/account/'); } }, 'Sign out of every device')));
 }
 
@@ -701,13 +741,36 @@ async function loadMe() {
   memberships = data.memberships;
 }
 
+// Coming back from Stripe (?paid=firm|credits), or sent back because a payment page could not be opened (?pay=<code>): one short message above the view, then the address is cleaned.
+// Only fixed words, chosen by a short code, are ever shown (a link someone else made cannot put its own text on this page).
+const PAY_NOTES = {
+  'paid=firm': ['msg-ok', 'Thank you, your payment went through. Your listing turns Featured within a minute. If it still says Basic, refresh this page.'],
+  'paid=credits': ['msg-ok', 'Thank you, your payment went through. Your credits are added within a minute. Refresh the page if the balance has not changed yet.'],
+  'pay=unavailable': ['msg-err', 'Paying online is not available right now. Please write to info@lawdb.ca and we will set it up for you.'],
+  'pay=busy': ['msg-err', 'You opened several payment pages in a short time. Please wait a little and try again.'],
+  'pay=error': ['msg-err', 'We could not open the payment page just now. Please try again in a minute.'],
+  'pay=amount': ['msg-err', 'Please choose a whole number of credits within the range shown.'],
+  'pay=market': ['msg-err', 'Credits can be bought once the Lead Marketplace is open and your firm is verified.'],
+  'pay=no': ['msg-err', 'This firm cannot be upgraded from here. It may already be Featured, or it is an office page that follows its main listing.'],
+};
+function payNote() {
+  const q = new URLSearchParams(location.search);
+  const key = q.has('paid') ? `paid=${q.get('paid')}` : q.has('pay') ? `pay=${q.get('pay')}` : '';
+  if (!key) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const n = PAY_NOTES[key];
+  return n ? note(n[0], n[1]) : null;
+}
+let pendingPayNote = payNote();
+const withPayNote = (view) => { const n = pendingPayNote; pendingPayNote = null; return n ? h('div', null, n, view) : view; };
+
 let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq; // a slower, older render must never overwrite a newer one
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats'].includes(name) ? name : name === 'following' ? 'network' : 'firms';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market'].includes(name) ? name : name === 'following' ? 'network' : 'firms';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -716,12 +779,13 @@ async function render() {
     else if (tab === 'network') view = await viewNetwork();
     else if (tab === 'saved') view = await viewSaved();
     else if (tab === 'profile') view = await viewProfile();
-    else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', view, { wide: true })); }
+    else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', withPayNote(view), { wide: true })); }
     else if (name === 'leads') view = await viewLeads(arg);
+    else if (name === 'market') view = await viewMarketTab(arg);
     else if (name === 'stats') view = viewStats(arg);
     else { await loadMe(); view = viewFirms(); }
     if (seq !== renderSeq) return;
-    mount(shell(tab, view));
+    mount(shell(tab, withPayNote(view)));
   } catch (err) {
     if (err.status === 401) return boot();
     if (seq !== renderSeq) return;
@@ -735,6 +799,7 @@ async function boot() {
     try { localStorage.setItem('lawdb_in', who.user ? '1' : '0'); } catch (e) {}
     if (!who.user) return await renderLogin();
     await loadMe();
+    try { marketOpen = !!(await api('GET', '/api/marketplace/status')).open; } catch (e) { marketOpen = false; }
   } catch (err) { return mount(h('div', { class: 'wrap' }, note('msg-err', err.message))); }
   await finishPending();
   window.removeEventListener('hashchange', render);

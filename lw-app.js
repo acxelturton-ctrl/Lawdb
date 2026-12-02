@@ -1,6 +1,7 @@
 /* The signed-in side of the website. Loaded on every public page once someone has signed in on this device (site.js decides),
-   and on /account/. It gives members the same experience everywhere: an avatar in the header that opens their account panel,
-   a bottom tab bar on phones (Home, Find, Feed, Saved, Me) and, on the home page, a short "Your feed". */
+   and on /account/. It gives members the same experience everywhere: an avatar in the header that opens their account panel
+   (feed, network, saved stories, their firms, profile, sign out) and, on the home page, a short "Your feed". There is no bar along the
+   bottom of a phone: the owner did not want one (it crowded the page), so everything a member needs is behind the avatar. */
 (function () {
   if (window.lawdbApp || /^\/admin/.test(location.pathname)) return;
   window.lawdbApp = true;
@@ -30,8 +31,7 @@
   var face = function (me) { return me.avatar ? '<img alt="" src="' + esc(me.avatar) + '">' : esc(initials(me)); };
   var signedOut = function () {
     try { localStorage.setItem('lawdb_in', '0'); sessionStorage.removeItem('lawdb_me'); } catch (e) {}
-    all('.lw-ava,.lw-tabbar,.lw-ov,.lw-panel').forEach(function (el) { el.remove(); });
-    document.body.classList.remove('lw-has-tabs');
+    all('.lw-ava,.lw-ov,.lw-panel').forEach(function (el) { el.remove(); });
   };
 
   function me(cb) {
@@ -47,7 +47,7 @@
         firms: (d.memberships || []).filter(function (m) { return m.status === 'approved'; }).length };
       try { sessionStorage.setItem('lawdb_me', JSON.stringify({ t: Date.now(), v: v })); localStorage.setItem('lawdb_in', '1'); } catch (e) {}
       if (!cached) cb(v);
-      else if (JSON.stringify(cached) !== JSON.stringify(v)) { all('.lw-ava,.lw-tabbar,.lw-ov,.lw-panel').forEach(function (el) { el.remove(); }); document.body.classList.remove('lw-has-tabs'); build(v); }
+      else if (JSON.stringify(cached) !== JSON.stringify(v)) { all('.lw-ava,.lw-ov,.lw-panel').forEach(function (el) { el.remove(); }); build(v); }
     }).catch(function () { if (!cached) cb(null); });
   }
 
@@ -92,30 +92,14 @@
       // phones show the avatar next to the menu button; the menu button stays for the rest of the site
     }
 
-    // bottom tab bar on phones
-    var bar = document.createElement('nav'); bar.className = 'lw-tabbar'; bar.setAttribute('aria-label', 'Member navigation');
-    var tabs = [['home', 'Home', '/'], ['find', 'Find', '/find-lawyers'], ['network', 'Network', '/account/#network'], ['feed', 'Feed', '/account/#feed']];
-    bar.innerHTML = tabs.map(function (t) { return '<a href="' + t[2] + '" data-t="' + t[0] + '">' + (ICON[t[0]] || ICON.users) + t[1] + '</a>'; }).join('') +
-      '<button type="button" data-t="me"><span class="lw-ava">' + face(m) + '</span>Me</button>';
-    document.body.appendChild(bar); document.body.classList.add('lw-has-tabs');
-    $('[data-t="me"]', bar).addEventListener('click', open);
-    var mark = function () {
-      var p = location.pathname, h = location.hash.replace('#', ''), on = '';
-      if (p === '/') on = 'home';
-      else if (/^\/find-lawyers/.test(p)) on = 'find';
-      else if (p === '/account/') on = (h === '' || h === 'feed') ? 'feed' : (h === 'network' || h === 'following') ? 'network' : '';
-      all('[data-t]', bar).forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-t') === on); });
-    };
-    mark(); window.addEventListener('hashchange', mark);
     window.lawdbOpenPanel = open;
     dots();
   }
 
-  // a dot on Feed (and on your avatar) when the firms you follow have posted since you last looked
+  // a dot on your avatar when the firms you follow have posted since you last looked
   function paintDot(n) {
     all('.lw-dot').forEach(function (d) { d.remove(); });
     if (!n) return;
-    var feed = $('.lw-tabbar [data-t="feed"]'); if (feed) { var d1 = document.createElement('i'); d1.className = 'lw-dot'; d1.textContent = n > 9 ? '9+' : n; feed.style.position = 'relative'; feed.appendChild(d1); }
     var ava = $('.site-header .lw-ava'); if (ava) { var d2 = document.createElement('i'); d2.className = 'lw-dot sm'; ava.style.position = 'relative'; ava.appendChild(d2); }
   }
   window.lawdbDot = paintDot;
@@ -148,7 +132,7 @@
       if (!s.length) fetch('/api/account/network', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
         var box = $('#lwSug', sec); if (!n || !box) return;
         box.innerHTML = (n.suggestions || []).slice(0, 3).map(function (f) {
-          return '<div class="r"><a href="/firms/' + esc(f.slug) + '">' + esc(f.name) + '<small>' + esc(f.city) + ', ' + esc(f.province) + '</small></a><button type="button" class="lw-fbtn" data-follow="' + esc(f.slug) + '">+ Follow</button></div>';
+          return '<div class="r"><a href="/' + esc(f.handle || f.slug) + '">' + esc(f.name) + '<small>' + esc(f.city) + ', ' + esc(f.province) + '</small></a><button type="button" class="lw-fbtn" data-follow="' + esc(f.slug) + '">+ Follow</button></div>';
         }).join('');
         if (window.lawdbSocial) window.lawdbSocial.init(sec);
       }).catch(function () {});
@@ -156,11 +140,10 @@
   }
 
   function start() { me(function (m) { if (!m) return; build(m); homeFeed(); }); }
-  // the account page calls this after a profile or photo change so the header, panel and tab bar update at once
+  // the account page calls this after a profile or photo change so the header and panel update at once
   window.lawdbRefresh = function () {
     try { sessionStorage.removeItem('lawdb_me'); } catch (e) {}
-    all('.lw-ava,.lw-tabbar,.lw-ov,.lw-panel,.lw-dot').forEach(function (el) { el.remove(); });
-    document.body.classList.remove('lw-has-tabs');
+    all('.lw-ava,.lw-ov,.lw-panel,.lw-dot').forEach(function (el) { el.remove(); });
     me(function (m) { if (m) build(m); });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

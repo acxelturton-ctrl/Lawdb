@@ -66,7 +66,10 @@
 @media (max-width:640px){ .aic-launch{ width:56px; height:56px; } .aic-launch svg{ width:26px; height:26px; } }
 /* keep clear of the other things that live at the bottom of a phone screen */
 body.aic-ready .to-top{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
-.aic-nudge{ position:fixed; right:18px; bottom:calc(86px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:240px; background:#fff; border:1px solid #e6d4a4; border-radius:16px 16px 6px 16px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; }
+.aic-nudge{ position:fixed; right:calc(18px + 60px + 10px); bottom:calc(28px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:min(240px,calc(100vw - 110px)); background:#fff; border:1px solid #e6d4a4; border-radius:16px 6px 16px 16px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; transition:opacity .4s ease,transform .4s ease; }
+.aic-nudge.out{ opacity:0; transform:translateY(6px); pointer-events:none; }
+/* the hint sits BESIDE the round button (to its left), so it can never land on the button or on the scroll-to-top arrow above it */
+@media (max-width:640px){ .aic-nudge{ right:calc(18px + 56px + 10px); bottom:calc(27px + env(safe-area-inset-bottom,0px)); } }
 .aic-nudge button{ flex:none; width:24px; height:24px; border:0; border-radius:50%; background:rgba(42,42,42,.08); color:#2a2a2a; font:400 16px/1 Inter,sans-serif; cursor:pointer; }
 
 /* the panel the chat opens in */
@@ -89,19 +92,16 @@ html.aic-lock .to-top{ opacity:0 !important; pointer-events:none !important; }
 .aic-pills span{ font:600 11.5px Inter,sans-serif; background:#f4ecd8; border:1px solid #e6d4a4; color:#3a3a3a; border-radius:999px; padding:3px 9px; }
 .aic-pills span.v{ background:#2a2a2a; border-color:#2a2a2a; color:#e2bd6a; }
 
-/* a signed-in visitor on a phone has the member tab bar along the bottom: stay clear of it */
-@media (max-width:899px){
-  body.lw-has-tabs .aic-launch{ bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
-  body.lw-has-tabs .aic-nudge{ bottom:calc(144px + env(safe-area-inset-bottom,0px)); }
-  body.lw-has-tabs.aic-ready .to-top{ bottom:calc(150px + env(safe-area-inset-bottom,0px)); }
-}
-
-/* a firm's page on a phone has the Call / Request a consultation bar along the bottom (and the member tab bar under it when signed in): stay clear of both */
+/* a firm's page on a phone has the Call / Request a consultation bar along the bottom: stay clear of it */
 @media (max-width:719px){
   body.pg-firm .aic-launch{ bottom:calc(86px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm .aic-nudge{ bottom:calc(152px + env(safe-area-inset-bottom,0px)); }
+  body.pg-firm .aic-nudge{ bottom:calc(95px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm.aic-ready .to-top{ bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm.lw-has-tabs .aic-launch{ bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm.lw-has-tabs .aic-nudge{ bottom:calc(222px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm.lw-has-tabs.aic-ready .to-top{ bottom:calc(226px + env(safe-area-inset-bottom,0px)); }
+}
+
+/* The home page's sign-in sheet sits along the bottom of a phone: the AI button, its nudge and the scroll-to-top button stack above it instead of covering its Sign in button. */
+@media (max-width:760px){
+  body.has-sheet .aic-launch{ bottom:calc(106px + env(safe-area-inset-bottom,0px)); }
+  body.has-sheet.aic-ready .to-top{ bottom:calc(172px + env(safe-area-inset-bottom,0px)); }
+  body.has-sheet .aic-nudge{ bottom:calc(115px + env(safe-area-inset-bottom,0px)); }
 }

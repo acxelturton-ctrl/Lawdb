@@ -13,6 +13,7 @@ import * as account from './routes/account.js';
 import * as stripe from './routes/stripe.js';
 import * as dyn from './routes/dynamic.js';
 import { firmPage } from './routes/firm-page.js';
+import { couldBeFirm } from './lib/firm-handle.js';
 import { reportPage } from './routes/report-page.js';
 import { serveImage } from './routes/images.js';
 import { newsPage } from './routes/news-page.js';
@@ -21,7 +22,7 @@ import { nightly } from './lib/backup.js';
 import { hourly } from './lib/hourly.js';
 import { searchNightly } from './lib/gsc.js';
 import { feedBatch } from './lib/feeds.js';
-import { legacyRedirect } from './lib/redirects.js';
+import { legacyRedirect, httpsRedirect, withHsts } from './lib/redirects.js';
 import { storyPage, storySitemap } from './routes/story-page.js';
 import { firmSitemap } from './routes/firm-sitemap.js';
 import * as social from './routes/social.js';
@@ -31,6 +32,15 @@ import * as stats from './routes/stats.js';
 import * as projects from './routes/projects.js';
 import * as outreach from './routes/outreach.js';
 import * as ai from './routes/ai.js';
+import * as market from './routes/marketplace.js';
+import * as checkout from './routes/checkout.js';
+import { expireLeads } from './lib/marketplace.js';
+import { processAlerts } from './lib/marketplace-alerts.js';
+
+// Every five minutes: expire old inquiries and send the next wave of alerts. Never throws (a failure is logged and the next run tries again).
+async function marketplaceTick(env) {
+  try { await expireLeads(env); await processAlerts(env); } catch (err) { console.error('marketplace run failed', err); }
+}
 
 const route = (method, pattern, handler) => ({
   method,
@@ -65,6 +75,8 @@ const ROUTES = [
   route('GET', '/api/home-news', homeNews.homeNewsApi),
   route('GET', '/api/news', homeNews.newsNearApi),
   route('POST', '/api/leads', pub.createLead),
+  route('GET', '/api/marketplace/status', market.status),
+  route('POST', '/api/marketplace/inquiries', market.submitInquiry),
   route('POST', '/api/a', stats.collect),
   route('POST', '/api/ai/match', ai.match),
 
@@ -83,6 +95,7 @@ const ROUTES = [
   route('GET', '/api/admin/logo-preview', admin.logoPreview),
   route('GET', '/api/admin/firms/:slug/logo-candidates', admin.logoCandidates),
   route('POST', '/api/admin/firms/:slug/logo-from-url', admin.logoAccept),
+  route('POST', '/api/admin/firms/:slug/fill-from-site', admin.fillFromSiteNow),
   route('GET', '/api/admin/lawyer-photo-queue', admin.lawyerPhotoQueue),
   route('GET', '/api/admin/lawyer-photo-firms', admin.lawyerPhotoFirms),
   route('POST', '/api/admin/firms/:slug/lawyer-photos/accept-all', admin.lawyerPhotoAcceptFirm),
@@ -96,6 +109,10 @@ const ROUTES = [
   route('POST', '/api/admin/firms/:slug/trial', admin.trialGrant),
   route('PUT', '/api/admin/firms/:slug/slug', admin.firmRename),
   route('POST', '/api/admin/firms/:slug/merge', admin.firmMerge),
+  route('GET', '/api/admin/multi-location', admin.multiLocationList),
+  route('POST', '/api/admin/multi-location/merge', admin.multiLocationMerge),
+  route('GET', '/api/admin/firms/:slug/same-name', admin.firmSameName),
+  route('POST', '/api/admin/firms/:slug/merge-same-name', admin.firmMergeSameName),
   route('PUT', '/api/admin/firms/:slug/location', admin.firmLocationLink),
   route('DELETE', '/api/admin/firms/:slug/location', admin.firmLocationUnlink),
   route('GET', '/api/admin/firms/:slug/verification', admin.verificationGet),
@@ -111,6 +128,15 @@ const ROUTES = [
   route('GET', '/api/admin/firms/:slug/invites', invite.list),
   route('GET', '/api/admin/members', admin.listMembers),
   route('PATCH', '/api/admin/members/:id', admin.decideMember),
+  route('GET', '/api/admin/marketplace', market.adminOverview),
+  route('PUT', '/api/admin/marketplace/config', market.adminConfig),
+  route('GET', '/api/admin/marketplace/leads', market.adminLeads),
+  route('POST', '/api/admin/marketplace/leads/:id/decision', market.adminLeadDecision),
+  route('GET', '/api/admin/marketplace/reports', market.adminReports),
+  route('POST', '/api/admin/marketplace/reports/:id/decision', market.adminReportDecision),
+  route('GET', '/api/admin/marketplace/firms', market.adminFirms),
+  route('POST', '/api/admin/marketplace/firms/:slug/credits', market.adminGrant),
+  route('GET', '/api/admin/marketplace/ledger', market.adminLedger),
   route('GET', '/api/admin/audit', admin.listAudit),
   route('POST', '/api/admin/audit/:id/revert', admin.revertEdit),
   route('GET', '/api/admin/payments', admin.paymentsList),
@@ -142,6 +168,7 @@ const ROUTES = [
   route('GET', '/api/admin/firms/:slug/lawyers', admin.lawyersGet),
   route('POST', '/api/admin/firms/:slug/lawyers', admin.lawyersAdd),
   route('PATCH', '/api/admin/firms/:slug/lawyers', admin.lawyersSwitch),
+  route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/pay-link', admin.lawyerPayLink),
   route('PATCH', '/api/admin/firms/:slug/lawyers/:lawyer', admin.lawyerSave),
   route('DELETE', '/api/admin/firms/:slug/lawyers/:lawyer', admin.lawyerRemove),
   route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/picture', admin.lawyerPhotoSet),
@@ -180,6 +207,16 @@ const ROUTES = [
   route('DELETE', '/api/account/firms/:slug/lawyers/:lawyer', account.lawyerRemove),
   route('POST', '/api/account/firms/:slug/lawyers/:lawyer/picture', account.lawyerPhotoSet),
   route('DELETE', '/api/account/firms/:slug/lawyers/:lawyer/picture', account.lawyerPhotoRemove),
+  route('GET', '/api/account/firms/:slug/marketplace', market.firmGet),
+  route('PATCH', '/api/account/firms/:slug/marketplace', market.firmPrefs),
+  route('GET', '/api/account/firms/:slug/marketplace/board', market.firmBoard),
+  route('GET', '/api/account/firms/:slug/marketplace/topup', checkout.topUp),
+  route('GET', '/api/account/firms/:slug/upgrade', checkout.upgrade),
+  route('GET', '/api/pay/lawyer/:token', checkout.lawyerPay),
+  route('POST', '/api/account/firms/:slug/marketplace/leads/:id/unlock', market.firmUnlock),
+  route('GET', '/api/account/firms/:slug/marketplace/unlocked', market.firmUnlocked),
+  route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/report', market.firmReport),
+  route('GET', '/api/account/firms/:slug/marketplace/ledger', market.firmLedger),
   route('PATCH', '/api/account/leads/:id', account.updateLead),
   route('PATCH', '/api/account/profile', account.updateProfile),
   route('GET', '/api/cities', account.cities),
@@ -214,45 +251,53 @@ const ROUTES = [
   route('DELETE', '/api/account/saved/:id', social.unsave),
 ];
 
+async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  try {
+    if (!path.startsWith('/api/')) {
+      // Only GET/HEAD reach here for site content; everything else is passed to the static files.
+      if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+      const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
+      if (moved) return moved;
+      const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && path.split('/').length <= 3 ? firmPage : dyn.page);
+      return await handler({ request, env, ctx });
+    }
+    const method = request.method === 'HEAD' ? 'GET' : request.method;
+    if (method !== 'GET') assertSameOrigin(request);
+
+    let pathMatched = false;
+    for (const r of ROUTES) {
+      const m = path.match(r.regex);
+      if (!m) continue;
+      pathMatched = true;
+      if (r.method !== method) continue;
+      return await r.handler({ request, env, url, params: m.groups || {}, exec: (p) => ctx.waitUntil(p) });
+    }
+    throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed' : 'Not found');
+  } catch (err) {
+    if (err instanceof HttpError) return json({ error: err.message }, err.status);
+    console.error('API error', err);
+    return json({ error: 'Internal error' }, 500);
+  }
+}
+
 export default {
   // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder;
   // at 7 past every hour the free months (ending and warning) and the weekly owner reports.
   // They are separate runs so each stays within the platform's limit on outgoing requests.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(event.cron === '37 7 * * *' ? searchNightly(env).catch((err) => console.error('search console run failed', err))
-      : event.cron === '*/5 * * * *' ? feedBatch(env).catch((err) => console.error('blog finder run failed', err))
+      : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), marketplaceTick(env)])
       : event.cron === '7 * * * *' ? hourly(env).catch((err) => console.error('hourly run failed', err))
       : nightly(env));
   },
 
+  // Every answer for the live https host carries Strict-Transport-Security; plain http is sent to https first (src/lib/redirects.js).
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, '') || '/';
-    try {
-      if (!path.startsWith('/api/')) {
-        // Only GET/HEAD reach here for site content; everything else is passed to the static files.
-        if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
-        const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
-        if (moved) return moved;
-        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') ? firmPage : dyn.page);
-        return await handler({ request, env, ctx });
-      }
-      const method = request.method === 'HEAD' ? 'GET' : request.method;
-      if (method !== 'GET') assertSameOrigin(request);
-
-      let pathMatched = false;
-      for (const r of ROUTES) {
-        const m = path.match(r.regex);
-        if (!m) continue;
-        pathMatched = true;
-        if (r.method !== method) continue;
-        return await r.handler({ request, env, url, params: m.groups || {}, exec: (p) => ctx.waitUntil(p) });
-      }
-      throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed' : 'Not found');
-    } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
-      console.error('API error', err);
-      return json({ error: 'Internal error' }, 500);
-    }
+    const secure = httpsRedirect(request, url, env);
+    if (secure) return secure;
+    return withHsts(await handle(request, env, ctx), url, env);
   },
 };

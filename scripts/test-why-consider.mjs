@@ -80,10 +80,16 @@ const claimBox = (basicTab.match(/<section class="lc-box"[\s\S]*?<\/section>/) |
 const claimText = claimBox.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 ok(/id="claim-lawyer"/.test(claimBox) && claimText === 'Are you a lawyer at ' + pilot.name + '? Claim your listing' && /<a class="pf-btn pf-primary" href="\/for-firms#lawyers" data-claim-open/.test(claimBox), 'under the lawyers there is one heading and one button and no other words (the same sentences on every firm\'s page would be repeated text for search engines)');
 ok(!/<form|lc-example|lc-steps|lc-perks|lc-teaser|data-claim-lawyer|Is this you/.test(basicTab), 'no form, no perks, no steps, no example card, no line under the heading and no link on each card in the page itself');
-ok(/data-firm="[^"]+"/.test(claimBox) && /data-featured="1"/.test(claimBox) && /data-featured="0"/.test(paidPage(false, { tab: 'lawyers' })) && /data-firm-price="199"/.test(claimBox) && /data-lawyer-price="99"/.test(claimBox) && claimBox.includes('[&quot;ana-lee&quot;,&quot;Ana Lee&quot;]') && claimBox.includes('/lawyer-claim.js'), 'the button carries what the form needs (the firm, its lawyers, whether it is Featured and the two prices) and the form is built by /lawyer-claim.js when it is pressed');
+ok(/data-firm="[^"]+"/.test(claimBox) && /data-featured="1"/.test(claimBox) && /data-featured="0"/.test(paidPage(false, { tab: 'lawyers' })) && /data-firm-price="199"/.test(claimBox) && /data-lawyer-price="49"/.test(claimBox) && /data-firm-pages="3"/.test(claimBox) && claimBox.includes('[&quot;ana-lee&quot;,&quot;Ana Lee&quot;]') && claimBox.includes('/lawyer-claim.js'), 'the button carries what the form needs (the firm, its lawyers, whether it is Featured and the two prices) and the form is built by /lawyer-claim.js when it is pressed');
 const claimJs = readFileSync('lawyer-claim.js', 'utf8');
 ok(claimJs.includes('is not Featured yet') && claimJs.includes('Tell your firm') && claimJs.includes('Which lawyer are you?') && claimJs.includes('Claim your free listing') && !/innerHTML/.test(claimJs), 'the script writes the form, and what the firm\'s state means for the lawyer, as plain text');
 ok(!/class="pf-why"/.test(paidPage(true, { tab: 'lawyer', lawyer: 'ana-lee' }).replace(/<section class="pf-why"[\s\S]*?<\/section>/, '')), 'one "things to consider" section per lawyer page');
+
+// pictures: a confirmed picture shows on a Basic listing, a picture only found on a website does not
+const hosted = '/img/lawyer/' + 'a'.repeat(24);
+const picFirm = { ...pilot, about: copy[PILOT], featured: false, lawyers: [{ name: 'Ana Lee', slug: 'ana-lee', title: 'Partner', callYear: 2008, photo: 'https://firm.example/ana.jpg' }, { name: 'Bo Chan', slug: 'bo-chan', title: 'Associate', photo: 'https://firm.example/bo.jpg' }], lawyerPhotos: { 'ana-lee': { status: 'ok', photo: hosted } } };
+const picTab = renderFirmPage({ firm: picFirm, view: { tab: 'lawyers' } });
+ok(picTab.includes(`src="${hosted}"`) && !picTab.includes('firm.example/bo.jpg') && !picTab.includes('firm.example/ana.jpg'), 'on a Basic firm\'s Lawyers page a lawyer whose picture the admin accepted shows it, and a lawyer with only a picture found on a website does not');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

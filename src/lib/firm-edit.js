@@ -12,6 +12,7 @@ import { NETWORKS, cleanSocialUrl } from './social.js';
 import { placeFor } from './geocode.js';
 import { trialAdminChanged } from './trial.js';
 import { mainOf, syncLocationFeatured } from './locations.js';
+import { uniqueHandleFor } from './firm-handle.js';
 
 export function str(v, min, max) {
   if (typeof v !== 'string') throw new HttpError(422, 'Expected text');
@@ -81,14 +82,16 @@ export const FIRM_FIELDS = {
     }
     return out;
   },
-  // Other offices: [{ name, address }], up to 8. A row with no address is dropped.
+  // The firm's other locations, all inside this one profile: [{ name, address, phone?, website? }], up to 8 (the name is usually the city). A row with no address is dropped.
   offices: (v) => {
     if (!Array.isArray(v) || v.length > 8) throw new HttpError(422, 'offices must be a list of at most 8 offices');
     return v.map((o) => {
       if (!o || typeof o !== 'object') throw new HttpError(422, 'each office needs an address');
       const address = str(o.address ?? '', 0, 300);
       const name = str(o.name ?? '', 0, 80);
-      return address ? { ...(name ? { name } : {}), address } : null;
+      const phone = FIRM_FIELDS.phone(o.phone ?? '');
+      const website = FIRM_FIELDS.website(o.website ?? '');
+      return address ? { ...(name ? { name } : {}), address, ...(phone ? { phone } : {}), ...(website ? { website } : {}) } : null;
     }).filter(Boolean);
   },
   appointmentOnly: (v) => {
@@ -311,9 +314,11 @@ export async function prepareNewFirm(env, body, { requireCoords, coords, checkTe
 }
 
 export async function insertFirm(env, { firm, hours, about }, { status, createdBy }) {
+  // the public address (/firm/<handle>): the slug without the city on the end, made unique (src/lib/firm-handle.js)
+  const handle = await uniqueHandleFor(env, firm.slug, firm.city);
   await env.DB.prepare(
-    "INSERT INTO firms (slug,name,city,province,region,featured,rating,review_count,lat,lng,data,hours,about,page_mode,status,created_by) VALUES (?,?,?,?,?,0,0,0,?,?,?,?,?,'dynamic',?,?)"
+    "INSERT INTO firms (slug,name,city,province,region,featured,rating,review_count,lat,lng,data,hours,about,page_mode,status,created_by,handle) VALUES (?,?,?,?,?,0,0,0,?,?,?,?,?,'dynamic',?,?,?)"
   )
-    .bind(firm.slug, firm.name, firm.city, firm.province, firm.region, firm.lat, firm.lng, JSON.stringify(firm), hours ? JSON.stringify(hours) : null, about, status, createdBy ?? null)
+    .bind(firm.slug, firm.name, firm.city, firm.province, firm.region, firm.lat, firm.lng, JSON.stringify({ ...firm, handle }), hours ? JSON.stringify(hours) : null, about, status, createdBy ?? null, handle)
     .run();
 }

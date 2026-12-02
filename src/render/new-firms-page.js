@@ -2,6 +2,7 @@
 // the firm's logo on it, the name, the place and its practice areas, and opens the firm's profile. Text is always escaped.
 import * as C from './firm-chunks.generated.js';
 import { esc, PROVINCES } from './firm-page.js';
+import { firmPath } from '../lib/firm-handle.js';
 
 const CSS = `<style>
 .nf-band{max-width:1120px;margin:0 auto;padding:clamp(28px,5vw,56px) clamp(16px,4vw,40px) 10px;box-sizing:border-box;color:#2a2a2a}
@@ -36,7 +37,7 @@ const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 
 const card = (f) => {
   const tags = f.tags.slice(0, 2).map((t) => `<i>${esc(t)}</i>`).join('');
-  return `<a class="nf-card" href="/firms/${esc(f.slug)}">` +
+  return `<a class="nf-card" href="${esc(firmPath(f))}">` +
     `<span class="nf-cover"><img src="${esc(picUrl(f.cover))}" alt="" loading="lazy" decoding="async" style="object-position:${POS.test(f.coverPos || '') ? f.coverPos : 'center'}"></span>` +
     (f.featured ? '<span class="nf-feat">Featured</span>' : '') +
     '<span class="nf-body">' +
@@ -58,14 +59,13 @@ export function renderNewFirmsPage({ firms }) {
     '<title>New listed firms | LawDB.ca</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ca/new-firms">',
-    '<meta property="og:title" content="New listed firms | LawDB.ca"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ca/new-firms">' + `<meta property="og:description" content="${esc(desc)}">`,
+    '<meta property="og:title" content="New listed firms | LawDB.ca"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ca/new-firms">' + `<meta property="og:description" content="${esc(desc)}">`+ '<meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://lawdb.ca/images/og-lawdb.jpg">',
     C.STYLE + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
     '<body>\n  ' + C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, ''),
     '  <header class="nf-band"><p class="nf-eyebrow">Newest on LawDB</p><h1>New listed firms</h1>' +
       '<p class="nf-intro">The law firms added to LawDB most recently. Each firm has its own profile with its practice areas, address and ways to get in touch.</p></header>',
     '  <main class="nf-main">' + body + '</main>',
-    '  ' + C.FOOTER,
-    '<script src="/site.js" defer></script>',
+    '  ' + C.FOOTER, // the footer already loads site.js
     '</body>\n</html>\n',
   ].join('\n');
 }

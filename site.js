@@ -70,6 +70,25 @@
   if(stats.length){ stats.forEach(function(b){ var n=parseInt(b.textContent.replace(/\D/g,''),10); if(!n) return; var t0=null,dur=1100; b.textContent='0';
     function f(t){ if(!t0) t0=t; var p=Math.min(1,(t-t0)/dur); b.textContent=Math.round(n*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(f); else b.textContent=n; } requestAnimationFrame(f); }); }
 })();
+// The hamburger menu, for every page. Each page also wires it with a small script of its own, but the menu must not depend on that script (a browser that strips or delays inline
+// scripts, a page whose own copy is missing or fails): one delegated handler here opens it, and closes it from the X, the dark area, a link inside it, or the Escape key. It only adds
+// and removes the same "open" classes the pages' own scripts use, so having both is harmless. Coming back to a page with the Back button never shows it left open.
+(function(){
+  if (window.__lawdbMenu) return; window.__lawdbMenu = true;
+  var $ = function(id){ return document.getElementById(id); };
+  function set(open){
+    var d = $('menuDrawer'), o = $('menuOverlay'); if (!d || !o) return;
+    d.classList.toggle('open', open); o.classList.toggle('open', open);
+    var t = $('menuToggle'); if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest('#menuToggle')) set(true);
+    else if (t.closest('#menuClose') || t.closest('#menuOverlay') || t.closest('#menuDrawer a')) set(false);
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') set(false); });
+  window.addEventListener('pageshow', function(e){ if (e.persisted) set(false); });
+})();
 // Once someone has signed in on this device, the site shows the member side (avatar, account panel, phone tab bar).
 (function(){ try{ if(localStorage.getItem('lawdb_in')!=='1') return;
   var swap=function(){ [].forEach.call(document.querySelectorAll('a[href="/account/"]'),function(a){ if(/^\s*Sign in\s*$/.test(a.textContent)) a.textContent='My account'; });
@@ -80,7 +99,7 @@
    Sends nothing for anyone whose browser says Do Not Track / Global Privacy Control, nothing from the member and admin areas, and nothing from a browser the site owner has marked as theirs (lawdb_skip).
    Pages that run before this file loads queue their messages on window.lwq; they are sent from here. */
 (function(){
-  var queued = window.lwq || [];
+  var queued = Array.isArray(window.lwq) ? window.lwq : []; /* a second copy of this file must not choke on the object the first one left there */
   var path = location.pathname.replace(/\/+$/,'') || '/';
   var mine = false; /* the site owner's own devices: a note in this browser, set when the admin area is opened on it (Traffic tab turns it off) */
   try{ mine = localStorage.getItem('lawdb_skip') === '1'; }catch(e){}
@@ -148,21 +167,31 @@
   }, true);
 })();
 
-// LawDB AI help bot: the round button at the bottom right of every public page, and its item in the menus. The chat itself (ai-search.js, ai-search.css) is
-// loaded on every public page. A click on the menu item before the chat has loaded opens it as soon as it has.
+// The menus and LawDB AI. The desktop header gets a "Lead Marketplace" link and the LawDB AI button; the hamburger menu gets "Lead Marketplace" (no AI item there).
+// The help bot is the round button at the bottom right of every public page; its chat (ai-search.js, ai-search.css) is loaded on every public page. A click on
+// the desktop AI button before the chat has loaded opens it as soon as it has.
 (function(){
   if (/^\/(admin|account)(\/|$)/.test(location.pathname)) return;
   var SPARK = 'M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z';
+  var onMarket = /^\/marketplace\/?$/.test(location.pathname);
   var nav = document.querySelector('.desktop-nav');
-  if (nav && !nav.querySelector('[data-open-ai]')) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-ai'; b.setAttribute('data-open-ai', '');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SPARK + '"/></svg><span>LawDB AI</span>';
-    var sep = nav.querySelector('.nav-sep'); // a top bar with the sign-in button inside the menu: the item goes before the divider
-    if (sep) nav.insertBefore(b, sep); else nav.appendChild(b);
+  if (nav) {
+    // They go right after "For Law Firms", before Sign in and the Request a Consultation button (or, on a page without that link, before the divider or at the end).
+    var after = nav.querySelector('a[href="/for-firms"]'), sep = nav.querySelector('.nav-sep'), last = after;
+    var put = function(el){ if (last) { last.insertAdjacentElement('afterend', el); last = el; } else if (sep) nav.insertBefore(el, sep); else nav.appendChild(el); };
+    if (!nav.querySelector('a[href="/marketplace"]')) {
+      var m = document.createElement('a'); m.href = '/marketplace'; m.textContent = 'Lead Marketplace'; if (onMarket) m.setAttribute('aria-current', 'page');
+      put(m);
+    }
+    if (!nav.querySelector('[data-open-ai]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-ai'; b.setAttribute('data-open-ai', '');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SPARK + '"/></svg><span>LawDB AI</span>';
+      put(b);
+    }
   }
   var drawer = document.getElementById('menuDrawer');
-  if (drawer && !drawer.querySelector('[data-open-ai]')) {
-    var a = document.createElement('a'); a.href = '#'; a.setAttribute('data-open-ai', ''); a.textContent = 'LawDB AI';
+  if (drawer && !drawer.querySelector('a[href="/marketplace"]')) {
+    var a = document.createElement('a'); a.href = '/marketplace'; a.textContent = 'Lead Marketplace'; if (onMarket) a.setAttribute('aria-current', 'page');
     var news = drawer.querySelector('a[href="/news"]');
     if (news) news.insertAdjacentElement('afterend', a); else { var first = drawer.querySelector('a'); if (first) first.insertAdjacentElement('afterend', a); }
   }
@@ -184,4 +213,21 @@
   if (/^\/(admin|account)(\/|$)/.test(location.pathname) || window.top !== window.self) return;
   if (window.LawdbLocation || document.querySelector('script[src*="locate.js"]')) return;
   var sc = document.createElement('script'); sc.src = '/locate.js?v=1'; sc.defer = true; document.head.appendChild(sc);
+})();
+
+/* ===== Lead Marketplace: anything marked data-market-open stays hidden until the admin has opened the marketplace (and what is marked data-market-closed is hidden then) (GET /api/marketplace/status, cached for a minute).
+   The value is how to show it ("flex", "block", or empty). Nothing is sent: it only asks whether it is open (and how many inquiries are waiting: a number). */
+(function(){
+  var els = document.querySelectorAll('[data-market-open]'), gone = document.querySelectorAll('[data-market-closed]');
+  if (!(els.length + gone.length) || !window.fetch) return;
+  fetch('/api/marketplace/status').then(function(r){ return r.json(); }).then(function(s){
+    if (!s || !s.open) return;
+    for (var i = 0; i < els.length; i++) { els[i].hidden = false; var d = els[i].getAttribute('data-market-open'); if (d) els[i].style.display = d; }
+    for (var j = 0; j < gone.length; j++) gone[j].hidden = true;
+    // how many inquiries are waiting (a number, never an inquiry): [data-market-count] gets "1 inquiry" / "2 inquiries", [data-market-some] shows when there is one or more, [data-market-none] when there is none
+    var n = Number(s.available) || 0, label = n === 1 ? '1 inquiry' : n + ' inquiries';
+    [].forEach.call(document.querySelectorAll('[data-market-count]'), function(el){ el.textContent = label; });
+    [].forEach.call(document.querySelectorAll('[data-market-some]'), function(el){ el.hidden = !(n > 0); });
+    [].forEach.call(document.querySelectorAll('[data-market-none]'), function(el){ el.hidden = n > 0; });
+  }).catch(function(){});
 })();

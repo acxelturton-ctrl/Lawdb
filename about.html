@@ -4,31 +4,38 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./images/favicon-192.png"><link rel="icon" href="./favicon.ico" sizes="any"><link rel="apple-touch-icon" href="./images/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>About Us | LawDB.ca</title>
-<meta name="description" content="LawDB.ca is an independent directory of Canadian law firms: who we are, how listings work, and how to reach us.">
+<title>About LawDB and Its Founder, Acxel Turton | LawDB.ca</title>
+<meta name="description" content="LawDB.ca is a free Canadian law firm directory built and run by Acxel Turton in Toronto. Why it exists, how firms are found and checked, and how it earns money.">
 <link rel="canonical" href="https://lawdb.ca/about">
-<meta property="og:title" content="About Us | LawDB.ca">
-<meta property="og:description" content="LawDB.ca is an independent directory of Canadian law firms: who we are, how listings work, and how to reach us.">
+<meta property="og:title" content="About LawDB and Its Founder, Acxel Turton | LawDB.ca">
+<meta property="og:description" content="LawDB.ca is a free Canadian law firm directory built and run by Acxel Turton in Toronto. Why it exists, how firms are found and checked, and how it earns money.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lawdb.ca/about">
 <meta property="og:site_name" content="LawDB.ca">
 <meta property="og:locale" content="en_CA">
-<meta property="og:image" content="https://lawdb.ca/images/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="About Us | LawDB.ca">
-<meta name="twitter:description" content="LawDB.ca is an independent directory of Canadian law firms: who we are, how listings work, and how to reach us.">
-<meta name="twitter:image" content="https://lawdb.ca/images/og-default.jpg">
+<meta name="twitter:title" content="About LawDB and Its Founder, Acxel Turton | LawDB.ca">
+<meta name="twitter:description" content="LawDB.ca is a free Canadian law firm directory built and run by Acxel Turton in Toronto. Why it exists, how firms are found and checked, and how it earns money.">
+<meta name="twitter:image" content="https://lawdb.ca/images/og-lawdb.jpg">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
- "@type": "WebPage",
- "name": "About Us | LawDB.ca",
+ "@type": "AboutPage",
+ "name": "About LawDB and Its Founder, Acxel Turton | LawDB.ca",
  "url": "https://lawdb.ca/about",
- "description": "LawDB.ca's privacy policy - what personal information we collect, how we use it, and who we share it with.",
- "isPartOf": {
-  "@type": "WebSite",
-  "name": "LawDB.ca",
-  "url": "https://lawdb.ca/"
+ "description": "LawDB.ca is a free Canadian law firm directory built and run by Acxel Turton in Toronto. Why it exists, how firms are found and checked, and how it earns money.",
+ "isPartOf": { "@type": "WebSite", "name": "LawDB.ca", "url": "https://lawdb.ca/" },
+ "mainEntity": {
+  "@type": "Person",
+  "name": "Acxel Turton",
+  "jobTitle": "Founder",
+  "image": "https://lawdb.ca/images/acxel-turton.jpg",
+  "url": "https://lawdb.ca/about",
+  "worksFor": { "@type": "Organization", "name": "LawDB.ca", "url": "https://lawdb.ca/" },
+  "address": { "@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA" },
+  "knowsLanguage": ["en", "es"],
+  "sameAs": ["https://www.linkedin.com/in/lawdb", "https://x.com/lawdbca"]
  }
 }
 </script>
@@ -106,6 +113,17 @@
   .pp-body li{ margin-bottom:6px; }
   .pp-body a{ color:var(--brass-deep); font-weight:600; text-decoration:none; }
   .pp-body a:hover{ text-decoration:underline; }
+  .ab-eyebrow{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 8px; }
+  .ab-lede{ font-size:17px; line-height:1.6; color:var(--ink-soft); margin:0 0 28px; }
+  .ab-card{ display:flex; gap:24px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px; margin:0 0 8px; }
+  .ab-photo{ width:200px; height:auto; aspect-ratio:720/834; object-fit:cover; border-radius:6px; flex-shrink:0; background:var(--line); }
+  .ab-name{ font-family:'Source Serif 4',serif; font-size:26px; font-weight:700; margin:0 0 2px; }
+  .ab-role{ font-size:15px; font-weight:600; color:var(--ink); margin:0 0 10px; }
+  .ab-meta{ font-size:14px; line-height:1.6; color:var(--ink-soft); margin:0 0 2px; }
+  .ab-meta a{ color:var(--ink); font-weight:600; }
+  .ab-quote{ border-left:3px solid var(--brass); margin:24px 0; padding:4px 0 4px 18px; font-family:'Source Serif 4',serif; font-size:19px; line-height:1.55; color:var(--ink); }
+  .ab-quote cite{ display:block; font-family:'Inter',sans-serif; font-size:13px; font-style:normal; color:var(--ink-soft); margin-top:6px; }
+  @media (max-width:560px){ .ab-card{ flex-direction:column; align-items:flex-start; } .ab-photo{ width:100%; max-width:320px; } }
   .pp-note{ background:#fffdf8; border:1px solid var(--line); border-radius:6px; padding:14px 18px; font-size:13px; color:var(--ink-soft); margin:28px 0; }
 
   .desktop-nav{ display:none; }
@@ -142,7 +160,6 @@
   <a href="/new-firms">New listed firms</a>
   <a href="/for-firms">Grow Leads to Your Law Firm</a>
   <a href="/contact">Contact Us</a>
-  <a href="/about">About Us</a>
   <a class="menu-cta" href="/account/">Sign in</a>
   <div class="menu-promo">
     <p class="mp-eyebrow">For law firms and lawyers</p>
@@ -153,10 +170,10 @@
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><b>Analytics dashboard</b>See page views, visitors, every button clicked and where visitors come from, with a weekly email.</span></li>
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9"/></svg></span><span><b>Enquiries dashboard</b>Read, filter, add notes, reply and export every enquiry, and send them to a second email address.</span></li>
       <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.6 6-11a6 6 0 1 0-12 0c0 5.4 6 11 6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><span><b>Gold pin and badge</b>Stand out on the map, in the search box and on your profile.</span></li>
-      <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg></span><span><b>Lawyers: claim your listing</b>Add your own Featured listing for $99 a month at a Featured firm.</span></li>
+      <li><span class="mp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg></span><span><b>Lawyers: claim your listing</b>A page of your own: included for up to 3 lawyers at a Featured firm, or $49 a month on your own.</span></li>
     </ul>
     <a class="mp-cta" href="/list-your-firm?plan=featured">Get Featured</a>
-    <p class="mp-note">Your first 30 days are free, with no card needed. After that Featured is $199 a month for a firm, and $99 a month for each lawyer who adds a listing. Cancel any time.</p>
+    <p class="mp-note">Your first 30 days are free, with no card needed. After that Featured is $199 a month for a firm, with pages for up to 3 of its lawyers included. A lawyer can also have their own page for $49 a month. Cancel any time.</p>
     <a class="mp-alt" href="/list-your-firm">List your firm free</a>
   </div>
 
@@ -179,24 +196,61 @@
 
 
 <div class="wrap3">
-  <h1 class="pp">About Us</h1>
+  <p class="ab-eyebrow">About us</p>
+  <h1 class="pp">About LawDB</h1>
+  <p class="ab-lede">LawDB.ca is a free directory of law firms across Canada. It is built and run by one person, from Toronto.</p>
+
+  <div class="ab-card">
+    <img class="ab-photo" src="/images/acxel-turton.jpg" width="720" height="834" alt="Acxel Turton, the founder of LawDB.ca, in a dark suit and tie" fetchpriority="high">
+    <div>
+      <p class="ab-name">Acxel Turton</p>
+      <p class="ab-role">Founder, LawDB.ca</p>
+      <p class="ab-meta">Toronto, Ontario, Canada</p>
+      <p class="ab-meta"><a href="mailto:info@lawdb.ca">info@lawdb.ca</a> &middot; <a href="https://www.linkedin.com/in/lawdb" target="_blank" rel="me noopener">LinkedIn</a> &middot; <a href="https://x.com/lawdbca" target="_blank" rel="me noopener">X</a></p>
+    </div>
+  </div>
 
   <div class="pp-body">
-    <p>LawDB.ca is an independent directory of Canadian law firms. We help people find a lawyer near them, and we help law firms and lawyers be found.</p>
+    <h2>Why LawDB exists</h2>
+    <p>Acxel Turton started LawDB in the summer of 2026. The idea came while Acxel was going through legal issues and realized how difficult it was to find the right lawyer.</p>
+    <p>So the plan was simple: make the thing that would have helped. One place to look up trusted lawyers by city and by the kind of case, so finding the right one is less of a chore. It started with Ontario. The other provinces came one at a time, and the goal hasn't changed: all of Canada.</p>
 
-    <h2>What we do</h2>
-    <p>Every listing shows the firm's address, phone number, website, practice areas and Google rating, so you can compare firms in your city before you call. You can search by city and practice area, browse a map of Canada, or ask LawDB AI to suggest firms that fit your situation.</p>
+    <blockquote class="ab-quote">You shouldn't need a big budget just to find the right lawyer.<cite>Acxel Turton, founder</cite></blockquote>
 
-    <h2>How listings work</h2>
-    <p>Listing a firm is free. Firms and lawyers can claim their page, keep it accurate, and add pictures and details. Featured plans add extra visibility and tools for firms and lawyers. Featured listings are paid for and are marked as Featured; they do not change how we describe a firm.</p>
+    <h2>A note from Acxel</h2>
+    <p>Search for a lawyer online and a lot of the top results are just whoever paid to be number one. I wanted a directory where you can see what you're looking at. Every firm can be listed for free. You can compare firms by city and by type of case. And if a firm pays to sit higher up, the page says so. Have a look around and judge it yourself.</p>
 
-    <h2>What we are not</h2>
-    <p>LawDB is not a law firm, we do not give legal advice, and we do not refer you to a lawyer. Please read our <a href="/terms">Terms &amp; Conditions</a> and <a href="/privacy-policy">Privacy Policy</a>.</p>
+    <h2>The person behind it</h2>
+    <p>Acxel grew up in Belize until age nine, with very little, and then moved to Canada. At twelve, Acxel started learning to code. LawDB comes from that, years later.</p>
+    <p>These days Acxel lives in Toronto and works for Jackson Trademark Services, a traffic control company based in Ontario. LawDB gets built after work, in spare hours, with a toddler in the house. Free time is hard to find. Acxel makes it happen anyway.</p>
+    <p>Outside of work, Acxel speaks Spanish, goes to the gym, and is raising a young family. The plan for the next five years is to work less, be home more, and grow that family. Serious about the work, a lot less serious about everything else.</p>
+
+    <h2>How LawDB finds and checks firms</h2>
+    <ul>
+      <li>Firms start from Google's public business listings. Name, address, phone, star rating and review count come from there, and a firm cannot pay to change its rating.</li>
+      <li>Acxel looks for well-reviewed firms on Google Maps to find the ones worth listing.</li>
+      <li>Every verified lawyer is checked through the provincial law society, and the licence number is checked before the lawyer is marked verified.</li>
+      <li>When a firm claims its listing and adds details, Acxel reads every piece of information before the listing is approved.</li>
+      <li>If something is wrong, write to <a href="mailto:info@lawdb.ca">info@lawdb.ca</a>. Corrections get a reply within 24 hours.</li>
+    </ul>
+    <p>The full explanation, including how results are ordered, is on <a href="/how-it-works">How LawDB works</a>.</p>
+
+    <h2>How LawDB earns money</h2>
+    <p>LawDB is free for the people searching. It is paid for in three ways:</p>
+    <ul>
+      <li><strong>Featured listings.</strong> A firm can pay to be shown first in its city and case type, with a gold Featured badge. Every firm can still be listed for free.</li>
+      <li><strong>The Lead Marketplace.</strong> A firm can pay to receive an inquiry from a person who agreed to have it passed to one law firm. Nothing is shared unless the person ticks the box.</li>
+      <li><strong>Advertising.</strong> LawDB may show ads, such as Google AdSense.</li>
+    </ul>
+    <p>Paid placement is always labelled. The rest of the order comes from public information.</p>
+
+    <h2>What LawDB is not</h2>
+    <p>LawDB is a directory. It is not a law firm, it does not give legal advice, and it is not affiliated with the firms it lists. A listing is not a recommendation or a promise of any result. Before you hire a lawyer, check the lawyer's licence with the provincial law society and speak to the lawyer directly.</p>
 
     <h2>Get in touch</h2>
-    <p>Questions, corrections or a firm to add? Use our <a href="/contact">contact page</a> or write to <a href="mailto:info@lawdb.ca">info@lawdb.ca</a>. Law firms and lawyers can see the plans on <a href="/for-firms">For Firms</a>.</p>
-  </div>
-</div>
+    <p>Write to <a href="mailto:info@lawdb.ca">info@lawdb.ca</a> or use the <a href="/contact">contact page</a>. LawDB is based in Toronto, Ontario, Canada, and replies within 24 hours. See also the <a href="/privacy-policy">privacy policy</a> and the <a href="/terms">terms and conditions</a>.</p>
+
+    <p class="pp-updated">Last updated: December 2, 2026</p>
   </div>
 </div>
 
@@ -224,13 +278,14 @@
         <li><a href="/for-firms">For Law Firms</a></li>
         <li><a href="/list-your-firm">List Your Firm (Free)</a></li>
         <li><a href="/list-your-firm?plan=featured">Get Featured</a></li>
+        <li><a href="/marketplace">Lead Marketplace</a></li>
         <li><a href="/account/">Manage Your Listing</a></li>
         <li><a href="/grow-your-practice">Grow Your Practice</a></li>
       </ul>
     </div>
     <div>
       <h4>LawDB</h4>
-      <ul><li><a href="/">Home</a></li><li><a href="/contact">Contact Us</a></li><li><a href="/terms">Terms &amp; Conditions</a></li><li><a href="/refund-policy">Refund Policy</a></li><li><a href="/privacy-policy">Privacy Policy</a></li></ul>
+      <ul><li><a href="/">Home</a></li><li><a href="/about">About Us</a></li><li><a href="/contact">Contact Us</a></li><li><a href="/terms">Terms &amp; Conditions</a></li><li><a href="/refund-policy">Refund Policy</a></li><li><a href="/privacy-policy">Privacy Policy</a></li></ul>
     </div>
   </div>
   <div class="foot-bottom">

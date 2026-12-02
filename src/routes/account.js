@@ -18,8 +18,8 @@ import { firmAnalytics, lockedSummary, analyticsCsv, RANGES } from '../lib/firm-
 import { startTrial } from '../lib/trial.js';
 import { MAX_LOCATIONS, mainOf, locationsOf, syncLocationFeatured } from '../lib/locations.js';
 import { addImage, removeImage, listImages, imageInfo } from '../lib/images.js';
+import { companyListings } from '../lib/multi-location.js';
 import { providerPicture } from '../lib/oauth.js';
-import { lawyerCheckoutUrl } from '../lib/lawyer-billing.js';
 import { getLawyers, saveLawyer, addLawyer, removeLawyer, setLawyersOff, setLawyerPhoto, removeLawyerPhoto } from '../lib/lawyer-edit.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
@@ -152,8 +152,15 @@ export async function claim({ request, env, url, exec }) {
   const user = await requireUser(env, request);
   const body = await readJson(request, 4000);
   const contact = contactFrom(body);
-  const firm = await env.DB.prepare("SELECT slug, name, city FROM firms WHERE slug = ? AND status = 'live'").bind(String(body.slug || '')).first();
+  const firm = await env.DB.prepare("SELECT slug, name, city, province, json_extract(data, '$.website') AS website, featured FROM firms WHERE slug = ? AND status = 'live'").bind(String(body.slug || '')).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
+  // One company, one profile. Only a firm that pays for Featured has a listing for each office: for anyone else, another location of a company that already has a
+  // listing managed by someone is added INSIDE that profile (its Offices), not claimed as a second listing.
+  {
+    const co = await companyListings(env, { slug: firm.slug, name: firm.name, city: firm.city, province: firm.province, website: firm.website, featured: !!firm.featured });
+    const managed = co.listings.find((l) => l.owners > 0);
+    if (managed && !co.paying) throw new HttpError(409, `${firm.name} already has a profile on LawDB that someone manages (${managed.city}). A company has one profile: ask to manage that one, and list this location in its Offices (free). A separate page for each office is a Featured benefit. Questions: info@lawdb.ca.`);
+  }
   const existing = await env.DB.prepare('SELECT status FROM firm_members WHERE user_id = ? AND firm_slug = ?').bind(user.id, firm.slug).first();
   if (existing) {
     throw new HttpError(409, existing.status === 'approved' ? 'You already manage this firm.' : existing.status === 'pending' ? 'Your request is already waiting for approval.' : 'Your earlier request was declined. Contact info@lawdb.ca if that was a mistake.');
@@ -179,6 +186,14 @@ export async function createListing({ request, env, url, exec }) {
   if (dupe) return reply({ error: 'This firm is already listed. Search for it and claim it instead.', slug: dupe.slug }, 409);
 
   const probe = await prepareNewFirm(env, body, { checkText: true }); // validates everything first
+  // One company, one profile: another location of a company that is already listed (same website and name) is not a new listing unless the company pays for Featured.
+  {
+    const co = await companyListings(env, { name: probe.firm.name, city: probe.firm.city, province: probe.firm.province, website: probe.firm.website });
+    if (co.listings.length && !co.paying) {
+      const l = co.listings[0];
+      return reply({ error: `${l.name} is already listed (${l.city}). A company has one profile on LawDB: ask to manage that one, and list this location in its Offices (free). A separate page for each office is a Featured benefit.`, slug: l.slug }, 409);
+    }
+  }
   const coords = await geocode(env, { address: probe.firm.address, city: probe.firm.city, province: probe.firm.province });
   const built = coords ? { ...probe, firm: { ...probe.firm, lat: coords.lat, lng: coords.lng } } : probe;
   await insertFirm(env, built, { status: 'pending', createdBy: user.id });
@@ -296,10 +311,19 @@ export async function imagesList({ request, env, params }) {
   return reply({ images: await listImages(env, params.slug) });
 }
 
+// The person who just submitted a NEW firm may give it a logo and a cover while it waits for approval (they are not an approved owner yet, and a
+// Basic listing cannot add pictures later; this is the start of the listing). Only that person, only a listing that is still pending and that they created.
+async function isSetupCreator(env, user, slug) {
+  return !!(await env.DB.prepare(
+    "SELECT 1 FROM firm_members m JOIN firms f ON f.slug = m.firm_slug WHERE m.user_id = ?1 AND m.firm_slug = ?2 AND m.status = 'pending' AND f.status = 'pending' AND f.created_by = ?1"
+  ).bind(user.id, slug).first());
+}
+
 export async function imagesAdd({ request, env, params }) {
   const user = await requireUser(env, request);
-  await requireOwner(env, user, params.slug);
-  return reply({ ok: true, image: await addImage(env, user, params.slug, request, { admin: false }) }, 201);
+  const setup = !(await env.DB.prepare("SELECT 1 FROM firm_members WHERE user_id = ? AND firm_slug = ? AND status = 'approved'").bind(user.id, params.slug).first());
+  if (setup && !(await isSetupCreator(env, user, params.slug))) throw new HttpError(403, 'You do not manage this firm');
+  return reply({ ok: true, image: await addImage(env, user, params.slug, request, { admin: false, setup }) }, 201);
 }
 
 export async function imagesRemove({ request, env, params }) {
@@ -317,11 +341,8 @@ async function ownerOf(env, request, slug) {
   return user;
 }
 export async function lawyersGet({ request, env, params }) {
-  const user = await ownerOf(env, request, params.slug);
-  const view = await getLawyers(env, params.slug);
-  // A Featured firm's owner gets a checkout link for each lawyer that is not Featured yet (STRIPE_LAWYER_PAYMENT_LINK; null until it is set).
-  const lawyers = (view.lawyers || []).map((l) => ({ ...l, payUrl: view.firmFeatured && !l.featured && !l.hidden ? lawyerCheckoutUrl(env, params.slug, l.slug, user.email) : null }));
-  return reply({ ...view, lawyers });
+  await ownerOf(env, request, params.slug);
+  return reply(await getLawyers(env, params.slug));
 }
 export async function lawyersAdd({ request, env, params }) {
   const user = await ownerOf(env, request, params.slug);

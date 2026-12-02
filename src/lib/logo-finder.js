@@ -17,7 +17,7 @@ const attrs = (tag) => {
 };
 const decode = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
 
-async function getBinary(env, raw, { maxBytes, accept }) {
+export async function getBinary(env, raw, { maxBytes, accept }) {
   const allowLocal = env.DEV_ECHO_LINK === '1';
   let url = checkFeedUrl(raw, { allowLocal }).toString();
   for (let hop = 0; hop <= 3; hop++) {

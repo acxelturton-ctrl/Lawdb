@@ -21,3 +21,27 @@ export function legacyRedirect(url) {
   const to = cleanPath(url.pathname);
   return to ? Response.redirect(url.origin + to + url.search, 301) : null;
 }
+
+// The live site is https only. A request that arrives over plain http for lawdb.ca (or www.lawdb.ca) is sent to the https address of lawdb.ca in ONE permanent step, so
+// there is no http copy of any page for a search engine to find (and no chain: www and http are fixed together). Only for the live site's own host: testing on this
+// computer over http is left alone, and so is a request that is not a plain read.
+export function httpsRedirect(request, url, env) {
+  if (url.protocol !== 'http:' || (request.method !== 'GET' && request.method !== 'HEAD')) return null;
+  let site;
+  try { site = new URL(env.SITE_ORIGIN).hostname.toLowerCase(); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  if (!site || (host !== site && host !== `www.${site}`)) return null;
+  return new Response(null, { status: 301, headers: { location: `https://${site}${url.pathname}${url.search}`, 'cache-control': 'public, max-age=3600' } });
+}
+
+// Tells browsers to use https for lawdb.ca from now on (a year), only on an https answer for the live host. Not for sub-domains, not "preload": nothing here
+// that cannot be undone by waiting a year. Returns the response with the header added (answers from the static files cannot be changed, so it is copied).
+export function withHsts(response, url, env) {
+  if (url.protocol !== 'https:') return response;
+  let site;
+  try { site = new URL(env.SITE_ORIGIN).hostname.toLowerCase(); } catch { return response; }
+  if (url.hostname.toLowerCase() !== site || response.status === 101) return response;
+  const out = new Response(response.body, response);
+  out.headers.set('strict-transport-security', 'max-age=31536000');
+  return out;
+}

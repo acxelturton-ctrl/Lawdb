@@ -1098,9 +1098,9 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // a city case-type page carries the sign-in page's top bar: the links, a divider, and one outlined Sign in button (no consultation button, no Join now)
     const cityPage = f === 'ontario/toronto/family-lawyers.html';
     const navWant = home ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms'] : cityPage ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in'] : ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in', 'Request a Consultation'];
-    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'New listed firms', 'Grow Leads to Your Law Firm', 'Contact Us', 'Sign in', 'Get Featured', 'List your firm free'];
+    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'New listed firms', 'Grow Leads to Your Law Firm', 'Contact Us', 'About Us', 'Sign in', 'Get Featured', 'List your firm free'];
     const topBar = home ? /<div class="hdr-auth"><a class="hdr-signin" href="\/account\/">Sign in<\/a><\/div>/.test(h) : true;
-    ok(isDeepStrictEqual(labels(navOf(h)), navWant) && isDeepStrictEqual(labels(drawerOf(h)), drawerWant) && topBar, `${f}: the menu has three items and Sign in; the hamburger menu ends its links with Contact Us and one Sign in button, once${home ? '; the home page top bar has one Sign in button' : ''}`);
+    ok(isDeepStrictEqual(labels(navOf(h)), navWant) && isDeepStrictEqual(labels(drawerOf(h)), drawerWant) && topBar, `${f}: the menu has three items and Sign in; the hamburger menu ends its links with Contact Us, About Us and one Sign in button, once${home ? '; the home page top bar has one Sign in button' : ''}`);
     ok(/<a class="menu-cta" href="\/account\/">Sign in<\/a>/.test(drawerOf(h)) && !/book-a-call/.test(drawerOf(h)) && (drawerOf(h).match(/>Sign in</g) || []).length === 1, `${f}: the drawer's gold button is Sign in (to the account page), and Sign in is there once`);
     const firmsCol = (h.match(/<h4>For Law Firms<\/h4>\s*<ul>(.*?)<\/ul>/s) || [])[1] || '';
     ok(isDeepStrictEqual(labels(firmsCol), ['For Law Firms', 'List Your Firm (Free)', 'Get Featured', 'Lead Marketplace', 'Manage Your Listing', 'Grow Your Practice']), `${f}: the footer's firms column has no repeats (the Lead Marketplace link included)`);

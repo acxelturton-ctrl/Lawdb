@@ -45,7 +45,12 @@ ok(/data-market-closed>Opening soon<\/span><span data-market-open="inline" hidde
 ok(/Featured firms see a new inquiry 20 minutes before everyone else/.test(main), 'it says Featured firms see a new inquiry 20 minutes first');
 ok(!/@(?!example\.com)[a-z0-9-]+\.[a-z]{2,}/i.test(main) && !/\(\d{3}\) \d{3}-\d{4}/.test(main.replace(/\(555\) 010-0100/g, '')), 'no real-looking consumer data: the only email is @example.com and the only phone is a 555 example');
 ok(/class="mk-hide" aria-hidden="true"/.test(main) && /\.mk-blur\{[^}]*filter:blur/.test(html), 'the contact details in the sample are blurred and hidden from screen readers');
-ok(/How it will work/.test(main) && (main.match(/<li><span class="mk-n"/g) || []).length === 3, 'a three-step "How it will work"');
+const section = (title) => { const i = main.indexOf(`<h2>${title}</h2>`); return i < 0 ? '' : main.slice(i, main.indexOf('<h2>', i + 5) < 0 ? undefined : main.indexOf('<h2>', i + 5)); };
+const steps = (s) => (s.match(/<li><span class="mk-n"/g) || []).length;
+ok(steps(section('How it will work')) === 3, 'a three-step "How it will work"');
+const pays = section('How a firm gets started and pays');
+ok(steps(pays) === 3 && /Sign in and get verified/.test(pays) && /Add credits/.test(pays) && /Unlock the inquiries you want/.test(pays) && /href="\/account\/#market"/.test(pays), 'a three-step "How a firm gets started and pays": get verified, add credits, unlock, with a button to the account');
+ok(/one credit is one Canadian dollar/i.test(pays) && /Stripe/.test(pays) && /never sees your card/.test(pays) && /from 25 to 5,000/.test(pays), 'it says what a credit is, who takes the card, and the range a firm can add');
 for (const b of ['Exclusive inquiries', 'Pay only when you unlock', 'Matched to your practice', 'Verified firms only']) ok(main.includes(`<h3>${b}</h3>`), `benefit: ${b}`);
 ok(/href="\/list-your-firm"/.test(main) && /href="\/for-firms"/.test(main), 'the only thing to do for now is to list or claim a firm, and see what Featured adds');
 const withoutReferralAnswer = mainText.replace(/Is this a referral service\?/g, '').replace(/No\. LawDB is an independent directory[^.]*\./, '');

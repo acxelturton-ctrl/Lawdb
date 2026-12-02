@@ -1247,7 +1247,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(sent.method === 'POST' && sent.path === '/v1/checkout/sessions' && /^Bearer sk_test_/.test(sent.auth) && sent.type.startsWith('application/x-www-form-urlencoded'), 'it asks Stripe for the page with the secret key, as a form');
     ok(f.mode === 'subscription' && f['line_items[0][price_data][unit_amount]'] === '19900' && f['line_items[0][price_data][currency]'] === 'cad' && f['line_items[0][price_data][recurring][interval]'] === 'month' && f['line_items[0][quantity]'] === '1', 'the page is a $199 CAD monthly subscription (the price comes from plans.js)');
     ok(f.client_reference_id === 'achkar-law' && f.customer_email === ownerEmail1.toLowerCase(), 'the firm and the signed-in owner\'s email are fixed to the payment, so it is matched to them');
-    ok((f.success_url || '').endsWith('/account/?paid=firm#edit/achkar-law') && (f.cancel_url || '').endsWith('/account/#edit/achkar-law') && !JSON.stringify(up.headers).includes('sk_test'), 'Stripe sends the owner back to their dashboard, and the key is nowhere in the answer');
+    ok((f.success_url || '').endsWith('/thank-you?for=firm&firm=achkar-law') && (f.cancel_url || '').endsWith('/account/#edit/achkar-law') && !JSON.stringify(up.headers).includes('sk_test'), 'Stripe sends the owner to the thank-you page after paying, and back to their dashboard if they leave, and the key is nowhere in the answer');
     cookie = '';
     const out = await call('GET', UP);
     ok(out.status === 303 && out.headers.get('location') === '/account/' && stripeSeen.length === n0 + 1, 'signed out, the owner is sent to sign in and Stripe is not asked');
@@ -1627,6 +1627,10 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const mkPage = await getRaw('/marketplace');
   ok(mkPage.status === 200 && mkPage.text.includes('Nothing available right now') && mkPage.text.includes('Inquiries will come soon') && mkPage.text.includes('Example lead, not a real inquiry'), 'the Lead Marketplace page is served: nothing available right now, inquiries coming soon, and its example is labelled as not real');
   ok(!/<form\b|<input\b/.test(mkPage.text) && mkPage.text.includes('rel="canonical" href="https://lawdb.ca/marketplace"') && (await getRaw('/sitemap.xml')).text.includes('https://lawdb.ca/marketplace</loc>'), 'it has no form, and it is in the sitemap');
+  ok(mkPage.text.includes('How a firm gets started and pays') && mkPage.text.includes('href="/account/#market"') && mkPage.text.includes('Sign in and get verified'), 'the marketplace page tells a firm how to get verified, add credits and unlock');
+  // the page Stripe sends people to after paying
+  const ty = await getRaw('/thank-you?for=firm&firm=achkar-law');
+  ok(ty.status === 200 && ty.text.includes('id="tyRenews"') && ty.text.includes('content="noindex,nofollow"') && (await getRaw('/thank-you.js')).status === 200 && !(await getRaw('/sitemap.xml')).text.includes('thank-you'), 'the thank-you page is served, kept out of search results and the sitemap, and its script loads');
 
   // ============================================================ Lead Marketplace (dark until the admin opens it)
   {
@@ -1703,7 +1707,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
       const tp = await call('GET', `${B}/topup?dollars=400`);
       const sent = stripeSeen[stripeSeen.length - 1] || {}, f = sent.form || {};
       ok(tp.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(tp.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'buying credits opens a Stripe payment page');
-      ok(f.mode === 'payment' && f['line_items[0][price_data][unit_amount]'] === '40000' && f['line_items[0][price_data][currency]'] === 'cad' && f.client_reference_id === `mp:${MB}` && f.customer_email === `owner4-${run}@example.com`.toLowerCase() && (f.success_url || '').endsWith(`/account/?paid=credits#market/${MB}`), 'it is one payment of 400 CAD for 400 credits, with the firm and the owner\'s email attached');
+      ok(f.mode === 'payment' && f['line_items[0][price_data][unit_amount]'] === '40000' && f['line_items[0][price_data][currency]'] === 'cad' && f.client_reference_id === `mp:${MB}` && f.customer_email === `owner4-${run}@example.com`.toLowerCase() && (f.success_url || '').endsWith(`/thank-you?for=credits&firm=${MB}`), 'it is one payment of 400 CAD for 400 credits, with the firm and the owner\'s email attached');
       for (const bad of ['5', '24', '5001', '99999', 'abc', '12.5', '-100', '1e3', '']) {
         const r = await call('GET', `${B}/topup${bad === '' ? '' : `?dollars=${encodeURIComponent(bad)}`}`);
         ok(r.status === 303 && r.headers.get('location') === `/account/?pay=amount#market/${MB}`, `an amount of "${bad}" is refused before Stripe is asked`);

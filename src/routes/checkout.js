@@ -10,6 +10,7 @@ import { audit } from '../lib/audit.js';
 import { planInfo } from '../lib/stripe.js';
 import * as mk from '../lib/marketplace.js';
 import { checkoutEnabled, createCheckout, featuredFields, creditsFields, parseDollars } from '../lib/stripe-checkout.js';
+import { openPayLink } from '../lib/lawyer-billing.js';
 
 const PER_HOUR = 10; // checkout pages one person can open in an hour (each is a real object at Stripe)
 const originOf = (env, url) => env.SITE_ORIGIN || url.origin;
@@ -73,4 +74,9 @@ export async function topUp({ request, env, url, params, createFn = createChecko
     await underLimit(env, user);
     return start(env, user, 'credits', params.slug, creditsFields({ origin: originOf(env, url), slug: params.slug, email: user.email.toLowerCase(), firmName: state.name, dollars }), createFn);
   });
+}
+
+// GET /api/pay/lawyer/:token  ->  the payment page for one lawyer's individual plan, from the link the admin made (src/lib/lawyer-billing.js). No sign-in: the long secret in the link is the key.
+export async function lawyerPay({ env, url, params, createFn = createCheckout }) {
+  return openPayLink(env, params.token, originOf(env, url), createFn);
 }

@@ -6,7 +6,7 @@ should review. Acxel plans a short consult with a lawyer who knows Canadian law 
 ## What is built, and what is live
 
 - **Built and tested:** the whole marketplace (see docs/ARCHITECTURE.md, "Lead Marketplace"). It is **closed until the admin opens it** (Admin, Lead Marketplace, Open), so none of the consent wording below is shown to anyone, and no request is taken, until then. Today the public sees only `/marketplace`, which says nothing is available yet and collects nothing.
-- **The consent wording** ("I agree that LawDB may share my inquiry and contact details with one law firm that pays to receive it. Only one firm will receive it. LawDB may also contact me about my inquiry.") is on the "tell us what you need" request and on an **optional, unticked box on each firm's contact form**. It appears only when the marketplace is open, so it never describes sharing that is not happening. A firm's own sentence ("will share these details with {firm} so they can respond") is unchanged, because that enquiry still goes to that firm whether or not the box is ticked. An enquiry sent through a firm's form with the box ticked is also offered to **one other** firm, never the one it was sent to.
+- **The consent wording** ("I agree that LawDB may share my inquiry and contact details with one law firm that pays to receive it. Only one firm will receive it. LawDB may also contact me about my inquiry.") is on the "tell us what you need" request, on an **optional, unticked box on each firm's contact form**, and (from 2 December 2026) on an **optional, unticked box on the Contact page**. A Contact page message sent without the tick is read by LawDB only and shared with no one; the page says so ("We share your details with a law firm only if you tick the box above"). It appears only when the marketplace is open, so it never describes sharing that is not happening. A firm's own sentence ("will share these details with {firm} so they can respond") is unchanged, because that enquiry still goes to that firm whether or not the box is ticked. An enquiry sent through a firm's form with the box ticked is also offered to **one other** firm, never the one it was sent to.
 - **The Privacy Policy, Terms and Refund Policy already describe it** (they were updated in the same release), worded for when it is open ("if you use the request, or tick the box..."). Check them with your lawyer before you open it.
 - **Stored per inquiry:** the consent record (form, version, exact wording, time, a short browser string, the hashed network address, never the address itself). Retention: details deleted when an unlocked-by-nobody inquiry expires (7 days) or is rejected, and 12 months after an unlock; the consent record and the ledger are kept.
 
@@ -27,7 +27,7 @@ should review. Acxel plans a short consult with a lawyer who knows Canadian law 
 
 ## Where the wording is
 
-Privacy Policy ("Lead Marketplace requests", "Lead Marketplace (law firms)", who it is shared with, retention), Terms ("Lead Marketplace", for people and for firms) and Refund Policy ("Lead Marketplace credits"), all dated November 25, 2026; the consent wording is `CONSENT` in `src/lib/marketplace.js`. Change the wording only by changing its version id there, so a stored agreement can always be matched to the words that were shown.
+Privacy Policy ("Lead Marketplace requests", "Lead Marketplace (law firms)", who it is shared with, retention), Terms ("Lead Marketplace", for people and for firms) and Refund Policy ("Lead Marketplace credits"), dated November 25, 2026 (the Privacy Policy was updated on December 2, 2026 for the Contact page box); the consent wording is `CONSENT` in `src/lib/marketplace.js`. Change the wording only by changing its version id there, so a stored agreement can always be matched to the words that were shown.
 
 ## Items for a lawyer to review before launch
 
@@ -35,6 +35,7 @@ Privacy Policy ("Lead Marketplace requests", "Lead Marketplace (law firms)", who
    Alberta (referral fees, fee-splitting, and "pay to be recommended" rules differ), and whether the words "advertising fee" are the right description.
 2. Whether giving **Featured firms a head start** on new inquiries changes that analysis.
 3. The consent wording above, and whether a **separate optional checkbox** on firm-page forms is enough for a firm-specific enquiry to be shared more widely.
+   The same question for the **Contact page** box, which sits on a general contact form that is also used for questions to LawDB, press and firms.
 4. **CASL**: alert emails to firms need express consent, the sender's name and mailing address, and a working unsubscribe in the message itself.
 5. **PIPEDA and Quebec Law 25**: meaningful consent, sensitive information, retention, access and deletion requests, and the privacy-officer contact.
 6. **Prepaid credits**: whether they are "gift card / prepaid" under any consumer rules, how unused credits are treated when an account closes, and tax

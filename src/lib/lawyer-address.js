@@ -1,5 +1,6 @@
 // A lawyer's own page lives at lawdb.ca/<name> (no /lawyer/ and no firm in front; like a firm's page, letters and digits only): lawdb.ca/tatianagulyaeva. Only a Featured lawyer at a
-// Featured firm has one (src/lib/lawyers.js, lawyerHasPage), so the list is short and is read from the Featured firms alone. Firms and lawyers share one namespace
+// Featured firm, or a lawyer on an individual plan (`solo`, src/lib/lawyer-billing.js) at any firm, has one (src/lib/lawyers.js, lawyerHasPage), so the list is short and is read from the
+// Featured firms and the few firms that have such a lawyer. Firms and lawyers share one namespace
 // (src/lib/firm-handle.js), so the name is the lawyer's own slug without its dashes, and when it is a word the site uses, another firm's handle or another Featured lawyer's name,
 // the second one gets 2, 3 on the end (the Featured firms are read in A-Z order of slug).
 import { lawyersOf, lawyerHasPage } from './lawyers.js';
@@ -9,11 +10,11 @@ const addressOf = (slug) => slug.replace(/-/g, '');
 
 // { byAddr: Map<address, { firm: slug, lawyer: lawyer slug }>, byFirm: Map<firm slug, { <lawyer slug>: address }> }
 export async function lawyerDirectory(env) {
-  const { results } = await env.DB.prepare("SELECT slug, handle, data FROM firms WHERE status = 'live' AND featured = 1 ORDER BY slug").all();
+  const { results } = await env.DB.prepare("SELECT slug, handle, data, featured FROM firms WHERE status = 'live' AND (featured = 1 OR data LIKE '%\"solo\":true%') ORDER BY slug").all();
   const wanted = [];
   for (const r of results) {
     let firm;
-    try { firm = { ...JSON.parse(r.data), featured: true }; } catch { continue; }
+    try { firm = { ...JSON.parse(r.data), featured: !!r.featured }; } catch { continue; } // the firm's own plan decides which of its lawyers count (lawyersOf)
     for (const l of lawyersOf(firm)) if (lawyerHasPage(l)) wanted.push({ firm: r.slug, lawyer: l.slug, base: addressOf(l.slug) });
   }
   const byAddr = new Map();

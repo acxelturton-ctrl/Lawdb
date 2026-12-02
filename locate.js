@@ -11,6 +11,8 @@
        otherwise                                      a small card asks "Find a lawyer near you, faster?"; only its button starts the browser's own prompt.
      Asking the browser's prompt the moment a page loads is avoided on purpose: a "Block" is remembered by the browser for good, most people block a prompt they did not ask
      for, Chrome's Lighthouse flags it, and the card costs nothing. Set ASK_STYLE to 'native' to open the browser's prompt straight away anyway.
+   - The card goes away by itself after 15 seconds (SHOW_MS) if nobody touches it: it is not shown again on the other pages of that visit (a note in this tab only), but it is
+     not taken for a "no" either, so a new visit asks again. While a finger or mouse is on it, or a button has focus, it waits a little longer.
    - "Not now" is remembered on this device for 14 days, a refusal for 90 days (a preference, not a place). We count, anonymously, how many people said yes, no, later,
      or were recognised ('loc' counts in the Traffic tab): never where anyone is.
    Tested without a browser: scripts/test-locate.mjs (createLocator takes everything it touches as arguments). */
@@ -21,6 +23,8 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   var ASK_STYLE = 'card'; // 'card' (recommended) or 'native' (the browser's prompt on page load)
   var KEY = 'lawdb.near', ASK = 'lawdb.locAsk', COUNTED = 'lawdb.locCounted';
+  var QUIET = 'lawdb.locQuiet'; // set in this tab only, when the card timed out unanswered
+  var SHOW_MS = 15000;          // how long the card stays when nobody touches it
   var KEEP_MS = 30 * 60 * 1000;
   var SNOOZE_MS = { later: 14 * 86400000, no: 90 * 86400000 };
 
@@ -65,6 +69,7 @@
       } catch (e) { /* ignore */ }
       return null;
     }
+    function quiet() { try { return !!env.session.getItem(QUIET); } catch (e) { return false; } }
     function choose(v) { try { env.store.setItem(ASK, JSON.stringify({ v: v, t: env.now() })); } catch (e) { /* storage blocked: it may ask again next visit */ } }
     function state() {
       if (!env.nav || !env.nav.geolocation) return Promise.resolve('unsupported');
@@ -84,7 +89,7 @@
       return state().then(function (s) {
         if (s === 'granted') return 'auto';
         if (s === 'denied' || s === 'unsupported') return 'none';
-        return lastChoice() ? 'none' : 'ask';
+        return lastChoice() || quiet() ? 'none' : 'ask';
       });
     }
     // The visitor tapped "Use my location". Resolves 'yes', 'no' (they refused) or 'fail' (no position this time). The choice is remembered and counted.
@@ -95,7 +100,9 @@
       });
     }
     function later() { choose('later'); env.count && env.count('later'); }
-    return { kept: kept, ask: ask, state: state, onOpen: onOpen, request: request, later: later, lastChoice: lastChoice, on: function (fn) { listeners.push(fn); }, save: save };
+    // The card was left alone until it went away: quiet for the rest of this visit (this tab), but no "later" or "no" is recorded and nothing is counted: nobody said anything.
+    function timedOut() { try { env.session.setItem(QUIET, '1'); } catch (e) { /* storage blocked: it may show again on the next page */ } }
+    return { kept: kept, ask: ask, state: state, onOpen: onOpen, request: request, later: later, timedOut: timedOut, lastChoice: lastChoice, on: function (fn) { listeners.push(fn); }, save: save };
   }
 
   // ---- the card (only in a browser)
@@ -124,8 +131,8 @@
     });
     win.LawdbLocation = { get: loc.kept, ask: loc.ask, state: loc.state, on: loc.on, km: km };
 
-    var card = null;
-    function hide() { if (card && card.parentNode) card.parentNode.removeChild(card); card = null; }
+    var card = null, timer = null;
+    function hide() { if (timer) { clearTimeout(timer); timer = null; } if (card && card.parentNode) card.parentNode.removeChild(card); card = null; }
     function el(tag, cls, text) { var n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
     function show() {
       if (card || doc.getElementById('lwloc')) return;
@@ -140,9 +147,17 @@
       card.appendChild(x); card.appendChild(title); card.appendChild(body); card.appendChild(row);
       doc.body.appendChild(card);
       function dismiss() { loc.later(); hide(); }
+      // 15 seconds and it goes, unless a finger or the mouse is on it or a button has focus (then it waits a few seconds and looks again)
+      function expire() {
+        if (!card) return;
+        if ((card.matches && card.matches(':hover')) || card.contains(doc.activeElement)) { timer = setTimeout(expire, 3000); return; }
+        loc.timedOut(); hide();
+      }
+      timer = setTimeout(expire, SHOW_MS);
       no.addEventListener('click', dismiss); x.addEventListener('click', dismiss);
       card.addEventListener('keydown', function (e) { if (e.key === 'Escape') dismiss(); });
       go.addEventListener('click', function () {
+        if (timer) { clearTimeout(timer); timer = null; } // they answered: the card now closes itself when the result is shown
         go.disabled = true; no.disabled = true; go.textContent = T.finding;
         loc.request().then(function (r) {
           card.removeChild(row); card.removeChild(title);
@@ -165,5 +180,5 @@
     else setTimeout(run, 600);
   }
 
-  return { createLocator: createLocator, km: km, start: start, KEY: KEY, ASK: ASK, KEEP_MS: KEEP_MS, SNOOZE_MS: SNOOZE_MS, round3: round3 };
+  return { createLocator: createLocator, km: km, start: start, KEY: KEY, ASK: ASK, QUIET: QUIET, SHOW_MS: SHOW_MS, KEEP_MS: KEEP_MS, SNOOZE_MS: SNOOZE_MS, round3: round3 };
 });

@@ -96,8 +96,8 @@ export async function firmPage({ request, env, ctx }) {
     if (row) {
       slug = row.slug;
       view = m[2] === 'articles' ? { tab: 'articles' } : m[2] === 'lawyers' ? { tab: 'lawyers' } : null;
-      // a Featured firm's lawyers who have a page of their own are linked on its pages (the Overview teaser, the Lawyers page)
-      if (row.featured) lawyerAddr = (await lawyerDirectory(env)).byFirm.get(slug) || null;
+      // a firm's lawyers who have a page of their own (a Featured firm's, or a lawyer on an individual plan) are linked on its pages (the Overview teaser, the Lawyers page)
+      if (row.featured || /"solo":true/.test(String(row.data || ''))) lawyerAddr = (await lawyerDirectory(env)).byFirm.get(slug) || null;
       if (lawyerAddr) view = { tab: 'overview', ...view, lawyerAddr };
     } else if (!m[2]) {
       // not a firm: a Featured lawyer's own page is at the same kind of address

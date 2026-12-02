@@ -164,7 +164,7 @@ export function reportEmail(origin, { slug, reason, name, email, message }) {
 }
 
 // A lawyer asked to claim their listing on a firm's Lawyers page (form "lawyer-claim"). It goes to the admin, never to the firm: the admin checks the person against the law
-// society's listing, and a Featured lawyer listing needs a Featured firm.
+// society's listing and, if they want a page of their own, makes them a payment link in the Lawyers panel (the individual plan, src/lib/lawyer-billing.js).
 export function lawyerClaimEmail(origin, { firm, firmName, firmFeatured, lawyer, name, email, phone, message }) {
   const link = `${origin}/admin/#leads`;
   const lines = [
@@ -173,8 +173,8 @@ export function lawyerClaimEmail(origin, { firm, firmName, firmFeatured, lawyer,
   ].filter(([, v]) => v);
   return {
     subject: `Lawyer listing claim: ${name}${firmName ? ' at ' + firmName : ''}`,
-    text: `A lawyer asked to claim their listing.\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${firmFeatured || !firm ? '' : 'The firm is not Featured yet; a Featured lawyer listing needs a Featured firm first.\n\n'}Check them against their law society, then reply to set up their profile: ${link}`,
-    html: `<p>A lawyer asked to claim their listing.</p><table cellpadding="4">${lines.map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${firmFeatured || !firm ? '' : '<p>The firm is not Featured yet; a Featured lawyer listing needs a Featured firm first.</p>'}${button(link, 'Open the admin')}`,
+    text: `A lawyer asked to claim their listing.\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${!firm ? '' : firmFeatured ? 'The firm is Featured, so it can give this lawyer one of its included pages from its dashboard. Or they can have their own page on the individual plan.\n\n' : 'The firm is not Featured, so this lawyer can have their own page on the individual plan.\n\n'}Check them against their law society. If they want a page of their own, open the firm in the admin (Lawyers) and use Payment link on their row, then send them the link. Admin: ${link}`,
+    html: `<p>A lawyer asked to claim their listing.</p><table cellpadding="4">${lines.map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${!firm ? '' : firmFeatured ? '<p>The firm is Featured, so it can give this lawyer one of its included pages from its dashboard. Or they can have their own page on the individual plan.</p>' : '<p>The firm is not Featured, so this lawyer can have their own page on the individual plan.</p>'}<p>Check them against their law society. If they want a page of their own, open the firm in the admin (Lawyers) and use <b>Payment link</b> on their row, then send them the link.</p>${button(link, 'Open the admin')}`,
   };
 }
 
@@ -357,6 +357,19 @@ export function paymentReviewEmail(origin, { email, firmName }) {
     subject: 'A Featured payment needs your review',
     text: `${email} paid for Featured (${firmName}), but we could not match the payment to an approved owner of that firm. Nothing was changed.\n\nReview it: ${link}`,
     html: `<p><b>${esc(email)}</b> paid for Featured (${esc(firmName)}), but we could not match the payment to an approved owner of that firm. Nothing was changed.</p>${button(link, 'Review the payment')}`,
+  };
+}
+
+// To the admin: a lawyer's individual plan started, ended, or was paid for but the lawyer is no longer on the list.
+export function lawyerPlanEmail(origin, { result, lawyerName, firmName, firm }) {
+  const link = `${origin}/admin/#firms`;
+  const what = result === 'on' ? `${lawyerName} (${firmName}) paid for an individual Featured lawyer plan. Their page is on.`
+    : result === 'off' ? `${lawyerName} (${firmName})'s individual Featured lawyer plan ended. Their page is off.`
+    : `Someone paid for an individual Featured lawyer plan for ${lawyerName} at ${firmName}, but that lawyer is not on the firm's list any more, so nothing was switched on. Add them back (the same name gives the same page address) or refund the payment in Stripe.`;
+  return {
+    subject: result === 'on' ? `Featured lawyer: ${lawyerName} is on` : result === 'off' ? `Featured lawyer: ${lawyerName}'s plan ended` : `A lawyer plan needs your attention: ${lawyerName}`,
+    text: `${what}\n\nFirm: ${firm}\nOpen the admin: ${link}`,
+    html: `<p>${esc(what)}</p><p class="muted">Firm: ${esc(firm)}</p>${button(link, 'Open the admin')}`,
   };
 }
 

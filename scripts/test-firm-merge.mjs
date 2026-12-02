@@ -12,8 +12,13 @@ const read = (p) => readFileSync(p, 'utf8');
 const found = new Set();
 for (const f of readdirSync('migrations').filter((x) => x.endsWith('.sql'))) {
   const sql = read(`migrations/${f}`);
-  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;/g)) if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]);
-  for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN firm_slug\b/g)) found.add(m[1]);
+  // in the order the file says it: a table that is rebuilt (a new copy created, the old one dropped, the copy renamed) counts once, under its final name
+  for (const m of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([\s\S]*?)\n\)[^;\n]*;|ALTER TABLE (\w+) ADD COLUMN firm_slug\b|DROP TABLE (?:IF EXISTS )?(\w+)|ALTER TABLE (\w+) RENAME TO (\w+)/g)) {
+    if (m[1]) { if (/\bfirm_slug\b/.test(m[2])) found.add(m[1]); }
+    else if (m[3]) found.add(m[3]);
+    else if (m[4]) found.delete(m[4]);
+    else if (m[5]) { if (found.delete(m[5])) found.add(m[6]); }
+  }
 }
 const handled = new Set([...MERGE_MOVED, ...MERGE_DROPPED]);
 const missing = [...found].filter((t) => !handled.has(t)), extra = [...handled].filter((t) => !found.has(t));
@@ -28,13 +33,14 @@ ok(MERGE_MOVED.every((t) => new RegExp(`(?:UPDATE(?: OR IGNORE)? ${t} SET firm_s
 ok(MERGE_DROPPED.every((t) => !batchText.includes(t)) && /DELETE FROM firms WHERE slug = \?/.test(batchText), 'the dropped tables are cleared by deleting the duplicate (their foreign keys cascade)');
 
 // a recording stand-in for the database
-function fakeEnv({ firms = {}, subs = 0, pics = [], lawyerPics = [], owners = [], same = [] } = {}) {
+function fakeEnv({ firms = {}, subs = 0, lawyerSubs = 0, pics = [], lawyerPics = [], owners = [], same = [] } = {}) {
   const log = [], deleted = [];
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => {
       if (/FROM firms WHERE slug/.test(sql)) return firms[args[0]] || null;
       if (/FROM firm_subscriptions/.test(sql)) return { n: subs };
+      if (/FROM lawyer_subscriptions/.test(sql)) return { n: lawyerSubs };
       return null;
     },
     all: async () => {
@@ -54,6 +60,7 @@ ok(await fail(fakeEnv({ firms }), 'dup', 'dup') === 422, 'a listing cannot be me
 ok(await fail(fakeEnv({ firms }), 'nope', 'keep') === 404 && await fail(fakeEnv({ firms }), 'dup', 'nowhere') === 404, 'both listings must exist');
 ok(await fail(fakeEnv({ firms }), 'dup', 'Bad Address!') === 422, 'the address to keep must be a valid address');
 ok(await fail(fakeEnv({ firms, subs: 1 }), 'dup', 'keep') === 409, 'a listing with a paid Featured subscription is not merged away');
+ok(await fail(fakeEnv({ firms, lawyerSubs: 1 }), 'dup', 'keep') === 409, 'nor is a listing where a lawyer pays for an individual plan');
 {
   const e = fakeEnv({ firms, pics: ['a'.repeat(24)], lawyerPics: ['b'.repeat(24)] });
   const r = await mergeFirms(e, { id: 1 }, 'dup', 'keep');

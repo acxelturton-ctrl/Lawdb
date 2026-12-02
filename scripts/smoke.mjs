@@ -1266,6 +1266,63 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     for (let i = 0; i < 12 && !busy; i++) { const r = await call('GET', UP); if ((r.headers.get('location') || '').includes('pay=busy')) busy = r; }
     ok(!!busy && busy.headers.get('location') === '/account/?pay=busy#edit/achkar-law', 'opening payment pages over and over is stopped after a few');
   }
+
+  // The individual lawyer plan ($49 a month): the admin makes a payment link, the lawyer opens it, Stripe's signed notice switches their page on, and the end of the subscription switches it off
+  if (KEYED_CHECKOUT) {
+    as(adminJar);
+    const made = await call('POST', '/api/admin/firms', { name: `Lawyer Plan Smoke LLP ${run}`, city: 'Toronto', province: 'ON', address: '2 Smoke St, Toronto, ON M5V 1A1', phone: '+14165550111', website: 'https://example.com', lat: 43.65, lng: -79.38, tags: ['Corporate Law'], caseTypes: ['business'], about: 'We act for owners and managers of growing companies in Toronto, from incorporation and shareholder agreements through to sales of the business and the disputes that come with them.' });
+    const LF = made.data.slug;
+    ok(made.status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Ann Quokka', title: 'Partner', callYear: 2005, languages: ['French'] })).status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Bo Quokka', title: 'Associate', callYear: 2015 })).status === 201, 'a firm with two lawyers (the Lawyers page appears with two)');
+    const handle = ((await call('GET', '/api/firms/' + LF)).data || {}).handle || LF;
+    const lawyersPage = async () => (await getRaw(`/${handle}/lawyers`)).text;
+    const before = await lawyersPage();
+    ok(before.includes('Ann Quokka') && before.includes('Bo Quokka') && !before.includes('href="/annquokka"') && (await getRaw('/annquokka')).status === 404, 'before anything is paid both lawyers are Basic listings: no page of their own');
+    cookie = '';
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 401, 'only an admin can make a payment link');
+    as(o1.jar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 403, 'an owner cannot either');
+    as(adminJar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/nobody/pay-link`)).status === 404, 'a lawyer who is not on the list gets none');
+    const link = await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`);
+    ok(link.status === 201 && /\/api\/pay\/lawyer\/[0-9a-f]{48}$/.test(link.data.url) && link.data.price === 49 && link.data.days === 14, 'the admin gets a link for Ann: $49, good for 14 days');
+    const path = new URL(link.data.url).pathname;
+    cookie = '';
+    const seen0 = stripeSeen.length;
+    const opened = await call('GET', path);
+    const asked = stripeSeen[stripeSeen.length - 1] || {}, lf = asked.form || {};
+    ok(opened.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(opened.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'the lawyer opens it (no sign-in) and lands on a Stripe payment page');
+    ok(lf.mode === 'subscription' && lf['line_items[0][price_data][unit_amount]'] === '4900' && lf['line_items[0][price_data][recurring][interval]'] === 'month' && lf.client_reference_id === `lawyer:${LF}:ann-quokka` && lf['subscription_data[metadata][kind]'] === 'lawyer', 'it is a $49 monthly subscription that names the firm and the lawyer');
+    ok((await call('GET', '/api/pay/lawyer/' + '0'.repeat(48))).status === 410 && (await call('GET', '/api/pay/lawyer/nonsense')).status === 410, 'a link that is not ours is "no longer valid"');
+    // Stripe's signed notice: paid
+    const subId = `sub_lawyer_${run}`;
+    const paid = mkEvent('checkout.session.completed', { id: `cs_lawyer_${run}`, mode: 'subscription', payment_status: 'paid', subscription: subId, customer: `cus_l_${run}`, amount_total: 4900, currency: 'cad', client_reference_id: `lawyer:${LF}:ann-quokka`, customer_details: { email: `ann-${run}@example.com` } });
+    cookie = '';
+    ok((await stripePost(paid)).status === 200 && (await stripePost(paid)).data.duplicate === true, 'the signed notice is applied once, however often Stripe sends it');
+    as(adminJar);
+    const ann = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(ann.solo === true && ann.featured === true && ann.hasPage === true, 'Ann is on her individual plan, with a page of her own, though her firm is not Featured');
+    const after = await lawyersPage();
+    ok(after.includes('href="/annquokka"') && !after.includes('href="/bo-quokka"') && !/href="\/boquokka"/.test(after), 'the firm\'s Lawyers page links to Ann\'s page and not to Bo\'s');
+    const annPage = await getRaw('/annquokka');
+    ok(annPage.status === 200 && annPage.text.includes('Ann Quokka') && (await getRaw('/boquokka')).status === 404, 'Ann\'s page is live at lawdb.ca/annquokka; Bo, who has not paid, has none');
+    ok((await auditSubjects()).includes('Featured lawyer: Ann Quokka is on'), 'the admin is emailed that her page is on');
+    as(adminJar);
+    ok((await call('GET', '/api/admin/payments')).data.needsReview.every((p) => p.id !== subId), 'a lawyer\'s payment never lands among the firms\' payments waiting for review');
+    // the firm cannot take away a page that is being paid for, or the lawyer from its list
+    as(o1.jar);
+    // the plan card of the firm is unchanged: still Basic, and the lawyer's plan did not make the firm Featured
+    ok((await call('GET', '/api/firms/' + LF)).data.featured === false, 'the lawyer\'s plan does not make the firm Featured');
+    // the end of the subscription switches the page off
+    cookie = '';
+    ok((await stripePost(mkEvent('customer.subscription.updated', { id: subId, customer: `cus_l_${run}`, status: 'past_due', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200 && (await getRaw('/annquokka')).status === 200, 'a failed card keeps the page on while Stripe retries');
+    ok((await stripePost(mkEvent('customer.subscription.deleted', { id: subId, customer: `cus_l_${run}`, status: 'canceled', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200, 'Stripe says the subscription ended');
+    as(adminJar);
+    const annEnd = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(!annEnd.solo && !annEnd.featured && (await getRaw('/annquokka')).status === 404 && !(await lawyersPage()).includes('href="/annquokka"'), 'her page is off again, and her name is back to a Basic listing on the Lawyers page');
+    ok((await auditSubjects()).includes("Featured lawyer: Ann Quokka's plan ended"), 'the admin is told it ended');
+    cookie = '';
+    ok((await call('GET', path)).status === 303, 'her link still works until it expires (she can come back), and opens a new payment page');
+  }
   as(o2.jar);
   ok((await call('GET', '/api/account/firms/achkar-law/plan')).status === 403, 'another owner cannot see this plan');
   cookie = '';
@@ -1586,6 +1643,9 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // closed: nothing reachable
     ok((await call('GET', '/api/marketplace/status')).data.open === false, 'the Lead Marketplace is closed until the admin opens it');
     ok((await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 503, 'while it is closed the request form is refused');
+    // the Contact page's optional box while the marketplace is closed: the message is accepted as ever and nothing is listed (the box is hidden then, so this is only a stale page)
+    const ctClosedEmail = `mk-ct-closed-${run}@example.com`;
+    ok((await call('POST', '/api/leads', { form: 'contact', name: 'Closed Box', email: ctClosedEmail, message: 'I was in a car accident last week and need a lawyer to help with my injury claim.', shareWider: 'yes', practiceArea: 'injury', province: 'ON' }, mkIp())).status === 201, 'a Contact page message with the box ticked is accepted while the marketplace is closed');
     const o3 = await signUp(`owner3-${run}@example.com`), o4 = await signUp(`owner4-${run}@example.com`);
     for (const [o, slug, n] of [[o3, MA, 'Third Owner'], [o4, MB, 'Fourth Owner']]) {
       as(o.jar); await call('POST', '/api/account/claims', { slug, contactName: n, acceptTerms: true });
@@ -1666,6 +1726,64 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const fpEmail = `mk-fp-${run}@example.com`;
     ok((await call('POST', '/api/leads', { name: 'Firm Page Person', email: fpEmail, message: 'A van hit me in a parking lot last week and I need advice about an insurance claim for my injuries.', form: 'firm-profile', firm: MA, firmName: 'Torkin Manes LLP', shareWider: 'yes' }, mkIp())).status === 201
       && (await call('POST', '/api/leads', { name: 'No Box Person', email: `mk-nobox-${run}@example.com`, message: 'A van hit me in a parking lot last week and I need advice about an insurance claim for my injuries.', form: 'firm-profile', firm: MA, firmName: 'Torkin Manes LLP' }, mkIp())).status === 201, 'enquiries are sent through a firm\'s form, with and without the optional box');
+    // the Contact page's optional box: a message sent with it ticked becomes an inquiry one firm can unlock; without it, it stays a plain message to LawDB
+    {
+      const doors = async () => { as(adminJar); return (await call('GET', '/api/admin/marketplace')).data; };
+      const inList = async (status, email) => { as(adminJar); return (await call('GET', `/api/admin/marketplace/leads?status=${status}`)).data.leads.filter((l) => l.details?.email === email); };
+      const contactLeads = async () => { as(adminJar); const d = (await call('GET', '/api/admin/leads?limit=100')).data; return d.leads || d; };
+      const total = (o) => Object.values(o || {}).reduce((n, v) => n + v, 0);
+      const base = { form: 'contact', name: 'Wanda Winnipeg', message: 'I need help with a work permit extension and my employer has not filed the paperwork yet.', page: '/contact' };
+      const boxed = { ...base, shareWider: 'yes', practiceArea: 'immigration', province: 'MB', city: 'Winnipeg', urgency: 'month', phone: '204 555 0187' };
+      const ctEmail = `mk-ct-${run}@example.com`;
+      cookie = '';
+      const before = total((await doors()).bySource['contact-page']);
+      ok(before === 0 && (await inList('approved', ctClosedEmail)).length === 0, 'nothing from the Contact page was listed while the marketplace was closed');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: ctEmail }, mkIp())).status === 201, 'a Contact page message with the box ticked is accepted');
+      const listed = await inList('approved', ctEmail);
+      ok(listed.length === 1 && listed[0].source === 'contact-page' && listed[0].sourceLabel === 'Contact page' && listed[0].practice_area === 'immigration' && listed[0].province === 'MB', 'it is listed once, marked as having come through the Contact page');
+      ok(listed[0].summary_public.startsWith('Immigration inquiry in Winnipeg, MB') && !/Wanda|Winnipeg Street|mk-ct|204 555|employer/.test(listed[0].summary_public), 'the public summary names the kind of lawyer and the place, never the person or her words');
+      ok(listed[0].consent && listed[0].consent.form === 'contact-page' && listed[0].consent.page === '/contact' && listed[0].consent.version === 'mp-inquiry-2026-11-v1' && !('ipHash' in listed[0].consent) && !('userAgent' in listed[0].consent), 'the admin sees which wording was agreed to, when, and on which page (not the browser or the address)');
+      ok((await contactLeads()).some((l) => l.email === ctEmail && l.form === 'contact'), 'the message itself is also kept with the other Contact page messages, as before');
+      ok((await mails('We have your request', ctEmail)).length === 1, 'the person gets one confirmation email');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: ctEmail }, mkIp())).status === 201 && (await inList('approved', ctEmail)).length === 1, 'the same message sent twice is one inquiry');
+      const noBox = `mk-ct-nobox-${run}@example.com`;
+      cookie = '';
+      const t1 = total((await doors()).bySource['contact-page']);
+      ok((await call('POST', '/api/leads', { ...base, email: noBox, practiceArea: 'immigration', province: 'MB' }, mkIp())).status === 201 && total((await doors()).bySource['contact-page']) === t1, 'a message without the box ticked is read by LawDB only: nothing is listed, even with the other fields filled in');
+      // the box needs the details a firm needs, and says so before anything is saved
+      const lack = async (extra, what) => { cookie = ''; const em = `mk-ct-lack-${what}-${run}@example.com`; const r = await call('POST', '/api/leads', { ...boxed, email: em, ...extra }, mkIp()); const saved = (await contactLeads()).some((l) => l.email === em); return r.status === 422 && !saved && typeof r.data.error === 'string'; };
+      ok(await lack({ practiceArea: '' }, 'area') && await lack({ practiceArea: 'astrology' }, 'area2') && await lack({ province: '' }, 'prov') && await lack({ province: 'ZZ' }, 'prov2') && await lack({ message: 'help me' }, 'short') && await lack({ phone: '12345' }, 'phone'),
+        'with the box ticked, a missing or unknown kind of lawyer or province, a too-short message or a phone number that cannot be one is refused with a reason, and nothing is saved');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-bot-${run}@example.com`, botcheck: '1' }, mkIp())).status === 200 && (await inList('approved', `mk-ct-bot-${run}@example.com`)).length === 0, 'a robot that fills the hidden field is told it worked and nothing is listed');
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-spam-${run}@example.com`, message: 'Buy cheap viagra and crypto casino now, click here for a loan offer please' }, mkIp())).status === 201 && (await inList('approved', `mk-ct-spam-${run}@example.com`)).length === 0, 'spam through the Contact page gets the same answer and is not listed');
+      // a firm's own page works as before: the inquiry says it came through a firm's page, and that firm is never offered it
+      const fp = (await inList('approved', fpEmail))[0] || (await inList('held', fpEmail))[0];
+      ok(fp && fp.source === 'firm-page' && fp.sourceLabel === "A firm's own page" && fp.source_firm === MA, 'an inquiry from a firm\'s page is still marked as such, with the firm it was sent to');
+      // a whole door can be held for review, then released
+      as(adminJar);
+      ok((await call('PUT', '/api/admin/marketplace/config', { holdSources: ['nope'] })).status === 422 && (await call('PUT', '/api/admin/marketplace/config', { holdSources: 'contact-page' })).status === 422, 'only real doors can be held');
+      ok((await call('PUT', '/api/admin/marketplace/config', { holdSources: ['contact-page'] })).status === 200, 'the admin can hold every inquiry from the Contact page for review');
+      const heldEmail = `mk-ct-held-${run}@example.com`;
+      const heldMails0 = (await mails('Inquiry waiting for review')).length;
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: heldEmail, practiceArea: 'wills', message: 'My mother passed away in March and I need help as the executor of her will and estate.' }, mkIp())).status === 201, 'a Contact page message is accepted while its door is held');
+      const h1 = (await inList('held', heldEmail))[0];
+      ok(h1 && h1.hold_reason === 'Contact page inquiries wait for review' && (await inList('approved', heldEmail)).length === 0 && (await mails('Inquiry waiting for review')).length === heldMails0 + 1, 'it waits for the admin, who is emailed, instead of being listed');
+      as(adminJar);
+      ok((await call('POST', `/api/admin/marketplace/leads/${h1.id}/decision`, { action: 'reject' })).status === 200 && (await call('PUT', '/api/admin/marketplace/config', { holdSources: [] })).status === 200, 'the admin rejects it and lets the door list by itself again');
+      cookie = '';
+      ok((await call('POST', '/api/leads', { ...boxed, email: `mk-ct-after-${run}@example.com`, practiceArea: 'wills', message: 'My father left a will and I am the executor, so I need a lawyer to guide me through probate.' }, mkIp())).status === 201 && (await inList('approved', `mk-ct-after-${run}@example.com`)).length === 1, 'once released, new Contact page inquiries are listed straight away again');
+      // what a firm sees: a preview like any other, and the admin sees where inquiries come from
+      as(o3.jar);
+      const wide = await call('GET', `${A}/board?widen=1`);
+      const ctCard = (wide.data.leads || []).find((l) => l.summary.startsWith('Immigration inquiry in Winnipeg, MB'));
+      ok(ctCard && ctCard.price === 80 && !/Wanda|mk-ct|204 555|employer|paperwork/.test(JSON.stringify(ctCard)), 'a firm sees the Contact page inquiry as a preview at the immigration price, with nothing about the person');
+      const d2 = await doors();
+      ok(d2.sources['contact-page'] === 'Contact page' && d2.bySource['contact-page'].approved >= 2 && d2.bySource['contact-page'].rejected >= 1 && total(d2.bySource['contact-page']) >= 3 && d2.bySource['firm-page'] && d2.bySource.general, 'the admin overview counts what came in through each door');
+    }
     const t0 = Date.now();
     ok((await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 201 && (await call('POST', '/api/marketplace/inquiries', person, mkIp())).status === 201, 'a good request is accepted (and the same request twice is one)');
     as(adminJar);

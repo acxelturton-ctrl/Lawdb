@@ -10,7 +10,7 @@
 // The key is a Stripe RESTRICTED key that may only create Checkout Sessions (docs/STRIPE_SETUP.md). It is a Cloudflare secret (STRIPE_SECRET_KEY): it is never written to a page, a log or
 // the database, and it is only ever sent to api.stripe.com. Without it nothing here runs and the dashboard falls back to the payment links, if any.
 import { HttpError } from './http.js';
-import { FIRM_PRICE } from './plans.js';
+import { FIRM_PRICE, LAWYER_PRICE } from './plans.js';
 
 export const CURRENCY = 'cad';
 export const TOPUP_PRESETS = [100, 250, 500]; // credits (= dollars) offered as one-click buttons
@@ -71,6 +71,28 @@ export function featuredFields({ origin, slug, email, firmName }) {
     'subscription_data[metadata][firm]': slug,
     success_url: back.success,
     cancel_url: back.cancel,
+  };
+}
+
+// The form fields for an individual Featured lawyer plan. The lawyer is named by the firm and lawyer address (client_reference_id "lawyer:<firm>:<lawyer>"), and the subscription itself
+// carries the same in its metadata, so every later notice about it (renewal, failed card, cancelled) can be matched to the lawyer without asking Stripe anything.
+export function lawyerFields({ origin, firmSlug, lawyerSlug, lawyerName, firmName, backTo }) {
+  const back = backTo || `${origin}/${encodeURIComponent(firmSlug)}`;
+  return {
+    mode: 'subscription',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': CURRENCY,
+    'line_items[0][price_data][unit_amount]': String(LAWYER_PRICE * 100),
+    'line_items[0][price_data][recurring][interval]': 'month',
+    'line_items[0][price_data][product_data][name]': 'LawDB Featured lawyer',
+    'line_items[0][price_data][product_data][description]': clip(`A page of your own on LawDB for ${lawyerName}${firmName ? ' at ' + firmName : ''}: your profile, awards, direct phone number and your own pin on the map.`, 250),
+    client_reference_id: `lawyer:${firmSlug}:${lawyerSlug}`,
+    allow_promotion_codes: 'true',
+    'subscription_data[metadata][kind]': 'lawyer',
+    'subscription_data[metadata][firm]': firmSlug,
+    'subscription_data[metadata][lawyer]': lawyerSlug,
+    success_url: `${back}/lawyers?paid=lawyer`,
+    cancel_url: `${back}/lawyers`,
   };
 }
 

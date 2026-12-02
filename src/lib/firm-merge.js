@@ -6,7 +6,7 @@
 // change uses), so no link or search result breaks.
 //
 // Everything happens in one batch (all or nothing). What cannot move safely stops the merge before anything is touched:
-//  - an active or past-due Featured subscription on the duplicate (the admin deals with the payment first);
+//  - an active or past-due Featured subscription on the duplicate, or an individual lawyer plan of one of its lawyers (the admin deals with the payment first);
 //  - pictures on the duplicate (their files would be left behind in storage; delete them from the editor first).
 // What stays with the kept listing and is NOT carried over from the duplicate: its profile text, its plan, its free-month trial and its LawDB
 // verification (verifying is a check of the firm's registration, so it is done again for the kept listing if needed).
@@ -24,7 +24,7 @@ import { imageCacheKey } from './images.js';
 // column is in neither list, so a table added later cannot be forgotten.
 export const MERGE_MOVED = ['firm_members', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites', 'firm_stats_daily', 'leads', 'outreach',
   'marketplace_firms', 'marketplace_leads', 'marketplace_ledger', 'marketplace_reports', 'marketplace_alerts'];
-export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos'];
+export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos', 'lawyer_subscriptions', 'lawyer_pay_links'];
 
 export const MAX_OFFICES = 8; // what a profile can list (FIRM_FIELDS.offices)
 
@@ -66,6 +66,8 @@ export async function mergeFirms(env, admin, fromSlug, rawInto, { asOffice = fal
   if (await env.DB.prepare('SELECT 1 FROM firm_locations WHERE main_slug = ?').bind(fromSlug).first()) throw new HttpError(409, 'This listing has office pages of its own. Unlink them first, then merge.');
   const subs = await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_subscriptions WHERE firm_slug = ? AND status IN ('active', 'past_due')").bind(fromSlug).first();
   if (subs.n) throw new HttpError(409, 'This listing has a paid Featured subscription. Move or cancel the payment first, then merge.');
+  const lawyerSubs = await env.DB.prepare("SELECT COUNT(*) AS n FROM lawyer_subscriptions WHERE firm_slug = ? AND status IN ('active', 'past_due')").bind(fromSlug).first();
+  if (lawyerSubs.n) throw new HttpError(409, 'A lawyer at this listing pays for an individual plan. Cancel their plan first, then merge.');
 
   // The duplicate's pictures: their files are deleted from storage after the merge (the rows go with the listing), so no file is left behind.
   const pictureIds = [

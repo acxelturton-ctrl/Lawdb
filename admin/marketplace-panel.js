@@ -20,22 +20,32 @@ export async function viewMarketplaceAdmin() {
     const num = (key, v, step = 1) => styled(h('input', { type: 'number', step: String(step), value: String(v), 'data-k': key }), { width: '7em' });
     const prices = Object.entries(d.areas).map(([k, label]) => styled(h('label', null, label, styled(h('input', { type: 'number', min: 1, value: String(c.prices[k]), 'data-price': k }), { width: '5.5em' })), { display: 'inline-flex', gap: '6px', alignItems: 'center', margin: '4px 14px 4px 0' }));
     const hold = Object.entries(d.areas).map(([k, label]) => styled(h('label', null, h('input', { type: 'checkbox', 'data-hold': k, checked: c.holdAreas.includes(k) }), label), { display: 'inline-flex', gap: '6px', margin: '4px 14px 4px 0' }));
+    const holdSrc = Object.entries(d.sources).map(([k, label]) => styled(h('label', null, h('input', { type: 'checkbox', 'data-hold-source': k, checked: (c.holdSources || []).includes(k) }), label), { display: 'inline-flex', gap: '6px', margin: '4px 14px 4px 0' }));
     const rules = h('div', null,
       h('p', null, 'Full price for the first ', num('fullHours', c.fullHours, 'any'), ' hours, then ', num('discountPercent', c.discountPercent), '% off, and the inquiry expires after ', num('expiryDays', c.expiryDays, 'any'), ' days.'),
       h('p', null, 'Featured firms see a new inquiry ', num('headStartMinutes', c.headStartMinutes, 'any'), ' minutes before everyone else. A bad-lead report is allowed for ', num('reportHours', c.reportHours, 'any'), ' hours after unlocking.'),
       h('p', null, 'Alerts: up to ', num('alertWaveSize', c.alertWaveSize), ' firms per wave, ', num('alertGapMinutes', c.alertGapMinutes, 'any'), ' minutes apart, at most ', num('alertMaxWaves', c.alertMaxWaves), ' waves. Welcome credits for a firm that joins: ', num('welcomeCredits', c.welcomeCredits), '.'));
     const save = h('button', { class: 'primary', type: 'button', onclick: async (e) => {
       e.target.disabled = true;
-      const body = { prices: {}, holdAreas: [] };
+      const body = { prices: {}, holdAreas: [], holdSources: [] };
       for (const el of rules.querySelectorAll('[data-k]')) body[el.dataset.k] = Number(el.value);
       for (const el of prices) body.prices[el.querySelector('input').dataset.price] = Number(el.querySelector('input').value);
       for (const el of hold) if (el.querySelector('input').checked) body.holdAreas.push(el.querySelector('input').dataset.hold);
+      for (const el of holdSrc) if (el.querySelector('input').checked) body.holdSources.push(el.querySelector('input').dataset.holdSource);
       try { await api('PUT', '/api/admin/marketplace/config', body); msg.replaceChildren(note('muted', 'Saved')); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); }
       e.target.disabled = false;
     } }, 'Save settings');
+    // one row per door: what came in, what is listed now, what sold, what waits and what was refused (junk or spam)
+    const sum = (o) => Object.values(o || {}).reduce((n, v) => n + v, 0);
+    const doors = h('div', { class: 'tscroll' }, h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, ['Door', 'Received', 'Listed now', 'Sold', 'On hold', 'Refused', 'Sold of received'].map((t) => h('th', null, t)))),
+      h('tbody', null, Object.entries(d.sources).map(([k, label]) => {
+        const o = (d.bySource || {})[k] || {}, all = sum(o);
+        return h('tr', null, h('td', null, label), h('td', null, String(all)), h('td', null, String(o.approved || 0)), h('td', null, String(o.unlocked || 0)), h('td', null, String(o.held || 0)), h('td', null, String((o.rejected || 0))), h('td', null, all ? `${Math.round(100 * (o.unlocked || 0) / all)}%` : '-'));
+      }))));
     const toggle = h('button', { class: c.open ? '' : 'primary', type: 'button', onclick: async (e) => {
       const next = !c.open;
-      if (!confirm(next ? 'Open the Lead Marketplace? The "tell us what you need" request page, the optional box on firm forms, the firm dashboard tab and the alerts go live. Only verified firms can unlock anything.' : 'Close the Lead Marketplace? New requests stop, the firm tab disappears and no alerts are sent. Credits and unlocked inquiries are kept.')) return;
+      if (!confirm(next ? 'Open the Lead Marketplace? The "tell us what you need" request page, the optional box on firm forms and on the Contact page, the firm dashboard tab and the alerts go live. Only verified firms can unlock anything.' : 'Close the Lead Marketplace? New requests stop, the firm tab disappears and no alerts are sent. Credits and unlocked inquiries are kept.')) return;
       e.target.disabled = true;
       try { await api('PUT', '/api/admin/marketplace/config', { open: next }); draw(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); e.target.disabled = false; }
     } }, c.open ? 'Close the Lead Marketplace' : 'Open the Lead Marketplace');
@@ -46,7 +56,9 @@ export async function viewMarketplaceAdmin() {
       h('p', { class: 'muted small' }, `Credits are dollars. Sold by unlocks: ${credits(s.creditsSold)}, refunded: ${credits(s.creditsRefunded)}. Top-ups: ${credits(s.topUps)} in ${s.topUpCount} payments. Granted or adjusted by you: ${credits(s.granted)}.`),
       h('div', { class: 'card' }, h('h2', null, 'Prices (credits)'), h('div', null, prices), h('h2', null, 'Rules'), rules,
         h('h2', null, 'Always hold for review'), h('p', { class: 'muted small' }, 'Inquiries that mention abuse, violence, self-harm, threats or a minor always wait for you. Tick a practice area to hold all of its inquiries too.'), h('div', null, hold),
-        h('div', { class: 'row' }, save, msg)));
+        h('h2', null, 'Review a whole door'), h('p', { class: 'muted small' }, 'Tick a door to hold every inquiry that comes through it until you approve it. A good way to start a new door: let it fill in review, and untick it once the inquiries are good.'), h('div', null, holdSrc),
+        h('div', { class: 'row' }, save, msg)),
+      h('div', { class: 'card' }, h('h2', null, 'Where inquiries come from'), doors));
   }
 
   async function held() {
@@ -57,7 +69,7 @@ export async function viewMarketplaceAdmin() {
       const act = (action) => async (e) => { e.target.disabled = true; try { await api('POST', `/api/admin/marketplace/leads/${l.id}/decision`, { action }); draw(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); e.target.disabled = false; } };
       return h('article', { class: 'card lead' },
         h('div', { class: 'row spread' }, h('b', null, `#${l.id} ${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`), h('span', { class: 'badge new' }, l.hold_reason || 'on hold')),
-        h('div', { class: 'meta' }, l.details && h('span', null, `${l.details.name} · ${l.details.email}${l.details.phone ? ' · ' + l.details.phone : ''}`), h('span', null, when(l.created_at)), h('span', null, l.source === 'firm-page' ? 'From a firm page' : 'General request')),
+        h('div', { class: 'meta' }, l.details && h('span', null, `${l.details.name} · ${l.details.email}${l.details.phone ? ' · ' + l.details.phone : ''}`), h('span', null, when(l.created_at)), h('span', null, `Came through: ${l.sourceLabel || l.source}`), l.consent && h('span', null, `Agreed ${when(l.consent.at)} (${l.consent.version})`)),
         h('div', { class: 'body' }, l.details ? l.details.description : ''),
         h('p', { class: 'muted small' }, `What firms would see: ${l.summary_public}`),
         h('div', { class: 'row' }, h('button', { class: 'primary', type: 'button', onclick: act('approve') }, 'Approve and list it'), h('button', { type: 'button', onclick: act('reject') }, 'Reject (clears the details)'), msg));

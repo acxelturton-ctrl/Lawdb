@@ -17,6 +17,7 @@ import { audit } from './audit.js';
 import { checkOwnerText } from './content-rules.js';
 import { cleanLanguages, LANGUAGES } from './details.js';
 import { FEATURED_LOCK } from './firm-edit.js';
+import { FIRM_LAWYER_PAGES, LAWYER_PRICE } from './plans.js';
 import { imageInfo, IMAGE_RULES, imageCacheKey } from './images.js';
 import { minLawyers, cleanLawyers, photoStateOf, HOSTED_PHOTO, cleanName, cleanLinkedIn, cleanPhone, lawyerSlug, lawyerHasPage, OWNER_TITLE, OWNER_EDUCATION, OWNER_ACHIEVEMENT, MAX_ACHIEVEMENTS, MAX_LAWYERS, MIN_FIRM_LAWYERS, MIN_PAGE_FACTS } from './lawyers.js';
 
@@ -26,7 +27,7 @@ const MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const FACTS = ['name', 'title', 'callYear', 'education', 'languages', 'linkedin', 'site', 'achievements', 'phone'];
 // Two facts only a Featured firm may add (an admin is never limited): the awards and achievements listed for a lawyer, and the lawyer's direct phone number. Clearing them is always allowed.
 export const LAWYER_PAID_FACTS = { achievements: 'Listing awards and achievements', phone: "Adding a lawyer's direct phone number" };
-const FIELDS = [...FACTS, 'hidden', 'confirmed', 'featured'];
+const FIELDS = [...FACTS, 'hidden', 'confirmed', 'featured', 'solo'];
 
 // ---------------------------------------------------------------- what a firm may send
 const text = (v, label, max) => {
@@ -101,11 +102,12 @@ export function cleanLawyerInput(body, { admin = false, website = '' } = {}) {
     }
     out.site = raw;
   }
-  for (const k of ['hidden', 'confirmed', 'featured']) {
+  for (const k of ['hidden', 'confirmed', 'featured', 'solo']) {
     if (k in body) {
       if (typeof body[k] !== 'boolean') throw new HttpError(422, `${k} must be true or false`);
-      // a Featured lawyer listing is paid for (billing, or an admin by hand): a firm cannot switch it on for itself
-      if (k === 'featured' && !admin) throw new HttpError(403, 'A Featured lawyer listing is switched on when it is paid for. Claim the listing to set it up.');
+      // an individual lawyer plan is paid for (billing, or an admin by hand): nobody can switch it on for themselves.
+      // (A page of their own under a Featured firm is the firm's to switch on, up to FIRM_LAWYER_PAGES: saveLawyer checks that, because it needs the whole list.)
+      if (k === 'solo' && !admin) throw new HttpError(403, `An individual lawyer plan ($${LAWYER_PRICE} a month) is switched on when it is paid for. Claim the listing to set it up.`);
       out[k] = body[k];
     }
   }
@@ -154,13 +156,15 @@ export function lawyersView(firm) {
       const p = photoStateOf(l, decided[l.slug]);
       return {
         slug: l.slug, name: l.name, title: l.title || '', callYear: l.callYear || null, education: l.education || [], languages: l.languages || [], linkedin: l.linkedin || '', site: l.site || '', achievements: l.achievements || [], phone: l.phone || '',
-        hidden: !!l.hidden, confirmed: !!l.confirmed, featured: !!l.featured,
-        hasPage: pageExists && !l.hidden && lawyerHasPage({ ...l, featured: !!(firm.featured && l.featured) }),
+        hidden: !!l.hidden, confirmed: !!l.confirmed, featured: !!l.featured, solo: !!l.solo,
+        hasPage: pageExists && !l.hidden && lawyerHasPage({ ...l, featured: !!(l.featured && (firm.featured || l.solo)) }),
         photo: p.state === 'none' ? { state: 'none' } : { state: p.state, url: p.url },
       };
     }),
     lawyersOff: !!firm.lawyersOff,
     firmFeatured: !!firm.featured,
+    includedPages: { max: FIRM_LAWYER_PAGES, used: list.filter((l) => l.featured && !l.solo).length },
+    prices: { lawyer: LAWYER_PRICE },
     locked: !!firm.lawyersLocked,
     shown: shown.length,
     pageExists,
@@ -180,7 +184,7 @@ function apply(next, input) {
     const before = next[k];
     if (JSON.stringify(before ?? null) === JSON.stringify(empty ? null : v)) continue;
     changes[k] = { from: before ?? null, to: empty ? null : v };
-    if (k === 'hidden' || k === 'confirmed' || k === 'featured') { if (v) next[k] = true; else delete next[k]; } else if (empty) delete next[k]; else next[k] = v;
+    if (k === 'hidden' || k === 'confirmed' || k === 'featured' || k === 'solo') { if (v) next[k] = true; else delete next[k]; } else if (empty) delete next[k]; else next[k] = v;
   }
   return changes;
 }
@@ -195,8 +199,16 @@ export async function saveLawyer(env, actor, slug, lawyerSlugParam, body, { admi
   const i = list.findIndex((l) => l.slug === lawyerSlugParam);
   if (i < 0) throw new HttpError(404, 'Lawyer not found');
   const input = cleanLawyerInput(body, { admin, website: firm.website });
-  requireFeatured(input, firm, admin);
+  // a lawyer on an individual plan has the Featured lawyer benefits (awards, a direct phone number) whatever the firm pays
+  requireFeatured(input, { featured: !!(firm.featured || list[i].solo) }, admin);
   if ('confirmed' in input && !input.confirmed && !admin) delete input.confirmed; // only an admin takes a confirmation back
+  if ('featured' in input && !admin) {
+    // The page of their own: included with a Featured firm (FIRM_LAWYER_PAGES of them, its owner's to give), or on the lawyer's own plan, which only billing or an admin switches on.
+    if (input.featured && !firm.featured && !list[i].solo) throw new HttpError(403, `A page of their own is included with a Featured firm, or the lawyer can have one for $${LAWYER_PRICE} a month. Claim the listing to set it up.`);
+    if (input.featured && !list[i].solo && list.filter((l, j) => j !== i && l.featured && !l.solo).length >= FIRM_LAWYER_PAGES) throw new HttpError(409, `Your Featured plan includes pages for ${FIRM_LAWYER_PAGES} lawyers, and they are all in use. Turn one off first, or the lawyer can have their own page for $${LAWYER_PRICE} a month.`);
+    if (!input.featured && list[i].solo) throw new HttpError(409, 'This lawyer has an individual plan of their own, so their page stays on while it is paid for.');
+  }
+  if (admin && input.solo === true) input.featured = true; // an individual plan means the page is on
   const next = { ...list[i] };
   const changes = apply(next, input);
   if (!Object.keys(changes).length) return lawyersView(firm);
@@ -234,11 +246,31 @@ export async function addLawyer(env, actor, slug, body, { admin }) {
   return view;
 }
 
+// The individual lawyer plan, switched on when it is paid for and off when it ends (src/lib/lawyer-billing.js), through the same record the editor uses.
+// Returns 'on' or 'off' when it changed something, 'same' when the lawyer was already as asked, 'missing' when there is no such lawyer.
+export async function setLawyerPlan(env, actor, slug, lawyerSlugParam, on, why = '') {
+  let firm;
+  try { firm = await load(env, slug); } catch (e) { if (e && e.status === 404) return 'missing'; throw e; } // a payment for a firm that has gone must not fail the notice (Stripe would send it again for ever)
+  const list = listOf(firm);
+  const i = list.findIndex((l) => l.slug === lawyerSlugParam);
+  if (i < 0) return 'missing';
+  const next = { ...list[i] };
+  if (on) { if (next.solo && next.featured) return 'same'; next.solo = true; next.featured = true; }
+  else { if (!next.solo) return 'same'; delete next.solo; delete next.featured; }
+  const clean = cleanLawyers([next], undefined, null, { stored: true })[0];
+  if (!clean) return 'missing';
+  list[i] = clean;
+  await store(env, slug, { lawyers: list });
+  await audit(env, actor, 'firm.lawyer.plan', 'firm', slug, { lawyer: lawyerSlugParam, on, why });
+  return on ? 'on' : 'off';
+}
+
 export async function removeLawyer(env, actor, slug, lawyerSlugParam) {
   const firm = await load(env, slug);
   const list = listOf(firm);
   const i = list.findIndex((l) => l.slug === lawyerSlugParam);
   if (i < 0) throw new HttpError(404, 'Lawyer not found');
+  if (list[i].solo) throw new HttpError(409, `${list[i].name} has an individual plan ($${LAWYER_PRICE} a month). End that plan first (in Stripe, or ask the admin), then take them off the list.`);
   const [gone] = list.splice(i, 1);
   const decided = { ...decisionsOf(firm) };
   if (decided[gone.slug]) await dropHostedPhoto(env, decided[gone.slug].photo);
@@ -313,10 +345,10 @@ async function fetchFound(url) {
 export async function setLawyerPhoto(env, actor, slug, lawyerSlugParam, { request, fromFound }, { admin }) {
   if (!env.IMAGES) throw new HttpError(503, 'Picture storage is not available right now.');
   const firm = await load(env, slug);
-  if (LAWYER_PHOTOS_FEATURED && !admin && !firm.featured) throw new HttpError(403, `Adding lawyer pictures ${FEATURED_LOCK}`);
   const list = listOf(firm);
   const i = list.findIndex((l) => l.slug === lawyerSlugParam);
   if (i < 0) throw new HttpError(404, 'Lawyer not found');
+  if (LAWYER_PHOTOS_FEATURED && !admin && !firm.featured && !list[i].solo) throw new HttpError(403, `Adding lawyer pictures ${FEATURED_LOCK}`);
   const cur = list[i];
   const decided = { ...decisionsOf(firm) };
   const decision = decided[cur.slug];

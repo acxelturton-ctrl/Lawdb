@@ -2,15 +2,15 @@
 //   node --no-warnings scripts/test-plans.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIRM_PRICE, LAWYER_PRICE, FIRM_PRICE_LABEL, LAWYER_PRICE_LABEL, TRIAL_DAYS } from '../src/lib/plans.js';
+import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES, FIRM_PRICE_LABEL, LAWYER_PRICE_LABEL, TRIAL_DAYS } from '../src/lib/plans.js';
 import { FEATURED_PRICE_LABEL } from '../src/lib/stripe.js';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
 
-ok(FIRM_PRICE === 199 && LAWYER_PRICE === 99 && FIRM_PRICE_LABEL === '$199 / month' && LAWYER_PRICE_LABEL === '$99 / month' && FEATURED_PRICE_LABEL === FIRM_PRICE_LABEL && TRIAL_DAYS === 30, 'a firm is $199 a month, a lawyer $99 a month, and the billing code reads the firm price from the same place');
+ok(FIRM_PRICE === 199 && LAWYER_PRICE === 49 && FIRM_LAWYER_PAGES === 3 && FIRM_PRICE_LABEL === '$199 / month' && LAWYER_PRICE_LABEL === '$49 / month' && FEATURED_PRICE_LABEL === FIRM_PRICE_LABEL && TRIAL_DAYS === 30, 'a firm is $199 a month with pages for 3 lawyers included, an individual lawyer is $49 a month, and the billing code reads the firm price from the same place');
 const PROMO = readFileSync('index.html', 'utf8').match(/<div class="menu-promo">[\s\S]*?\n  <\/div>/)[0]; // the box is the same on every page (apply-featured-promo.mjs --check says so)
-ok(PROMO.includes('$199 a month for a firm') && PROMO.includes('$99 a month') && PROMO.includes('>Get Featured<') && PROMO.includes('Lawyers: claim your listing'), 'the menu box names both prices, speaks to lawyers and keeps its Get Featured button');
+ok(PROMO.includes('$199 a month for a firm') && PROMO.includes('pages for up to 3 of its lawyers included') && PROMO.includes('their own page for $49 a month') && !PROMO.includes('$99') && PROMO.includes('>Get Featured<') && PROMO.includes('Lawyers: claim your listing'), 'the menu box names both prices and the 3 included pages, speaks to lawyers and keeps its Get Featured button');
 
 // every page and source file that states a price next to the word Featured states one of the two
 const SKIP = new Set(['node_modules', '.wrangler', '.git', '.github', 'images', 'data', 'db', 'migrations', 'email-previews']);
@@ -40,14 +40,18 @@ ok(stated > 600 && wrong.length === 0, `${stated} price statements about Feature
 const oldPrice = files.filter((f) => /\$\s?89\b/.test(readFileSync(f, 'utf8')));
 ok(oldPrice.length === 0, `the old $89 price is nowhere on the site or in its code${oldPrice.length ? ` (${oldPrice.slice(0, 4).join(', ')})` : ''}`);
 
+// the old lawyer price is gone from every page and source file (it was $99 a month, for a lawyer at a Featured firm; the plan is now $49 a month and does not need the firm)
+const oldLawyer = files.filter((f) => /\$\s?99\b[^<\n]{0,40}(?:a month|per month|\/ ?month|\/month)/.test(readFileSync(f, 'utf8')) && /Featured|lawyer/i.test(readFileSync(f, 'utf8')));
+ok(oldLawyer.length === 0, `the old $99 lawyer price is nowhere on the site or in its code${oldLawyer.length ? ` (${oldLawyer.slice(0, 4).join(', ')})` : ''}`);
+
 // the pitch pages
 const page = (f) => readFileSync(f, 'utf8');
 const fx = page('for-firms.html'), ly = page('list-your-firm.html'), how = page('how-it-works.html');
-ok(/class="pc-price">\$199<small> \/ month/.test(fx) && /class="pc-price">\$199<small> \/ month/.test(ly) && fx.includes('Featured firm') && fx.includes('Your lawyers can add their own Featured listing'), 'the plan table on For Law Firms and List Your Firm is the Featured firm at $199 and has a row for the firm\'s lawyers');
-ok(/id="lawyers"/.test(fx) && fx.includes('For lawyers: claim your listing') && fx.includes('$99<small> / month') && fx.includes('data-lawyer-claim') && fx.includes('/lawyer-claim.js') && fx.includes('Your own pin on the LawDB map'), 'For Law Firms has a lawyers section with the free and Featured lawyer listings, the claim form and the pin');
+ok(/class="pc-price">\$199<small> \/ month/.test(fx) && /class="pc-price">\$199<small> \/ month/.test(ly) && fx.includes('Featured firm') && fx.includes('A page of their own for up to 3 of your lawyers') && ly.includes('A page of their own for up to 3 of your lawyers') && fx.includes('$49 a month, paid by the lawyer'), 'the plan table on For Law Firms and List Your Firm is the Featured firm at $199 and has a row for the 3 included lawyer pages and the $49 lawyer plan');
+ok(/id="lawyers"/.test(fx) && fx.includes('For lawyers: claim your listing') && fx.includes('$49<small> / month') && fx.includes('On your own') && fx.includes('whether or not your firm is Featured') && fx.includes('data-lawyer-claim') && fx.includes('/lawyer-claim.js') && fx.includes('Your own pin on the LawDB map'), 'For Law Firms has a lawyers section with the free and Featured lawyer listings, the claim form and the pin');
 ok(/I am a lawyer at a listed firm\. Can I claim my listing\?/.test(ly) && (ly.match(/I am a lawyer at a listed firm\. Can I claim my listing\?/g) || []).length === 2, 'the FAQ answers lawyers, in the page and in its structured data');
-ok(how.includes('$99 a month') && how.includes('$199 a month for a firm'), 'How it works says what a firm and a lawyer pay');
-ok(page('refund-policy.html').includes('$199 per month for a firm and $99 per month for a Featured lawyer listing') && page('terms.html').includes('Featured lawyer listing'), 'the terms and the refund policy cover the lawyer listing');
+ok(how.includes('$49 a month') && how.includes('Up to 3 lawyers get a page of their own, included') && how.includes('$199 a month for a firm'), 'How it works says what a firm and a lawyer pay');
+ok(page('refund-policy.html').includes('$199 per month for a firm and $49 per month for an individual Featured lawyer listing') && page('terms.html').includes('Featured lawyer listing'), 'the terms and the refund policy cover the lawyer listing');
 
 // the claim form
 const js = page('lawyer-claim.js');

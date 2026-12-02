@@ -1,11 +1,11 @@
-# Connecting Stripe to LawDB (Featured firm $199/month, Featured lawyer $99/month, Lead Marketplace credits)
+# Connecting Stripe to LawDB (Featured firm $199/month, individual Featured lawyer $49/month, Lead Marketplace credits)
 
 Two small pieces, both secrets that go straight into Cloudflare, never into chat or the repository:
 
 | Piece | What it does | Where it is explained |
 |---|---|---|
 | Webhook signing secret (`STRIPE_WEBHOOK_SECRET`) | Stripe tells the site "this person paid"; the site checks the signature, then makes the firm Featured or adds the credits | steps 1 and 2 |
-| Checkout key (`STRIPE_SECRET_KEY`), a **restricted** key | Lets the site make the Stripe payment page itself, at the right price, for the right firm, with one click. No payment links to create or keep up to date | step 3 |
+| Checkout key (`STRIPE_SECRET_KEY`), a **restricted** key | Lets the site make the Stripe payment page itself, at the right price, for the right firm (or the right lawyer), with one click. No payment links to create or keep up to date | step 3 |
 
 The checkout key can only create Checkout pages (that is the one permission it is given): it cannot read customers, issue refunds or move money.
 
@@ -67,9 +67,17 @@ The prices are set once, in `src/lib/plans.js` (`FIRM_PRICE`, `LAWYER_PRICE`); t
 - **Featured firm, $199 / month**: with `STRIPE_SECRET_KEY` set, the Upgrade button makes the page itself (step 3). Without it, a recurring Stripe payment link in `STRIPE_PAYMENT_LINK`
   (wrangler.jsonc) is used, opened with `client_reference_id=<firm slug>`. That variable is **blank on purpose**: the link that used to be there was at an old, lower price. Only ever put a
   $199 recurring link there.
-- **Featured lawyer, $99 / month**: not sold online yet. Today a lawyer claims their profile (the form sends the admin an email), the admin checks them against the law society, and a Featured
-  lawyer listing is switched on by hand in the admin's Lawyers panel ("Make Featured lawyer"). Billing that switches it on by itself, from a lawyer's own dashboard, is the next step; it takes
-  the same webhook and the same kind of Checkout page.
+- **Featured firm, $199 / month, includes a page of their own for up to 3 lawyers.** The firm's owner switches the pages on from the dashboard's Lawyers panel ("Give them a page of their own"); the
+  fourth is refused, with the other plan offered. Nothing to set up in Stripe for the pages: they come with the firm plan.
+- **Featured lawyer (individual), $49 / month, paid by the lawyer.** For a lawyer whose firm is not Featured, or beyond the three. No Stripe product, price or payment link is needed: with `STRIPE_SECRET_KEY`
+  set (step 3) the site makes the payment page itself at `LAWYER_PRICE` (`src/lib/plans.js`). The flow:
+  1. The lawyer claims their listing (the button on their firm's Lawyers page); the admin gets an email.
+  2. You check them against the law society. Then in the admin, open the firm's Edit Profile, **Lawyers**, and press **Payment link ($49/month)** on their row. A link appears: copy it and send it to the lawyer
+     (email, text, whatever you already use). It works for 14 days and can be opened again; it is a long secret, and only a hash of it is stored.
+  3. The lawyer opens it, signs up on a Stripe page that says **$49 CAD a month**, and pays (promotion codes work there too).
+  4. Stripe's signed notice (the same four events as for firms) switches on their page, at `lawdb.ca/<name>`, with their facts, awards, direct phone and pin. You get an email. Their firm does not become Featured.
+  5. If they cancel, or the card keeps failing, the same notices switch the page off and you get an email. One failed card payment keeps it on while Stripe retries.
+  A lawyer who pays is not counted among the firm's three included pages. **Individual plan: switch on by hand** in the same row is for a payment taken some other way (it does not create a subscription).
 
 ## 5. Test with no money moving
 

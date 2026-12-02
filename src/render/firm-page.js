@@ -6,7 +6,7 @@ import { firmPath } from '../lib/firm-handle.js';
 import { firmTitle } from '../lib/seo-titles.js';
 import { LAWDB_RATINGS } from '../lib/features.js';
 import { considerLawyer } from '../lib/why-consider.js';
-import { FIRM_PRICE, LAWYER_PRICE } from '../lib/plans.js';
+import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES } from '../lib/plans.js';
 import { cleanComments } from '../lib/comments.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
@@ -467,7 +467,7 @@ function lawyersTabHtml(f, lw, prov) {
 // the admin (form "lawyer-claim"), who checks the person against the law society before anything changes.
 function claimHtml(f, lw) {
   const data = esc(JSON.stringify(lw.map((l) => [l.slug, l.name])));
-  return `\n    <section class="lc-box" id="claim-lawyer" data-claim-box data-firm="${esc(f.slug)}" data-firm-name="${esc(f.name)}" data-featured="${f.featured ? 1 : 0}" data-firm-price="${FIRM_PRICE}" data-lawyer-price="${LAWYER_PRICE}" data-lawyers="${data}"><div class="lc-bar"><h2>Are you a lawyer at ${esc(f.name)}?</h2><a class="pf-btn pf-primary" href="/for-firms#lawyers" data-claim-open aria-expanded="false" aria-controls="lc-panel">Claim your listing</a></div><div class="lc-panel" id="lc-panel" hidden></div><script src="/lawyer-claim.js" defer></script></section>`;
+  return `\n    <section class="lc-box" id="claim-lawyer" data-claim-box data-firm="${esc(f.slug)}" data-firm-name="${esc(f.name)}" data-featured="${f.featured ? 1 : 0}" data-firm-price="${FIRM_PRICE}" data-lawyer-price="${LAWYER_PRICE}" data-firm-pages="${FIRM_LAWYER_PAGES}" data-lawyers="${data}"><div class="lc-bar"><h2>Are you a lawyer at ${esc(f.name)}?</h2><a class="pf-btn pf-primary" href="/for-firms#lawyers" data-claim-open aria-expanded="false" aria-controls="lc-panel">Claim your listing</a></div><div class="lc-panel" id="lc-panel" hidden></div><script src="/lawyer-claim.js" defer></script></section>`;
 }
 
 function articlesPageHtml(f, articles, prov) {

@@ -1266,6 +1266,63 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     for (let i = 0; i < 12 && !busy; i++) { const r = await call('GET', UP); if ((r.headers.get('location') || '').includes('pay=busy')) busy = r; }
     ok(!!busy && busy.headers.get('location') === '/account/?pay=busy#edit/achkar-law', 'opening payment pages over and over is stopped after a few');
   }
+
+  // The individual lawyer plan ($49 a month): the admin makes a payment link, the lawyer opens it, Stripe's signed notice switches their page on, and the end of the subscription switches it off
+  if (KEYED_CHECKOUT) {
+    as(adminJar);
+    const made = await call('POST', '/api/admin/firms', { name: `Lawyer Plan Smoke LLP ${run}`, city: 'Toronto', province: 'ON', address: '2 Smoke St, Toronto, ON M5V 1A1', phone: '+14165550111', website: 'https://example.com', lat: 43.65, lng: -79.38, tags: ['Corporate Law'], caseTypes: ['business'], about: 'We act for owners and managers of growing companies in Toronto, from incorporation and shareholder agreements through to sales of the business and the disputes that come with them.' });
+    const LF = made.data.slug;
+    ok(made.status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Ann Quokka', title: 'Partner', callYear: 2005, languages: ['French'] })).status === 201 && (await call('POST', `/api/admin/firms/${LF}/lawyers`, { name: 'Bo Quokka', title: 'Associate', callYear: 2015 })).status === 201, 'a firm with two lawyers (the Lawyers page appears with two)');
+    const handle = ((await call('GET', '/api/firms/' + LF)).data || {}).handle || LF;
+    const lawyersPage = async () => (await getRaw(`/${handle}/lawyers`)).text;
+    const before = await lawyersPage();
+    ok(before.includes('Ann Quokka') && before.includes('Bo Quokka') && !before.includes('href="/annquokka"') && (await getRaw('/annquokka')).status === 404, 'before anything is paid both lawyers are Basic listings: no page of their own');
+    cookie = '';
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 401, 'only an admin can make a payment link');
+    as(o1.jar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`)).status === 403, 'an owner cannot either');
+    as(adminJar);
+    ok((await call('POST', `/api/admin/firms/${LF}/lawyers/nobody/pay-link`)).status === 404, 'a lawyer who is not on the list gets none');
+    const link = await call('POST', `/api/admin/firms/${LF}/lawyers/ann-quokka/pay-link`);
+    ok(link.status === 201 && /\/api\/pay\/lawyer\/[0-9a-f]{48}$/.test(link.data.url) && link.data.price === 49 && link.data.days === 14, 'the admin gets a link for Ann: $49, good for 14 days');
+    const path = new URL(link.data.url).pathname;
+    cookie = '';
+    const seen0 = stripeSeen.length;
+    const opened = await call('GET', path);
+    const asked = stripeSeen[stripeSeen.length - 1] || {}, lf = asked.form || {};
+    ok(opened.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(opened.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'the lawyer opens it (no sign-in) and lands on a Stripe payment page');
+    ok(lf.mode === 'subscription' && lf['line_items[0][price_data][unit_amount]'] === '4900' && lf['line_items[0][price_data][recurring][interval]'] === 'month' && lf.client_reference_id === `lawyer:${LF}:ann-quokka` && lf['subscription_data[metadata][kind]'] === 'lawyer', 'it is a $49 monthly subscription that names the firm and the lawyer');
+    ok((await call('GET', '/api/pay/lawyer/' + '0'.repeat(48))).status === 410 && (await call('GET', '/api/pay/lawyer/nonsense')).status === 410, 'a link that is not ours is "no longer valid"');
+    // Stripe's signed notice: paid
+    const subId = `sub_lawyer_${run}`;
+    const paid = mkEvent('checkout.session.completed', { id: `cs_lawyer_${run}`, mode: 'subscription', payment_status: 'paid', subscription: subId, customer: `cus_l_${run}`, amount_total: 4900, currency: 'cad', client_reference_id: `lawyer:${LF}:ann-quokka`, customer_details: { email: `ann-${run}@example.com` } });
+    cookie = '';
+    ok((await stripePost(paid)).status === 200 && (await stripePost(paid)).data.duplicate === true, 'the signed notice is applied once, however often Stripe sends it');
+    as(adminJar);
+    const ann = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(ann.solo === true && ann.featured === true && ann.hasPage === true, 'Ann is on her individual plan, with a page of her own, though her firm is not Featured');
+    const after = await lawyersPage();
+    ok(after.includes('href="/annquokka"') && !after.includes('href="/bo-quokka"') && !/href="\/boquokka"/.test(after), 'the firm\'s Lawyers page links to Ann\'s page and not to Bo\'s');
+    const annPage = await getRaw('/annquokka');
+    ok(annPage.status === 200 && annPage.text.includes('Ann Quokka') && (await getRaw('/boquokka')).status === 404, 'Ann\'s page is live at lawdb.ca/annquokka; Bo, who has not paid, has none');
+    ok((await auditSubjects()).includes('Featured lawyer: Ann Quokka is on'), 'the admin is emailed that her page is on');
+    as(adminJar);
+    ok((await call('GET', '/api/admin/payments')).data.needsReview.every((p) => p.id !== subId), 'a lawyer\'s payment never lands among the firms\' payments waiting for review');
+    // the firm cannot take away a page that is being paid for, or the lawyer from its list
+    as(o1.jar);
+    // the plan card of the firm is unchanged: still Basic, and the lawyer's plan did not make the firm Featured
+    ok((await call('GET', '/api/firms/' + LF)).data.featured === false, 'the lawyer\'s plan does not make the firm Featured');
+    // the end of the subscription switches the page off
+    cookie = '';
+    ok((await stripePost(mkEvent('customer.subscription.updated', { id: subId, customer: `cus_l_${run}`, status: 'past_due', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200 && (await getRaw('/annquokka')).status === 200, 'a failed card keeps the page on while Stripe retries');
+    ok((await stripePost(mkEvent('customer.subscription.deleted', { id: subId, customer: `cus_l_${run}`, status: 'canceled', currency: 'cad', metadata: { kind: 'lawyer', firm: LF, lawyer: 'ann-quokka' }, items: { data: [{ price: { unit_amount: 4900 }, quantity: 1 }] } }))).status === 200, 'Stripe says the subscription ended');
+    as(adminJar);
+    const annEnd = (await call('GET', `/api/admin/firms/${LF}/lawyers`)).data.lawyers.find((l) => l.slug === 'ann-quokka');
+    ok(!annEnd.solo && !annEnd.featured && (await getRaw('/annquokka')).status === 404 && !(await lawyersPage()).includes('href="/annquokka"'), 'her page is off again, and her name is back to a Basic listing on the Lawyers page');
+    ok((await auditSubjects()).includes("Featured lawyer: Ann Quokka's plan ended"), 'the admin is told it ended');
+    cookie = '';
+    ok((await call('GET', path)).status === 303, 'her link still works until it expires (she can come back), and opens a new payment page');
+  }
   as(o2.jar);
   ok((await call('GET', '/api/account/firms/achkar-law/plan')).status === 403, 'another owner cannot see this plan');
   cookie = '';

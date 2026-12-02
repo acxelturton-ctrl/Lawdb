@@ -30,7 +30,7 @@
           done.setAttribute('role', 'status');
           done.appendChild(el('h3', '', 'Thank you, ' + first + '.'));
           done.appendChild(el('p', '', 'We have your request. We check every one against your law society’s listing and will email you at ' + email + ' within a few days.'));
-          done.appendChild(el('p', '', 'Your free listing stays as it is until then. If you would like a Featured lawyer listing, tell us in your reply.'));
+          done.appendChild(el('p', '', 'Your free listing stays as it is until then. If you would like a page of your own, tell us in your reply and we will send you a secure payment link.'));
           f.parentNode.replaceChild(done, f);
         })
         .catch(function () { btn.disabled = false; say('Something went wrong. Please try again or email info@lawdb.ca.', true); });
@@ -43,19 +43,19 @@
     var btn = box.querySelector('[data-claim-open]'), panel = box.querySelector('.lc-panel'), built = false;
     function build() {
       var firm = box.getAttribute('data-firm'), firmName = box.getAttribute('data-firm-name'), featured = box.getAttribute('data-featured') === '1';
-      var lawyerPrice = box.getAttribute('data-lawyer-price'), firmPrice = box.getAttribute('data-firm-price'), lawyers = [];
+      var lawyerPrice = box.getAttribute('data-lawyer-price'), firmPages = box.getAttribute('data-firm-pages') || '3', lawyers = [];
       try { lawyers = JSON.parse(box.getAttribute('data-lawyers') || '[]'); } catch (x) { lawyers = []; }
       panel.appendChild(el('p', 'lc-intro', 'Claim your free listing so your details are right. We check every request against your law society’s listing.'));
       var st = el('p', 'lc-status' + (featured ? ' ok' : '')); st.appendChild(el('i'));
       var tx = el('span');
       if (featured) {
         tx.appendChild(el('b', '', firmName + ' is a Featured firm'));
-        tx.appendChild(document.createTextNode(', so you can add your own Featured lawyer listing for $' + lawyerPrice + ' a month: a page of your own, your direct phone number and a pin on the map. '));
+        tx.appendChild(document.createTextNode(', which includes a page of their own for up to ' + firmPages + ' of its lawyers: your profile, your direct phone number and a pin on the map. Ask your firm to switch yours on, or have your own page for $' + lawyerPrice + ' a month. '));
       } else {
         tx.appendChild(el('b', '', firmName + ' is not Featured yet.'));
-        tx.appendChild(document.createTextNode(' A Featured lawyer listing ($' + lawyerPrice + ' a month) opens once your firm is Featured ($' + firmPrice + ' a month). '));
+        tx.appendChild(document.createTextNode(' You can have a page of your own for $' + lawyerPrice + ' a month: your profile, your direct phone number and a pin on the map. We check you against your law society\u2019s listing, then send you a secure payment link. Or ask your firm to get Featured, which includes pages for up to ' + firmPages + ' of its lawyers. '));
         var mail = el('a', '', 'Tell your firm');
-        mail.href = 'mailto:?subject=' + encodeURIComponent('Featured listings for our lawyers on LawDB') + '&body=' + encodeURIComponent('LawDB lists our lawyers for free. If ' + firmName + ' becomes a Featured firm, each of us can add a Featured lawyer listing: a page of our own, a direct phone number and a pin on the map.\n\nhttps://lawdb.ca/for-firms');
+        mail.href = 'mailto:?subject=' + encodeURIComponent('Featured listings for our lawyers on LawDB') + '&body=' + encodeURIComponent('LawDB lists our lawyers for free. If ' + firmName + ' becomes a Featured firm, up to ' + firmPages + ' of us get a page of our own, included: a profile, a direct phone number and a pin on the map.\n\nhttps://lawdb.ca/for-firms');
         tx.appendChild(mail);
         tx.appendChild(document.createTextNode(' \u00b7 '));
       }

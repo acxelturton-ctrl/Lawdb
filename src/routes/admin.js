@@ -6,6 +6,7 @@ import { listPayments, assignPayment, dismissPayment } from '../lib/stripe.js';
 import { addImage, removeImage, listImages } from '../lib/images.js';
 import { getLawyers, saveLawyer, addLawyer, removeLawyer, setLawyersOff, setLawyerPhoto, removeLawyerPhoto } from '../lib/lawyer-edit.js';
 import { audit } from '../lib/audit.js';
+import { createPayLink } from '../lib/lawyer-billing.js';
 import { searchSummary, runSearchConsole, inspectUrl, gscKey } from '../lib/gsc.js';
 import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, markVerified, removeVerification, pendingRequests } from '../lib/verification.js';
@@ -451,6 +452,11 @@ export async function lawyersSwitch({ request, env, params }) {
 export async function lawyerSave({ request, env, params }) {
   const admin = await requireAdmin(env, request);
   return reply(await saveLawyer(env, admin, params.slug, params.lawyer, await readJson(request, 20000), { admin: true }));
+}
+// The admin makes a lawyer's payment link (the individual Featured lawyer plan) once they have checked the lawyer against the law society, and sends it themselves.
+export async function lawyerPayLink({ request, env, url, params }) {
+  const admin = await requireAdmin(env, request);
+  return reply(await createPayLink(env, admin, params.slug, params.lawyer, env.SITE_ORIGIN || url.origin), 201);
 }
 export async function lawyerRemove({ request, env, params }) {
   const admin = await requireAdmin(env, request);

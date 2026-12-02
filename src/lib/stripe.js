@@ -164,17 +164,23 @@ async function onMarketplaceTopUp(env, session) {
   if (!r.ok) await audit(env, null, 'stripe.ignored', 'event', session.id, { reason: `top-up: ${r.reason}`, slug });
 }
 
+// The individual lawyer plan (src/lib/lawyer-billing.js) is loaded only when one of its notices arrives: it reaches the lawyer editor, which reaches the picture code, which reaches this
+// file, and a static import here would make that a circle (a module read before it has finished loading).
+const lawyerBilling = () => import('./lawyer-billing.js');
+
 export async function handleStripeEvent(env, event, exec, origin) {
   const obj = event.data?.object;
   if (!obj) return;
   switch (event.type) {
     case 'checkout.session.completed':
       if (obj.mode === 'payment' && String(obj.client_reference_id || '').startsWith('mp:')) return onMarketplaceTopUp(env, obj);
+      if (String(obj.client_reference_id || '').startsWith('lawyer:')) return (await lawyerBilling()).onLawyerCheckout(env, obj, exec, origin); // an individual lawyer's plan
       return onCheckoutCompleted(env, obj, exec, origin);
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':
-      return onSubscription(env, event.type === 'customer.subscription.deleted' ? { ...obj, status: 'canceled' } : obj, exec, origin);
+    { const sub = event.type === 'customer.subscription.deleted' ? { ...obj, status: 'canceled' } : obj;
+      return sub.metadata?.kind === 'lawyer' ? (await lawyerBilling()).onLawyerSubscription(env, sub, exec, origin) : onSubscription(env, sub, exec, origin); }
     default: return; // everything else is none of our business
   }
 }

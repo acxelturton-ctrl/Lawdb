@@ -10,8 +10,9 @@ const MAX_PHOTO = 3 * 1024 * 1024;
 export function lawyersPanel({ base, mode, featured }) {
   const url = `${base}/lawyers`;
   const slug = base.split('/').pop();
-  const photoLocked = mode === 'owner' && !featured; // adding a picture is a Featured benefit (an admin is never limited)
-  const paidLocked = photoLocked; // so are the awards and the direct phone number
+  // adding a picture, awards and a direct phone number are Featured benefits (an admin is never limited): the firm's, or the lawyer's own when they have an individual plan
+  const lockedFor = (l) => mode === 'owner' && !featured && !(l && l.solo);
+  const payLinks = {}; // a lawyer's address -> the payment link the admin just made for them
   const root = h('div', { class: 'card lwp' }, h('p', { class: 'muted' }, 'Loading…'));
   const out = h('div', { class: 'lwp-out' });
   let state = null;
@@ -38,6 +39,7 @@ export function lawyersPanel({ base, mode, featured }) {
   // ---- one lawyer: the facts in a form
   function form(l) {
     const isNew = !l;
+    const paidLocked = lockedFor(l);
     const v = l || { name: '', title: '', callYear: null, education: [], languages: [], linkedin: '', site: '', achievements: [], phone: '', photo: { state: 'none' } };
     const name = h('input', { type: 'text', maxlength: 90, value: v.name, placeholder: 'Pat Q. Smith', autocomplete: 'off', 'aria-label': 'Name' });
     const title = h('input', { type: 'text', maxlength: 70, value: v.title, placeholder: 'Partner', autocomplete: 'off', 'aria-label': 'Title' });
@@ -79,6 +81,7 @@ export function lawyersPanel({ base, mode, featured }) {
   // ---- the picture: found on the firm's website (shown only when the firm says so), or uploaded
   function photoBlock(l) {
     const p = l.photo;
+    const photoLocked = lockedFor(l);
     const file = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Choose a picture', disabled: photoLocked });
     const upload = h('button', { type: 'button', disabled: photoLocked }, photoLocked ? [lockIcon(), ' Upload'] : p.state === 'confirmed' ? 'Replace' : 'Upload');
     upload.addEventListener('click', () => {
@@ -106,7 +109,8 @@ export function lawyersPanel({ base, mode, featured }) {
       l.confirmed && h('span', { class: 'badge featured' }, 'Confirmed'),
       !l.confirmed && !l.hidden && h('span', { class: 'badge new' }, 'From your website'),
       l.hidden && h('span', { class: 'badge' }, 'Hidden'),
-      l.featured && h('span', { class: 'badge featured' }, l.hasPage ? 'Featured lawyer' : 'Featured lawyer (needs a Featured firm)'),
+      l.solo && h('span', { class: 'badge featured' }, `Individual plan ($${state.prices.lawyer}/month)`),
+      l.featured && !l.solo && h('span', { class: 'badge featured' }, l.hasPage ? 'Page of their own' : 'Page of their own (needs a Featured firm)'),
       l.hasPage && h('a', { class: 'lwp-own', href: `/firms/${slug}/lawyers/${l.slug}`, target: '_blank', rel: 'noopener' }, 'Own page ↗'),
     ];
     const meta = [l.title, l.callYear ? `Called ${l.callYear}` : '', l.languages.join(', ')].filter(Boolean).join(' · '); // the editor says what was entered; pages say years in practice
@@ -116,9 +120,19 @@ export function lawyersPanel({ base, mode, featured }) {
         h('div', { class: 'lwp-actions' },
           !l.confirmed && !l.hidden && act('Looks right', () => call('PATCH', `${url}/${l.slug}`, { confirmed: true }, `${l.name} is confirmed.`), 'primary'),
           act(open === l.slug ? 'Close' : 'Edit', () => { open = open === l.slug ? null : l.slug; draw(); }),
-          mode === 'admin' && act(l.featured ? 'End Featured listing' : 'Make Featured lawyer', () => call('PATCH', `${url}/${l.slug}`, { featured: !l.featured }, l.featured ? `${l.name}'s Featured lawyer listing is off.` : `${l.name} is a Featured lawyer.`)),
+          // owner of a Featured firm: switch a lawyer's own page on or off, up to what the plan includes
+          mode === 'owner' && state.firmFeatured && !l.solo && act(l.featured ? 'Turn off their page' : 'Give them a page of their own', () => call('PATCH', `${url}/${l.slug}`, { featured: !l.featured }, l.featured ? `${l.name}'s own page is off.` : `${l.name} has a page of their own.`), l.featured ? null : 'primary'),
+          // admin: the payment link for the individual plan, and the by-hand switch for it (for a payment taken some other way)
+          mode === 'admin' && !l.solo && act(`Payment link ($${state.prices.lawyer}/month)`, async () => {
+            try { const r = await api('POST', `${url}/${l.slug}/pay-link`); payLinks[l.slug] = r; say('msg-ok', `Payment link for ${l.name} is ready below. Copy it and send it to them; it works for ${r.days} days.`); draw(); } catch (err) { say('msg-err', err.message); }
+          }),
+          mode === 'admin' && act(l.solo ? 'End individual plan' : 'Individual plan: switch on by hand', () => { if (l.solo && !confirm(`End ${l.name}'s individual plan? Do this only if the payment has stopped or been refunded: their subscription in Stripe is not cancelled by this.`)) return; call('PATCH', `${url}/${l.slug}`, { solo: !l.solo, ...(l.solo ? { featured: false } : {}) }, l.solo ? `${l.name}'s individual plan is off.` : `${l.name} has an individual plan: a page of their own.`); }),
+          mode === 'admin' && !l.solo && act(l.featured ? 'End Featured listing' : 'Make Featured lawyer', () => call('PATCH', `${url}/${l.slug}`, { featured: !l.featured }, l.featured ? `${l.name}'s Featured lawyer listing is off.` : `${l.name} is a Featured lawyer.`)),
           act(l.hidden ? 'Show' : 'Hide', () => call('PATCH', `${url}/${l.slug}`, { hidden: !l.hidden }, l.hidden ? `${l.name} is shown again.` : `${l.name} is hidden from your profile.`)),
           act('Remove', () => { if (confirm(`Remove ${l.name} from your profile?`)) call('DELETE', `${url}/${l.slug}`, null, `${l.name} was removed.`); }))),
+      payLinks[l.slug] && h('div', { class: 'lwp-paylink' },
+        h('input', { type: 'text', readonly: true, value: payLinks[l.slug].url, 'aria-label': `Payment link for ${l.name}`, onfocus: (e) => e.target.select() }),
+        h('button', { type: 'button', onclick: async (e) => { try { await navigator.clipboard.writeText(payLinks[l.slug].url); e.target.textContent = 'Copied'; } catch { say('msg-err', 'Select the link and copy it.'); } } }, 'Copy')),
       open === l.slug && form(l));
   }
 
@@ -135,11 +149,12 @@ export function lawyersPanel({ base, mode, featured }) {
       h('p', { class: 'muted' }, s.pageExists
         ? ['Your Lawyers page is live with ', String(s.shown), ' lawyers: ', h('a', { href: `/firms/${slug}/lawyers`, target: '_blank', rel: 'noopener' }, `/firms/${slug}/lawyers ↗`)]
         : s.lawyersOff ? 'The Lawyers page is off.' : `The Lawyers page appears when ${s.limits.minForPage} or more lawyers are shown (now ${s.shown}).`),
+      mode === 'owner' && s.firmFeatured && h('p', { class: 'muted' }, `Your Featured plan includes a page of their own for ${s.includedPages.max} lawyers: ${s.includedPages.used} in use.${s.includedPages.used >= s.includedPages.max ? ` A lawyer beyond that can have their own page for $${s.prices.lawyer} a month: ask us for their payment link.` : ''}`),
       s.lawyers.length ? h('ul', { class: 'lwp-list' }, s.lawyers.map(row)) : null,
       h('div', { class: 'row' }, add),
       open === 'new' && form(null),
       h('p', { class: 'muted ed-strength-note' }, 'On your profile every lawyer shows their name, role and years in practice. A page of their own, education, languages, a picture, awards, a direct phone number and a pin on the map belong to a Featured lawyer listing, which a lawyer at a Featured firm can add. What you enter here is kept for when they do. None of this is checked with the law society.'),
-      !s.firmFeatured && mode === 'owner' && h('p', { class: 'ed-lock' }, lockIcon(), 'Your firm is not Featured yet. Featured lawyer listings are available once it is.'),
+      !s.firmFeatured && mode === 'owner' && h('p', { class: 'ed-lock' }, lockIcon(), `Your firm is not Featured yet. A Featured firm includes a page of their own for ${s.includedPages.max} lawyers. Until then a lawyer can claim their listing and have their own page for $${s.prices.lawyer} a month.`),
       out].filter(Boolean));
   }
 

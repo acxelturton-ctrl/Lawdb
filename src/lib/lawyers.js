@@ -200,6 +200,7 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
       ...(stored && found && photo !== found ? { photoFound: found } : {}),
       ...(mine ? { confirmed: true } : {}),
       ...(l.featured === true ? { featured: true } : {}),
+      ...(l.solo === true ? { solo: true } : {}),
       ...(l.hidden === true ? { hidden: true } : {}),
     });
   }
@@ -225,13 +226,14 @@ export function photoStateOf(l, d) {
 // The lawyers a firm's pages may show: none when the firm has switched them off or has fewer than minLawyers(firm) (two, or one when the admin set lawyersSolo).
 // What a visitor sees of a lawyer depends on the plan. Every lawyer a firm lists shows the same: name, role, years in practice and their picture (only a picture that has been
 // confirmed: one the firm added, or one the admin accepted in the Lawyer photos tab; a picture found on a website and not yet decided on is never shown). A Featured lawyer
-// (`featured: true` on the lawyer, which only billing or an admin sets) at a Featured firm also gets a page of their own and shows everything we hold: education, languages,
+// (`featured: true` on the lawyer) also gets a page of their own and shows everything we hold: at a Featured firm (it includes FIRM_LAWYER_PAGES of them, which its owner switches on) or, whatever the
+// firm pays, when the lawyer has an individual plan of their own (`solo: true`, which only billing or an admin sets): education, languages,
 // LinkedIn, the page on the firm's site, awards and achievements, and a direct phone number. The facts stay on record for a lawyer who is not (or no longer) Featured and come
 // back with the plan, so what a firm entered is never lost.
 const basicOf = ({ name, slug, title, callYear, confirmed, photo }) => ({ name, slug, ...(title ? { title } : {}), ...(callYear ? { callYear } : {}), ...(confirmed ? { confirmed } : {}), ...(photo ? { photo } : {}) });
 export function lawyersOf(firm) {
   if (!firm || firm.lawyersOff) return [];
-  const l = cleanLawyers(firm.lawyers, undefined, firm.lawyerPhotos).filter((x) => !x.hidden).map((x) => (firm.featured && x.featured ? x : basicOf(x)));
+  const l = cleanLawyers(firm.lawyers, undefined, firm.lawyerPhotos).filter((x) => !x.hidden).map((x) => (x.featured && (firm.featured || x.solo) ? x : basicOf(x)));
   return l.length >= minLawyers(firm) ? l : [];
 }
 

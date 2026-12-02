@@ -41,7 +41,8 @@ That is all. From then on:
   show). The firm and the signed-in owner's email are fixed to the payment, so it is always matched to the right firm. A coupon or promotion code can be typed on the page.
 - **Lead Marketplace credits.** The marketplace tab shows **Add 100 / 250 / 500 credits** and an **Other amount** box (25 to 5,000 whole credits; one credit is $1 CAD). Each opens a one-time
   Stripe payment for exactly that amount; the same webhook adds the credits once the payment goes through.
-- After paying, Stripe sends the owner back to their dashboard with a thank-you note. The change appears within seconds, as soon as Stripe's webhook arrives.
+- After paying, Stripe sends the buyer to the **thank-you page** (`/thank-you`, `thank-you.html` and `thank-you.js`): it says what they bought, that the change appears within a minute, and for a plan the day they are charged next (a month from today) and that it renews every month until they cancel; for credits, that nothing renews. The same page serves a firm, a credit buyer and a lawyer (`?for=firm|credits|lawyer&firm=<address>`). It is kept out of search results. The change itself appears within seconds, as soon as Stripe's webhook arrives. If the owner leaves the Stripe page without paying they go back to their dashboard.
+- "Manage billing" (cancel, change card) only shows in a firm's dashboard once step 4 is done (`STRIPE_PORTAL_URL`). Until then the thank-you page tells people to write to info@lawdb.ca to cancel.
 - Each owner can open about ten payment pages an hour; amounts outside the range, other people's firms, firms that are already Featured and listings that are not live are refused before Stripe is asked.
 
 Without `STRIPE_SECRET_KEY` the site falls back to payment links (below), and with neither there is simply no Upgrade button (so nobody is ever sent to a page that charges the wrong price).

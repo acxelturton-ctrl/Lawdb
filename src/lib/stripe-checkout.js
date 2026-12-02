@@ -50,9 +50,9 @@ const redact = (v) => String(v ?? '').replace(/\b[sr]k_(?:live|test)_[A-Za-z0-9_
 
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-// What the owner is told when they come back from Stripe. A Checkout page that was abandoned goes back to the same screen.
-export const featuredReturn = (origin, slug) => ({ success: `${origin}/account/?paid=firm#edit/${encodeURIComponent(slug)}`, cancel: `${origin}/account/#edit/${encodeURIComponent(slug)}` });
-export const creditsReturn = (origin, slug) => ({ success: `${origin}/account/?paid=credits#market/${encodeURIComponent(slug)}`, cancel: `${origin}/account/#market/${encodeURIComponent(slug)}` });
+// Where Stripe sends people after paying: the thank-you page (thank-you.html), which says what happens now and when they are charged next. A Checkout page that was abandoned goes back to the same screen.
+export const featuredReturn = (origin, slug) => ({ success: `${origin}/thank-you?for=firm&firm=${encodeURIComponent(slug)}`, cancel: `${origin}/account/#edit/${encodeURIComponent(slug)}` });
+export const creditsReturn = (origin, slug) => ({ success: `${origin}/thank-you?for=credits&firm=${encodeURIComponent(slug)}`, cancel: `${origin}/account/#market/${encodeURIComponent(slug)}` });
 
 // The form fields (Stripe takes a flat form: nested names are written out) for the Featured firm subscription.
 export function featuredFields({ origin, slug, email, firmName }) {
@@ -91,7 +91,7 @@ export function lawyerFields({ origin, firmSlug, lawyerSlug, lawyerName, firmNam
     'subscription_data[metadata][kind]': 'lawyer',
     'subscription_data[metadata][firm]': firmSlug,
     'subscription_data[metadata][lawyer]': lawyerSlug,
-    success_url: `${back}/lawyers?paid=lawyer`,
+    success_url: `${origin}/thank-you?for=lawyer&firm=${encodeURIComponent(firmSlug)}`,
     cancel_url: `${back}/lawyers`,
   };
 }

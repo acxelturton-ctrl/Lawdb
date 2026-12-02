@@ -70,6 +70,25 @@
   if(stats.length){ stats.forEach(function(b){ var n=parseInt(b.textContent.replace(/\D/g,''),10); if(!n) return; var t0=null,dur=1100; b.textContent='0';
     function f(t){ if(!t0) t0=t; var p=Math.min(1,(t-t0)/dur); b.textContent=Math.round(n*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(f); else b.textContent=n; } requestAnimationFrame(f); }); }
 })();
+// The hamburger menu, for every page. Each page also wires it with a small script of its own, but the menu must not depend on that script (a browser that strips or delays inline
+// scripts, a page whose own copy is missing or fails): one delegated handler here opens it, and closes it from the X, the dark area, a link inside it, or the Escape key. It only adds
+// and removes the same "open" classes the pages' own scripts use, so having both is harmless. Coming back to a page with the Back button never shows it left open.
+(function(){
+  if (window.__lawdbMenu) return; window.__lawdbMenu = true;
+  var $ = function(id){ return document.getElementById(id); };
+  function set(open){
+    var d = $('menuDrawer'), o = $('menuOverlay'); if (!d || !o) return;
+    d.classList.toggle('open', open); o.classList.toggle('open', open);
+    var t = $('menuToggle'); if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest('#menuToggle')) set(true);
+    else if (t.closest('#menuClose') || t.closest('#menuOverlay') || t.closest('#menuDrawer a')) set(false);
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') set(false); });
+  window.addEventListener('pageshow', function(e){ if (e.persisted) set(false); });
+})();
 // Once someone has signed in on this device, the site shows the member side (avatar, account panel, phone tab bar).
 (function(){ try{ if(localStorage.getItem('lawdb_in')!=='1') return;
   var swap=function(){ [].forEach.call(document.querySelectorAll('a[href="/account/"]'),function(a){ if(/^\s*Sign in\s*$/.test(a.textContent)) a.textContent='My account'; });
@@ -80,7 +99,7 @@
    Sends nothing for anyone whose browser says Do Not Track / Global Privacy Control, nothing from the member and admin areas, and nothing from a browser the site owner has marked as theirs (lawdb_skip).
    Pages that run before this file loads queue their messages on window.lwq; they are sent from here. */
 (function(){
-  var queued = window.lwq || [];
+  var queued = Array.isArray(window.lwq) ? window.lwq : []; /* a second copy of this file must not choke on the object the first one left there */
   var path = location.pathname.replace(/\/+$/,'') || '/';
   var mine = false; /* the site owner's own devices: a note in this browser, set when the admin area is opened on it (Traffic tab turns it off) */
   try{ mine = localStorage.getItem('lawdb_skip') === '1'; }catch(e){}

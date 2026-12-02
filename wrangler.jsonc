@@ -37,7 +37,7 @@
     "MAIL_FROM_NAME": "LawDB",
     // Paying: the Featured FIRM plan (CAD $199/month, src/lib/plans.js) and Lead Marketplace credits are paid on Stripe Checkout pages that the site makes itself, as soon as the
     // STRIPE_SECRET_KEY secret exists (a restricted key; docs/STRIPE_SETUP.md). Nothing else is needed here.
-    // This stays blank on purpose: the payment link that used to be here was the old $89 price, so it would have charged the wrong amount. (It is set to "" rather than removed because
+    // This stays blank on purpose: the payment link that used to be here was at an old price, so it would have charged the wrong amount. (It is set to "" rather than removed because
     // "keep_vars" above would keep the old value on the live site.) A $199 recurring payment link may go here as a fallback for when there is no key; never a link at another price.
     "STRIPE_PAYMENT_LINK": ""
   },

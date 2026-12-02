@@ -20,7 +20,7 @@ INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (35, '2026-10-14', '2
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (36, '2026-10-14', '2026-10-15 03:30:18', 'LinkedIn-style network: new Follow button, My network, feed dot; SEO and scale pass');
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (37, '2026-10-15', '2026-10-15 09:30:05', 'Profile photo and cover photo for members');
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (38, '2026-10-15', '2026-10-15 09:58:14', 'Approving a listing no longer needs latitude and longitude');
-INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (39, '2026-10-15', '2026-10-15 11:15:06', 'Featured plan is now $89 a month, with the new recurring payment link');
+INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (39, '2026-10-15', '2026-10-15 11:15:06', 'Featured plan launched, with a recurring payment link');
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (40, '2026-10-15', '2026-10-15 11:15:11', 'For Law Firms: Featured picture instead of the four-card section');
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (41, '2026-10-15', '2026-10-15 11:18:31', 'Map look: match the Featured picture (cream, light blue, soft green, gold pins)');
 INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (42, '2026-10-15', '2026-10-15 11:46:26', 'Rebuild List Your Firm as a self-serve page');

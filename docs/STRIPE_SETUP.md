@@ -65,7 +65,7 @@ The prices are set once, in `src/lib/plans.js` (`FIRM_PRICE`, `LAWYER_PRICE`); t
 `scripts/test-plans.mjs` fails if any page states a different price. The checkout reads the same number, so a price changes in one file.
 
 - **Featured firm, $199 / month**: with `STRIPE_SECRET_KEY` set, the Upgrade button makes the page itself (step 3). Without it, a recurring Stripe payment link in `STRIPE_PAYMENT_LINK`
-  (wrangler.jsonc) is used, opened with `client_reference_id=<firm slug>`. That variable is **blank on purpose**: the link that used to be there was the old $89 price. Only ever put a
+  (wrangler.jsonc) is used, opened with `client_reference_id=<firm slug>`. That variable is **blank on purpose**: the link that used to be there was at an old, lower price. Only ever put a
   $199 recurring link there.
 - **Featured lawyer, $99 / month**: not sold online yet. Today a lawyer claims their profile (the form sends the admin an email), the admin checks them against the law society, and a Featured
   lawyer listing is switched on by hand in the admin's Lawyers panel ("Make Featured lawyer"). Billing that switches it on by itself, from a lawyer's own dashboard, is the next step; it takes

@@ -113,7 +113,7 @@ ok(topUpButtons('smith-law-toronto').map((b) => `${b.credits}:${b.url}`).join() 
   ok((await p({ STRIPE_SECRET_KEY: KEY }, { featured: 0, status: 'pending' })).upgradeUrl === null, 'a listing that is not live cannot be upgraded');
 }
 
-// ---- the old $89 link is switched off, and its address is nowhere in the config
+// ---- the old, lower-priced payment link is switched off, and its address is nowhere in the config
 {
   const wrangler = readFileSync('wrangler.jsonc', 'utf8');
   ok(/"STRIPE_PAYMENT_LINK"\s*:\s*""/.test(wrangler), 'wrangler.jsonc sets the payment link blank (an empty value replaces the old one on the live site; just deleting the line would not, because of keep_vars)');

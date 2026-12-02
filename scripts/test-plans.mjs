@@ -36,6 +36,10 @@ for (const f of files) {
 }
 ok(stated > 600 && wrong.length === 0, `${stated} price statements about Featured in ${files.length} files, none but $${FIRM_PRICE} and $${LAWYER_PRICE}${wrong.length ? ` (${wrong.slice(0, 4).join(' | ')})` : ''}`);
 
+// the old $89 price is gone from every page and source file (it was the first Featured price; nothing may quote it any more)
+const oldPrice = files.filter((f) => /\$\s?89\b/.test(readFileSync(f, 'utf8')));
+ok(oldPrice.length === 0, `the old $89 price is nowhere on the site or in its code${oldPrice.length ? ` (${oldPrice.slice(0, 4).join(', ')})` : ''}`);
+
 // the pitch pages
 const page = (f) => readFileSync(f, 'utf8');
 const fx = page('for-firms.html'), ly = page('list-your-firm.html'), how = page('how-it-works.html');

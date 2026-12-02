@@ -61,7 +61,8 @@ ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'the story use
 
 // ---- the owner's LinkedIn: the plain profile address, no share-tracking parts, named in the structured data too
 ok(/<a href="https:\/\/www\.linkedin\.com\/in\/lawdb" target="_blank" rel="me noopener">LinkedIn<\/a>/.test(main) && !/utm_|\?trk=|share_via/.test(page), 'a link to the owner\'s LinkedIn, without the tracking parts a share link carries');
-ok(JSON.stringify(ld.mainEntity.sameAs) === JSON.stringify(['https://www.linkedin.com/in/lawdb']), 'structured data names the same profile');
+ok(/<a href="https:\/\/x\.com\/lawdbca" target="_blank" rel="me noopener">X<\/a>/.test(main), 'a link to the owner\'s X profile');
+ok(JSON.stringify(ld.mainEntity.sameAs) === JSON.stringify(['https://www.linkedin.com/in/lawdb', 'https://x.com/lawdbca']), 'structured data names the same two profiles');
 
 // ---- what must never be on it
 ok(!/\b\d{3}[-. )]+\d{3}[-. ]\d{4}\b/.test(words) && !/tel:/.test(main), 'no phone number');

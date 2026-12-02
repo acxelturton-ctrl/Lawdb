@@ -6,6 +6,7 @@ import { sha256Hex } from '../lib/crypto.js';
 import { audit } from '../lib/audit.js';
 import { mailInBackground, marketplaceReceivedEmail, marketplaceHeldEmail, marketplaceReportEmail, marketplaceReportDecisionEmail } from '../lib/email.js';
 import * as mk from '../lib/marketplace.js';
+import { checkoutEnabled, topUpButtons, TOPUP_MIN, TOPUP_MAX } from '../lib/stripe-checkout.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
 const originOf = (env, url) => env.SITE_ORIGIN || url.origin;
@@ -70,8 +71,10 @@ async function openAndEligible(env, slug) {
   return mk.firmState(env, slug);
 }
 
-// Top-up buttons: Stripe payment links the admin set in STRIPE_TOPUP_LINKS ({"50": "https://buy.stripe.com/..."}), each opened with the firm's slug as client_reference_id.
+// Top-up buttons. With a Stripe key (STRIPE_SECRET_KEY) they are our own checkout route, one per preset amount and an "other amount" box (src/routes/checkout.js); without one,
+// the Stripe payment links the admin set in STRIPE_TOPUP_LINKS ({"50": "https://buy.stripe.com/..."}), each opened with the firm's slug as client_reference_id.
 function topUps(env, user, slug) {
+  if (checkoutEnabled(env)) return topUpButtons(slug);
   let links = {};
   try { links = JSON.parse(env.STRIPE_TOPUP_LINKS || '{}'); } catch { /* none */ }
   return Object.entries(links).filter(([c, u]) => /^\d{1,5}$/.test(c) && /^https:\/\/buy\.stripe\.com\//.test(String(u))).sort((a, b) => a[0] - b[0])
@@ -88,7 +91,7 @@ export async function firmGet({ request, env, params }) {
   const s = await openAndEligible(env, params.slug);
   const cfg = await mk.getConfig(env);
   return reply({
-    open: true, eligible: true, firm: { name: s.name, featured: s.featured }, balance: s.balance, prefs: s.prefs, alerts: s.alerts, topUps: topUps(env, user, params.slug),
+    open: true, eligible: true, firm: { name: s.name, featured: s.featured }, balance: s.balance, prefs: s.prefs, alerts: s.alerts, topUps: topUps(env, user, params.slug), topUpRange: checkoutEnabled(env) ? { min: TOPUP_MIN, max: TOPUP_MAX } : null,
     areas: mk.AREA_LABEL, provinces: mk.PROVINCE_CODES,
     rules: { headStartMinutes: cfg.headStartMinutes, fullHours: cfg.fullHours, discountPercent: cfg.discountPercent, expiryDays: cfg.expiryDays, reportHours: cfg.reportHours },
   });

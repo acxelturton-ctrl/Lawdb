@@ -5,7 +5,8 @@
 //   Featured firm        FIRM_PRICE per month: priority placement, the firm's own page, analytics, enquiries (the Featured benefits), and the right for its lawyers to go Featured too
 //   Featured lawyer      LAWYER_PRICE per month, only at a Featured firm: a profile page of their own, education, languages, awards, a direct phone number and their own pin on the map
 //
-// The two Stripe payment links are set in wrangler.jsonc (STRIPE_PAYMENT_LINK for the firm plan, STRIPE_LAWYER_PAYMENT_LINK for the lawyer plan); docs/STRIPE_SETUP.md says how.
+// The firm plan is sold on a Stripe Checkout page the site makes itself at FIRM_PRICE (src/lib/stripe-checkout.js, needs the STRIPE_SECRET_KEY secret; docs/STRIPE_SETUP.md). The lawyer plan is not
+// sold online yet: a Featured lawyer is switched on by hand in the admin.
 export const FIRM_PRICE = 199;
 export const LAWYER_PRICE = 99;
 export const TRIAL_DAYS = 30;

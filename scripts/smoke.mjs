@@ -25,6 +25,10 @@ const ok = (cond, label) => {
 };
 let cookie = '';
 // Every request comes from a made-up address per run, so rate limits never interfere between reruns.
+// The site's own "pay by card" (src/routes/checkout.js) only runs when a Stripe key is set. CI and this computer set a made-up one in .dev.vars, pointed at a stand-in for
+// api.stripe.com on 127.0.0.1:8796 that this script starts (STRIPE_SECRET_KEY, STRIPE_API_BASE). Without them the Upgrade button is a payment link, or absent.
+const KEYED_CHECKOUT = existsSync('.dev.vars') && /^STRIPE_SECRET_KEY=/m.test(readFileSync('.dev.vars', 'utf8'));
+const upgradeMode = (url, slug) => (url === `/api/account/firms/${slug}/upgrade` ? 'route' : /^https:\/\/buy\.stripe\.com\//.test(url || '') ? 'link' : url === null ? 'none' : 'bad');
 const RUN_IP = `192.0.2.${1 + Math.floor(Math.random() * 250)}`;
 // The sign-up limits count per address, so two tests that happen to draw the same made-up address would make a limit test fail by chance: every draw is new.
 const usedIps = new Set();
@@ -650,7 +654,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // a Basic firm gets every enquiry by email but cannot read or manage them in the dashboard (that is a Featured benefit)
   const locked = await call('GET', '/api/account/firms/achkar-law/leads');
   ok(locked.status === 200 && locked.data.locked === true && locked.data.summary.total >= 1 && locked.data.leads.length === 0 && !JSON.stringify(locked.data).includes(note1), 'a Basic owner sees only the count, not the enquiries');
-  ok(locked.data.upgradeUrl === null || /^https:\/\/buy\.stripe\.com\//.test(locked.data.upgradeUrl), 'a Basic owner is offered the upgrade');
+  ok(upgradeMode(locked.data.upgradeUrl, 'achkar-law') !== 'bad', 'a Basic owner is offered the upgrade (our own checkout, a payment link, or nothing when neither is set up)');
   ok((await call('GET', '/api/account/firms/achkar-law/leads.csv')).status === 403, 'a Basic owner cannot export enquiries');
   ok((await call('PATCH', '/api/account/leads/1', { status: 'contacted' })).status === 403 || (await call('PATCH', '/api/account/leads/1', { status: 'contacted' })).status === 404, 'a Basic owner cannot manage enquiries');
   const me0 = (await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === 'achkar-law');
@@ -1181,6 +1185,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o1.jar);
 
   // Stripe: a signed payment makes a verified owner's firm Featured; the end of the subscription reverses it
+  const stripeSeen = []; let stripeMode = 'ok'; // what the stand-in for api.stripe.com was asked, and whether it is working (filled in by the checkout tests below)
   const WHSEC = process.env.SMOKE_STRIPE_SECRET || 'whsec_smoke_test_secret';
   const evId = () => 'evt_' + Math.random().toString(36).slice(2, 12);
   const mkEvent = (type, object, id = evId()) => ({ id, object: 'event', type, data: { object } });
@@ -1213,8 +1218,54 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // the owner's plan card
   as(o1.jar);
   const plan0 = (await call('GET', '/api/account/firms/achkar-law/plan')).data;
-  const upUrl = new URL(plan0.upgradeUrl);
-  ok(plan0.featured === false && plan0.price === '$199 / month' && upUrl.origin === 'https://buy.stripe.com' && upUrl.searchParams.get('client_reference_id') === 'achkar-law' && upUrl.searchParams.get('prefilled_email') === ownerEmail1 && plan0.portalUrl === null, 'a Basic firm\'s owner gets an upgrade link with the firm and email attached');
+  const mode0 = upgradeMode(plan0.upgradeUrl, 'achkar-law');
+  const upUrl = mode0 === 'link' ? new URL(plan0.upgradeUrl) : null;
+  ok(plan0.featured === false && plan0.price === '$199 / month' && mode0 !== 'bad' && (mode0 !== 'link' || (upUrl.origin === 'https://buy.stripe.com' && upUrl.searchParams.get('client_reference_id') === 'achkar-law' && upUrl.searchParams.get('prefilled_email') === ownerEmail1)) && plan0.portalUrl === null, 'a Basic firm\'s owner gets an upgrade button (a payment link has the firm and email attached)');
+  ok(KEYED_CHECKOUT ? mode0 === 'route' : mode0 !== 'route', KEYED_CHECKOUT ? 'with a Stripe key the button is the site\'s own checkout route' : 'without a Stripe key the button is not the checkout route');
+
+  // Pay by card: the site's own checkout makes the Stripe page at the right price and fixes the firm and the owner's email to it
+  if (KEYED_CHECKOUT) {
+    const stripeApi = http.createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        stripeSeen.push({ path: req.url, method: req.method, auth: req.headers.authorization || '', type: req.headers['content-type'] || '', form: Object.fromEntries(new URLSearchParams(raw)) });
+        if (stripeMode === 'down') { res.writeHead(500, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { type: 'api_error', message: 'something broke' } })); }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ id: 'cs_test_' + stripeSeen.length, url: 'https://checkout.stripe.com/c/pay/cs_test_' + stripeSeen.length }));
+      });
+    });
+    await new Promise((r, rej) => { stripeApi.once('error', rej); stripeApi.listen(8796, '127.0.0.1', r); });
+    stripeApi.unref();
+    const UP = '/api/account/firms/achkar-law/upgrade';
+    const lastSent = () => stripeSeen[stripeSeen.length - 1] || {};
+    as(o1.jar);
+    const n0 = stripeSeen.length;
+    const up = await call('GET', UP);
+    const sent = lastSent(), f = sent.form || {};
+    ok(up.status === 303 && /^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_/.test(up.headers.get('location') || '') && stripeSeen.length === n0 + 1, 'Upgrade to Featured opens a Stripe payment page that the site made');
+    ok(sent.method === 'POST' && sent.path === '/v1/checkout/sessions' && /^Bearer sk_test_/.test(sent.auth) && sent.type.startsWith('application/x-www-form-urlencoded'), 'it asks Stripe for the page with the secret key, as a form');
+    ok(f.mode === 'subscription' && f['line_items[0][price_data][unit_amount]'] === '19900' && f['line_items[0][price_data][currency]'] === 'cad' && f['line_items[0][price_data][recurring][interval]'] === 'month' && f['line_items[0][quantity]'] === '1', 'the page is a $199 CAD monthly subscription (the price comes from plans.js)');
+    ok(f.client_reference_id === 'achkar-law' && f.customer_email === ownerEmail1.toLowerCase(), 'the firm and the signed-in owner\'s email are fixed to the payment, so it is matched to them');
+    ok((f.success_url || '').endsWith('/account/?paid=firm#edit/achkar-law') && (f.cancel_url || '').endsWith('/account/#edit/achkar-law') && !JSON.stringify(up.headers).includes('sk_test'), 'Stripe sends the owner back to their dashboard, and the key is nowhere in the answer');
+    cookie = '';
+    const out = await call('GET', UP);
+    ok(out.status === 303 && out.headers.get('location') === '/account/' && stripeSeen.length === n0 + 1, 'signed out, the owner is sent to sign in and Stripe is not asked');
+    as(o2.jar);
+    const other = await call('GET', UP);
+    ok(other.status === 303 && other.headers.get('location') === '/account/?pay=no#edit/achkar-law' && stripeSeen.length === n0 + 1, 'someone who does not manage the firm cannot open a payment page for it');
+    as(o1.jar);
+    const nope = await call('GET', '/api/account/firms/no-such-firm-zz/upgrade');
+    ok(nope.status === 303 && nope.headers.get('location') === '/account/?pay=no#edit/no-such-firm-zz' && stripeSeen.length === n0 + 1, 'a firm that does not exist gets none either');
+    stripeMode = 'down';
+    const dn = await call('GET', UP);
+    stripeMode = 'ok';
+    ok(dn.status === 303 && dn.headers.get('location') === '/account/?pay=error#edit/achkar-law' && !(dn.headers.get('location') || '').includes('broke'), 'when Stripe is down the owner is sent back with a short code, never Stripe\'s own words');
+    // each owner may open only so many payment pages an hour (each one is a real object at Stripe)
+    let busy = null;
+    for (let i = 0; i < 12 && !busy; i++) { const r = await call('GET', UP); if ((r.headers.get('location') || '').includes('pay=busy')) busy = r; }
+    ok(!!busy && busy.headers.get('location') === '/account/?pay=busy#edit/achkar-law', 'opening payment pages over and over is stopped after a few');
+  }
   as(o2.jar);
   ok((await call('GET', '/api/account/firms/achkar-law/plan')).status === 403, 'another owner cannot see this plan');
   cookie = '';
@@ -1229,6 +1280,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(JSON.parse((await getRaw('/firms_data.json')).text).find((f) => f.slug === 'achkar-law').featured === true, 'the directory shows it as Featured');
   const planA = (await planOf(o1.jar, 'achkar-law')).data;
   ok(planA.featured && planA.subscription.status === 'active' && planA.upgradeUrl === null && /^https:\/\/billing\.stripe\.com/.test(planA.portalUrl), 'the owner now sees Featured and a manage-billing link');
+  if (KEYED_CHECKOUT) { const n = stripeSeen.length; as(o1.jar); const again = await call('GET', '/api/account/firms/achkar-law/upgrade'); ok(again.headers.get('location') === '/account/?pay=no#edit/achkar-law' && stripeSeen.length === n, 'a firm that is already Featured cannot be sold Featured twice'); }
   ok((await auditSubjects()).includes('Achkar Law is now Featured on LawDB'), 'the owner is emailed that they are Featured');
   cookie = '';
   ok((await stripePost(subEvent('customer.subscription.updated', subA, 'active', { cancel_at_period_end: true }))).status === 200, 'a renewal/cancel-at-period-end notice is accepted');
@@ -1241,7 +1293,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   ok((await stripePost(subEvent('customer.subscription.updated', subA, 'active'))).status === 200, 'the card works again');
   ok((await stripePost(subEvent('customer.subscription.deleted', subA, 'canceled'))).status === 200 && await firmFeatured('achkar-law') === false, 'when the subscription ends the firm goes back to Basic');
-  ok((await planOf(o1.jar, 'achkar-law')).data.upgradeUrl !== null, 'and the owner can upgrade again');
+  ok((await planOf(o1.jar, 'achkar-law')).data.upgradeUrl !== null || !KEYED_CHECKOUT, 'and the owner can upgrade again (when upgrading is set up)');
   ok((await auditSubjects()).includes('Achkar Law: Featured listing ended'), 'the owner is emailed that it ended');
 
   // a payment we cannot match to an owner changes nothing and waits for the admin
@@ -1348,7 +1400,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o1.jar); // (auditSubjects looks at the activity log as the admin)
   ok((await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === SLUG).trialEnds, 'the dashboard knows the free month is running');
   const planT = (await call('GET', `/api/account/firms/${SLUG}/plan`)).data;
-  ok(planT.trial.status === 'active' && /^https:\/\/buy\.stripe\.com\//.test(planT.upgradeUrl) && new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG && planT.trialAvailable === false, 'the plan card shows the running free month, with the link to keep Featured');
+  const modeT = upgradeMode(planT.upgradeUrl, SLUG);
+  ok(planT.trial.status === 'active' && modeT !== 'bad' && (modeT !== 'link' || new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG) && (!KEYED_CHECKOUT || modeT === 'route') && planT.trialAvailable === false, 'the plan card shows the running free month, with the button to keep Featured');
 
   // a second address for enquiries: a Featured benefit, never public
   const INTAKE = `intake-${run}@achkar-intake.example`;
@@ -1422,7 +1475,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await auditSubjects()).some((x) => /Achkar Law: your free month has ended/.test(x || '')), 'and the owner is emailed a recap');
   as(o1.jar);
   const ended = (await call('GET', `/api/account/firms/${SLUG}/analytics`)).data;
-  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && ended.plan.upgradeUrl !== null && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free month');
+  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && (ended.plan.upgradeUrl !== null || !KEYED_CHECKOUT) && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free month');
   ok((await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 409, 'a firm gets one free month; a second is refused');
   const toOwnerOnly = await leadTo('after');
   ok(toOwnerOnly.status === 201 && !toOwnerOnly.to.includes(INTAKE) && toOwnerOnly.to.includes(ownerEmail1.toLowerCase()), 'back on Basic, enquiries go only to the people who manage the listing (the second address is kept, not used)');
@@ -1580,6 +1633,27 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     as(o4.jar);
     ok((await call('GET', B)).data.balance === 150 && (await call('GET', `${B}/ledger`)).data.ledger.filter((r) => r.type === 'topup').length === 1, 'the top-up added 50 credits, once');
     as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: -50, type: 'adjust' }); // back to 100 for the tests below
+
+    // buying credits by card: preset buttons and an "other amount", each a link to the site's own checkout, with the firm and the owner fixed to the payment
+    if (KEYED_CHECKOUT) {
+      as(o4.jar);
+      const info = (await call('GET', B)).data;
+      ok(info.topUps.map((t) => t.credits).join() === '100,250,500' && info.topUps[0].url === `${B}/topup?dollars=100` && info.topUpRange.min === 25 && info.topUpRange.max === 5000, 'the marketplace tab offers 100, 250 and 500 credits and an "other amount" range');
+      const seen0 = stripeSeen.length;
+      const tp = await call('GET', `${B}/topup?dollars=400`);
+      const sent = stripeSeen[stripeSeen.length - 1] || {}, f = sent.form || {};
+      ok(tp.status === 303 && /^https:\/\/checkout\.stripe\.com\//.test(tp.headers.get('location') || '') && stripeSeen.length === seen0 + 1, 'buying credits opens a Stripe payment page');
+      ok(f.mode === 'payment' && f['line_items[0][price_data][unit_amount]'] === '40000' && f['line_items[0][price_data][currency]'] === 'cad' && f.client_reference_id === `mp:${MB}` && f.customer_email === `owner4-${run}@example.com`.toLowerCase() && (f.success_url || '').endsWith(`/account/?paid=credits#market/${MB}`), 'it is one payment of 400 CAD for 400 credits, with the firm and the owner\'s email attached');
+      for (const bad of ['5', '24', '5001', '99999', 'abc', '12.5', '-100', '1e3', '']) {
+        const r = await call('GET', `${B}/topup${bad === '' ? '' : `?dollars=${encodeURIComponent(bad)}`}`);
+        ok(r.status === 303 && r.headers.get('location') === `/account/?pay=amount#market/${MB}`, `an amount of "${bad}" is refused before Stripe is asked`);
+      }
+      ok(stripeSeen.length === seen0 + 1, 'and none of those reached Stripe');
+      as(o3.jar);
+      ok((await call('GET', `${B}/topup?dollars=100`)).headers.get('location') === `/account/?pay=market#market/${MB}` && stripeSeen.length === seen0 + 1, 'another firm\'s owner cannot buy credits for this firm');
+      cookie = '';
+      ok((await call('GET', `${B}/topup?dollars=100`)).headers.get('location') === '/account/' && stripeSeen.length === seen0 + 1, 'signed out, the buyer is sent to sign in');
+    }
 
     // intake: consent is required, junk is not listed, sensitive requests wait, a good one is listed once
     cookie = '';

@@ -741,6 +741,29 @@ async function loadMe() {
   memberships = data.memberships;
 }
 
+// Coming back from Stripe (?paid=firm|credits), or sent back because a payment page could not be opened (?pay=<code>): one short message above the view, then the address is cleaned.
+// Only fixed words, chosen by a short code, are ever shown (a link someone else made cannot put its own text on this page).
+const PAY_NOTES = {
+  'paid=firm': ['msg-ok', 'Thank you, your payment went through. Your listing turns Featured within a minute. If it still says Basic, refresh this page.'],
+  'paid=credits': ['msg-ok', 'Thank you, your payment went through. Your credits are added within a minute. Refresh the page if the balance has not changed yet.'],
+  'pay=unavailable': ['msg-err', 'Paying online is not available right now. Please write to info@lawdb.ca and we will set it up for you.'],
+  'pay=busy': ['msg-err', 'You opened several payment pages in a short time. Please wait a little and try again.'],
+  'pay=error': ['msg-err', 'We could not open the payment page just now. Please try again in a minute.'],
+  'pay=amount': ['msg-err', 'Please choose a whole number of credits within the range shown.'],
+  'pay=market': ['msg-err', 'Credits can be bought once the Lead Marketplace is open and your firm is verified.'],
+  'pay=no': ['msg-err', 'This firm cannot be upgraded from here. It may already be Featured, or it is an office page that follows its main listing.'],
+};
+function payNote() {
+  const q = new URLSearchParams(location.search);
+  const key = q.has('paid') ? `paid=${q.get('paid')}` : q.has('pay') ? `pay=${q.get('pay')}` : '';
+  if (!key) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const n = PAY_NOTES[key];
+  return n ? note(n[0], n[1]) : null;
+}
+let pendingPayNote = payNote();
+const withPayNote = (view) => { const n = pendingPayNote; pendingPayNote = null; return n ? h('div', null, n, view) : view; };
+
 let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq; // a slower, older render must never overwrite a newer one
@@ -756,13 +779,13 @@ async function render() {
     else if (tab === 'network') view = await viewNetwork();
     else if (tab === 'saved') view = await viewSaved();
     else if (tab === 'profile') view = await viewProfile();
-    else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', view, { wide: true })); }
+    else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', withPayNote(view), { wide: true })); }
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'market') view = await viewMarketTab(arg);
     else if (name === 'stats') view = viewStats(arg);
     else { await loadMe(); view = viewFirms(); }
     if (seq !== renderSeq) return;
-    mount(shell(tab, view));
+    mount(shell(tab, withPayNote(view)));
   } catch (err) {
     if (err.status === 401) return boot();
     if (seq !== renderSeq) return;

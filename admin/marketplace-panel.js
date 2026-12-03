@@ -22,14 +22,17 @@ export async function viewMarketplaceAdmin() {
     const prices = Object.entries(d.areas).map(([k, label]) => styled(h('label', null, label, styled(h('input', { type: 'number', min: 1, value: String(c.prices[k]), 'data-price': k }), { width: '5.5em' })), { display: 'inline-flex', gap: '6px', alignItems: 'center', margin: '4px 14px 4px 0' }));
     const hold = Object.entries(d.areas).map(([k, label]) => styled(h('label', null, h('input', { type: 'checkbox', 'data-hold': k, checked: c.holdAreas.includes(k) }), label), { display: 'inline-flex', gap: '6px', margin: '4px 14px 4px 0' }));
     const holdSrc = Object.entries(d.sources).map(([k, label]) => styled(h('label', null, h('input', { type: 'checkbox', 'data-hold-source': k, checked: (c.holdSources || []).includes(k) }), label), { display: 'inline-flex', gap: '6px', margin: '4px 14px 4px 0' }));
+    const freeBox = h('input', { type: 'checkbox', checked: c.featuredFree !== false });
     const rules = h('div', null,
       h('p', null, 'Full price for the first ', num('fullHours', c.fullHours, 'any'), ' hours, then ', num('discountPercent', c.discountPercent), '% off, and the inquiry expires after ', num('expiryDays', c.expiryDays, 'any'), ' days.'),
       h('p', null, 'Featured firms see a new inquiry ', num('headStartMinutes', c.headStartMinutes, 'any'), ' minutes before everyone else. A bad-lead report is allowed for ', num('reportHours', c.reportHours, 'any'), ' hours after unlocking.'),
+      h('p', null, h('label', null, freeBox, ' Firms that pay for Featured (an active subscription: not the free month, not Featured set by hand) unlock inquiries for free. At most '), num('featuredFreeCap', c.featuredFreeCap), ' free unlocks a month each (0 = no limit); after that the usual price.'),
       h('p', null, 'Alerts: up to ', num('alertWaveSize', c.alertWaveSize), ' firms per wave, ', num('alertGapMinutes', c.alertGapMinutes, 'any'), ' minutes apart, at most ', num('alertMaxWaves', c.alertMaxWaves), ' waves. Welcome credits for a firm that joins: ', num('welcomeCredits', c.welcomeCredits), '.'));
     const save = h('button', { class: 'primary', type: 'button', onclick: async (e) => {
       e.target.disabled = true;
       const body = { prices: {}, holdAreas: [], holdSources: [] };
       for (const el of rules.querySelectorAll('[data-k]')) body[el.dataset.k] = Number(el.value);
+      body.featuredFree = freeBox.checked;
       for (const el of prices) body.prices[el.querySelector('input').dataset.price] = Number(el.querySelector('input').value);
       for (const el of hold) if (el.querySelector('input').checked) body.holdAreas.push(el.querySelector('input').dataset.hold);
       for (const el of holdSrc) if (el.querySelector('input').checked) body.holdSources.push(el.querySelector('input').dataset.holdSource);
@@ -54,7 +57,7 @@ export async function viewMarketplaceAdmin() {
       h('div', { class: 'card' }, h('h2', null, c.open ? 'The Lead Marketplace is open' : 'The Lead Marketplace is closed'),
         h('p', { class: 'muted' }, c.open ? 'People can send requests, verified firms can unlock them, and alerts go out.' : 'Nothing below is reachable by the public or by firms until you open it. The public page says nothing is available yet.'), toggle),
       h('div', { class: 'lx-tiles' }, stat('Listed now', s.leads.approved || 0), stat('On hold', s.leads.held || 0), stat('Unlocked', s.unlocks), stat('Net revenue', credits(s.netRevenue)), stat('Firms', s.firms), stat('Firm balances', credits(s.balances)), stat('Open reports', s.openReports)),
-      h('p', { class: 'muted small' }, `Credits are dollars. Sold by unlocks: ${credits(s.creditsSold)}, refunded: ${credits(s.creditsRefunded)}. Top-ups: ${credits(s.topUps)} in ${s.topUpCount} payments. Granted or adjusted by you: ${credits(s.granted)}.`),
+      h('p', { class: 'muted small' }, `Credits are dollars. Sold by unlocks: ${credits(s.creditsSold)}, refunded: ${credits(s.creditsRefunded)}. Top-ups: ${credits(s.topUps)} in ${s.topUpCount} payments. Granted or adjusted by you: ${credits(s.granted)}. Unlocked free by paying Featured firms: ${s.freeUnlocks || 0}.`),
       h('div', { class: 'card' }, h('h2', null, 'Prices (credits)'), h('div', null, prices), h('h2', null, 'Rules'), rules,
         h('h2', null, 'Always hold for review'), h('p', { class: 'muted small' }, 'Inquiries that mention abuse, violence, self-harm, threats or a minor always wait for you. Tick a practice area to hold all of its inquiries too.'), h('div', null, hold),
         h('h2', null, 'Review a whole door'), h('p', { class: 'muted small' }, 'Tick a door to hold every inquiry that comes through it until you approve it. A good way to start a new door: let it fill in review, and untick it once the inquiries are good.'), h('div', null, holdSrc),

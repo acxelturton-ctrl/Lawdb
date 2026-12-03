@@ -111,7 +111,7 @@ export async function firmGet({ request, env, params }) {
   const s = await openAndEligible(env, params.slug);
   const cfg = await mk.getConfig(env);
   return reply({
-    open: true, eligible: true, firm: { name: s.name, featured: s.featured }, balance: s.balance, prefs: s.prefs, alerts: s.alerts, topUps: topUps(env, user, params.slug), topUpRange: checkoutEnabled(env) ? { min: TOPUP_MIN, max: TOPUP_MAX } : null,
+    open: true, eligible: true, firm: { name: s.name, featured: s.featured, paying: s.paying }, included: await mk.includedStatus(env, cfg, s), balance: s.balance, prefs: s.prefs, alerts: s.alerts, topUps: topUps(env, user, params.slug), topUpRange: checkoutEnabled(env) ? { min: TOPUP_MIN, max: TOPUP_MAX } : null,
     areas: mk.AREA_LABEL, provinces: mk.PROVINCE_CODES,
     rules: { headStartMinutes: cfg.headStartMinutes, fullHours: cfg.fullHours, discountPercent: cfg.discountPercent, expiryDays: cfg.expiryDays, reportHours: cfg.reportHours },
   });
@@ -128,13 +128,14 @@ export async function firmBoard({ request, env, params, url }) {
   const state = await openAndEligible(env, params.slug);
   const q = url.searchParams;
   const leads = await mk.board(env, state, { widen: q.get('widen') === '1', area: q.get('area') || '', province: (q.get('province') || '').toUpperCase(), city: (q.get('city') || '').slice(0, 60) });
-  return reply({ leads, balance: state.balance });
+  return reply({ leads, balance: state.balance, included: await mk.includedStatus(env, await mk.getConfig(env), state) });
 }
 export async function firmUnlock({ request, env, params }) {
   await ownerOf(env, request, params.slug);
   const state = await openAndEligible(env, params.slug);
   const unlocked = await mk.unlockLead(env, state, clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER));
-  return reply({ ok: true, lead: unlocked, balance: (await mk.firmState(env, params.slug)).balance });
+  const after = await mk.firmState(env, params.slug);
+  return reply({ ok: true, lead: unlocked, balance: after.balance, included: await mk.includedStatus(env, await mk.getConfig(env), after) });
 }
 export async function firmUnlocked({ request, env, params }) {
   await ownerOf(env, request, params.slug);
@@ -163,7 +164,7 @@ export async function adminOverview({ request, env }) {
   const [cfg, leads, money, firms, reports, doors] = await Promise.all([
     mk.getConfig(env),
     env.DB.prepare('SELECT status, COUNT(*) AS n FROM marketplace_leads GROUP BY status').all(),
-    env.DB.prepare("SELECT type, COUNT(*) AS n, SUM(amount) AS credits FROM marketplace_ledger GROUP BY type").all(),
+    env.DB.prepare("SELECT type, COUNT(*) AS n, SUM(amount) AS credits, SUM(CASE WHEN amount = 0 THEN 1 ELSE 0 END) AS free FROM marketplace_ledger GROUP BY type").all(),
     env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(balance), 0) AS balance FROM marketplace_firms').first(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_reports WHERE status = 'open'").first(),
     env.DB.prepare('SELECT source, status, COUNT(*) AS n FROM marketplace_leads GROUP BY source, status').all(), // which door each inquiry came through, and what became of it
@@ -174,7 +175,7 @@ export async function adminOverview({ request, env }) {
   const sold = -(by.unlock?.credits || 0), refunded = by.refund?.credits || 0;
   return reply({
     config: cfg, defaults: mk.DEFAULTS, areas: mk.AREA_LABEL, sources: mk.SOURCES, bySource,
-    stats: { leads: Object.fromEntries(leads.results.map((r) => [r.status, r.n])), unlocks: by.unlock?.n || 0, creditsSold: sold, creditsRefunded: refunded, netRevenue: sold - refunded, topUps: by.topup?.credits || 0, topUpCount: by.topup?.n || 0, granted: (by.promo?.credits || 0) + (by.adjust?.credits || 0), firms: firms.n, balances: firms.balance, openReports: reports.n },
+    stats: { leads: Object.fromEntries(leads.results.map((r) => [r.status, r.n])), unlocks: by.unlock?.n || 0, freeUnlocks: by.unlock?.free || 0, creditsSold: sold, creditsRefunded: refunded, netRevenue: sold - refunded, topUps: by.topup?.credits || 0, topUpCount: by.topup?.n || 0, granted: (by.promo?.credits || 0) + (by.adjust?.credits || 0), firms: firms.n, balances: firms.balance, openReports: reports.n },
   });
 }
 export async function adminConfig({ request, env }) {

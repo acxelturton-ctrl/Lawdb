@@ -229,9 +229,10 @@ export function marketplaceReportEmail(origin, { firmName, leadId, reason, note 
 export function marketplaceReportDecisionEmail(origin, { firmName, slug, leadId, approved, credits, note }) {
   const link = `${origin}/account/#market/${slug}`;
   return {
-    subject: approved ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`,
-    text: approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.${note ? `\n\n${note}` : ''}\n\n${link}` : `We checked your report about inquiry #${leadId} and did not refund it.${note ? `\n\n${note}` : ''}\n\nA refund is only for clear junk, such as a disconnected number, spam or a fake request.\n\n${link}`,
-    html: approved ? `<p>We checked your report about inquiry #${leadId} and returned <b>${credits} credits</b> to ${esc(firmName)}.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
+    subject: approved ? (credits > 0 ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`) : `Your report about inquiry #${leadId}`,
+    text: approved && credits === 0 ? `We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.${note ? `\n\n${note}` : ''}\n\n${link}` : approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.${note ? `\n\n${note}` : ''}\n\n${link}` : `We checked your report about inquiry #${leadId} and did not refund it.${note ? `\n\n${note}` : ''}\n\nA refund is only for clear junk, such as a disconnected number, spam or a fake request.\n\n${link}`,
+    html: approved && credits === 0 ? `<p>We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
+      : approved ? `<p>We checked your report about inquiry #${leadId} and returned <b>${credits} credits</b> to ${esc(firmName)}.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
       : `<p>We checked your report about inquiry #${leadId} and did not refund it.</p>${note ? `<p>${esc(note)}</p>` : ''}${small('A refund is only for clear junk, such as a disconnected number, spam or a fake request.')}${button(link, 'Open the Lead Marketplace')}`,
   };
 }

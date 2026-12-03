@@ -110,6 +110,8 @@ function analyticsCard(m, base) {
 
 // ---------------------------------------------------------------- Lead Marketplace
 const STEPS = [['Add credits', '1 credit is $1'], ['Unlock an enquiry', 'Pay only for the ones you want'], ['Call them first', 'Junk? Report it and we refund']];
+// a firm that pays for Featured unlocks for free
+const STEPS_INCLUDED = [['Open a lead', 'See who needs a lawyer near you'], ['Unlock it', 'Included with Featured'], ['Call them first', 'Junk? Report it and we look into it']];
 function marketCard(m, base, open) {
   const body = h('div', { class: 'dxc-body' }, open ? loading() : null);
   const link = `#market/${m.slug}`;
@@ -126,6 +128,7 @@ function marketCard(m, base, open) {
     const leads = board.leads || [];
     const bal = board.balance != null ? board.balance : info.balance;
     const buy = (info.topUps || []).slice(0, 3);
+    const free = !!(board.included && board.included.on && board.included.active);
     body.replaceChildren(
       h('div', { class: 'dxm-top' },
         h('div', { class: 'dxm-count' }, h('span', null, 'Available leads'), h('b', null, num(leads.length))),
@@ -133,12 +136,16 @@ function marketCard(m, base, open) {
       leads.length ? h('ul', { class: 'dxm-list' }, leads.slice(0, 3).map((l) => h('li', null, h('a', { href: link },
         h('span', { class: 'dxm-ic' }, icon('tag', 16)),
         h('span', { class: 'dxm-what' }, h('b', null, `${l.practiceAreaLabel} in ${[l.city, l.province].filter(Boolean).join(', ')}`), h('small', null, `${l.urgencyLabel} · ${ago(l.ageMinutes)}`)),
-        h('span', { class: 'dxm-price' }, credits(l.price))))))
+        h('span', { class: 'dxm-price' }, l.included ? 'Included' : credits(l.price))))))
         : h('div', { class: 'dxm-empty' }, icon('mail', 22), h('b', null, 'Find qualified leads in your area'), h('small', null, 'New enquiries from people looking for a lawyer appear here, and we email you when one matches.')),
-      h('div', { class: 'dxm-credits' },
-        h('div', null, h('span', null, 'Your credits'), h('b', null, credits(bal))),
-        buy.length ? h('div', { class: 'dxm-buy' }, buy.map((t) => h('a', { href: t.url, target: '_blank', rel: 'noopener' }, `Add ${t.credits}`))) : h('small', null, 'Write to info@lawdb.ca to add credits.')),
-      steps);
+      free
+        ? h('div', { class: 'dxm-credits' },
+          h('div', null, h('span', null, 'Your Featured plan'), h('b', null, 'Leads are included')),
+          h('small', null, board.included.cap ? `Unlock for free: ${board.included.left} of ${board.included.cap} left this month.` : 'Unlock any inquiry at no cost.'))
+        : h('div', { class: 'dxm-credits' },
+          h('div', null, h('span', null, 'Your credits'), h('b', null, credits(bal))),
+          buy.length ? h('div', { class: 'dxm-buy' }, buy.map((t) => h('a', { href: t.url, target: '_blank', rel: 'noopener' }, `Add ${t.credits}`))) : h('small', null, 'Write to info@lawdb.ca to add credits.')),
+      free ? h('ol', { class: 'dxc-steps' }, STEPS_INCLUDED.map(([t, s], i) => h('li', null, h('span', { class: 'dxc-n' }, String(i + 1)), h('div', null, h('b', null, t), h('small', null, s))))) : steps);
   })().catch((err) => body.replaceChildren(note('msg-err', err.message)));
   return h('section', { class: 'dxc dxc-market' }, head('Lead Marketplace'), body, more(link, 'Open the Lead Marketplace'));
 }

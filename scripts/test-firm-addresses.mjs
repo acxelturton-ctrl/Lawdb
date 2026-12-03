@@ -138,5 +138,24 @@ const b3 = await withFirmSlug(env, { t: 'pv', p: '/nobodyhere' });
 const b4 = await withFirmSlug(env, { t: 'pv', p: '/news' });
 ok(b1.p === '/firms/aitken-robertson-peterborough' && b2.p === '/firms/lawpoint' && b3.p === '/nobodyhere' && b4.p === '/news', 'a page view at /<handle> is counted for the firm\'s slug; anything else is counted as it is');
 
+// ---- the database is busy or fails: a page that exists is never a 404 (Google drops a 404; it waits after a 503). Found by crawling every sitemap address fast: one in seven firm pages
+// answered 404 while the database was busy, and every one was fine a minute later.
+const brokenEnv = { ...env, DB: { prepare() { throw new Error('D1_ERROR: database is busy'); } } };
+const getBroken = (path) => firmPage({ request: new Request(`https://lawdb.ca${path}`), env: brokenEnv, ctx });
+const quiet = console.error; console.error = () => {};
+const down = await getBroken('/aitkenrobertson'), downLawyers = await getBroken('/aitkenrobertson/lawyers'), downOld = await getBroken('/firms/aitken-robertson-kingston');
+console.error = quiet;
+ok(down.status === 503 && down.headers.get('retry-after') === '120' && down.headers.get('cache-control') === 'no-store', 'a firm page the database cannot give answers 503 (try again in two minutes), not 404, and that answer is never kept');
+ok(downLawyers.status === 503 && downOld.status === 503, "the same for the firm's Lawyers page and for its old /firms/<slug> address");
+env.ASSETS.fetch = async (r) => (new URL(r.url).pathname === '/firms/aitken-robertson-kingston' ? new Response('saved copy', { status: 200 }) : new Response('not found', { status: 404 }));
+console.error = () => {};
+const saved = await getBroken('/aitkenrobertson'); // the saved copy is only kept at the old /firms/<slug> address, so the new address answers 503
+const savedBySlug = await getBroken('/firms/aitken-robertson-kingston');
+console.error = quiet;
+ok(savedBySlug.status === 200 && (await savedBySlug.text()) === 'saved copy' && saved.status === 503, 'a firm with a saved copy in the site files still shows it while the database is down');
+env.ASSETS.fetch = async () => new Response('not found', { status: 404 });
+ok((await get('/nobodyhere')).status === 404 && (await get('/firms/nobody-here')).status === 404, 'a page that is really not there is still a 404 while the database works');
+ok(!/\/(sorbaralaw2|aitkenrobertson2|gowlingwlgcanadallp2)</.test(readFileSync('sitemap.xml', 'utf8')), 'the saved sitemap does not list an address that only redirects (an old second-office address)');
+
 console.log(bad ? `\n${bad} check(s) failed` : '\nfirm and lawyer address checks passed');
 process.exit(bad ? 1 : 0);

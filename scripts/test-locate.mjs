@@ -1,5 +1,5 @@
-// Location on arrival (locate.js, suggest.js, find-lawyers.html, site.js, src/lib/stats.js): when the visitor is asked, what is remembered and for how long, that a
-// position never leaves the browser, and what the search box does with it.
+// Location (locate.js, suggest.js, find-lawyers.html, site.js, src/lib/stats.js): nothing is asked or drawn when a page opens, the search box's "Lawyers near me" row is the
+// one place that asks, what is kept and for how long, that a position never leaves the browser, and what the search box does with it.
 //   node scripts/test-locate.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -38,13 +38,13 @@ const d = L.km(...calgary, ...edmonton);
 ok(d > 275 && d < 295, `Calgary to Edmonton is about ${Math.round(d)} km`);
 ok(L.km(...toronto, ...toronto) === 0 && Math.abs(L.km(...calgary, ...toronto) - L.km(...toronto, ...calgary)) < 1e-9, 'a spot is 0 km from itself, and the distance is the same both ways');
 
-// ---- what happens when a page opens
-ok(await open(world({ permission: 'prompt' })) === 'ask', 'a first visit, the browser has not been asked: the card is shown');
-ok(await open(world({ permission: 'granted' })) === 'auto', 'the browser already allows location: refreshed quietly, no card');
-ok(await open(world({ permission: 'denied' })) === 'none', 'the browser says no: nothing is shown, ever');
-ok(await open(world({ noGeo: true })) === 'none', 'a browser with no location: nothing is shown');
-ok(await open(world({ noPermissionsApi: true })) === 'ask', 'an older browser that cannot say whether it is allowed: the card is shown');
-ok(await open(world({ permission: 'throws' })) === 'ask', 'a browser that fails to answer: the card is shown');
+// ---- what happens when a page opens: it never asks and never draws; it only refreshes quietly when the browser already allows location
+ok(await open(world({ permission: 'prompt' })) === 'none', 'a first visit, the browser has not been asked: nothing is asked and nothing is shown');
+ok(await open(world({ permission: 'granted' })) === 'auto', 'the browser already allows location: the position is refreshed quietly');
+ok(await open(world({ permission: 'denied' })) === 'none', 'the browser says no: nothing, ever');
+ok(await open(world({ noGeo: true })) === 'none', 'a browser with no location: nothing');
+ok(await open(world({ noPermissionsApi: true })) === 'none', 'an older browser that cannot say whether it is allowed: nothing');
+ok(await open(world({ permission: 'throws' })) === 'none', 'a browser that fails to answer: nothing');
 {
   const w = world({ permission: 'granted' });
   await w.loc.ask();
@@ -81,7 +81,7 @@ ok(await open(world({ permission: 'throws' })) === 'ask', 'a browser that fails 
   ok(fine && throwing.kept() === null, 'storage that is blocked does not break the page: the position is used once and not kept');
 }
 
-// ---- the visitor taps "Use my location"
+// ---- the visitor taps "Lawyers near me" in the search box (request())
 {
   const w = world();
   ok(await w.loc.request() === 'yes' && w.counts.join() === 'yes' && !!w.loc.kept(), 'yes: the position is kept and the answer is counted');
@@ -89,29 +89,13 @@ ok(await open(world({ permission: 'throws' })) === 'ask', 'a browser that fails 
 {
   const w = world({ error: { code: 1 } });
   ok(await w.loc.request() === 'no' && w.counts.join() === 'no' && !w.loc.kept(), 'refused in the browser\'s prompt: counted, nothing kept');
-  ok(JSON.parse(w.store.m.get('lawdb.locAsk')).v === 'no', 'the refusal is remembered on the device (a preference, not a place)');
-  ok(await open(w) === 'none', 'so the card does not come back');
-  w.clock.t += 89 * DAY;
-  ok(await open(w) === 'none', 'not after 89 days');
-  w.clock.t += 2 * DAY;
-  ok(await open(w) === 'ask', 'but after 90 days it may ask again');
+  ok(w.store.m.size === 0 && w.session.m.size === 0, 'and nothing at all is remembered about the refusal (the browser keeps its own)');
 }
 {
   const w = world({ error: { code: 3 } });
   ok(await w.loc.request() === 'fail' && w.counts.join() === 'fail', 'the browser could not find the visitor this time (timeout): counted as fail, not as a refusal');
-  ok(JSON.parse(w.store.m.get('lawdb.locAsk')).v === 'later', 'it is treated like Not now, not like a refusal');
-}
-{
-  const w = world();
-  w.loc.later();
-  ok(w.counts.join() === 'later' && JSON.parse(w.store.m.get('lawdb.locAsk')).v === 'later', 'Not now is counted and remembered');
-  ok(await open(w) === 'none', 'the card does not come straight back');
-  w.clock.t += 13 * DAY;
-  ok(await open(w) === 'none', 'not after 13 days');
-  w.clock.t += 2 * DAY;
-  ok(await open(w) === 'ask', 'but after 14 days it asks again');
-  w.store.setItem('lawdb.locAsk', '{"v":"forever","t":1}');
-  ok(w.loc.lastChoice() === null, 'an unknown remembered answer is ignored');
+  const none = world({ noGeo: true });
+  ok(await none.loc.request() === 'fail' && none.counts.join() === 'fail', 'a browser with no location: fail');
 }
 
 // ---- the browser is only ever asked from request() or ask(), never by merely opening a page
@@ -132,51 +116,19 @@ ok(await open(world({ permission: 'throws' })) === 'ask', 'a browser that fails 
 // ---- the code and the pages that carry it
 const js = readFileSync('locate.js', 'utf8'), site = readFileSync('site.js', 'utf8'), sug = readFileSync('suggest.js', 'utf8'), find = readFileSync('find-lawyers.html', 'utf8'), home = readFileSync('index.html', 'utf8');
 const policy = readFileSync('privacy-policy.html', 'utf8');
-ok(!/\.innerHTML|insertAdjacentHTML|document\.write/.test(js), 'the card is built with text nodes, never innerHTML');
-ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(js) && !/lat|lng/.test(js.slice(js.indexOf('function count'), js.length).split('counted')[0] || ''), 'locate.js sends nothing anywhere: the only message is the answer, through the page\'s own counter');
-ok(/lwq[^;]*push\(\{ t: 'loc', v: v \}\)/.test(js), 'the counter message carries only the answer (t: loc, v: yes / no / later / fail / auto)');
-ok(/role', 'dialog'\)/.test(js) && /aria-modal', 'false'/.test(js) && /key === 'Escape'/.test(js) && /prefers-reduced-motion/.test(js) && /aria-label', T\.close/.test(js), 'the card is a labelled, non-modal dialog that Escape closes, with reduced motion respected');
-ok(/ASK_STYLE = 'card'/.test(js) && /ASK_STYLE === 'native'/.test(js), 'the browser prompt on page load is one switch away (ASK_STYLE), off by default');
-const loader = site.slice(site.lastIndexOf('// Location:'));
+ok(!/innerHTML|insertAdjacentHTML|document\.write|createElement|appendChild|z-index|lwloc/.test(js), 'locate.js draws nothing on the page: no card, no styles, no HTML (the old pop-up card is gone)');
+ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(js), 'locate.js sends nothing anywhere: the only message is the answer, through the page\'s own counter');
+ok(/lwq[^;]*push\(\{ t: 'loc', v: v \}\)/.test(js), 'the counter message carries only the answer (t: loc, v: yes / no / fail / auto)');
+const loader = site.slice(site.indexOf('// Location:'), site.indexOf('// The analytics choice'));
 ok(/\/locate\.js\?v=\d+/.test(loader) && /\(admin\|account\)/.test(loader) && /window\.top !== window\.self/.test(loader), 'every public page loads locate.js through site.js (not the admin or member pages, not in a frame)');
 ok(/sessionStorage\.getItem\('lawdb\.near'\)/.test(sug) && /nearRow\(/.test(sug) && /nearestCity\(\)/.test(sug) && /lawdb:location/.test(sug), 'the search box reads where the visitor is, and says "near you" with their city');
+ok(/html\+=nearRow\(null\)/.test(sug) && /Lawyers near me/.test(sug) && /Use my location/.test(sug), 'the empty search box offers "Lawyers near me / Use my location" first');
+ok(/var L=window\.LawdbLocation;\s*if\(L&&L\.request\) return L\.request\(\)/.test(sug), 'and that row asks through locate.js, so the answer is counted (with the search box\'s own prompt as a fallback if locate.js has not loaded)');
 ok(/function keptSpot\(\)/.test(find) && /startNear\(\{ lat: here\.lat, lng: here\.lng, label: 'you', me: true \}, p\.caseId\)/.test(find), 'a practice area alone on the Find page goes straight to the closest firms once the visitor has shared where they are');
-ok(/suggest\.js\?v=6/.test(home) && /suggest\.js\?v=6/.test(find), 'the pages load the new search script');
-ok(/Your location \(only if you say yes\)/.test(policy) && /not stored on our servers/.test(policy) && /14 days/.test(policy) && /90 days/.test(policy) && /never a place/.test(policy), 'the privacy policy says what is asked, what is kept and for how long, and that only the answer is counted');
-
-// ---- the card goes away by itself after 15 seconds
-ok(L.SHOW_MS === 15000, 'the card stays 15 seconds when nobody touches it');
-{
-  const src = readFileSync(new URL('../locate.js', import.meta.url), 'utf8');
-  ok(/timer = setTimeout\(expire, SHOW_MS\)/.test(src) && /loc\.timedOut\(\); hide\(\);/.test(src), 'the card sets that timer when it appears, and hides itself when it runs out');
-  ok(/card\.matches\(':hover'\)/.test(src) && /card\.contains\(doc\.activeElement\)/.test(src) && /setTimeout\(expire, 3000\)/.test(src), 'a finger or mouse on the card, or a button with focus, gives it a few more seconds instead of pulling it away');
-  ok(/if \(timer\) \{ clearTimeout\(timer\); timer = null; \} \/\/ they answered/.test(src) && /function hide\(\) \{ if \(timer\)/.test(src), 'answering, closing it or hiding it cancels the timer, so it can never fire twice or on a card that is gone');
-  const w = world({ permission: 'prompt' });
-  ok(await open(w) === 'ask', 'before it times out, a page asks');
-  w.loc.timedOut();
-  ok(await open(w) === 'none', 'once it has timed out, the other pages of this visit do not show it again');
-  ok(w.loc.lastChoice() === null && w.store.m.size === 0 && w.counts.length === 0, 'it is not taken for a "not now" or a "no": nothing is remembered on the device (14 days / 90 days) and nothing is counted');
-  const next = world({ permission: 'prompt' });
-  next.store.m = w.store.m; // the same device, a new visit (a new tab: the session note is gone)
-  ok(await open(next) === 'ask', 'a new visit asks again');
-  const g = world({ permission: 'granted' });
-  g.loc.timedOut();
-  ok(await open(g) === 'auto', 'if the browser already allows location, the position is still refreshed quietly after a time-out');
-  const kept = world({ permission: 'prompt' });
-  await kept.loc.ask(); kept.loc.timedOut();
-  ok(await open(kept) === 'have', 'a position already kept in this tab still counts as kept');
-}
-
-// ---- the card and the hamburger menu: the card must never sit on top of an open menu
-{
-  const src = readFileSync(new URL('../locate.js', import.meta.url), 'utf8');
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cardZ = Number((src.match(/\.lwloc\{[^}]*?z-index:(\d+)/) || [])[1]);
-  const overlayZ = Number((page.match(/\.menu-overlay\{[^}]*?z-index:(\d+)/) || [])[1]);
-  const drawerZ = Number((page.match(/\.menu-drawer\{[^}]*?z-index:(\d+)/) || [])[1]);
-  ok(cardZ > 0 && overlayZ > 0 && drawerZ > overlayZ && cardZ < overlayZ, `the card (z-index ${cardZ}) sits under the menu's dark overlay (${overlayZ}) and drawer (${drawerZ})`);
-  ok(/body:has\(#menuDrawer\.open\) \.lwloc\{display:none\}/.test(src), 'and it is hidden altogether while the menu is open');
-}
+ok(/suggest\.js\?v=7/.test(home) && /suggest\.js\?v=7/.test(find), 'the pages load the new search script');
+const policyText = policy.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+ok(/Your location \(only if you say yes\)/.test(policyText) && /not stored on our servers/.test(policyText) && /never a place/.test(policyText), 'the privacy policy says what is asked and what is kept');
+ok(!/small card/.test(policyText) && !/Not now/.test(policyText) && !/14 days \(90 days/.test(policyText) && !/location card/.test(policyText), 'and no longer describes the card, its Not now, or the 14 and 90 days it remembered');
 
 // ---- the anonymous counts
 ok([...LOCATION_CHOICES].sort().join() === 'auto,fail,later,no,yes', 'five answers are counted');

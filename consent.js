@@ -9,7 +9,7 @@
      Changing it later: the "Change my analytics choice" button in the Privacy Policy (data-lw-consent="reopen"). A "no" after a "yes" tells Google's tag to stop
      (consent update) and removes its cookies (_ga, _gid, _gat); the tag itself goes away fully on the next page.
    - Both answers are the same size and weight, so neither is nudged. The bar is English or French like the page.
-   - The bar and the location card (locate.js) share one corner of the screen: the card waits until the bar is answered ('lawdb:consent' event).
+   - The answer is announced on the page ('lawdb:consent' event, detail yes or no).
    - The tag is the only thing here that talks to Google, and only after "Accept". LawDB's own visit counts (site.js) need none of this: they use no cookie and send nothing for Do Not Track.
    Tested without a browser: scripts/test-consent.mjs (createConsent takes everything it touches as arguments). */
 (function (root, factory) {
@@ -94,7 +94,7 @@
     var c = createConsent({ nav: win.navigator, store: store, now: function () { return Date.now(); } });
     var bar = null, waiting = c.state() === 'ask';
 
-    function emit(a) { try { win.dispatchEvent(new win.CustomEvent('lawdb:consent', { detail: a })); } catch (e) { /* old browser: the location card then waits for nothing */ } }
+    function emit(a) { try { win.dispatchEvent(new win.CustomEvent('lawdb:consent', { detail: a })); } catch (e) { /* old browser: no event, nothing else depends on it */ } }
     function hide() { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); bar = null; }
     function el(tag, cls, text) { var n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
     function answer(a) {

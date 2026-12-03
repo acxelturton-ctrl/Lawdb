@@ -215,7 +215,7 @@
     var remember = function () { try { sessionStorage.setItem(NUDGE, '1'); localStorage.setItem(NUDGE_AT, String(Date.now())); } catch (er) {} };
     var busy = function () {
       var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
-      return isOpen() || document.hidden || typing || !!document.getElementById('lwloc') || document.body.classList.contains('has-sheet') || document.documentElement.classList.contains('aic-lock');
+      return isOpen() || document.hidden || typing || document.body.classList.contains('has-sheet') || document.documentElement.classList.contains('aic-lock');
     };
     var gone = function () { if (nudge) { nudge.remove(); nudge = null; } };
     var tryShow = function (left) {

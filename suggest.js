@@ -254,6 +254,9 @@
     function fill(q){ input.value=q; input.focus(); input.dispatchEvent(new Event('input',{bubbles:true})); }
     function locateMe(){
       var k=here(); if(k) return Promise.resolve({lat:k.lat,lng:k.lng});
+      // locate.js (when it has loaded) asks the browser and counts the answer, anonymously: yes, no, or could not find; this row is now the only place that asks
+      var L=window.LawdbLocation;
+      if(L&&L.request) return L.request().then(function(r){ var h=here(); if(r==='yes'&&h) return {lat:h.lat,lng:h.lng}; throw r; });
       return new Promise(function(res,rej){
         if(!navigator.geolocation) return rej();
         navigator.geolocation.getCurrentPosition(function(pos){ res({lat:pos.coords.latitude,lng:pos.coords.longitude}); },function(){ rej(); },{timeout:9000,maximumAge:600000});

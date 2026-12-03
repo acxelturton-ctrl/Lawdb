@@ -121,10 +121,10 @@ ok(files.filter((f) => f.endsWith('.html') && /GTM-[A-Z0-9]{6,8}/.test(readFileS
 
 // ---- how the pieces connect
 const site = readFileSync('site.js', 'utf8');
-ok(/cs\.src = '\/consent\.js\?v=1'/.test(site) && (site.match(/\baddLocate\(\);/g) || []).length === 1, 'site.js loads consent.js on every page, and locate.js only after it (or when it was already there)');
-ok(/cs\.onload = addLocate; cs\.onerror = addLocate/.test(site), 'and locate.js still loads if consent.js cannot');
+const loader = site.slice(site.indexOf('// The analytics choice'));
+ok(/sc\.src = '\/consent\.js\?v=\d+'/.test(loader) && /\(admin\|account\)/.test(loader) && /window\.top !== window\.self/.test(loader), 'site.js loads consent.js on every public page (not the admin or member pages, not in a frame)');
 const loc = readFileSync('locate.js', 'utf8');
-ok(/afterConsent\(show\)/.test(loc) && /LawdbConsent/.test(loc) && /lawdb:consent/.test(loc), 'the location card waits until the bar is answered, so the two are never stacked');
+ok(!/LawdbConsent|lawdb:consent|lwloc/.test(loc), 'the location script has nothing to do with the bar: there is no pop-up card any more to share a corner with');
 
 // ---- the Privacy Policy says what the bar does
 const pp = readFileSync('privacy-policy.html', 'utf8');

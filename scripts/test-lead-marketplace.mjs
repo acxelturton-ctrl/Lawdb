@@ -35,11 +35,12 @@ ok(mk.screenInquiry(good, { ...cfg, holdAreas: ['injury'] }).verdict === 'held' 
 
 // ---- the price: full for 48 hours, then discounted, then gone after seven days
 const at = '2026-11-25 12:00:00', t = (h) => new Date(Date.parse('2026-11-25T12:00:00Z') + h * 3600e3);
-ok(mk.priceFor(cfg, 'injury', at, t(1)).credits === 150 && mk.priceFor(cfg, 'injury', at, t(47.9)).tier === 'full', 'full price in the first 48 hours');
-ok(mk.priceFor(cfg, 'injury', at, t(48)).credits === 90 && mk.priceFor(cfg, 'injury', at, t(48)).tier === 'discount' && mk.priceFor(cfg, 'wills', at, t(100)).credits === 36, 'then 40% off (150 becomes 90, 60 becomes 36)');
+ok(mk.priceFor(cfg, 'injury', at, t(1)).credits === 49 && mk.priceFor(cfg, 'injury', at, t(47.9)).tier === 'full', 'full price in the first 48 hours');
+ok(mk.priceFor(cfg, 'injury', at, t(48)).credits === 29 && mk.priceFor(cfg, 'injury', at, t(48)).tier === 'discount' && mk.priceFor(cfg, 'wills', at, t(100)).credits === 18, 'then 40% off (49 becomes 29, 30 becomes 18)');
 ok(mk.priceFor(cfg, 'injury', at, t(24 * 7 - 0.1)).expired === false && mk.priceFor(cfg, 'injury', at, t(24 * 7)).expired === true && mk.priceFor(cfg, 'injury', at, t(24 * 8)).credits === 0, 'gone after seven days');
 ok(mk.priceFor({ ...cfg, prices: { ...cfg.prices, family: 80 } }, 'family', at, t(0)).credits === 80 && Object.keys(cfg.prices).sort().join() === mk.AREAS.slice().sort().join(), 'every practice area has a price, and the admin can change one');
-ok(cfg.prices.criminal >= 100 && cfg.prices.criminal <= 150 && cfg.prices.injury >= 150 && cfg.prices.business > cfg.prices.injury && [cfg.prices.immigration, cfg.prices.wills, cfg.prices.family].every((p) => p >= 60 && p <= 100), 'the starting prices follow the brief');
+ok(Object.values(cfg.prices).every((p) => Number.isInteger(p) && p >= 20 && p <= 49) && Math.max(...Object.values(cfg.prices)) === 49, 'every starting price is a whole number from 20 to 49 credits, and nothing is above 49 (the owner lowered them from 60 to 200 on 3 December 2026 so firms start buying)');
+ok([cfg.prices.injury, cfg.prices.business, cfg.prices.criminal].every((p) => p >= Math.max(cfg.prices.family, cfg.prices.immigration, cfg.prices.employment, cfg.prices.litigation)) && [cfg.prices.wills, cfg.prices.realestate, cfg.prices.traffic].every((p) => p <= Math.min(cfg.prices.family, cfg.prices.immigration)) && cfg.prices.traffic <= cfg.prices.wills, 'the higher-value areas (personal injury, business, criminal) cost the most, wills, real estate and traffic the least');
 
 // ---- the consent record
 const rec = mk.consentRecord('firm-page', { userAgent: 'x'.repeat(500), ipHash: 'abc', now: new Date('2026-11-25T12:00:00Z') });

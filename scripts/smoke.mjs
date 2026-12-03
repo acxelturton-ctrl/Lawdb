@@ -1790,7 +1790,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
       as(o3.jar);
       const wide = await call('GET', `${A}/board?widen=1`);
       const ctCard = (wide.data.leads || []).find((l) => l.summary.startsWith('Immigration inquiry in Winnipeg, MB'));
-      ok(ctCard && ctCard.price === 80 && !/Wanda|mk-ct|204 555|employer|paperwork/.test(JSON.stringify(ctCard)), 'a firm sees the Contact page inquiry as a preview at the immigration price, with nothing about the person');
+      ok(ctCard && ctCard.price === 45 && !/Wanda|mk-ct|204 555|employer|paperwork/.test(JSON.stringify(ctCard)), 'a firm sees the Contact page inquiry as a preview at the immigration price, with nothing about the person');
       const d2 = await doors();
       ok(d2.sources['contact-page'] === 'Contact page' && d2.bySource['contact-page'].approved >= 2 && d2.bySource['contact-page'].rejected >= 1 && total(d2.bySource['contact-page']) >= 3 && d2.bySource['firm-page'] && d2.bySource.general, 'the admin overview counts what came in through each door');
     }
@@ -1813,7 +1813,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     as(o3.jar);
     const bA = await call('GET', `${A}/board`);
     const leadA = bA.data.leads.find((l) => l.summary.includes('Ottawa'));
-    ok(leadA && leadA.price === 150 && leadA.priceTier === 'full' && leadA.headStart === true && leadA.urgencyLabel === 'This week', 'a Featured firm sees the inquiry at once, at full price');
+    ok(leadA && leadA.price === 49 && leadA.priceTier === 'full' && leadA.headStart === true && leadA.urgencyLabel === 'This week', 'a Featured firm sees the inquiry at once, at full price');
     ok(!/Quokka|Bank Street|mk-person|613 555|rear-ended|Tuesday/.test(JSON.stringify(bA.data)), 'the preview carries no name, email, phone or words of the description');
     as(o4.jar);
     ok((await call('GET', `${B}/board`)).data.leads.length === 0 && (await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', B)).data.balance === 100, 'a Basic firm does not see it until the head start is over, cannot unlock it early, and is not charged');
@@ -1836,16 +1836,18 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('GET', `${B}/board?widen=1`)).data.leads.some((l) => l.id === (fp || {}).id), 'another firm is offered it');
 
     // one buyer, one charge
-    ok((await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 402 && (await call('GET', B)).data.balance === 100, 'not enough credits: refused, nothing charged');
-    as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: 100, note: 'top up for the race' });
+    as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: -60, type: 'adjust' }); // the inquiry costs 49, so a balance of 40 is not enough
+    as(o4.jar);
+    ok((await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 402 && (await call('GET', B)).data.balance === 40, 'not enough credits (40 for a 49 inquiry): refused, nothing charged');
+    as(adminJar); await call('POST', `/api/admin/marketplace/firms/${MB}/credits`, { amount: 160, note: 'top up for the race' });
     const race = await Promise.all([call('POST', `${A}/leads/${leadA.id}/unlock`, null, { cookie: o3.jar, 'cf-connecting-ip': RUN_IP }), call('POST', `${B}/leads/${leadA.id}/unlock`, null, { cookie: o4.jar, 'cf-connecting-ip': RUN_IP })]);
     const wins = race.filter((r) => r.status === 200), losses = race.filter((r) => r.status === 409);
     ok(wins.length === 1 && losses.length === 1, 'two firms unlock the same inquiry at the same moment: exactly one succeeds');
     const winnerIsA = race[0].status === 200, win = wins[0].data;
-    ok(win.lead.name === 'Zed Quokka' && win.lead.email === person.email && win.lead.phone === '613 555 0142' && /rear-ended/.test(win.lead.description) && win.lead.pricePaid === 150, 'the winner gets the name, email, phone and description');
+    ok(win.lead.name === 'Zed Quokka' && win.lead.email === person.email && win.lead.phone === '613 555 0142' && /rear-ended/.test(win.lead.description) && win.lead.pricePaid === 49, 'the winner gets the name, email, phone and description');
     as(o3.jar); const balA = (await call('GET', A)).data.balance; const ledA = (await call('GET', `${A}/ledger`)).data.ledger;
     as(o4.jar); const balB = (await call('GET', B)).data.balance; const ledB = (await call('GET', `${B}/ledger`)).data.ledger;
-    ok((winnerIsA ? balA === 50 && balB === 200 : balA === 200 && balB === 50) && ledA.filter((r) => r.type === 'unlock').length + ledB.filter((r) => r.type === 'unlock').length === 1, 'one charge of 150 credits, one unlock row, and the other firm paid nothing');
+    ok((winnerIsA ? balA === 151 && balB === 200 : balA === 200 && balB === 151) && ledA.filter((r) => r.type === 'unlock').length + ledB.filter((r) => r.type === 'unlock').length === 1, 'one charge of 49 credits, one unlock row, and the other firm paid nothing');
     const winJar = winnerIsA ? o3.jar : o4.jar, loseJar = winnerIsA ? o4.jar : o3.jar, winBase = winnerIsA ? A : B, loseBase = winnerIsA ? B : A;
     as(winJar);
     ok((await call('POST', `${winBase}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', winBase)).data.balance === (winnerIsA ? 50 : 50), 'a second click by the winner does not charge again');
@@ -1862,11 +1864,11 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     as(adminJar);
     const reps = (await call('GET', '/api/admin/marketplace/reports')).data.reports;
     const rep = reps.find((r) => r.leadId === leadA.id);
-    ok(rep && rep.reason === 'disconnected' && rep.pricePaid === 150 && (await mails('Bad inquiry reported')).length >= 1, 'the admin sees the report and is emailed');
+    ok(rep && rep.reason === 'disconnected' && rep.pricePaid === 49 && (await mails('Bad inquiry reported')).length >= 1, 'the admin sees the report and is emailed');
     ok((await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'maybe' })).status === 422, 'a decision is approve or deny');
     ok((await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'approve', note: 'Number is disconnected' })).status === 200 && (await call('POST', `/api/admin/marketplace/reports/${rep.id}/decision`, { action: 'approve' })).status === 404, 'the admin refunds it, and a second decision does nothing');
     as(winJar);
-    ok((await call('GET', winBase)).data.balance === 200 && (await call('GET', `${winBase}/ledger`)).data.ledger.filter((r) => r.type === 'refund').length === 1 && (await mails('Credits returned for inquiry')).length === 1, 'the 150 credits came back as credit, once, and the firm was emailed');
+    ok((await call('GET', winBase)).data.balance === 200 && (await call('GET', `${winBase}/ledger`)).data.ledger.filter((r) => r.type === 'refund').length === 1 && (await mails('Credits returned for inquiry')).length === 1, 'the 49 credits came back as credit, once, and the firm was emailed');
     as(winJar);
     ok((await call('GET', `${winBase}/unlocked`)).data.leads[0].report.status === 'approved', 'the firm sees the report was approved');
 
@@ -1888,7 +1890,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const early = (await call('GET', `${winBase}/board`)).data.leads.find((l) => l.summary.includes('a dog bite'));
     await sleepMs(3000);
     const later = (await call('GET', `${winBase}/board`)).data.leads.find((l) => l.summary.includes('a dog bite'));
-    ok(early && later && later.priceTier === 'discount' && later.price === 90, 'after the full-price hours the price drops (150 becomes 90)');
+    ok(early && later && later.priceTier === 'discount' && later.price === 29, 'after the full-price hours the price drops (49 becomes 29)');
     await sleepMs(20000);
     await tick();
     ok(!(await call('GET', `${winBase}/board`)).data.leads.some((l) => l.summary.includes('a dog bite')) && (await call('POST', `${winBase}/leads/${later.id}/unlock`)).status === 409, 'an expired inquiry is never shown and cannot be unlocked');
@@ -1898,7 +1900,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
 
     // the admin's view: money adds up, the ledger is complete, and a firm can only see its own
     const ov = (await call('GET', '/api/admin/marketplace')).data;
-    ok(ov.stats.unlocks === 1 && ov.stats.creditsSold === 150 && ov.stats.creditsRefunded === 150 && ov.stats.netRevenue === 0 && ov.stats.topUps === 50, 'the overview adds up: 150 sold, 150 refunded, 50 topped up');
+    ok(ov.stats.unlocks === 1 && ov.stats.creditsSold === 49 && ov.stats.creditsRefunded === 49 && ov.stats.netRevenue === 0 && ov.stats.topUps === 50, 'the overview adds up: 49 sold, 49 refunded, 50 topped up');
     const led = (await call('GET', '/api/admin/marketplace/ledger')).data.ledger;
     const sum = (slug) => led.filter((r) => r.firmSlug === slug).reduce((n, r) => n + r.amount, 0);
     as(o3.jar); const finalA = (await call('GET', A)).data.balance; as(o4.jar); const finalB = (await call('GET', B)).data.balance;

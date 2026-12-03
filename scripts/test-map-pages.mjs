@@ -64,7 +64,8 @@ ok(js.includes('LawdbMapStyle.load(') && js.includes("map-style.js?v=") && js.in
 ok(/map-style\.js\?v=\d+" defer>/.test(readFileSync('find-lawyers.html', 'utf8')), 'the Find page loads map-style.js ahead of lawdb-map.js');
 ok(/'gm-pin': \['#b8892f'/.test(js) && /'gm-pin-gold': \['#d9b35a'/.test(js) && /'gm-pin-sel': \['#c9a050'/.test(js), 'the pins are gold');
 const fp = readFileSync('src/render/firm-page.js', 'utf8');
-ok(fp.includes('LawdbMapStyle.load(') && fp.includes('src="/map-style.js"') && !fp.includes('styles/liberty') && fp.includes("Marker({color:'#c9a050'})"), 'the map on a firm profile uses the green style and a gold pin');
+const fm = readFileSync('firm-map.js', 'utf8'), siteCss = readFileSync('site.css', 'utf8');
+ok(fm.includes('LawdbMapStyle.load(') && fp.includes('src="/map-style.js"') && !fp.includes('styles/liberty') && !fm.includes('styles/liberty') && /\.pf-pin s\{[^}]*color:#c9a050/.test(siteCss), 'the map on a firm profile uses the green style and a gold star on its pins (firm-map.js)');
 
 if (bad) { console.error(`${bad} check(s) failed`); process.exit(1); }
 console.log('All checks passed');

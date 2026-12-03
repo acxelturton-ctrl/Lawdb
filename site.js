@@ -207,12 +207,19 @@
   var sc = document.createElement('script'); sc.src = '/ai-search.js?v=1'; sc.defer = true; document.head.appendChild(sc);
 })();
 
-// Location: on a visitor's first page a small card asks whether we may use where they are to show the closest lawyers first; if the browser already allows it the
-// position is refreshed quietly. It all stays in the browser (locate.js, tested by scripts/test-locate.mjs); the search box (suggest.js) and the Find page use it.
+// Location: nothing is asked when a page opens. The search box has a "Lawyers near me" row that asks; if the browser already allows location here, the position is
+// refreshed quietly. It all stays in the browser (locate.js, tested by scripts/test-locate.mjs); the search box (suggest.js) and the Find page use it.
 (function(){
   if (/^\/(admin|account)(\/|$)/.test(location.pathname) || window.top !== window.self) return;
   if (window.LawdbLocation || document.querySelector('script[src*="locate.js"]')) return;
-  var sc = document.createElement('script'); sc.src = '/locate.js?v=1'; sc.defer = true; document.head.appendChild(sc);
+  var sc = document.createElement('script'); sc.src = '/locate.js?v=2'; sc.defer = true; document.head.appendChild(sc);
+})();
+
+// The analytics choice: Google's tag is loaded only after a visitor taps Accept on a small bar (consent.js, tested by scripts/test-consent.mjs).
+(function(){
+  if (/^\/(admin|account)(\/|$)/.test(location.pathname) || window.top !== window.self) return;
+  if (window.LawdbConsent || document.querySelector('script[src*="consent.js"]')) return;
+  var sc = document.createElement('script'); sc.src = '/consent.js?v=1'; sc.defer = true; document.head.appendChild(sc);
 })();
 
 /* ===== Lead Marketplace: anything marked data-market-open stays hidden until the admin has opened the marketplace (and what is marked data-market-closed is hidden then) (GET /api/marketplace/status, cached for a minute).

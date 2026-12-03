@@ -11,7 +11,7 @@ export const CASE_IDS = new Set(['injury', 'traffic', 'criminal', 'family', 'rea
 export const FIRM_ACTIONS = ['call', 'message', 'email', 'website', 'directions', 'reviews', 'book', 'book-locked', 'follow', 'rate', 'blog',
   'social-facebook', 'social-instagram', 'social-linkedin', 'social-x', 'social-youtube'];
 // What visitors answered when the page asked whether it may use their location (see locate.js): only the answer is counted, never a place.
-//   yes: shared it   no: refused in the browser's prompt   later: tapped Not now (or no position this time)   fail: the browser could not find them   auto: the browser already allowed it
+//   yes: shared it   no: refused in the browser's prompt   later: tapped Not now on the old pop-up card (no longer sent)   fail: the browser could not find them   auto: the browser already allowed it
 export const LOCATION_CHOICES = new Set(['yes', 'no', 'later', 'fail', 'auto']);
 export const EVENTS = new Set([...FIRM_ACTIONS, 'claim', 'cta-featured', 'cta-list']);
 export const RETENTION_DAYS = { counts: 400, searchText: 90, aiThrottle: 2 };

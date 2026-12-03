@@ -41,6 +41,7 @@ export async function me({ request, env }) {
   const user = await requireUser(env, request);
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.firm_slug AS slug, m.status, m.created_at AS requestedAt, f.name, f.city, f.province, f.status AS firmStatus, f.featured AS featured,
+       CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo,
        CASE WHEN m.status = 'approved' THEN (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new' AND l.seen_at IS NULL) ELSE 0 END AS newLeads,
        t.ends_at AS trialEnds,
        (SELECT l.main_slug FROM firm_locations l WHERE l.location_slug = m.firm_slug) AS mainSlug,
@@ -55,7 +56,7 @@ export async function me({ request, env }) {
   if (approved.length) {
     const rows = (await env.DB.prepare(`SELECT slug, data, hours, about FROM firms WHERE slug IN (${approved.map(() => '?').join(',')})`).bind(...approved).all()).results;
     const verified = await verifiedSlugs(env, approved);
-    for (const r of rows) { const s = profileStrength(JSON.parse(r.data), { about: r.about, hours: r.hours, verified: verified.has(r.slug) }); strength.set(r.slug, { score: s.score, todo: s.todo.slice(0, 3) }); }
+    for (const r of rows) { const s = profileStrength(JSON.parse(r.data), { about: r.about, hours: r.hours, verified: verified.has(r.slug) }); strength.set(r.slug, { score: s.score, todo: s.todo.slice(0, 3), done: s.items.filter((i) => i.done).map((i) => i.label).slice(0, 3) }); }
   }
   return reply({ user: { email: user.email, role: user.role, ...prof }, memberships: results.map((m) => ({ ...m, featured: !!m.featured, ...(strength.has(m.slug) ? { strength: strength.get(m.slug) } : {}) })) });
 }

@@ -294,6 +294,12 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('PATCH', '/api/admin/firms/' + slug2, { about: longAbout })).status === 200, 'admin adds a full description');
   const full = await getRaw(await firmAt(slug2));
   ok(!full.headers.get('x-robots-tag') && !/name="robots"/.test(full.text), 'with a full description the page is open to Google');
+  // Google AdSense: the lines are in the head of a page that is open to Google, not in one held back from it, and /ads.txt names the same publisher
+  const { ADSENSE_HEAD, ADSENSE_CLIENT } = await import('../src/lib/adsense.js');
+  ok(full.text.includes('<head>') && full.text.slice(0, full.text.indexOf('</head>')).includes(ADSENSE_HEAD), 'a page made from the database carries the AdSense lines in its head');
+  ok(!pg.text.includes('adsbygoogle') && !pg.text.includes('google-adsense-account'), 'a page held back from search engines carries none');
+  const adsTxt = await getRaw('/ads.txt');
+  ok(adsTxt.status === 200 && /^text\/plain/.test(adsTxt.headers.get('content-type') || '') && adsTxt.text.trim() === `google.com, ${ADSENSE_CLIENT.replace('ca-pub-', 'pub-')}, DIRECT, f08c47fec0942fa0`, '/ads.txt is served as plain text and names the publisher');
   const fsm = await getRaw('/sitemap-firms.xml');
   ok(fsm.status === 200 && fsm.text.includes((await firmAt(slug2)) + '</loc>') && fsm.text.includes((await firmAt('achkar-law')) + '</loc>'), 'a new firm with a description is in the firms sitemap');
   const held = (await call('GET', '/api/admin/search')).data.heldBack;

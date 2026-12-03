@@ -2,6 +2,7 @@
 // unlocks the ones it wants with prepaid credits, reads what it unlocked, reports junk within 48 hours, and sets what it wants to see and how it is told.
 // SECURITY: everything is inserted as text nodes (the person's own words included), never as HTML.
 import { h, api, when, note, PROVINCES } from '/admin/ui.js';
+import { briefBlock, preparedBadges } from '/admin/brief.js';
 
 // The dashboard's content security policy refuses style attributes, so styling goes through the style object.
 const styled = (el, css) => { Object.assign(el.style, css); return el; };
@@ -21,7 +22,7 @@ export async function viewMarket(slug, firmName, opts = {}) {
 
   let state = info, section = opts.section || 'board', widen = false, area = '', city = '';
   const body = h('div'), balance = h('b', { class: 'mk-bal' });
-  const drawBalance = () => balance.textContent = credits(state.balance);
+  const drawBalance = () => { balance.textContent = credits(state.balance); if (typeof drawIncluded === 'function') drawIncluded(); };
 
   // "Other amount": any whole number of credits in the range the server allows (it checks again; this only saves a round trip). One credit is one Canadian dollar.
   const otherAmount = () => {
@@ -38,7 +39,17 @@ export async function viewMarket(slug, firmName, opts = {}) {
     return h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Other amount:'), input, go, msg);
   };
 
+  // A firm that pays for Featured unlocks for free (src/lib/marketplace.js includedStatus). Says so, and how many free unlocks are left if a monthly limit is set.
+  const included = h('p', { class: 'mk-incl', 'aria-live': 'polite' });
+  const drawIncluded = () => {
+    const i = state.included;
+    included.hidden = !(i && i.on);
+    if (!(i && i.on)) return;
+    included.textContent = !i.active ? `You have used this month's ${i.cap} free unlocks. More inquiries use credits at the usual price, and the free ones come back next month.`
+      : i.cap ? `Inquiries are included with your Featured plan: ${i.left} of ${i.cap} free unlocks left this month.` : 'Inquiries are included with your Featured plan: unlocking costs you nothing.';
+  };
   const header = () => h('div', { class: 'card' },
+    included,
     h('div', { class: 'row spread' }, h('div', null, h('span', { class: 'muted' }, 'Your balance'), styled(h('div', null, balance), { fontSize: '1.6rem' })),
       state.topUps.length
         ? h('div', null,
@@ -58,7 +69,7 @@ export async function viewMarket(slug, firmName, opts = {}) {
     if (area) qs.set('area', area);
     if (city) qs.set('city', city);
     const data = await api('GET', `${base}/board?${qs}`);
-    state.balance = data.balance; drawBalance();
+    state.balance = data.balance; if (data.included) state.included = data.included; drawBalance();
     const filters = h('div', { class: 'row' },
       h('select', { 'aria-label': 'Practice area', onchange: (e) => { area = e.target.value; draw(); } }, h('option', { value: '' }, 'My practice areas'), Object.entries(state.areas).map(([k, v]) => h('option', { value: k, selected: k === area }, v))),
       h('input', { type: 'text', placeholder: 'City', 'aria-label': 'City', value: city, onchange: (e) => { city = e.target.value.trim(); draw(); } }),
@@ -69,17 +80,18 @@ export async function viewMarket(slug, firmName, opts = {}) {
   }
   function leadCard(l) {
     const msg = h('span', { class: 'muted small', 'aria-live': 'polite' });
-    const btn = h('button', { class: 'primary', type: 'button' }, `Unlock for ${credits(l.price)}`);
+    const btn = h('button', { class: 'primary', type: 'button' }, l.included ? 'Unlock (included in Featured)' : `Unlock for ${credits(l.price)}`);
     btn.addEventListener('click', async () => {
-      if (!confirm(`Unlock this inquiry for ${credits(l.price)}? The person's name, email and phone are shown after you unlock it, and you cannot undo it.`)) return;
+      if (!confirm(`Unlock this inquiry${l.included ? ' (included in your Featured plan)' : ` for ${credits(l.price)}`}? The person's name, email and phone are shown after you unlock it, and you cannot undo it.`)) return;
       btn.disabled = true;
-      try { const r = await api('POST', `${base}/leads/${l.id}/unlock`); state.balance = r.balance; drawBalance(); section = 'mine'; draw(); }
+      try { const r = await api('POST', `${base}/leads/${l.id}/unlock`); state.balance = r.balance; if (r.included) state.included = r.included; drawBalance(); section = 'mine'; draw(); }
       catch (err) { msg.replaceChildren(note('msg-err', err.message)); btn.disabled = false; }
     });
     return h('article', { class: 'card lead' },
       h('div', { class: 'row spread' }, h('b', null, `${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`), h('span', { class: 'badge new' }, l.urgencyLabel)),
       h('div', { class: 'body' }, l.summary),
-      h('div', { class: 'meta' }, h('span', null, ago(l.ageMinutes)), h('span', null, l.priceTier === 'discount' ? 'Reduced price' : 'Full price'), l.headStart && h('span', null, 'You see it first (Featured)')),
+      preparedBadges(l),
+      h('div', { class: 'meta' }, h('span', null, ago(l.ageMinutes)), h('span', null, l.included ? 'Included in Featured' : l.priceTier === 'discount' ? 'Reduced price' : 'Full price'), l.headStart && h('span', null, 'You see it first (Featured)')),
       h('div', { class: 'row' }, btn, msg));
   }
 
@@ -99,8 +111,9 @@ export async function viewMarket(slug, firmName, opts = {}) {
       } }, 'Report as junk'));
       return h('article', { class: 'card lead' },
         h('div', { class: 'row spread' }, h('b', null, l.name || '(no name)'), h('span', { class: 'muted' }, `${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`)),
-        h('div', { class: 'meta' }, l.email && h('a', { href: 'mailto:' + l.email }, l.email), l.phone && h('a', { href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, l.phone), h('span', null, `Unlocked ${when(l.unlockedAt)} for ${credits(l.pricePaid)}`)),
+        h('div', { class: 'meta' }, l.email && h('a', { href: 'mailto:' + l.email }, l.email), l.phone && h('a', { href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, l.phone), h('span', null, l.pricePaid === 0 ? `Unlocked ${when(l.unlockedAt)}, included in Featured` : `Unlocked ${when(l.unlockedAt)} for ${credits(l.pricePaid)}`)),
         h('div', { class: 'body' }, l.description),
+        briefBlock(l.intake),
         l.report ? h('p', { class: 'muted' }, l.report.status === 'open' ? 'You reported this inquiry. We will review it.' : l.report.status === 'approved' ? 'Reported: the credits were returned.' : `Reported: not refunded.${l.report.note ? ' ' + l.report.note : ''}`)
           : l.canReport ? h('div', null, h('p', { class: 'muted small' }, `If it is clearly junk (a disconnected number, spam or a fake request) you can report it until ${when(l.reportUntil)}. Credits are returned only for junk, never because the person did not hire you.`), report, msg) : null);
     }));

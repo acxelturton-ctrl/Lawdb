@@ -4,6 +4,7 @@
 import { HttpError, isEmail } from './http.js';
 import { audit } from './audit.js';
 import { PRACTICE } from './practice.js';
+import { startIntake, intakeFor, previewOf, scrubIntake } from './intake.js';
 
 export const AREAS = Object.keys(PRACTICE);
 export const AREA_LABEL = Object.fromEntries(Object.entries(PRACTICE).map(([k, v]) => [k, v[1]]));
@@ -38,6 +39,8 @@ export const DEFAULTS = {
   headStartMinutes: 20,              // Featured firms see a new inquiry this long before everyone else
   holdAreas: [],                     // practice areas whose inquiries always wait for the admin (the sensitive-wording check always applies)
   holdSources: [],                   // doors (SOURCES) whose inquiries always wait for the admin: switch a new door on in review, then let it list by itself once its quality is known
+  featuredFree: true,                // a firm that PAYS for Featured (an active subscription, not the free month and not Featured set by hand) unlocks inquiries at no cost (the owner, 3 December 2026)
+  featuredFreeCap: 0,                // the most free unlocks one such firm gets in a calendar month; 0 = no limit (after that, the usual price)
   welcomeCredits: 0,                 // credits a firm gets the first time it opens the marketplace (the brief says "consider 1 to 2"; a credit is a dollar, so it is off)
   alertWaveSize: 15, alertGapMinutes: 5, alertMaxWaves: 3,
   reportHours: 48,
@@ -75,6 +78,8 @@ export function cleanConfig(body) {
     else if (k === 'discountPercent') out.discountPercent = Math.round(num(v, 0, 90, 'discountPercent'));
     else if (k === 'expiryDays') out.expiryDays = num(v, 0.00001, 30, 'expiryDays');
     else if (k === 'headStartMinutes') out.headStartMinutes = num(v, 0, 24 * 60, 'headStartMinutes');
+    else if (k === 'featuredFree') { if (typeof v !== 'boolean') throw new HttpError(422, 'featuredFree must be true or false'); out.featuredFree = v; }
+    else if (k === 'featuredFreeCap') out.featuredFreeCap = Math.round(num(v, 0, 1000, 'featuredFreeCap'));
     else if (k === 'welcomeCredits') out.welcomeCredits = Math.round(num(v, 0, 1000, 'welcomeCredits'));
     else if (k === 'alertWaveSize') out.alertWaveSize = Math.round(num(v, 1, 50, 'alertWaveSize'));
     else if (k === 'alertGapMinutes') out.alertGapMinutes = num(v, 1, 240, 'alertGapMinutes');
@@ -199,7 +204,9 @@ export async function createInquiry(env, input, { source, sourceLeadId = null, s
   ).bind(source, sourceLeadId, sourceFirm, AREAS.includes(practiceArea) ? practiceArea : 'litigation', PROVINCE_CODES.includes(province) ? province : 'ON', city, urgency, summary,
     status === 'rejected' ? null : JSON.stringify(person), JSON.stringify(consentRecord(source, { userAgent, ipHash, now, page })), status, status === 'approved' ? null : verdict.reason || null,
     approved ? sqlTime(now) : null, approved ? sqlTime(new Date(now.getTime() + cfg.expiryDays * 86400e3)) : null, approved ? sqlTime(now) : null, ipHash || null).run();
-  return { id: res.meta.last_row_id, status, reason: verdict.reason };
+  // The Concierge (src/lib/intake.js): a few quick questions for the person, and a brief for the lawyer. Not for a rejected inquiry (it keeps no details). The secret for the person's link.
+  const intakeToken = status === 'rejected' ? null : await startIntake(env, res.meta.last_row_id, person.description);
+  return { id: res.meta.last_row_id, status, reason: verdict.reason, intakeToken };
 }
 
 // The two quiet limits every door shares (they are not errors the person is told about at the Contact page, where the message itself is still delivered): at most five
@@ -228,14 +235,15 @@ export function contactMarketFields(input, message) {
 // ---------------------------------------------------------------- firms
 export async function firmState(env, slug) {
   const row = await env.DB.prepare(
-    `SELECT f.slug, f.name, f.city, f.province, f.featured, f.status, f.data, v.status AS vstatus, m.balance, m.practice_areas, m.provinces, m.cities, m.alerts
+    `SELECT f.slug, f.name, f.city, f.province, f.featured, f.status, f.data, v.status AS vstatus, m.balance, m.practice_areas, m.provinces, m.cities, m.alerts,
+            EXISTS (SELECT 1 FROM firm_subscriptions s WHERE s.firm_slug = f.slug AND s.status = 'active') AS paying
      FROM firms f LEFT JOIN firm_verifications v ON v.firm_slug = f.slug LEFT JOIN marketplace_firms m ON m.firm_slug = f.slug WHERE f.slug = ?`
   ).bind(slug).first();
   if (!row) throw new HttpError(404, 'Firm not found');
   const own = JSON.parse(row.data).caseTypes || [];
   const list = (s) => String(s || '').split(',').filter(Boolean);
   return {
-    slug: row.slug, name: row.name, city: row.city, province: row.province, featured: !!row.featured, live: row.status === 'live', verified: row.vstatus === 'verified',
+    slug: row.slug, name: row.name, city: row.city, province: row.province, featured: !!row.featured, paying: !!row.paying, live: row.status === 'live', verified: row.vstatus === 'verified',
     joined: row.balance !== null, balance: row.balance ?? 0, alerts: row.alerts || 'instant',
     prefs: { practiceAreas: list(row.practice_areas).length ? list(row.practice_areas) : own.filter((a) => AREAS.includes(a)), provinces: list(row.provinces).length ? list(row.provinces) : [row.province], cities: list(row.cities),
       customAreas: list(row.practice_areas).length > 0, customProvinces: list(row.provinces).length > 0 },
@@ -284,6 +292,22 @@ export async function savePrefs(env, slug, body) {
 // ---------------------------------------------------------------- the board (blurred previews)
 // What a firm sees: no name, email, phone or description, only the preview. Featured firms see a new inquiry `headStartMinutes` before everyone else.
 // An inquiry that came through a firm's own page is never offered to that firm (it already has it).
+// Does this firm unlock inquiries for free? Only a firm that is Featured AND paying for it: an active Featured subscription (Stripe). Not the free month, not a lapsed or failed payment
+// (past_due), and not Featured set by hand: the admin can give those firms credits instead. `cap` (a setting, 0 = none) is the most free unlocks in a calendar month; `active` is
+// "free right now".
+export async function includedStatus(env, cfg, state) {
+  const on = !!(cfg.featuredFree && state.featured && state.paying);
+  if (!on) return { on: false, cap: 0, used: 0, left: null, active: false };
+  const cap = cfg.featuredFreeCap || 0;
+  let used = 0;
+  if (cap > 0) {
+    const first = new Date(); first.setUTCDate(1); first.setUTCHours(0, 0, 0, 0);
+    used = (await env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_leads WHERE firm_slug = ? AND status = 'unlocked' AND price_paid = 0 AND unlocked_at >= ?").bind(state.slug, sqlTime(first)).first()).n;
+  }
+  const left = cap > 0 ? Math.max(0, cap - used) : null;
+  return { on, cap, used, left, active: cap === 0 || left > 0 };
+}
+
 export async function board(env, state, { widen = false, area = '', province = '', city = '' } = {}) {
   const cfg = await getConfig(env);
   const where = ["status = 'approved'", "expires_at > datetime('now')", 'firm_slug IS NULL', '(source_firm IS NULL OR source_firm != ?)'];
@@ -298,14 +322,17 @@ export async function board(env, state, { widen = false, area = '', province = '
     `SELECT id, practice_area, province, city, urgency, summary_public, approved_at, expires_at, source FROM marketplace_leads WHERE ${where.join(' AND ')} ORDER BY approved_at DESC, id DESC LIMIT 60`
   ).bind(...args).all();
   const now = new Date();
-  return results.map((r) => {
+  const inc = await includedStatus(env, cfg, state);
+  const prepared = await intakeFor(env, results.map((r) => r.id)).catch(() => ({})); // which inquiries the assistant has prepared: only that, how many answers, and a date or urgency flag. Nothing about who the person is.
+  return results.filter((r) => !priceFor(cfg, r.practice_area, r.approved_at, now).expired).map((r) => {
     const p = priceFor(cfg, r.practice_area, r.approved_at, now);
     return {
+      ...previewOf(prepared[r.id]),
       id: r.id, practiceArea: r.practice_area, practiceAreaLabel: AREA_LABEL[r.practice_area], province: r.province, city: r.city, urgency: r.urgency, urgencyLabel: URGENCY[r.urgency] || URGENCY.unspecified,
       summary: r.summary_public, postedAt: r.approved_at, ageMinutes: Math.max(0, Math.round((now - parseSql(r.approved_at)) / 60000)), expiresAt: r.expires_at,
-      price: p.credits, priceTier: p.tier, headStart: state.featured && (now - parseSql(r.approved_at)) / 60000 < cfg.headStartMinutes,
+      price: inc.active ? 0 : p.credits, priceTier: inc.active ? 'included' : p.tier, included: inc.active, headStart: state.featured && (now - parseSql(r.approved_at)) / 60000 < cfg.headStartMinutes,
     };
-  }).filter((r) => r.price > 0);
+  });
 }
 
 // How many inquiries are waiting right now: a NUMBER, for the public Lead Marketplace page. No inquiry, and nothing about one, is ever public.
@@ -332,6 +359,9 @@ export async function unlockLead(env, state, leadId) {
   const price = priceFor(cfg, lead.practice_area, lead.approved_at);
   if (price.expired) throw new HttpError(409, 'This inquiry is no longer available.');
   if (!state.featured && (Date.now() - parseSql(lead.approved_at)) / 60000 < cfg.headStartMinutes) throw new HttpError(409, 'This inquiry is no longer available.'); // not yet shown to Basic firms
+  // a firm that pays for Featured unlocks for free: the same steps and the same record, at 0 credits (the ledger keeps a row saying it was included)
+  const inc = await includedStatus(env, cfg, state);
+  if (inc.active) { price.credits = 0; price.tier = 'included'; }
   if (state.balance < price.credits) throw new HttpError(402, `You need ${price.credits} credits to unlock this inquiry and have ${state.balance}. Add credits and try again.`);
   const headStart = state.featured ? "1 = 1" : "datetime(approved_at, '+' || CAST(? * 60 AS INTEGER) || ' seconds') <= datetime('now')";
   const claim = env.DB.prepare(
@@ -342,7 +372,7 @@ export async function unlockLead(env, state, leadId) {
   const res = await env.DB.batch([
     claim,
     env.DB.prepare("UPDATE marketplace_firms SET balance = balance - ? WHERE firm_slug = ? AND EXISTS (SELECT 1 FROM marketplace_leads WHERE id = ? AND firm_slug = ? AND charge_pending = 1)").bind(price.credits, state.slug, leadId, state.slug),
-    env.DB.prepare("INSERT INTO marketplace_ledger (firm_slug, type, amount, lead_id, note) SELECT ?, 'unlock', -price_paid, id, ? FROM marketplace_leads WHERE id = ? AND firm_slug = ? AND charge_pending = 1").bind(state.slug, `Unlocked inquiry #${leadId} (${price.tier} price)`, leadId, state.slug),
+    env.DB.prepare("INSERT INTO marketplace_ledger (firm_slug, type, amount, lead_id, note) SELECT ?, 'unlock', -price_paid, id, ? FROM marketplace_leads WHERE id = ? AND firm_slug = ? AND charge_pending = 1").bind(state.slug, price.tier === 'included' ? `Unlocked inquiry #${leadId} (included with Featured)` : `Unlocked inquiry #${leadId} (${price.tier} price)`, leadId, state.slug),
     env.DB.prepare('UPDATE marketplace_leads SET charge_pending = 0 WHERE id = ? AND firm_slug = ? AND charge_pending = 1').bind(leadId, state.slug),
   ]);
   if (res[0].meta.changes !== 1) throw new HttpError(409, 'Someone else unlocked this inquiry first, or it is no longer available. You were not charged.');
@@ -357,9 +387,9 @@ export async function unlockedLead(env, slug, leadId) {
      FROM marketplace_leads l LEFT JOIN marketplace_reports r ON r.lead_id = l.id WHERE l.id = ? AND l.firm_slug = ? AND l.status = 'unlocked'`
   ).bind(leadId, slug).first();
   if (!r) throw new HttpError(404, 'Inquiry not found');
-  return shapeUnlocked(r, await getConfig(env));
+  return shapeUnlocked(r, await getConfig(env), (await intakeFor(env, [r.id]))[r.id]);
 }
-function shapeUnlocked(r, cfg) {
+function shapeUnlocked(r, cfg, intake = null) {
   const d = r.details ? JSON.parse(r.details) : {};
   const hours = (Date.now() - parseSql(r.unlocked_at)) / 3600e3;
   return {
@@ -367,6 +397,8 @@ function shapeUnlocked(r, cfg) {
     name: d.name || '', email: d.email || '', phone: d.phone || '', description: d.description || '', unlockedAt: r.unlocked_at, pricePaid: r.price_paid,
     report: r.report_status ? { status: r.report_status, reason: r.report_reason, note: r.resolution_note || '' } : null,
     canReport: !r.report_status && hours <= cfg.reportHours, reportUntil: sqlTime(new Date(parseSql(r.unlocked_at).getTime() + cfg.reportHours * 3600e3)),
+    // what the assistant prepared (src/lib/intake.js): the brief, the flags and the person's own answers. null when the person did not answer the questions.
+    intake: intake && (intake.done || intake.transcript.length) ? intake : null,
   };
 }
 export async function unlockedList(env, slug) {
@@ -375,7 +407,8 @@ export async function unlockedList(env, slug) {
     `SELECT l.id, l.practice_area, l.province, l.city, l.urgency, l.summary_public, l.details, l.unlocked_at, l.price_paid, r.status AS report_status, r.reason AS report_reason, r.resolution_note
      FROM marketplace_leads l LEFT JOIN marketplace_reports r ON r.lead_id = l.id WHERE l.firm_slug = ? AND l.status = 'unlocked' ORDER BY l.unlocked_at DESC, l.id DESC LIMIT 200`
   ).bind(slug).all();
-  return results.map((r) => shapeUnlocked(r, cfg));
+  const prepared = await intakeFor(env, results.map((r) => r.id));
+  return results.map((r) => shapeUnlocked(r, cfg, prepared[r.id]));
 }
 
 // ---------------------------------------------------------------- bad leads
@@ -470,5 +503,6 @@ export async function ledger(env, slug, limit = 100) {
 // Expired inquiries are marked and their details cleared (data we no longer need is not kept). Run every five minutes.
 export async function expireLeads(env) {
   const res = await env.DB.prepare("UPDATE marketplace_leads SET status = 'expired', details = NULL WHERE status = 'approved' AND expires_at <= datetime('now')").run();
+  if (res.meta.changes) await scrubIntake(env); // the person's answers and the brief go with the inquiry's details
   return res.meta.changes;
 }

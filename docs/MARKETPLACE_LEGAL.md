@@ -22,6 +22,8 @@ should review. Acxel plans a short consult with a lawyer who knows Canadian law 
 
 - The price of an inquiry is a **flat advertising fee**. It never depends on whether the person becomes a client: no percentage of fees, no success bonus,
   no outcome-based refund. Refunds are only for clearly junk inquiries (disconnected number, spam, fake) within 48 hours, as credit, after an admin decides.
+- **Free for paying Featured firms** (3 December 2026, `includedStatus`): a firm with an active Featured subscription unlocks inquiries at no per-inquiry charge, because the advertising is part of its subscription. It is still not tied to whether anyone is hired, and the price of an inquiry for everyone else is unchanged. Mention it to the reviewing lawyer with the rest.
+- The **Concierge** (3 December 2026, `src/lib/intake.js`): after an inquiry is sent, an AI assistant offers the person a few optional questions and writes a brief of their answers for the one firm that unlocks it. It gives no legal advice, says it is an AI, uses fixed questions, flags danger with fixed words (911, 211, 988), and its brief says it can be wrong. The fee is still the same flat advertising fee, whether or not the person hires. The consent wording was not changed, so ask the reviewing lawyer whether the AI follow-up questions and summary need to be named in it.
 - Wording: "inquiry", "unlock", "advertising". Not "referral", "commission" or "client for sale". `scripts/test-marketplace.mjs` fails if the page uses them.
 - Previews never identify a person and sit behind a firm login; only verified firms can unlock.
 

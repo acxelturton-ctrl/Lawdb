@@ -197,12 +197,13 @@ export function marketplaceAlertEmail(origin, { firmName, slug, leads, headStart
 }
 
 // To the person who sent a general "find me a lawyer" request or ticked the box on a firm's form. Says only what is true: it may be offered to one paying firm.
-export function marketplaceReceivedEmail(origin, { name, practiceAreaLabel }) {
+export function marketplaceReceivedEmail(origin, { name, practiceAreaLabel, intakeUrl = '' }) {
   const hi = name ? `Hi ${name.split(/\s+/)[0]},` : 'Hi,';
   return {
     subject: 'We have your request',
-    text: `${hi}\n\nWe received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.\n\nLawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.\n\nThe LawDB team\n${origin}`,
+    text: `${hi}\n\nWe received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.${intakeUrl ? `\n\nA few quick questions help a lawyer help you faster (about 2 minutes, you can skip any, and you can stop any time): ${intakeUrl}` : ''}\n\nLawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.\n\nThe LawDB team\n${origin}`,
     html: `<p>${esc(hi)}</p><p>We received your ${esc(practiceAreaLabel.toLowerCase())} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.</p>` +
+      (intakeUrl ? `<p>A few quick questions help a lawyer help you faster. It takes about 2 minutes, you can skip any, and you can stop any time.</p>${button(intakeUrl, 'Answer a few quick questions')}` : '') +
       small('LawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.'),
   };
 }
@@ -228,9 +229,10 @@ export function marketplaceReportEmail(origin, { firmName, leadId, reason, note 
 export function marketplaceReportDecisionEmail(origin, { firmName, slug, leadId, approved, credits, note }) {
   const link = `${origin}/account/#market/${slug}`;
   return {
-    subject: approved ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`,
-    text: approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.${note ? `\n\n${note}` : ''}\n\n${link}` : `We checked your report about inquiry #${leadId} and did not refund it.${note ? `\n\n${note}` : ''}\n\nA refund is only for clear junk, such as a disconnected number, spam or a fake request.\n\n${link}`,
-    html: approved ? `<p>We checked your report about inquiry #${leadId} and returned <b>${credits} credits</b> to ${esc(firmName)}.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
+    subject: approved ? (credits > 0 ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`) : `Your report about inquiry #${leadId}`,
+    text: approved && credits === 0 ? `We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.${note ? `\n\n${note}` : ''}\n\n${link}` : approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.${note ? `\n\n${note}` : ''}\n\n${link}` : `We checked your report about inquiry #${leadId} and did not refund it.${note ? `\n\n${note}` : ''}\n\nA refund is only for clear junk, such as a disconnected number, spam or a fake request.\n\n${link}`,
+    html: approved && credits === 0 ? `<p>We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
+      : approved ? `<p>We checked your report about inquiry #${leadId} and returned <b>${credits} credits</b> to ${esc(firmName)}.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
       : `<p>We checked your report about inquiry #${leadId} and did not refund it.</p>${note ? `<p>${esc(note)}</p>` : ''}${small('A refund is only for clear junk, such as a disconnected number, spam or a fake request.')}${button(link, 'Open the Lead Marketplace')}`,
   };
 }

@@ -77,6 +77,8 @@ const ROUTES = [
   route('POST', '/api/leads', pub.createLead),
   route('GET', '/api/marketplace/status', market.status),
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),
+  route('GET', '/api/marketplace/intake/:token', market.intakeGet),
+  route('POST', '/api/marketplace/intake/:token/answer', market.intakeAnswer),
   route('POST', '/api/a', stats.collect),
   route('POST', '/api/ai/match', ai.match),
 

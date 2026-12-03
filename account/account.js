@@ -5,6 +5,7 @@ import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, pict
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewMarket } from '/account/marketplace.js';
+import { viewDashboard, icon as ico } from '/account/dashboard.js';
 
 const app = document.getElementById('app');
 const mount = (...nodes) => app.replaceChildren(...nodes);
@@ -25,7 +26,7 @@ const SIGNIN_MESSAGES = {
 };
 
 async function renderLogin() {
-  document.body.classList.remove('ap', 'ap-in');
+  document.body.classList.remove('ap', 'ap-in', 'dash');
   const msg = h('div');
   const q = new URLSearchParams(location.search).get('signin');
   if (SIGNIN_MESSAGES[q]) msg.replaceChildren(note('msg-err', SIGNIN_MESSAGES[q]));
@@ -85,47 +86,63 @@ async function renderLogin() {
 }
 
 // ---------------------------------------------------------------- shell
-// The owner dashboard has the same bars as the admin: a slim bar with the numbers that matter to the firm and the user menu, then the sections.
-function shell(active, content, { wide = false } = {}) {
+// The owner dashboard: a charcoal sidebar (a top bar and a slide-in menu on phones) beside a light page of cards. What a firm owner uses every day comes first.
+// Analytics and Enquiries are always there: on a Basic plan (or before claiming a firm) they carry a padlock and open a preview of what Featured shows.
+// The member side (feed, network, saved) and adding a firm are under "More". Styles: /account/dash.css.
+function shell(active, content, { wide = false, full = false } = {}) {
   document.body.classList.remove('lw-auth');
-  document.body.classList.add('ap', 'ap-in'); // hides the public header and footer on these pages (see msp.css)
+  document.body.classList.add('ap', 'ap-in', 'dash'); // hides the public header and footer on these pages (see msp.css)
   const mine = approved();
   const fresh = mine.reduce((n, m) => n + (m.newLeads || 0), 0);
-  // What a firm owner uses every day comes first, on the left. Analytics and Enquiries are always there: on a Basic plan (or before claiming a firm) they carry
-  // a padlock and open a preview of what Featured shows. Everything else (the member side: feed, network, saved, your own profile) is under "More".
   const unlocked = mine.some((m) => m.featured);
-  const primary = [
-    ['firms', mine.length > 1 ? 'My firms' : mine.length ? 'My firm' : 'Your firm'],
-    ['stats', 'Analytics', !unlocked],
-    ['leads', 'Enquiries', !unlocked],
-    ...(marketOpen && mine.length ? [['market', 'Lead Marketplace']] : []),
-  ];
-  const more = [['profile', 'My profile'], ['find', mine.length ? 'Add or claim a firm' : 'Find or add my firm'], ['feed', 'Feed'], ['network', 'My network'], ['saved', 'Saved']];
-  const moreActive = more.some(([id]) => id === active);
+  const root = h('div', { class: 'dx' });
+  const closeNav = () => root.classList.remove('dx-open');
+  const link = (id, label, ic, { lock, count, href } = {}) => h('a', { class: 'dx-nav', href: href || `#${id}`, 'aria-current': id === active ? 'page' : false, title: lock ? 'A Featured feature: open to see what it shows' : false, onclick: closeNav },
+    ico(ic), h('span', null, label), lock ? h('span', { class: 'dx-lk', role: 'img', 'aria-label': 'Featured feature' }, lockIcon(13)) : null, count > 0 ? h('span', { class: 'dx-ct', 'aria-label': `${count} new` }, String(count)) : null);
   const initial = (user.name || user.email || '?').trim()[0].toUpperCase();
-  const stat = (label, n) => h('span', null, label, ' ', h('b', null, n));
-  return h('div', null,
-    h('header', { class: 'appbar' }, h('div', { class: 'appbar-in' },
-      h('a', { class: 'brand', href: '/' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ca'),
-      h('div', { class: 'stats' }, ...(mine.length ? [stat('Your firms:', mine.length), stat('Featured:', mine.filter((m) => m.featured).length), stat('New enquiries:', fresh)] : [h('span', null, 'Welcome to LawDB')])),
-      h('div', { class: 'right' },
-        h('details', { class: 'user' }, h('summary', null, h('span', { class: 'ava' }, initial), (user.name || user.email.split('@')[0]), ' ▾'),
-          h('div', { class: 'menu' }, h('div', { class: 'who' }, user.email),
-            h('a', { href: '/find-lawyers' }, 'Back to LawDB.ca'),
-            h('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout').catch(() => {}); location.reload(); } }, 'Sign out'),
-            h('a', { href: '#', title: 'Ends every session on every device', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout-all').catch(() => {}); location.reload(); } }, 'Sign out everywhere'))))) ),
-    h('nav', { class: 'menubar', 'aria-label': 'Sections' }, h('div', { class: 'menubar-in has-more' },
-      primary.map(([id, label, lock]) => h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : false, title: lock ? 'A Featured feature: open to see what it shows' : false },
-        label, lock && h('span', { class: 'tab-lock', role: 'img', 'aria-label': 'Featured feature' }, lockIcon(12)),
-        id === 'leads' && fresh > 0 && h('span', { class: 'lx-count', 'aria-label': `${fresh} new` }, fresh))),
-      h('details', { class: 'mb-more' + (moreActive ? ' on' : '') },
-        h('summary', { 'aria-current': moreActive ? 'page' : false }, moreActive ? (more.find(([id]) => id === active) || [])[1] : 'More', ' ▾'),
-        h('div', { class: 'mb-menu' }, more.map(([id, label]) => h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : false, onclick: (e) => e.currentTarget.closest('details').removeAttribute('open') }, label)))))),
-    h('main', { class: 'page' + (wide ? '' : ' narrow') }, content));
+  const brand = () => h('a', { class: 'dx-brand', href: '/' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ca');
+
+  const side = h('aside', { class: 'dx-side', id: 'dxSide', 'aria-label': 'Account' },
+    brand(),
+    link('dashboard', 'Dashboard', 'home'),
+    link('stats', 'Analytics', 'chart', { lock: !unlocked }),
+    link('leads', 'Enquiries', 'mail', { lock: !unlocked, count: fresh }),
+    marketOpen && mine.length ? link('market', 'Lead Marketplace', 'tag') : null,
+    link('firms', mine.length > 1 ? 'Listings' : 'My listing', 'building'),
+    mine.length ? link('billing', 'Credits & Billing', 'card') : null,
+    h('div', { class: 'dx-label' }, 'More'),
+    link('feed', 'Feed', 'megaphone'),
+    link('network', 'My network', 'people'),
+    link('saved', 'Saved', 'bookmark'),
+    link('find', mine.length ? 'Add or claim a firm' : 'Find or add my firm', 'plus'),
+    h('div', { class: 'dx-gap' }),
+    link('profile', 'Settings', 'user'),
+    link('', 'Help & Support', 'help', { href: '/contact' }),
+    h('details', { class: 'dx-user' },
+      h('summary', null, h('span', { class: 'dx-ava' }, user.avatar ? h('img', { src: user.avatar, alt: '' }) : initial), h('span', { class: 'dx-who' }, user.name || user.email.split('@')[0], h('small', null, user.email))),
+      h('div', { class: 'dx-menu' },
+        h('a', { href: '/find-lawyers' }, 'Back to LawDB.ca'),
+        h('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout').catch(() => {}); location.reload(); } }, 'Sign out'),
+        h('a', { href: '#', title: 'Ends every session on every device', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout-all').catch(() => {}); location.reload(); } }, 'Sign out everywhere'))));
+
+  const burger = h('button', { class: 'dx-burger', type: 'button', 'aria-label': 'Open menu', 'aria-controls': 'dxSide', onclick: () => root.classList.add('dx-open') }, ico('menu', 24));
+  root.append(side, h('div', { class: 'dx-scrim', onclick: closeNav }),
+    h('div', { class: 'dx-main' },
+      h('header', { class: 'dx-top' }, brand(), burger),
+      h('main', { class: 'page dx-page' + (full ? ' full' : wide ? '' : ' narrow') }, content)));
+  return root;
+}
+
+// The firm the dashboard shows (people who manage several pick one); remembered for this visit.
+const PICK = 'lawdb_firm';
+function pickedSlug() {
+  let s = null;
+  try { s = sessionStorage.getItem(PICK); } catch (e) { /* not remembered */ }
+  const mine = approved();
+  return (mine.find((m) => m.slug === s) || mine[0] || {}).slug || '';
 }
 
 const approved = () => memberships.filter((m) => m.status === 'approved');
-document.addEventListener('click', (e) => { const d = document.querySelector('.mb-more[open]'); if (d && !d.contains(e.target)) d.removeAttribute('open'); });
 const where = (m) => `${m.city}, ${PROVINCES[m.province] || m.province}`;
 
 // ---------------------------------------------------------------- my firms
@@ -142,7 +159,7 @@ function viewFirms() {
           h('div', null, h('b', null, 'Featured, with a free first month'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Enquiries to a second email address', 'The analytics dashboard: views, clicks, where visitors come from', 'The enquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
         h('p', { class: 'muted' }, 'Curious? Open ', h('a', { href: '#stats' }, 'Analytics'), ' to see the dashboard with sample numbers.')));
   }
-  return h('div', null, h('h1', null, 'My firms'), memberships.map((m) => {
+  return h('div', null, h('h1', null, 'Listings'), memberships.map((m) => {
     const state = m.status === 'approved' ? null
       : m.status === 'pending' ? note('msg-ok', 'Waiting for approval. We will email you as soon as it is done.')
       : note('msg-err', 'This request was declined. If that is a mistake, write to info@lawdb.ca.');
@@ -330,6 +347,18 @@ async function viewMarketTab(slug) {
   const m = mine.find((x) => x.slug === slug);
   if (!m) return note('msg-err', 'You do not manage that firm.');
   return viewMarket(slug, m.name);
+}
+
+// Credits & Billing: the plan, then the credits (balance, adding some, and every credit that came or went), for one firm at a time.
+async function viewBilling(slug) {
+  const mine = approved();
+  const title = h('h1', null, 'Credits & Billing');
+  if (!mine.length) return h('div', null, title, h('div', { class: 'card' }, h('p', null, 'Billing starts once you manage a firm.'), h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
+  const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#billing/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, h('p', { class: 'muted' }, `${m.name}, ${where(m)}`), pick,
+    h('h2', null, 'Your plan'), planPanel(`/api/account/firms/${encodeURIComponent(m.slug)}/plan`),
+    h('h2', null, 'Lead Marketplace credits'), marketOpen ? await viewMarket(m.slug, m.name, { section: 'ledger', title: false }) : h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Credits are for the Lead Marketplace, which is not open yet.')));
 }
 
 async function viewLeads(slug) {
@@ -673,7 +702,7 @@ const GOALS = [
 let cityList = null;
 
 function renderWizard() {
-  document.body.classList.remove('ap', 'ap-in');
+  document.body.classList.remove('ap', 'ap-in', 'dash');
   const parts = (user.name || '').trim().split(/\s+/);
   const d = { first: parts[0] || '', last: parts.slice(1).join(' '), city: user.city || '', province: user.province || '', title: user.jobTitle || '', employer: user.employer || '', goal: user.goal || '' };
   let step = 0;
@@ -770,7 +799,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market'].includes(name) ? name : name === 'following' ? 'network' : 'firms';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -782,8 +811,16 @@ async function render() {
     else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', withPayNote(view), { wide: true })); }
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'market') view = await viewMarketTab(arg);
+    else if (name === 'billing') view = await viewBilling(arg);
     else if (name === 'stats') view = viewStats(arg);
-    else { await loadMe(); view = viewFirms(); }
+    else if (tab === 'firms') { await loadMe(); view = viewFirms(); }
+    else { // the dashboard's home screen
+      await loadMe();
+      if (seq !== renderSeq) return;
+      const slug = pickedSlug();
+      view = viewDashboard({ user, mine: approved(), pending: memberships.some((m) => m.status === 'pending'), marketOpen, slug, onPick: (v) => { try { sessionStorage.setItem(PICK, v); } catch (e) { /* not remembered */ } render(); } });
+      return mount(shell(tab, withPayNote(view), { full: true }));
+    }
     if (seq !== renderSeq) return;
     mount(shell(tab, withPayNote(view)));
   } catch (err) {

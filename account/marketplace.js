@@ -8,10 +8,10 @@ const styled = (el, css) => { Object.assign(el.style, css); return el; };
 const credits = (n) => `${n} credit${n === 1 ? '' : 's'}`;
 const ago = (m) => (m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
 
-export async function viewMarket(slug, firmName) {
+export async function viewMarket(slug, firmName, opts = {}) {
   const base = `/api/account/firms/${encodeURIComponent(slug)}/marketplace`;
   const info = await api('GET', base);
-  const title = h('h1', null, 'Lead Marketplace');
+  const title = opts.title === false ? null : h('h1', null, 'Lead Marketplace');
   if (!info.open) return h('div', null, title, h('div', { class: 'card' }, h('p', null, 'The Lead Marketplace is not open yet. When it opens, this is where verified firms preview and unlock inquiries.')));
   if (!info.eligible) {
     return h('div', null, title, h('div', { class: 'card' }, h('h2', null, firmName),
@@ -19,7 +19,7 @@ export async function viewMarket(slug, firmName) {
       h('a', { href: `#edit/${slug}` }, h('button', { class: 'primary', type: 'button' }, 'Open My firm'))));
   }
 
-  let state = info, section = 'board', widen = false, area = '', city = '';
+  let state = info, section = opts.section || 'board', widen = false, area = '', city = '';
   const body = h('div'), balance = h('b', { class: 'mk-bal' });
   const drawBalance = () => balance.textContent = credits(state.balance);
 

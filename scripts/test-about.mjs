@@ -52,12 +52,13 @@ ok(/Acxel Turton/.test(words) && /Founder/.test(words) && /Toronto, Ontario/.tes
 ok(/not a law firm/.test(words) && /does not give legal advice/.test(words) && /not affiliated/.test(words), 'it says LawDB is not a law firm, gives no legal advice and is not affiliated with listed firms');
 ok(/Featured/.test(words) && /Lead Marketplace/.test(words) && /Advertising/.test(words) && /Paid placement is always labelled/.test(words), 'it says how the site earns money, paid placement and ads included');
 ok(/Google's public business listings/.test(words) && /law society/.test(words), 'it says where the firms come from and that they are checked');
-ok(/Every verified lawyer is checked through the provincial law society, and the licence number is checked/.test(words), 'it says every verified lawyer is checked through the law society, licence number included');
-ok(!/\bAxel\b/.test(page) && (words.match(/Acxel/g) || []).length >= 5, "the owner's name is spelled Acxel everywhere");
+ok(/Every verified lawyer is checked through the provincial law society, and I check the licence number/.test(words), 'it says every verified lawyer is checked through the law society, licence number included');
+ok(!/\bAxel\b/.test(page) && (words.match(/Acxel/g) || []).length >= 2, "the owner's name is spelled Acxel everywhere");
 ok(!/do not decide which firms/.test(words) && /LawDB may show ads, such as Google AdSense\./.test(words), 'it says LawDB may show ads and makes no promise about ads and the order of firms');
 ok(/within 24 hours/.test(words) && /info@lawdb\.ca/.test(words), 'a way to reach the owner and when to expect a reply');
-// The owner has no pronouns: the story names Acxel and never says he, she or his. ("their" is only about firms.)
-ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'the story uses no he or she for Acxel');
+// The owner tells the story in the first person ("I"): no he, she or his about the owner anywhere on the page.
+ok((words.match(/\bI\b|\bI'm\b|\bI've\b/g) || []).length >= 15 && /\bI started LawDB\b/.test(words) && /\bI grew up in Belize\b/.test(words), 'the story is told in the first person');
+ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'and uses no he or she for the owner');
 
 // ---- the owner's LinkedIn: the plain profile address, no share-tracking parts, named in the structured data too
 ok(/<a href="https:\/\/www\.linkedin\.com\/in\/lawdb" target="_blank" rel="me noopener">LinkedIn<\/a>/.test(main) && !/utm_|\?trk=|share_via/.test(page), 'a link to the owner\'s LinkedIn, without the tracking parts a share link carries');
@@ -80,6 +81,10 @@ ok(/<loc>https:\/\/lawdb\.ca\/about<\/loc>/.test(readFileSync('sitemap.xml', 'ut
 ok(/<li><a href="\/about">About Us<\/a><\/li><li><a href="\/contact">Contact Us<\/a><\/li>/.test(readFileSync('index.html', 'utf8')) && /<li><a href="\/about">About Us<\/a>/.test(readFileSync('src/render/firm-chunks.generated.js', 'utf8').replace(/\\"/g, '"')), "the footer links to it from the home page and from the pages the Worker builds");
 const { RESERVED } = await import('../src/lib/firm-handle.js');
 ok(RESERVED.has('about'), 'no firm can take the address /about');
+// the hamburger menu: About Us is in it, on the home page, in the template of the case pages and in the pages the Worker builds
+const inDrawer = (html) => (html.match(/<nav class="menu-drawer"[\s\S]*?<\/nav>/) || [''])[0];
+const menuHasAbout = (html) => /<a href="\/about">About Us<\/a>/.test(inDrawer(html));
+ok(menuHasAbout(readFileSync('index.html', 'utf8')) && menuHasAbout(readFileSync('scripts/case-page.shell.html', 'utf8')) && menuHasAbout(readFileSync('src/render/firm-chunks.generated.js', 'utf8').replace(/\\n/g, '\n').replace(/\\"/g, '"')), 'the hamburger menu links to it, on the home page and on the pages the Worker builds');
 
 if (failed) { console.error(`\n${failed} FAILED`); process.exit(1); }
 console.log('\nAbout page: all checks passed');

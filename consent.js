@@ -1,4 +1,4 @@
-/* LawDB analytics choice: Google's tag (Google Tag Manager, for Google Analytics) is loaded only after a visitor says yes.
+/* LawDB analytics choice: Google's tag (the Google tag of LawDB's Google Analytics data stream) is loaded only after a visitor says yes.
    - window.LawdbConsent.state() -> 'yes' | 'no' | 'ask'      .pending() -> true while the bar is waiting for an answer      .reopen() shows the bar again
    - What happens when a page opens:
        the browser sends Do Not Track or Global Privacy Control   nothing is loaded and no bar is shown (the signal is the answer: no);
@@ -17,7 +17,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined' && root === window) api.start(window);
 })(typeof window !== 'undefined' ? window : globalThis, function () {
-  var TAG = 'GTM-WQCLH32L'; // the Google tag container (Google Analytics runs inside it)
+  var TAG = 'G-4RQ70F9Z15'; // the Google tag of LawDB's Google Analytics data stream (Admin > Data streams > Installation instructions)
   var KEY = 'lawdb.consent', DAY = 86400000, KEEP_MS = 180 * DAY;
   var TEXT = {
     en: { title: 'Help improve LawDB?', body: 'We would like to use Google Analytics to see which pages people find useful. It sets cookies. Nothing is switched on unless you accept.', yes: 'Accept', no: 'No thanks', more: 'How it works' },
@@ -45,7 +45,7 @@
     return { state: state, signal: signal, choose: choose, on: function (fn) { listeners.push(fn); } };
   }
 
-  // ---- Google's tag, as Google gives it (the container script, and the dataLayer with its gtag function), loaded only now.
+  // ---- Google's tag, as Google gives it (its script, and the dataLayer with its gtag function), loaded only now.
   // Consent mode: analytics is allowed, advertising storage and personalised-ads signals stay denied (this choice is about analytics only).
   function loadTag(win) {
     if (win.__lwTag) return false;

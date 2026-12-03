@@ -72,13 +72,26 @@ async function oldAddress(env, url, m) {
   return new Response(null, { status: 301, headers: { location: to + url.search, 'cache-control': 'public, max-age=3600' } });
 }
 
+// What to show when the database could not answer for a page that exists (it was busy, or a query failed): the saved copy in the site files if there is one, otherwise "try again shortly"
+// (a 503 with Retry-After). Never a 404: Google drops a page that answers 404, but it only waits and comes back after a 503. (Found when crawling every sitemap address quickly: one in
+// seven firm pages answered 404 while the database was busy, and all of them were fine a minute later.)
+export async function savedCopyOr503(env, savedRequest) {
+  const res = await env.ASSETS.fetch(savedRequest);
+  if (res.status !== 404) return res;
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Back in a moment | LawDB</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><h1>Back in a moment</h1><p>This page could not be loaded just now. Please try again in a minute.</p><p><a href="/">LawDB home</a></p></body></html>', {
+    status: 503,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '120', 'cache-control': 'no-store' },
+  });
+}
+
 export async function firmPage({ request, env, ctx }) {
   const url = new URL(request.url);
   // /<handle> (the Overview), /<handle>/lawyers and /<handle>/articles; /<name> (a Featured lawyer's own page); and the old /firms/<slug>... addresses, which redirect.
   const old = url.pathname.match(/^\/firms\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles)(?:\/([a-z0-9][a-z0-9-]*))?)?\/?$/);
   if (old) {
-    try { const moved = await oldAddress(env, url, old); if (moved) return moved; } catch (err) { console.error('old address lookup failed, serving the saved copy', old[1], err); }
-    return env.ASSETS.fetch(request); // not in the database: the saved copy in the site files, if there is one (an emergency copy), else the 404 page
+    let failed = false;
+    try { const moved = await oldAddress(env, url, old); if (moved) return moved; } catch (err) { failed = true; console.error('old address lookup failed, serving the saved copy', old[1], err); }
+    return failed ? savedCopyOr503(env, request) : env.ASSETS.fetch(request); // not in the database: the saved copy in the site files, if there is one (an emergency copy), else the 404 page
   }
   const m = url.pathname.match(/^\/([a-z0-9][a-z0-9-]*)(?:\/(lawyers|articles))?\/?$/);
   if (!m || !couldBeFirm(m[1])) return env.ASSETS.fetch(request); // not a firm's address: one of the site's own words, or something that is not an address at all
@@ -119,7 +132,7 @@ export async function firmPage({ request, env, ctx }) {
   } catch (err) {
     console.error('firm lookup failed, serving the saved copy', m[1], err);
     // the saved copy of a firm page is kept at its old address, /firms/<slug> (only reachable by slug, and only for the firms that have one)
-    return env.ASSETS.fetch(new Request(`${url.origin}/firms/${m[1]}`, request));
+    return savedCopyOr503(env, new Request(`${url.origin}/firms/${m[1]}`, request));
   }
 
   // A firm switched off in the admin is shown nowhere. A firm that is not live (waiting for approval) or not listed at all has no page.
@@ -139,7 +152,7 @@ export async function firmPage({ request, env, ctx }) {
     if (html === null) return env.ASSETS.fetch(request);
   } catch (err) {
     console.error('profile render failed, serving the saved copy', slug, err);
-    return env.ASSETS.fetch(request);
+    return savedCopyOr503(env, m[2] ? request : new Request(`${url.origin}/firms/${slug}`, request)); // the saved copy is the Overview, so a Lawyers or Articles page has none
   }
   // No real description yet: keep the page out of Google (it stays reachable and its links still count) until there is one.
   // A Basic firm's Articles page is for visitors only: its story pages are not offered to search engines, so neither is a page of excerpts that leads to them.

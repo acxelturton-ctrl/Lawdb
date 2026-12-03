@@ -2,6 +2,7 @@
 // and see the ledger and the revenue. Firms are verified in the Firms section (Edit Profile, "Verified by LawDB"), as before.
 // SECURITY: everything is inserted as text nodes (the person's own words included), never as HTML.
 import { h, api, when, note } from './ui.js';
+import { briefBlock } from './brief.js';
 
 // The admin area's content security policy refuses style attributes, so styling goes through the style object.
 const styled = (el, css) => { Object.assign(el.style, css); return el; };
@@ -71,6 +72,7 @@ export async function viewMarketplaceAdmin() {
         h('div', { class: 'row spread' }, h('b', null, `#${l.id} ${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`), h('span', { class: 'badge new' }, l.hold_reason || 'on hold')),
         h('div', { class: 'meta' }, l.details && h('span', null, `${l.details.name} · ${l.details.email}${l.details.phone ? ' · ' + l.details.phone : ''}`), h('span', null, when(l.created_at)), h('span', null, `Came through: ${l.sourceLabel || l.source}`), l.consent && h('span', null, `Agreed ${when(l.consent.at)} (${l.consent.version})`)),
         h('div', { class: 'body' }, l.details ? l.details.description : ''),
+        briefBlock(l.intake),
         h('p', { class: 'muted small' }, `What firms would see: ${l.summary_public}`),
         h('div', { class: 'row' }, h('button', { class: 'primary', type: 'button', onclick: act('approve') }, 'Approve and list it'), h('button', { type: 'button', onclick: act('reject') }, 'Reject (clears the details)'), msg));
     }));

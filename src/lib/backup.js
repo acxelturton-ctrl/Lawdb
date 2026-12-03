@@ -10,6 +10,7 @@ import { audit } from './audit.js';
 import { refreshAllFeeds } from './feeds.js';
 import { sendLeadDigests } from './leads.js';
 import { prune as pruneStats } from './stats.js';
+import { scrubIntake } from './intake.js';
 import { journalNightly } from './journal.js';
 
 export const RETENTION = { leadMonths: 12, ipHashDays: 7, auditMonths: 24, backupDays: 30 };
@@ -42,6 +43,7 @@ const TABLES = {
   marketplace_leads: 'SELECT * FROM marketplace_leads ORDER BY id', // the inquiries, with the consent record of each
   marketplace_ledger: 'SELECT * FROM marketplace_ledger ORDER BY id', // every top-up, unlock, refund and grant: money, so it is backed up
   marketplace_reports: 'SELECT * FROM marketplace_reports ORDER BY id',
+  marketplace_intake: 'SELECT * FROM marketplace_intake ORDER BY lead_id', // the assistant's questions and answers and the briefs (cleared with the inquiry's details)
 };
 const PAGE = 2000;
 
@@ -94,8 +96,9 @@ export async function housekeeping(env) {
     run(`UPDATE marketplace_leads SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < datetime('now', '-${RETENTION.ipHashDays} days')`),
     run(`UPDATE marketplace_leads SET details = NULL WHERE details IS NOT NULL AND created_at < datetime('now', '-${RETENTION.leadMonths} months')`),
   ]);
+  const scrubbed = await scrubIntake(env); // the assistant's answers and briefs go when their inquiry's details have gone
   const n = (r) => r.meta?.changes ?? 0;
-  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2) + n(mpIps), leadsAnonymised: n(leads) + n(mpDetails), auditDeleted: n(logs), statsDeleted: statsPruned };
+  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2) + n(mpIps), leadsAnonymised: n(leads) + n(mpDetails), intakeCleared: scrubbed, auditDeleted: n(logs), statsDeleted: statsPruned };
   await audit(env, null, 'housekeeping.ok', 'system', 'nightly', detail);
   return detail;
 }

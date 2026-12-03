@@ -2,6 +2,7 @@
 // unlocks the ones it wants with prepaid credits, reads what it unlocked, reports junk within 48 hours, and sets what it wants to see and how it is told.
 // SECURITY: everything is inserted as text nodes (the person's own words included), never as HTML.
 import { h, api, when, note, PROVINCES } from '/admin/ui.js';
+import { briefBlock, preparedBadges } from '/admin/brief.js';
 
 // The dashboard's content security policy refuses style attributes, so styling goes through the style object.
 const styled = (el, css) => { Object.assign(el.style, css); return el; };
@@ -79,6 +80,7 @@ export async function viewMarket(slug, firmName, opts = {}) {
     return h('article', { class: 'card lead' },
       h('div', { class: 'row spread' }, h('b', null, `${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`), h('span', { class: 'badge new' }, l.urgencyLabel)),
       h('div', { class: 'body' }, l.summary),
+      preparedBadges(l),
       h('div', { class: 'meta' }, h('span', null, ago(l.ageMinutes)), h('span', null, l.priceTier === 'discount' ? 'Reduced price' : 'Full price'), l.headStart && h('span', null, 'You see it first (Featured)')),
       h('div', { class: 'row' }, btn, msg));
   }
@@ -101,6 +103,7 @@ export async function viewMarket(slug, firmName, opts = {}) {
         h('div', { class: 'row spread' }, h('b', null, l.name || '(no name)'), h('span', { class: 'muted' }, `${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`)),
         h('div', { class: 'meta' }, l.email && h('a', { href: 'mailto:' + l.email }, l.email), l.phone && h('a', { href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, l.phone), h('span', null, `Unlocked ${when(l.unlockedAt)} for ${credits(l.pricePaid)}`)),
         h('div', { class: 'body' }, l.description),
+        briefBlock(l.intake),
         l.report ? h('p', { class: 'muted' }, l.report.status === 'open' ? 'You reported this inquiry. We will review it.' : l.report.status === 'approved' ? 'Reported: the credits were returned.' : `Reported: not refunded.${l.report.note ? ' ' + l.report.note : ''}`)
           : l.canReport ? h('div', null, h('p', { class: 'muted small' }, `If it is clearly junk (a disconnected number, spam or a fake request) you can report it until ${when(l.reportUntil)}. Credits are returned only for junk, never because the person did not hire you.`), report, msg) : null);
     }));

@@ -6,6 +6,7 @@ import { sha256Hex } from '../lib/crypto.js';
 import { audit } from '../lib/audit.js';
 import { mailInBackground, marketplaceReceivedEmail, marketplaceHeldEmail, marketplaceReportEmail, marketplaceReportDecisionEmail } from '../lib/email.js';
 import * as mk from '../lib/marketplace.js';
+import * as intake from '../lib/intake.js';
 import { checkoutEnabled, topUpButtons, TOPUP_MIN, TOPUP_MAX } from '../lib/stripe-checkout.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
@@ -38,17 +39,39 @@ export async function submitInquiry({ request, env, url, exec }) {
   if (limit === 'duplicate') return reply({ ok: true }, 201); // the same request twice is one request
   const lead = await mk.createInquiry(env, input, { source: 'general', userAgent: request.headers.get('user-agent') || '', ipHash });
   announce(env, exec, originOf(env, url), lead, input);
-  return reply({ ok: true }, 201);
+  return reply({ ok: true, ...(lead.intakeToken ? { intake: lead.intakeToken } : {}) }, 201); // the secret for the person's quick questions (the page opens them straight away)
 }
 
 // The person gets a plain confirmation (not for junk), and the admin hears about anything held for review.
 export function announce(env, exec, origin, lead, input) {
   const label = mk.AREA_LABEL[input.practiceArea] || 'Legal';
-  if (lead.status !== 'rejected' && typeof input.email === 'string') mailInBackground(env, exec, { to: input.email.trim().toLowerCase(), ...marketplaceReceivedEmail(origin, { name: input.name, practiceAreaLabel: label }) });
+  if (lead.status !== 'rejected' && typeof input.email === 'string') {
+    mailInBackground(env, exec, { to: input.email.trim().toLowerCase(), ...marketplaceReceivedEmail(origin, { name: input.name, practiceAreaLabel: label, intakeUrl: lead.intakeToken ? `${origin}/your-request#${lead.intakeToken}` : '' }) });
+  }
   if (lead.status === 'held') {
     const to = [...adminEmails(env)];
     if (to.length) mailInBackground(env, exec, { to, ...marketplaceHeldEmail(origin, { id: lead.id, reason: lead.reason, practiceAreaLabel: label, province: String(input.province || '').toUpperCase() }) });
   }
+}
+
+// ---------------------------------------------------------------- the person's quick questions (the Concierge, src/lib/intake.js)
+// Opened with the secret in the link the person was given; nothing else identifies them. Fixed questions, fixed texts: the model only reads, and writes the lawyer's brief.
+async function intakeState(env, token) {
+  if (!(await mk.isOpen(env))) throw new HttpError(503, 'This service is not open yet.');
+  const state = await intake.loadIntake(env, token);
+  if (!state) throw new HttpError(404, 'This link is not valid.');
+  return state;
+}
+export async function intakeGet({ env, params }) {
+  const state = await intake.openIntake(env, await intakeState(env, params.token));
+  return reply(intake.personView(state));
+}
+export async function intakeAnswer({ request, env, params }) {
+  const state = await intakeState(env, params.token);
+  const body = await readJson(request, 3000);
+  if (typeof body.q !== 'string') throw new HttpError(422, 'Which question is this the answer to?');
+  if (state.answers.length >= intake.MAX_QUESTIONS + 1) throw new HttpError(409, 'These questions are finished.');
+  return reply(intake.personView(await intake.answerIntake(env, state, { q: body.q, a: body.skip === true ? '' : body.a })));
 }
 
 // ---------------------------------------------------------------- firm dashboard
@@ -165,7 +188,8 @@ export async function adminLeads({ request, env, url }) {
   const { results } = await env.DB.prepare('SELECT id, source, source_firm, practice_area, province, city, urgency, summary_public, details, consent, status, hold_reason, created_at, approved_at, expires_at, firm_slug, unlocked_at, price_paid FROM marketplace_leads WHERE status = ? ORDER BY id DESC LIMIT 100').bind(st).all();
   // The record of what the person agreed to is shown without the browser string or the scrambled address: which wording (version), when, and on which form and page.
   const agreed = (c) => { try { const j = JSON.parse(c); return { version: j.version, at: j.at, form: j.form, page: j.page || null }; } catch { return null; } };
-  return reply({ leads: results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null, consent: agreed(r.consent), practiceAreaLabel: mk.AREA_LABEL[r.practice_area], sourceLabel: mk.SOURCES[r.source] || r.source })) });
+  const prepared = await intake.intakeFor(env, results.map((r) => r.id));
+  return reply({ leads: results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null, consent: agreed(r.consent), practiceAreaLabel: mk.AREA_LABEL[r.practice_area], sourceLabel: mk.SOURCES[r.source] || r.source, intake: prepared[r.id] || null })) });
 }
 // A held inquiry waits for this: approve it (it is listed from now, with its seven days) or reject it (its details are cleared).
 export async function adminLeadDecision({ request, env, params }) {
@@ -179,6 +203,7 @@ export async function adminLeadDecision({ request, env, params }) {
     ? await env.DB.prepare("UPDATE marketplace_leads SET status = 'approved', approved_at = ?, expires_at = ?, alert_next_at = ?, hold_reason = NULL WHERE id = ? AND status = 'held'").bind(mk.sqlTime(now), mk.sqlTime(new Date(now.getTime() + cfg.expiryDays * 86400e3)), mk.sqlTime(now), id).run()
     : await env.DB.prepare("UPDATE marketplace_leads SET status = 'rejected', details = NULL WHERE id = ? AND status = 'held'").bind(id).run();
   if (!res.meta.changes) throw new HttpError(409, 'This inquiry is not waiting for review.');
+  if (action === 'reject') await intake.scrubIntake(env); // the person's answers and the brief are cleared with the details
   await audit(env, admin, `marketplace.lead_${action}`, 'marketplace', String(id), {});
   return reply({ ok: true });
 }

@@ -197,12 +197,13 @@ export function marketplaceAlertEmail(origin, { firmName, slug, leads, headStart
 }
 
 // To the person who sent a general "find me a lawyer" request or ticked the box on a firm's form. Says only what is true: it may be offered to one paying firm.
-export function marketplaceReceivedEmail(origin, { name, practiceAreaLabel }) {
+export function marketplaceReceivedEmail(origin, { name, practiceAreaLabel, intakeUrl = '' }) {
   const hi = name ? `Hi ${name.split(/\s+/)[0]},` : 'Hi,';
   return {
     subject: 'We have your request',
-    text: `${hi}\n\nWe received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.\n\nLawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.\n\nThe LawDB team\n${origin}`,
+    text: `${hi}\n\nWe received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.${intakeUrl ? `\n\nA few quick questions help a lawyer help you faster (about 2 minutes, you can skip any, and you can stop any time): ${intakeUrl}` : ''}\n\nLawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.\n\nThe LawDB team\n${origin}`,
     html: `<p>${esc(hi)}</p><p>We received your ${esc(practiceAreaLabel.toLowerCase())} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.</p>` +
+      (intakeUrl ? `<p>A few quick questions help a lawyer help you faster. It takes about 2 minutes, you can skip any, and you can stop any time.</p>${button(intakeUrl, 'Answer a few quick questions')}` : '') +
       small('LawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.'),
   };
 }

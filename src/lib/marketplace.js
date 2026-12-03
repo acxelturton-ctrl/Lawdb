@@ -4,6 +4,7 @@
 import { HttpError, isEmail } from './http.js';
 import { audit } from './audit.js';
 import { PRACTICE } from './practice.js';
+import { startIntake, intakeFor, previewOf, scrubIntake } from './intake.js';
 
 export const AREAS = Object.keys(PRACTICE);
 export const AREA_LABEL = Object.fromEntries(Object.entries(PRACTICE).map(([k, v]) => [k, v[1]]));
@@ -199,7 +200,9 @@ export async function createInquiry(env, input, { source, sourceLeadId = null, s
   ).bind(source, sourceLeadId, sourceFirm, AREAS.includes(practiceArea) ? practiceArea : 'litigation', PROVINCE_CODES.includes(province) ? province : 'ON', city, urgency, summary,
     status === 'rejected' ? null : JSON.stringify(person), JSON.stringify(consentRecord(source, { userAgent, ipHash, now, page })), status, status === 'approved' ? null : verdict.reason || null,
     approved ? sqlTime(now) : null, approved ? sqlTime(new Date(now.getTime() + cfg.expiryDays * 86400e3)) : null, approved ? sqlTime(now) : null, ipHash || null).run();
-  return { id: res.meta.last_row_id, status, reason: verdict.reason };
+  // The Concierge (src/lib/intake.js): a few quick questions for the person, and a brief for the lawyer. Not for a rejected inquiry (it keeps no details). The secret for the person's link.
+  const intakeToken = status === 'rejected' ? null : await startIntake(env, res.meta.last_row_id, person.description);
+  return { id: res.meta.last_row_id, status, reason: verdict.reason, intakeToken };
 }
 
 // The two quiet limits every door shares (they are not errors the person is told about at the Contact page, where the message itself is still delivered): at most five
@@ -298,9 +301,11 @@ export async function board(env, state, { widen = false, area = '', province = '
     `SELECT id, practice_area, province, city, urgency, summary_public, approved_at, expires_at, source FROM marketplace_leads WHERE ${where.join(' AND ')} ORDER BY approved_at DESC, id DESC LIMIT 60`
   ).bind(...args).all();
   const now = new Date();
+  const prepared = await intakeFor(env, results.map((r) => r.id)).catch(() => ({})); // which inquiries the assistant has prepared: only that, how many answers, and a date or urgency flag. Nothing about who the person is.
   return results.map((r) => {
     const p = priceFor(cfg, r.practice_area, r.approved_at, now);
     return {
+      ...previewOf(prepared[r.id]),
       id: r.id, practiceArea: r.practice_area, practiceAreaLabel: AREA_LABEL[r.practice_area], province: r.province, city: r.city, urgency: r.urgency, urgencyLabel: URGENCY[r.urgency] || URGENCY.unspecified,
       summary: r.summary_public, postedAt: r.approved_at, ageMinutes: Math.max(0, Math.round((now - parseSql(r.approved_at)) / 60000)), expiresAt: r.expires_at,
       price: p.credits, priceTier: p.tier, headStart: state.featured && (now - parseSql(r.approved_at)) / 60000 < cfg.headStartMinutes,
@@ -357,9 +362,9 @@ export async function unlockedLead(env, slug, leadId) {
      FROM marketplace_leads l LEFT JOIN marketplace_reports r ON r.lead_id = l.id WHERE l.id = ? AND l.firm_slug = ? AND l.status = 'unlocked'`
   ).bind(leadId, slug).first();
   if (!r) throw new HttpError(404, 'Inquiry not found');
-  return shapeUnlocked(r, await getConfig(env));
+  return shapeUnlocked(r, await getConfig(env), (await intakeFor(env, [r.id]))[r.id]);
 }
-function shapeUnlocked(r, cfg) {
+function shapeUnlocked(r, cfg, intake = null) {
   const d = r.details ? JSON.parse(r.details) : {};
   const hours = (Date.now() - parseSql(r.unlocked_at)) / 3600e3;
   return {
@@ -367,6 +372,8 @@ function shapeUnlocked(r, cfg) {
     name: d.name || '', email: d.email || '', phone: d.phone || '', description: d.description || '', unlockedAt: r.unlocked_at, pricePaid: r.price_paid,
     report: r.report_status ? { status: r.report_status, reason: r.report_reason, note: r.resolution_note || '' } : null,
     canReport: !r.report_status && hours <= cfg.reportHours, reportUntil: sqlTime(new Date(parseSql(r.unlocked_at).getTime() + cfg.reportHours * 3600e3)),
+    // what the assistant prepared (src/lib/intake.js): the brief, the flags and the person's own answers. null when the person did not answer the questions.
+    intake: intake && (intake.done || intake.transcript.length) ? intake : null,
   };
 }
 export async function unlockedList(env, slug) {
@@ -375,7 +382,8 @@ export async function unlockedList(env, slug) {
     `SELECT l.id, l.practice_area, l.province, l.city, l.urgency, l.summary_public, l.details, l.unlocked_at, l.price_paid, r.status AS report_status, r.reason AS report_reason, r.resolution_note
      FROM marketplace_leads l LEFT JOIN marketplace_reports r ON r.lead_id = l.id WHERE l.firm_slug = ? AND l.status = 'unlocked' ORDER BY l.unlocked_at DESC, l.id DESC LIMIT 200`
   ).bind(slug).all();
-  return results.map((r) => shapeUnlocked(r, cfg));
+  const prepared = await intakeFor(env, results.map((r) => r.id));
+  return results.map((r) => shapeUnlocked(r, cfg, prepared[r.id]));
 }
 
 // ---------------------------------------------------------------- bad leads
@@ -470,5 +478,6 @@ export async function ledger(env, slug, limit = 100) {
 // Expired inquiries are marked and their details cleared (data we no longer need is not kept). Run every five minutes.
 export async function expireLeads(env) {
   const res = await env.DB.prepare("UPDATE marketplace_leads SET status = 'expired', details = NULL WHERE status = 'approved' AND expires_at <= datetime('now')").run();
+  if (res.meta.changes) await scrubIntake(env); // the person's answers and the brief go with the inquiry's details
   return res.meta.changes;
 }

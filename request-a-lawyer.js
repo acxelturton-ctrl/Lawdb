@@ -42,9 +42,14 @@
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+          return d;
         });
       })
-      .then(function () { form.hidden = true; ok.hidden = false; ok.focus(); })
+      .then(function (d) {
+        // the assistant's few quick questions open straight away (the same link is in the confirmation email)
+        if (d && typeof d.intake === 'string' && /^[0-9a-f]{40,64}$/.test(d.intake)) { location.href = '/your-request#' + d.intake; return; }
+        form.hidden = true; ok.hidden = false; ok.focus();
+      })
       .catch(function (e2) { fail(e2.message || 'Something went wrong. Please try again.'); });
   });
 })();

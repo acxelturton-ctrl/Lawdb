@@ -144,13 +144,30 @@ await I.answerIntake(env, heldState, { q: I.nextQuestion(heldState), a: 'Some wo
 sql.exec(`UPDATE marketplace_leads SET details = NULL WHERE id = ${held.id}`);
 ok(await I.scrubIntake(env) >= 1 && sql.prepare('SELECT answers FROM marketplace_intake WHERE lead_id = ?').get(held.id).answers === '[]', 'the nightly clean-up clears the answers of any inquiry whose details are gone (the retention period)');
 
+// the admin withdraws a listed inquiry
+sql.exec("INSERT OR IGNORE INTO firms (slug, name, city, province, region, data, status) VALUES ('f1', 'Firm One', 'Ottawa', 'ON', 'ottawa', '{}', 'live')");
+const lw = await mk.createInquiry(env, { ...person, email: 'withdraw@example.com', description: 'I was let go from my job last week after eight years and nobody has talked about severance.', practiceArea: 'employment' }, { source: 'general', ipHash: 'h10' });
+const sw = await I.loadIntake(env, lw.intakeToken); await I.openIntake(env, sw); await I.answerIntake(env, sw, { q: I.nextQuestion(sw), a: 'Some private words' });
+const w1 = await mk.withdrawLead(env, null, lw.id);
+const wRow = sql.prepare('SELECT status, details FROM marketplace_leads WHERE id = ?').get(lw.id), wIntake = sql.prepare('SELECT answers, brief FROM marketplace_intake WHERE lead_id = ?').get(lw.id);
+ok(w1.ok && wRow.status === 'rejected' && wRow.details === null && wIntake.answers === '[]' && wIntake.brief === null && sql.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'marketplace.lead_withdraw' AND entity_id = ?").get(String(lw.id)).n === 1, 'withdrawing a listed inquiry takes it off, clears the person\'s details, answers and brief, and is logged');
+let again = null; try { await mk.withdrawLead(env, null, lw.id); } catch (e) { again = e.status; }
+let heldW = null; try { await mk.withdrawLead(env, null, held.id); } catch (e) { heldW = e.status; }
+ok(again === 409 && heldW === 409, 'it cannot be done twice, and not to an inquiry that is on hold (that has its own approve and reject)');
+const lu = await mk.createInquiry(env, { ...person, email: 'unl@example.com', description: 'I was let go from my job last week after eight years and nobody has talked about severance.', practiceArea: 'employment' }, { source: 'general', ipHash: 'h11' });
+sql.exec(`UPDATE marketplace_leads SET status = 'unlocked', firm_slug = 'f1', unlocked_at = datetime('now'), price_paid = 45 WHERE id = ${lu.id}`);
+let unl = null; try { await mk.withdrawLead(env, null, lu.id); } catch (e) { unl = e.status; }
+ok(unl === 409 && sql.prepare('SELECT details FROM marketplace_leads WHERE id = ?').get(lu.id).details !== null, 'an inquiry a firm has unlocked cannot be withdrawn (the firm has the details), and nothing is cleared');
+const panel = read('admin/marketplace-panel.js'), routesSrc = read('src/routes/marketplace.js');
+ok(/\['listed', 'Listed now'\]/.test(panel) && /action: 'withdraw'/.test(panel) && /Withdraw this inquiry/.test(panel) && /confirm\(`Withdraw inquiry/.test(panel) && /action === 'withdraw'\) return reply\(await mk\.withdrawLead/.test(routesSrc), 'the admin has a "Listed now" tab with a Withdraw button that asks first');
+
 // what a firm sees once it has unlocked it
-sql.exec("INSERT INTO firms (slug, name, city, province, region, data, status) VALUES ('f1', 'Firm One', 'Ottawa', 'ON', 'ottawa', '{}', 'live')");
+sql.exec("INSERT OR IGNORE INTO firms (slug, name, city, province, region, data, status) VALUES ('f1', 'Firm One', 'Ottawa', 'ON', 'ottawa', '{}', 'live')");
 sql.exec(`UPDATE marketplace_leads SET status = 'unlocked', firm_slug = 'f1', unlocked_at = datetime('now'), price_paid = 49 WHERE id = ${lead.id}`);
 const unlocked = await mk.unlockedLead(env, 'f1', lead.id);
 ok(unlocked.name === 'Pat Lee' && unlocked.intake && unlocked.intake.done && unlocked.intake.brief.headline && unlocked.intake.transcript.length === 6 && unlocked.intake.flags.length >= 1, 'an unlocked inquiry shows the person, the brief, the flags and the answers');
 const list = await mk.unlockedList(env, 'f1');
-ok(list.length === 1 && list[0].intake.done, 'and so does the list of everything the firm unlocked');
+ok(list.length === 2 && list.find((x) => x.id === lead.id).intake.done && list.find((x) => x.id !== lead.id).intake === null, 'and so does the list of everything the firm unlocked');
 ok((await mk.unlockedLead(env, 'f1', lead.id)).intake.transcript.every((t) => typeof t.question === 'string' && typeof t.answer === 'string'), 'the transcript is plain text');
 
 // the email, the page and the wiring

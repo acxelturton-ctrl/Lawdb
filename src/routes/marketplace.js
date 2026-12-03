@@ -192,12 +192,13 @@ export async function adminLeads({ request, env, url }) {
   const prepared = await intake.intakeFor(env, results.map((r) => r.id));
   return reply({ leads: results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null, consent: agreed(r.consent), practiceAreaLabel: mk.AREA_LABEL[r.practice_area], sourceLabel: mk.SOURCES[r.source] || r.source, intake: prepared[r.id] || null })) });
 }
-// A held inquiry waits for this: approve it (it is listed from now, with its seven days) or reject it (its details are cleared).
+// A held inquiry waits for this: approve it (it is listed from now, with its seven days) or reject it (its details are cleared). A listed one that nobody has unlocked can be withdrawn.
 export async function adminLeadDecision({ request, env, params }) {
   const admin = await requireAdmin(env, request);
   const { action } = await readJson(request);
-  if (!['approve', 'reject'].includes(action)) throw new HttpError(422, 'action must be approve or reject');
+  if (!['approve', 'reject', 'withdraw'].includes(action)) throw new HttpError(422, 'action must be approve, reject or withdraw');
   const id = clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER);
+  if (action === 'withdraw') return reply(await mk.withdrawLead(env, admin, id)); // a listed inquiry that no firm has unlocked
   const cfg = await mk.getConfig(env);
   const now = new Date();
   const res = action === 'approve'

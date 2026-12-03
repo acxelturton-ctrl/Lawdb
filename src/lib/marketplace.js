@@ -501,6 +501,16 @@ export async function ledger(env, slug, limit = 100) {
 
 // ---------------------------------------------------------------- housekeeping
 // Expired inquiries are marked and their details cleared (data we no longer need is not kept). Run every five minutes.
+// The admin takes a LISTED inquiry off the board (a person asked to be removed, or something slipped through): it is marked rejected and the person's details, answers and brief are
+// cleared, the same as rejecting one on hold. Only while no firm has unlocked it: after that the firm has the details, and this changes nothing for it.
+export async function withdrawLead(env, admin, id) {
+  const res = await env.DB.prepare("UPDATE marketplace_leads SET status = 'rejected', details = NULL WHERE id = ? AND status = 'approved' AND firm_slug IS NULL").bind(id).run();
+  if (!res.meta.changes) throw new HttpError(409, 'This inquiry is not listed any more (it may have been unlocked, or it is already gone).');
+  await scrubIntake(env);
+  await audit(env, admin, 'marketplace.lead_withdraw', 'marketplace', String(id), {});
+  return { ok: true };
+}
+
 export async function expireLeads(env) {
   const res = await env.DB.prepare("UPDATE marketplace_leads SET status = 'expired', details = NULL WHERE status = 'approved' AND expires_at <= datetime('now')").run();
   if (res.meta.changes) await scrubIntake(env); // the person's answers and the brief go with the inquiry's details

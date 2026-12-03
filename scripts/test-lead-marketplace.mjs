@@ -110,7 +110,7 @@ ok(rec2.form === 'contact-page' && rec2.page === '/contact' && rec2.version === 
   ok(/<span data-market-closed>We never share your details\.<\/span><span data-market-open="inline" hidden>We share your details with a law firm only if you tick the box above\.<\/span>/.test(contact), 'the page never says "we never share your details" while the box is on offer');
   ok(/id="ctOkShare" hidden/.test(contact), 'a person who ticked the box is told what happens next, and others are not');
   const priv = readFileSync('privacy-policy.html', 'utf8');
-  ok(/tick the optional box on our Contact page/.test(priv) && /A message you send on our Contact page without ticking that box is read by LawDB only/.test(priv) && /Last updated: December 2, 2026/.test(priv), 'the privacy policy describes the Contact page box, and its date moved');
+  ok(/tick the optional box on our Contact page/.test(priv) && /A message you send on our Contact page without ticking that box is read by LawDB only/.test(priv) && new Date((priv.match(/Last updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/) || [])[1] + ' UTC') >= new Date('2026-12-02T00:00:00Z'), 'the privacy policy describes the Contact page box, and its date moved');
 }
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nlead marketplace checks passed');

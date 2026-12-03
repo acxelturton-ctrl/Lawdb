@@ -2,6 +2,7 @@
 // more from the same firm, and a clear link to read the full article on the firm's own website. The full article is never copied.
 // The same markup is used as a full page and, with ?partial=1, as the expanded view that opens over the News page.
 import * as C from './firm-chunks.generated.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { esc, safeUrl } from './firm-page.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { storyTitle } from '../lib/seo-titles.js';
@@ -91,7 +92,7 @@ export function renderStoryPage({ post, firm, more, nearby, origin = 'https://la
     itemListElement: [{ '@type': 'ListItem', position: 1, name: 'LawDB News', item: origin + '/news' }, { '@type': 'ListItem', position: 2, name: firm.name, item: origin + firmPath(firm) }, { '@type': 'ListItem', position: 3, name: post.title, item: url }],
   }).replace(/</g, '\\u003c');
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + (indexable ? '\n' + ADSENSE_HEAD : '') + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${esc(storyTitle(post.title, firm.name))}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<link rel="canonical" href="${esc(url)}">` + (indexable ? '' : '<meta name="robots" content="noindex,follow">'),

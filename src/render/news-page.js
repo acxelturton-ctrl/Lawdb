@@ -1,6 +1,7 @@
 // LawDB News: blog cards from member firms, newest first. Each card shows the firm, the headline, a short preview that
 // opens a little wider, and a link to read the full article on the firm's own website. Text only, always escaped.
 import * as C from './firm-chunks.generated.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { esc, safeUrl } from './firm-page.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { BLOG_CSS, cardHtml, safePostUrl } from './blog-cards.js';
@@ -274,7 +275,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     mainEntity: { '@type': 'ItemList', itemListElement: shown.filter((p) => p.storyHref && p.indexable !== false).slice(0, 20).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `https://lawdb.ca${p.storyHref}`, name: p.title })) },
   };
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n' + ADSENSE_HEAD + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>LawDB News | Articles from Canadian Law Firms | LawDB.ca</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ca/news">',

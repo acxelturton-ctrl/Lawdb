@@ -1,6 +1,7 @@
 // New listed firms: the most recently added firms on LawDB that have a logo and a cover, newest first. Each card shows the cover,
 // the firm's logo on it, the name, the place and its practice areas, and opens the firm's profile. Text is always escaped.
 import * as C from './firm-chunks.generated.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { esc, PROVINCES } from './firm-page.js';
 import { firmPath } from '../lib/firm-handle.js';
 
@@ -55,7 +56,7 @@ export function renderNewFirmsPage({ firms }) {
     ? `<p class="nf-count">Showing the ${firms.length} most recently added firms</p><div class="nf-grid">${firms.map(card).join('')}</div>`
     : '<p class="nf-empty">No firms are listed yet. Check back soon.</p>';
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n' + ADSENSE_HEAD + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>New listed firms | LawDB.ca</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ca/new-firms">',

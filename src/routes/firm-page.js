@@ -3,6 +3,7 @@
 // If the database cannot answer, the saved copy of the page in the site files is served instead (an emergency copy, never a second kind of page).
 import { renderFirmPage } from '../render/firm-page.js';
 import { isIndexable } from '../lib/indexing.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { getVerification, publicView } from '../lib/verification.js';
 import { redirectTarget } from '../lib/firm-slug.js';
 import { siblingsOf } from '../lib/locations.js';
@@ -143,7 +144,7 @@ export async function firmPage({ request, env, ctx }) {
   // No real description yet: keep the page out of Google (it stays reachable and its links still count) until there is one.
   // A Basic firm's Articles page is for visitors only: its story pages are not offered to search engines, so neither is a page of excerpts that leads to them.
   const held = !isIndexable(row.about) || (view?.tab === 'articles' && !articlesIndexable(row));
-  if (held) html = html.replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>');
+  if (held) html = html.replace(ADSENSE_HEAD + '\n', '').replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>'); // and no ad lines on a page kept out of search
   const managed = await managedBy(env, slug);
   const res = withFollow(new Response(html, {
     headers: {

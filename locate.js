@@ -106,7 +106,8 @@
   }
 
   // ---- the card (only in a browser)
-  var CSS = '.lwloc{position:fixed;left:16px;bottom:16px;z-index:2147483000;width:340px;max-width:calc(100vw - 96px);box-sizing:border-box;background:#fffdf8;color:#2a2a2a;border:1px solid #ece6d3;border-radius:16px;box-shadow:0 10px 30px rgba(42,42,42,.18);padding:16px 16px 14px;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}' +
+  var CSS = '.lwloc{position:fixed;left:16px;bottom:16px;z-index:850;width:340px;max-width:calc(100vw - 96px);box-sizing:border-box;background:#fffdf8;color:#2a2a2a;border:1px solid #ece6d3;border-radius:16px;box-shadow:0 10px 30px rgba(42,42,42,.18);padding:16px 16px 14px;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    'body:has(#menuDrawer.open) .lwloc{display:none}' + // the menu is open: the card waits behind it (and with z-index 850 it is under the menu's dark overlay, 900, even where :has is unknown)
     '.lwloc *{box-sizing:border-box}.lwloc-t{display:block;margin:0 24px 6px 0;font:700 16px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lwloc-b{margin:0 0 12px;color:#5f5f5f}' +
     '.lwloc-row{display:flex;flex-wrap:wrap;gap:8px}.lwloc button{font:700 14px Inter,system-ui,sans-serif;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid #ece6d3;background:#fff;color:#2a2a2a;min-height:40px}' +
     '.lwloc button:focus-visible{outline:2px solid #c9a050;outline-offset:2px}.lwloc .lwloc-go{background:#c9a050;border-color:#c9a050;color:#2a2a2a}.lwloc button[disabled]{opacity:.7;cursor:default}' +

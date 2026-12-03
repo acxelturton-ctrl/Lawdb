@@ -10,6 +10,7 @@ import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES } from '../lib/plans.js';
 import { cleanComments } from '../lib/comments.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { renderArticlesList } from './blog-cards.js';
 import { articlesTabOn } from '../lib/articles.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
@@ -609,7 +610,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], nea
 
   const overviewRest = '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (LAWDB_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '') + profilesHtml + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + (hoursHtml ? '\n    ' + hoursHtml : '') + (guide ? '\n    ' + guide : '');
   const out = [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n' + ADSENSE_HEAD + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${title}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<meta property="og:title" content="${esc(f.name)}, ${esc(f.city)}, ${esc(f.province)}">`,

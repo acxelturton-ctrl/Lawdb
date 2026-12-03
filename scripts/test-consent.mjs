@@ -28,7 +28,7 @@ const world = ({ nav = {}, now = 1_700_000_000_000, store = memory() } = {}) => 
 };
 
 // ---- the choice
-ok(/^GTM-[A-Z0-9]{6,8}$/.test(C.TAG), `the container number has the form GTM- and 6 to 8 letters or digits (${C.TAG})`);
+ok(/^G-[A-Z0-9]{10}$/.test(C.TAG), `the tag number has the form G- and 10 letters or digits (${C.TAG})`);
 {
   const w = world();
   ok(w.c.state() === 'ask', 'a new visitor is asked');
@@ -77,7 +77,7 @@ const fakeWin = (cookie = '') => {
   const { win, added } = fakeWin();
   ok(added.length === 0 && !win.dataLayer, 'before yes, nothing is loaded and there is no dataLayer');
   ok(C.loadTag(win) === true && added.length === 1, 'after yes the tag is added to the page');
-  ok(added[0].src === 'https://www.googletagmanager.com/gtm.js?id=' + C.TAG && added[0].async === true, "it is Google's container script, async, with the container number");
+  ok(added[0].src === 'https://www.googletagmanager.com/gtm.js?id=' + C.TAG && added[0].async === true, "it is Google's tag script, async, with the tag number");
   const cmds = [...win.dataLayer].map((a) => Array.from(a));
   ok(cmds[0][0] === 'consent' && cmds[0][1] === 'default' && cmds[0][2].analytics_storage === 'granted' && cmds[0][2].ad_storage === 'denied' && cmds[0][2].ad_user_data === 'denied' && cmds[0][2].ad_personalization === 'denied', 'consent mode: analytics allowed, advertising storage and personalised-ad signals denied');
   ok(cmds[1][0] === 'js' && cmds[1][1] instanceof Date, "then Google's own gtag('js', new Date()) line");
@@ -117,7 +117,7 @@ const walk = (dir) => {
 walk('.');
 const mentions = files.filter((f) => /googletagmanager\.com|google-analytics\.com/.test(readFileSync(f, 'utf8')));
 ok(mentions.length === 1 && mentions[0] === 'consent.js', `the address of Google's tag is in one file only, consent.js (found in: ${mentions.join(', ') || 'none'})`);
-ok(files.filter((f) => f.endsWith('.html') && /GTM-[A-Z0-9]{6,8}/.test(readFileSync(f, 'utf8'))).length === 0, 'and no page carries the container number in its own code');
+ok(files.filter((f) => f.endsWith('.html') && /\b(GTM-[A-Z0-9]{6,8}|G-[A-Z0-9]{10})\b/.test(readFileSync(f, 'utf8'))).length === 0, 'and no page carries the tag number in its own code');
 
 // ---- how the pieces connect
 const site = readFileSync('site.js', 'utf8');
@@ -129,7 +129,7 @@ ok(!/LawdbConsent|lawdb:consent|lwloc/.test(loc), 'the location script has nothi
 // ---- the Privacy Policy says what the bar does
 const pp = readFileSync('privacy-policy.html', 'utf8');
 const ppText = pp.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-ok(/<h2 id="analytics">Analytics \(only if you accept\)<\/h2>/.test(pp) && /Google Analytics/.test(ppText) && /Google Tag Manager/.test(ppText), 'the Privacy Policy has an Analytics section (the bar links to #analytics) that names Google Analytics and Tag Manager');
+ok(/<h2 id="analytics">Analytics \(only if you accept\)<\/h2>/.test(pp) && /Google Analytics/.test(ppText) && /through Google's own tag/.test(ppText), 'the Privacy Policy has an Analytics section (the bar links to #analytics) that names Google Analytics and its tag');
 ok(/off until you say yes/.test(ppText) && /not loaded unless you tap Accept/.test(ppText) && /Do Not Track or Global Privacy Control signal, we treat that as a no/.test(ppText), 'it says nothing is loaded before Accept, and that Do Not Track and Global Privacy Control count as no');
 ok(/180 days/.test(ppText) && /never longer than 14 months/.test(ppText), 'it says how long the answer, and the data, are kept');
 ok(/data-lw-consent="reopen"/.test(pp) && /tools\.google\.com\/dlpage\/gaoptout/.test(pp), "and has the button to change the answer and a link to Google's opt-out add-on");

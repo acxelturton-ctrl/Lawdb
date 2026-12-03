@@ -365,7 +365,9 @@ function mapCardImg(f) {
   if (remote) return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}<img src="${esc(remote)}" alt="" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}</span>`;
 }
-const EXPAND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+const SVG_ATTR = 'viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const EXPAND_SVG = `<svg ${SVG_ATTR}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>`;
+const GO_SVG = `<svg ${SVG_ATTR}><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   const me = { lat: Number(f.lat), lng: Number(f.lng) };
@@ -379,8 +381,9 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   const cat = (f.tags || []).filter(Boolean)[0] || (f.caseTypes || []).map((t) => (PRACTICE[t] ? PRACTICE[t][1] : '')).filter(Boolean)[0] || 'Law firm';
   const rated = ratingOf(f);
   const link = (cls, inner, extra = '') => (hub ? `<a class="${cls}" href="${esc(hub)}" data-hub="${esc(hub)}" data-slug="${esc(f.slug)}"${extra}>${inner}</a>` : `<div class="${cls}">${inner}</div>`);
-  const card = link('pmc', `${mapCardImg(f)}<span class="pmc-txt"><span class="pmc-name">${esc(f.name)}</span><span class="pmc-sub">${rated ? `<s>&#9733;</s> ${rated.toFixed(1)} &middot; ` : ''}${esc(cat)}</span><span class="pmc-st" id="pfMapSt" hidden><b></b><i></i></span></span>`);
-  const expand = hub ? link('pmc-expand', EXPAND_SVG, ` aria-label="Open the ${esc(f.city)} map with ${esc(f.name)} selected"`) : '';
+  const card = link('pmc', `${mapCardImg(f)}<span class="pmc-txt"><span class="pmc-name">${esc(f.name)}</span><span class="pmc-sub">${rated ? `<s>&#9733;</s> ${rated.toFixed(1)} &middot; ` : ''}${esc(cat)}</span><span class="pmc-st" id="pfMapSt" hidden><b></b><i></i></span></span>${hub ? `<span class="pmc-go" aria-hidden="true">${GO_SVG}</span>` : ''}`);
+  // a labelled button in the corner, so it is clear that the map leads somewhere: the city page with this firm selected
+  const expand = hub ? link('pmc-expand', `${EXPAND_SVG}<span>View on ${esc(f.city)} map</span>`, ` title="Open the ${esc(f.city)} page with ${esc(f.name)} selected"`) : '';
   return `<div class="pf-map${hub ? '' : ' no-link'}" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
     '      <script src="/map-style.js" defer></script>\n' +
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +

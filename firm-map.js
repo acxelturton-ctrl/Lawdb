@@ -104,9 +104,9 @@
           new win.maplibregl.Marker({ element: a, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
           bounds.extend([p.lng, p.lat]);
         });
-        // leave room for the card along the bottom
-        if (D.pins.length > 1) map.fitBounds(bounds, { padding: { top: 56, left: 48, right: 48, bottom: 124 }, maxZoom: 15, duration: 0 });
-        else map.jumpTo({ center: [me.lng, me.lat], zoom: 14, padding: { bottom: 96 } });
+        // leave room for the button along the top and the card along the bottom
+        if (D.pins.length > 1) map.fitBounds(bounds, { padding: { top: 84, left: 48, right: 48, bottom: 124 }, maxZoom: 15, duration: 0 });
+        else map.jumpTo({ center: [me.lng, me.lat], zoom: 14, padding: { top: 40, bottom: 96 } });
       });
     });
   }

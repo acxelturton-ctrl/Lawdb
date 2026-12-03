@@ -49,7 +49,7 @@ ok(data.pins.slice(1).map((p) => p.s).join() === 'a-close,b-close,c-close', 'the
 ok(data.pins[2].r === 0 && data.pins[1].r === 4.5 && data.pins[2].s === 'b-close', 'a firm with no rating has none on its pin');
 ok(data.tz === 'America/Toronto' && eqJson(data.hours, { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]] }), 'the hours go in as minutes after midnight, with the firm\'s time zone');
 function eqJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-ok(/<a class="pmc" href="\/ontario\/toronto\/" data-hub="\/ontario\/toronto\/" data-slug="samfiru-tumarkin-llp">/.test(html) && /<a class="pmc-expand" href="\/ontario\/toronto\/"[^>]*aria-label="Open the Toronto map with Samfiru Tumarkin LLP selected">/.test(html), 'the card and the corner button are links to the Toronto page');
+ok(/<a class="pmc" href="\/ontario\/toronto\/" data-hub="\/ontario\/toronto\/" data-slug="samfiru-tumarkin-llp">/.test(html) && /<a class="pmc-expand" href="\/ontario\/toronto\/"[^>]*>[\s\S]*?<span>View on Toronto map<\/span><\/a>/.test(html) && html.includes('<span class="pmc-go" aria-hidden="true">'), 'the card (with an arrow button on it) and a corner button that says "View on Toronto map" are links to the Toronto page');
 ok(!/\?firm=/.test(html), 'the page itself has no address with ?firm= (it is added just before a tap, so search engines see one city page address, not one for every firm)');
 ok(html.includes('class="pmc-name">Samfiru Tumarkin LLP<') && html.includes('<s>&#9733;</s> 4.8 &middot; Employment Law') && html.includes('id="pfMapSt" hidden'), 'the card shows the name, the rating, the first practice area, and an open line that /firm-map.js fills in');
 ok(/<span class="pmc-img pmc-mono"[^>]*>SA<\/span>/.test(html) || /pmc-mono[^>]*>[A-Z]{1,2}<\/span>/.test(html), 'a firm with no picture gets its initials in the card');
@@ -61,7 +61,7 @@ ok(/<span class="pmc-img pmc-logo"><img src="[^"]*images\/logos\/samfiru\.jpg" a
 // a city with no page of its own: the map, with nothing to tap
 const regina = renderFirmPage({ firm: { ...base, name: 'Prairie Legal', slug: 'prairie-legal', city: 'Regina', province: 'SK', rating: 0, count: 0, lat: 50.4452, lng: -104.6189 }, hours: null, nearby: [] });
 const rdata = JSON.parse(regina.match(/id="pfMapData">([^<]*)</)[1]);
-ok(!CITY_HUBS.has('saskatchewan/regina') && /class="pf-map no-link" id="pfMap"/.test(regina) && !/<a class="pmc/.test(regina) && /<div class="pmc">/.test(regina) && !/data-hub=/.test(regina) && rdata.pins.length === 1 && rdata.pins[0].h === '', 'a city with no page (Regina) gets the map and the card, but no link anywhere');
+ok(!/pmc-go|View on Regina/.test(regina) && !CITY_HUBS.has('saskatchewan/regina') && /class="pf-map no-link" id="pfMap"/.test(regina) && !/<a class="pmc/.test(regina) && /<div class="pmc">/.test(regina) && !/data-hub=/.test(regina) && rdata.pins.length === 1 && rdata.pins[0].h === '', 'a city with no page (Regina) gets the map and the card, but no link anywhere');
 ok(!/class="pmc-st"/.test(regina) || /id="pfMapSt" hidden/.test(regina), 'no hours: the open line stays hidden');
 
 // every other thing it relies on
@@ -76,7 +76,7 @@ ok(cityPages && CITY_HUBS.has('ontario/toronto'), 'the city pages the links poin
 
 // the style and the wiring
 const css = readFileSync('site.css', 'utf8');
-ok(['.pf-pin', '.pf-pin.is-sel', '.pmc', '.pmc-expand', '.pmc-name', '.pmc-st', '.pf-map.no-link'].every((k) => css.includes(k)) && /\.pf-map \.firm-map\{[^}]*height:330px/.test(css), 'site.css styles the pins, the card, the corner button and the taller map');
+ok(['.pf-pin', '.pf-pin.is-sel', '.pmc', '.pmc-expand', '.pmc-go', '.pmc-name', '.pmc-st', '.pf-map.no-link'].every((k) => css.includes(k)) && /\.pf-map \.firm-map\{[^}]*height:330px/.test(css), 'site.css styles the pins, the card, the corner button and the taller map');
 ok(/\.pf-pin\{[^}]*\}/.test(css) && !/\.pf-pin\{[^}]*position:/.test(css), 'a pin does not set its own position (MapLibre positions it)');
 const handle = readFileSync('src/lib/firm-handle.js', 'utf8');
 ok(/\bfirm-map\b/.test(handle), 'firm-map is a reserved word, so no firm can take lawdb.ca/firm-map');

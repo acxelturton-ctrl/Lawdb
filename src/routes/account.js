@@ -544,12 +544,12 @@ export async function verificationGet({ request, env, params }) {
 export async function verificationRequest({ request, env, params, url, exec }) {
   const user = await requireUser(env, request);
   await requireOwner(env, user, params.slug);
-  const body = await readJson(request, 1000);
+  const body = await readJson(request, 3000);
   const firm = await env.DB.prepare('SELECT name, province, featured FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   const v = await requestVerification(env, user, params.slug, body, { province: firm.province, featured: !!firm.featured });
   const to = [...adminEmails(env)];
-  if (to.length) mailInBackground(env, exec, { to, ...verificationRequestEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, society: LAW_SOCIETIES[v.lawSociety].name, registrant: v.registrant, email: user.email }) });
+  if (to.length) mailInBackground(env, exec, { to, ...verificationRequestEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, society: LAW_SOCIETIES[v.lawSociety].name, registrant: v.registrant, email: user.email, profileUrl: v.profileUrl }) });
   return reply(fullView(await getVerification(env, params.slug), firm.province), 201);
 }
 

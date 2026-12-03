@@ -177,9 +177,17 @@ function chipsHtml(f, v) {
   return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
 }
 
-// "Verified by LawDB": what the admin checked, when, and a link to the law society's own directory. It never shows the name or number the firm gave us,
-// and says plainly that it is a check made on a date, not an endorsement (see src/lib/verification.js).
+// "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
+// directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
+// endorsement (see src/lib/verification.js).
 const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#f4ecd8;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
+// The link in the Verified box. The lawyer's own page when the address was pasted, else (British Columbia and Québec) a search of the directory for them, else the directory.
+function verifyLink(v) {
+  const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener nofollow">${esc(text)}</a>`;
+  if (v.profileUrl) return a(v.profileUrl, `the lawyer\u2019s page on the ${v.society.name}\u2019s website`);
+  if (v.searchUrl) return a(v.searchUrl, `search for the lawyer in the ${v.society.name} directory`);
+  return a(v.society.directory, `${v.society.name} directory`);
+}
 function verifiedHtml(v) {
   if (!v) return '';
   let when = v.at;
@@ -190,7 +198,8 @@ function verifiedHtml(v) {
     v.checked.office && 'The office address and phone number match',
   ].filter(Boolean);
   return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><h2>${TICK_SVG}Verified by LawDB</h2><p>Checked in ${esc(when)}:</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` +
-    `<p>Look for yourself: <a href="${esc(v.society.directory)}" target="_blank" rel="noopener nofollow">${esc(v.society.name)} directory</a>.</p>` +
+    `<p>Look for yourself: ${verifyLink(v)}.</p>` +
+    (v.number ? `<p class="vf-num">${esc(v.society.name)} number: <b>${esc(v.number)}</b></p>` : '') +
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';

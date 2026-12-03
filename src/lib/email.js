@@ -258,13 +258,13 @@ const FEATURED_GETS = [
   'A Featured badge on your stories in LawDB News, a LawDB page search engines can find for each article, an Articles page on your profile that search engines can find too (once you have three articles), and higher placement in the home page news strip',
 ];
 
-// To the admins when a firm asks to be verified.
-export function verificationRequestEmail(origin, { firmName, slug, society, registrant, email }) {
+// To the admins when a firm asks to be verified. When the firm pasted the address of its lawyer's page on the society's website, it is here to click.
+export function verificationRequestEmail(origin, { firmName, slug, society, registrant, email, profileUrl }) {
   const link = `${origin}/admin/#firms/edit/${slug}`;
   return {
     subject: `Verification requested: ${firmName}`,
-    text: `${email} asked LawDB to verify ${firmName}.\n\nThey named ${registrant} as registered with the ${society}. Look the lawyer up in the society's public directory, then record what you checked: ${link}`,
-    html: `<p><b>${esc(email)}</b> asked LawDB to verify <b>${esc(firmName)}</b>.</p><p>They named <b>${esc(registrant)}</b> as registered with the ${esc(society)}. Look the lawyer up in the society's public directory, then record what you checked.</p>${button(link, 'Open the firm')}`,
+    text: `${email} asked LawDB to verify ${firmName}.\n\nThey named ${registrant} as registered with the ${society}.${profileUrl ? ` They gave this page for the lawyer: ${profileUrl}` : ''} Look the lawyer up in the society's public directory, then record what you checked: ${link}`,
+    html: `<p><b>${esc(email)}</b> asked LawDB to verify <b>${esc(firmName)}</b>.</p><p>They named <b>${esc(registrant)}</b> as registered with the ${esc(society)}.${profileUrl ? ` They gave <a href="${esc(profileUrl)}">this page for the lawyer</a>.` : ''} Look the lawyer up in the society's public directory, then record what you checked.</p>${button(link, 'Open the firm')}`,
   };
 }
 

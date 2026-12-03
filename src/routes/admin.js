@@ -660,7 +660,7 @@ export async function verificationGet({ request, env, params }) {
 
 export async function verificationSet({ request, env, params, url, exec }) {
   const admin = await requireAdmin(env, request);
-  const body = await readJson(request, 2000);
+  const body = await readJson(request, 3000);
   const firm = await env.DB.prepare('SELECT name, province FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   const was = await getVerification(env, params.slug);

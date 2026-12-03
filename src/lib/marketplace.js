@@ -31,7 +31,7 @@ export function consentRecord(form, { userAgent = '', ipHash = '', now = new Dat
 // ---------------------------------------------------------------- settings
 export const DEFAULTS = {
   open: false,                       // nothing below is reachable until this is true
-  prices: { business: 200, criminal: 125, traffic: 60, injury: 150, employment: 100, family: 80, litigation: 100, wills: 60, immigration: 80, realestate: 60 }, // credits (dollars)
+  prices: { business: 49, criminal: 49, traffic: 25, injury: 49, employment: 45, family: 45, litigation: 45, wills: 30, immigration: 45, realestate: 30 }, // credits (dollars). Lowered on 3 December 2026 at the owner's request (was 60 to 200): low enough that firms start buying, and nothing above 49
   fullHours: 48,                     // full price for the first 48 hours
   discountPercent: 40,               // then this much off, until it expires
   expiryDays: 7,                     // and then it is gone

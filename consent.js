@@ -4,7 +4,7 @@
        the browser sends Do Not Track or Global Privacy Control   nothing is loaded and no bar is shown (the signal is the answer: no);
        the visitor said yes (less than 180 days ago)               the tag loads, no bar;
        the visitor said no (less than 180 days ago)                nothing is loaded, no bar;
-       otherwise                                                   a small bar asks. Nothing is loaded until its "Accept" is tapped.
+       otherwise                                                   a slim strip along the bottom asks. Nothing is loaded until its "Accept" is tapped.
    - The answer is kept in this browser (localStorage 'lawdb.consent': yes or no, and when), for 180 days, and then the bar asks again. It is not a cookie and is not sent anywhere.
      Changing it later: the "Change my analytics choice" button in the Privacy Policy (data-lw-consent="reopen"). A "no" after a "yes" tells Google's tag to stop
      (consent update) and removes its cookies (_ga, _gid, _gat); the tag itself goes away fully on the next page.
@@ -20,8 +20,9 @@
   var TAG = 'G-4RQ70F9Z15'; // the Google tag of LawDB's Google Analytics data stream (Admin > Data streams > Installation instructions)
   var KEY = 'lawdb.consent', DAY = 86400000, KEEP_MS = 180 * DAY;
   var TEXT = {
-    en: { title: 'Help improve LawDB?', body: 'We would like to use Google Analytics to see which pages people find useful. It sets cookies. Nothing is switched on unless you accept.', yes: 'Accept', no: 'No thanks', more: 'How it works' },
-    fr: { title: 'Nous aider à améliorer LawDB?', body: 'Nous aimerions utiliser Google Analytics pour savoir quelles pages sont utiles. Cela dépose des témoins (cookies). Rien n’est activé sans votre accord.', yes: 'Accepter', no: 'Non merci', more: 'En savoir plus' }
+    // `title` is only announced to screen readers (the strip shows one line of text and the two buttons)
+    en: { title: 'Analytics cookies', body: 'We would like to use Google Analytics cookies to see which pages are useful.', note: 'Nothing runs unless you accept.', yes: 'Accept', no: 'No thanks', more: 'How it works' },
+    fr: { title: 'Témoins de statistiques', body: 'Nous aimerions utiliser les témoins (cookies) de Google Analytics pour savoir quelles pages sont utiles.', note: 'Rien ne s’active sans votre accord.', yes: 'Accepter', no: 'Non merci', more: 'En savoir plus' }
   };
 
   // ---- the choice (everything it touches is passed in, so it can be tested without a browser)
@@ -77,14 +78,15 @@
   }
 
   // ---- the bar (only in a browser)
-  var CSS = '.lwcons{position:fixed;left:16px;bottom:16px;z-index:850;width:340px;max-width:calc(100vw - 96px);box-sizing:border-box;background:#fffdf8;color:#2a2a2a;border:1px solid #ece6d3;border-radius:16px;box-shadow:0 10px 30px rgba(42,42,42,.18);padding:16px 16px 14px;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}' +
+  // A slim strip along the very bottom: one line of text and the two buttons. While it shows, the page gets the strip's height as space at the bottom (--lwcons-h), so it never sits on top of content.
+  var CSS = '.lwcons{position:fixed;left:0;right:0;bottom:0;z-index:850;box-sizing:border-box;display:flex;align-items:center;gap:6px 14px;background:#fffdf8;color:#2a2a2a;border-top:1px solid #ece6d3;box-shadow:0 -6px 18px rgba(42,42,42,.10);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));font:13px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}' +
     'body:has(#menuDrawer.open) .lwcons{display:none}' + // the menu is open: the bar waits behind it
-    '.lwcons *{box-sizing:border-box}.lwcons-t{display:block;margin:0 0 6px;font:700 16px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lwcons-b{margin:0 0 12px;color:#5f5f5f}' +
-    '.lwcons-b a{color:#2a2a2a;text-decoration:underline}' +
-    '.lwcons-row{display:flex;flex-wrap:wrap;gap:8px}.lwcons button{flex:1 1 120px;font:700 14px Inter,system-ui,sans-serif;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid #2a2a2a;background:#fff;color:#2a2a2a;min-height:40px}' +
+    'body.lwcons-on{padding-bottom:var(--lwcons-h,0)}' +
+    '.lwcons *{box-sizing:border-box}.lwcons-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.lwcons-b{flex:1 1 auto;min-width:0;margin:0;color:#5f5f5f}' +
+    '.lwcons-b a{color:#2a2a2a;text-decoration:underline;white-space:nowrap}' +
+    '.lwcons-row{flex:0 0 auto;display:flex;gap:8px}.lwcons button{font:700 13px Inter,system-ui,sans-serif;border-radius:8px;padding:6px 14px;cursor:pointer;border:1px solid #2a2a2a;background:#fff;color:#2a2a2a;min-height:34px}' +
     '.lwcons button:hover{background:#f7f1e0}.lwcons button:focus-visible,.lwcons-b a:focus-visible{outline:2px solid #c9a050;outline-offset:2px}' +
-    '@media(max-width:560px){.lwcons{left:12px;right:12px;bottom:12px;width:auto;max-width:none}body.has-sheet .lwcons{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}' + // above the home page's sign-in sheet, not on top of it
-    '@media(prefers-reduced-motion:no-preference){.lwcons{animation:lwconsin .25s ease-out}@keyframes lwconsin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}';
+    '@media(max-width:560px){.lwcons{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));font-size:12.5px;line-height:1.35}.lwcons-x{display:none}.lwcons-row{gap:6px}.lwcons-row>button{min-height:30px;padding:4px 10px;font-size:12.5px}body.has-sheet .lwcons{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}'; // above the home page's sign-in sheet, not on top of it
 
   function start(win) {
     var doc = win.document;
@@ -95,7 +97,8 @@
     var bar = null, waiting = c.state() === 'ask';
 
     function emit(a) { try { win.dispatchEvent(new win.CustomEvent('lawdb:consent', { detail: a })); } catch (e) { /* old browser: no event, nothing else depends on it */ } }
-    function hide() { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); bar = null; }
+    function room() { if (bar) doc.documentElement.style.setProperty('--lwcons-h', bar.offsetHeight + 'px'); }
+    function hide() { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); bar = null; doc.body.classList.remove('lwcons-on'); win.removeEventListener('resize', room); }
     function el(tag, cls, text) { var n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
     function answer(a) {
       var before = c.state();
@@ -110,12 +113,14 @@
       bar = el('div', 'lwcons'); bar.id = 'lwcons'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-modal', 'false'); bar.setAttribute('aria-labelledby', 'lwcons-t'); bar.setAttribute('aria-describedby', 'lwcons-b');
       var title = el('b', 'lwcons-t', T.title); title.id = 'lwcons-t';
       var body = el('p', 'lwcons-b', T.body + ' '); body.id = 'lwcons-b';
+      body.appendChild(el('span', 'lwcons-x', T.note + ' ')); // the second sentence is left out on a phone, to keep the strip slim (the link and the policy say the same)
       var more = el('a', '', T.more); more.href = '/privacy-policy#analytics'; body.appendChild(more);
       var yes = el('button', '', T.yes); yes.type = 'button';
       var no = el('button', '', T.no); no.type = 'button';
       var row = el('div', 'lwcons-row'); row.appendChild(yes); row.appendChild(no);
       bar.appendChild(title); bar.appendChild(body); bar.appendChild(row);
       doc.body.appendChild(bar);
+      doc.body.classList.add('lwcons-on'); room(); win.addEventListener('resize', room);
       yes.addEventListener('click', function () { answer('yes'); });
       no.addEventListener('click', function () { answer('no'); });
     }

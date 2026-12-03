@@ -177,9 +177,17 @@ function chipsHtml(f, v) {
   return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
 }
 
-// "Verified by LawDB": what the admin checked, when, and a link to the law society's own directory. It never shows the name or number the firm gave us,
-// and says plainly that it is a check made on a date, not an endorsement (see src/lib/verification.js).
+// "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
+// directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
+// endorsement (see src/lib/verification.js).
 const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#f4ecd8;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
+// The link in the Verified box. The lawyer's own page when the address was pasted, else (British Columbia and Québec) a search of the directory for them, else the directory.
+function verifyLink(v) {
+  const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener nofollow">${esc(text)}</a>`;
+  if (v.profileUrl) return a(v.profileUrl, `the lawyer\u2019s page on the ${v.society.name}\u2019s website`);
+  if (v.searchUrl) return a(v.searchUrl, `search for the lawyer in the ${v.society.name} directory`);
+  return a(v.society.directory, `${v.society.name} directory`);
+}
 function verifiedHtml(v) {
   if (!v) return '';
   let when = v.at;
@@ -190,7 +198,8 @@ function verifiedHtml(v) {
     v.checked.office && 'The office address and phone number match',
   ].filter(Boolean);
   return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><h2>${TICK_SVG}Verified by LawDB</h2><p>Checked in ${esc(when)}:</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` +
-    `<p>Look for yourself: <a href="${esc(v.society.directory)}" target="_blank" rel="noopener nofollow">${esc(v.society.name)} directory</a>.</p>` +
+    `<p>Look for yourself: ${verifyLink(v)}.</p>` +
+    (v.number ? `<p class="vf-num">${esc(v.society.name)} number: <b>${esc(v.number)}</b></p>` : '') +
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
@@ -321,28 +330,72 @@ function postal(f) {
 }
 
 // The Location card on a profile, right under the contact card ("Contact <firm>" / Send message): the map (MapLibre, drawn in the same green, Google-style look as the Find page
-// map: map-style.js) and under it the address with a Directions link. The map shows the office pin only: no shaded service-area circle
-// (the owner does not want one anywhere on the site). The site has no Google Maps key, so the map is drawn here. A firm with no usable coordinates still gets the address row.
-function firmMapHtml(f) {
-  const lat = Number(f.lat), lng = Number(f.lng);
-  const script = `(function(){var lng=${lng},lat=${lat};` +
-    "window.addEventListener('load',function(){var el=document.getElementById('firmMap');if(!el||!window.maplibregl)return;" +
-    "var st=window.LawdbMapStyle?window.LawdbMapStyle.load('bright'):Promise.resolve('https://tiles.openfreemap.org/styles/bright');" +
-    "st.then(function(style){var map=new maplibregl.Map({container:el,style:style,center:[lng,lat],zoom:14,dragRotate:false,touchPitch:false});" +
-    "map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');" +
-    "map.on('load',function(){" +
-    "new maplibregl.Marker({color:'#c9a050'}).setLngLat([lng,lat]).addTo(map);});});});})();";
-  return '<div class="pf-map">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n' +
-    '      <style>.firm-map{overflow:hidden;background:#dcefd4;max-width:100%}</style>\n' +
+// map: map-style.js) and under it the address with a Directions link. The owner wanted it like the maps in a chat answer (3 December 2026): this firm as a rating pill with its
+// name under it, the nearest few firms as smaller pills, and a card along the bottom with the firm's picture, name, rating, kind of firm and whether it is open now. It is a
+// still picture (a thumb scrolling the page never moves it), and one tap anywhere on it opens the firm's city page with the firm selected and zoomed to (?firm=<slug>, which
+// the city page already reads). A city with no page of its own gets the same map with nothing to tap. The behaviour is in /firm-map.js (tested: scripts/test-profile-map.mjs).
+// The site has no Google Maps key, so the map is drawn here. A firm with no usable coordinates (or only approximate ones) still gets the address row.
+const KM = (a, b) => {
+  const r = (d) => (d * Math.PI) / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// The city page a firm belongs to ('' when its city has no page of its own).
+const hubOf = (n) => { const ps = PROV_SLUG[n.province], cs = citySlug(n.city); return ps && CITY_HUBS.has(`${ps}/${cs}`) ? `/${ps}/${cs}/` : ''; };
+const ratingOf = (n) => (num(n.rating) > 0 && num(n.count) > 0 ? Math.round(num(n.rating) * 10) / 10 : 0);
+// Opening hours as minutes after midnight per day (1 = Monday ... 7 = Sunday), the shape /firm-map.js reads.
+function hoursMinutes(hours) {
+  const out = {};
+  if (!hours || typeof hours !== 'object') return out;
+  for (let d = 1; d <= 7; d++) {
+    const rows = (Array.isArray(hours[String(d)]) ? hours[String(d)] : []).map(([a, b]) => {
+      const [ah, am] = hm(a).split(':').map(Number), [bh, bm] = hm(b).split(':').map(Number);
+      return [ah * 60 + am, bh * 60 + bm];
+    }).filter(([a, b]) => b > a);
+    if (rows.length) out[d] = rows;
+  }
+  return out;
+}
+// The picture in the card: the cover photo, else the logo, else the initials.
+function mapCardImg(f) {
+  const hero = safeUrl(f.heroImage), src = safeUrl(f.src), remote = safeUrl(f.logoUrl);
+  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56"></span>`;
+  if (src) { const bg = logoBgOf(f); return `<span class="pmc-img pmc-logo"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="" width="56" height="56"></span>`; }
+  const ini = esc((f.initials || f.name || '?').slice(0, 2).toUpperCase());
+  // a logo from the firm's own website sits over the initials, so if it does not load the tile is not blank
+  if (remote) return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}<img src="${esc(remote)}" alt="" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}</span>`;
+}
+const SVG_ATTR = 'viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const EXPAND_SVG = `<svg ${SVG_ATTR}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>`;
+const GO_SVG = `<svg ${SVG_ATTR}><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
+function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
+  const me = { lat: Number(f.lat), lng: Number(f.lng) };
+  const hub = hubOf(f);
+  // this firm, then up to three of the nearest others that have a real position, within 6 km
+  const near = (nearby || []).filter((n) => n && n.slug !== f.slug && num(n.lat) && num(n.lng) && !n.approxCoords)
+    .map((n) => ({ n, d: KM(me, { lat: Number(n.lat), lng: Number(n.lng) }) })).filter((x) => x.d <= 6).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
+  const pin = (n, sel) => ({ s: String(n.slug || ''), n: String(n.name || ''), r: ratingOf(n), lat: Number(n.lat), lng: Number(n.lng), h: hubOf(n), ...(sel ? { sel: 1 } : {}) });
+  // JSON in a script block that is not run: only a closing tag has to be kept out of it
+  const data = JSON.stringify({ tz: TZ[f.province] || 'America/Toronto', hours: hoursMinutes(hours), pins: [pin(f, true), ...near.map((n) => pin(n))] }).replace(/</g, '\\u003c');
+  const cat = (f.tags || []).filter(Boolean)[0] || (f.caseTypes || []).map((t) => (PRACTICE[t] ? PRACTICE[t][1] : '')).filter(Boolean)[0] || 'Law firm';
+  const rated = ratingOf(f);
+  const link = (cls, inner, extra = '') => (hub ? `<a class="${cls}" href="${esc(hub)}" data-hub="${esc(hub)}" data-slug="${esc(f.slug)}"${extra}>${inner}</a>` : `<div class="${cls}">${inner}</div>`);
+  const card = link('pmc', `${mapCardImg(f)}<span class="pmc-txt"><span class="pmc-name">${esc(f.name)}</span><span class="pmc-sub">${rated ? `<s>&#9733;</s> ${rated.toFixed(1)} &middot; ` : ''}${esc(cat)}</span><span class="pmc-st" id="pfMapSt" hidden><b></b><i></i></span></span>${hub ? `<span class="pmc-go" aria-hidden="true">${GO_SVG}</span>` : ''}`);
+  // a labelled button in the corner, so it is clear that the map leads somewhere: the city page with this firm selected
+  const expand = hub ? link('pmc-expand', `${EXPAND_SVG}<span>View on ${esc(f.city)} map</span>`, ` title="Open the ${esc(f.city)} page with ${esc(f.name)} selected"`) : '';
+  return `<div class="pf-map${hub ? '' : ' no-link'}" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
     '      <script src="/map-style.js" defer></script>\n' +
-    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the area around its office"></div>\n` +
+    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +
+    `      ${expand}${card}\n` +
+    `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    `      <script>${script}</script>\n    </div>`;
+    '      <script src="/firm-map.js?v=1" defer></script>\n    </div>';
 }
 
-function locationHtml(f, { dir, withMap }) {
+function locationHtml(f, { dir, withMap, hours, nearby }) {
   const addr = f.address ? `<div class="pf-addr">${C.ICONS.pin}<span><b>${esc(f.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` : '';
-  const map = withMap ? firmMapHtml(f) : '';
+  const map = withMap ? firmMapHtml(f, { hours, nearby }) : '';
   if (!map && !addr) return '';
   return `<section class="pf-loc" aria-label="Location of ${esc(f.name)}">\n      ${map}${addr}\n    </section>`;
 }
@@ -603,7 +656,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], nea
   const guide = f.featured ? (C.GUIDES[(f.caseTypes || [])[0]] || '') : '';
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
-  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords) });
+  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby });
   // The lead script is JavaScript, so the name goes in as a JS-safe string, not HTML.
   const jsName = String(f.name).replace(/[\\'"<>&\n\r]/g, ' ');
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });

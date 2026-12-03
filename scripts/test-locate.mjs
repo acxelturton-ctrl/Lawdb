@@ -167,6 +167,17 @@ ok(L.SHOW_MS === 15000, 'the card stays 15 seconds when nobody touches it');
   ok(await open(kept) === 'have', 'a position already kept in this tab still counts as kept');
 }
 
+// ---- the card and the hamburger menu: the card must never sit on top of an open menu
+{
+  const src = readFileSync(new URL('../locate.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const cardZ = Number((src.match(/\.lwloc\{[^}]*?z-index:(\d+)/) || [])[1]);
+  const overlayZ = Number((page.match(/\.menu-overlay\{[^}]*?z-index:(\d+)/) || [])[1]);
+  const drawerZ = Number((page.match(/\.menu-drawer\{[^}]*?z-index:(\d+)/) || [])[1]);
+  ok(cardZ > 0 && overlayZ > 0 && drawerZ > overlayZ && cardZ < overlayZ, `the card (z-index ${cardZ}) sits under the menu's dark overlay (${overlayZ}) and drawer (${drawerZ})`);
+  ok(/body:has\(#menuDrawer\.open\) \.lwloc\{display:none\}/.test(src), 'and it is hidden altogether while the menu is open');
+}
+
 // ---- the anonymous counts
 ok([...LOCATION_CHOICES].sort().join() === 'auto,fail,later,no,yes', 'five answers are counted');
 ok(JSON.stringify(eventIncs({ t: 'loc', v: 'yes' })) === '[["loc","yes",""]]' && JSON.stringify(eventIncs({ t: 'loc', v: 'no' })) === '[["loc","no",""]]', 'an answer is one count under "loc"');

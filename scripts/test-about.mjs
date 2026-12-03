@@ -56,6 +56,7 @@ ok(/Every verified lawyer is checked through the provincial law society, and I c
 ok(!/\bAxel\b/.test(page) && (words.match(/Acxel/g) || []).length >= 2, "the owner's name is spelled Acxel everywhere");
 ok(!/do not decide which firms/.test(words) && /LawDB may show ads, such as Google AdSense\./.test(words), 'it says LawDB may show ads and makes no promise about ads and the order of firms');
 ok(/within 24 hours/.test(words) && /info@lawdb\.ca/.test(words), 'a way to reach the owner and when to expect a reply');
+ok(/work in traffic control for Jackson Trademark Services, in Keswick, Ontario/.test(words) && !/based in Ontario/.test(words), "the owner's day job is named, with its town, in one short line");
 // The owner tells the story in the first person ("I"): no he, she or his about the owner anywhere on the page.
 ok((words.match(/\bI\b|\bI'm\b|\bI've\b/g) || []).length >= 15 && /\bI started LawDB\b/.test(words) && /\bI grew up in Belize\b/.test(words), 'the story is told in the first person');
 ok(!/\b(he|him|his|himself|she|her|hers|herself)\b/i.test(words), 'and uses no he or she for the owner');

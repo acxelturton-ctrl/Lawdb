@@ -11,7 +11,7 @@ export const HANDLE_MIN = 3, HANDLE_MAX = 60;
 
 // Every first part of an address the site itself answers: its pages, folders, files and routes, and words kept for later. A handle is never one of these (scripts/test-firm-addresses.mjs
 // reads the site's folder and fails if a page or folder is missing here, so a page added later cannot be shadowed by a firm).
-export const RESERVED = new Set(('about account admin ads ai-search alberta api app assets attorney attorneys badge blog blog_data book-a-call books british-columbia business-lawyers city-pages contact criminal-defence-lawyers ' +
+export const RESERVED = new Set(('about account admin ads ai-search alberta api app assets attorney attorneys badge blog blog_data book-a-call books british-columbia business-lawyers city-pages consent contact criminal-defence-lawyers ' +
   '_headers dashboard data db desktop docs email-previews employment-lawyers faq family-lawyers favicon find-lawyers firm firms firms_data firms_hours follow for-firms grow-your-practice help hero-anim home home-map home-wide ' +
   'how-it-works images img immigration-lawyers index join lawdb-map lawdb-places lawdb-search lawyer lawyer-claim lawyers legal list-your-firm litigation-lawyers locate login logout lw-app lwa mail manitoba map-style ' +
   'marketplace migrations new-firms news ontario package package-lock personal-injury-lawyers places plan-compare plans pricing privacy privacy-policy province-pages public quebec readme real-estate-lawyers refund-policy report-listing ' +

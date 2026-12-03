@@ -211,8 +211,14 @@
 // position is refreshed quietly. It all stays in the browser (locate.js, tested by scripts/test-locate.mjs); the search box (suggest.js) and the Find page use it.
 (function(){
   if (/^\/(admin|account)(\/|$)/.test(location.pathname) || window.top !== window.self) return;
-  if (window.LawdbLocation || document.querySelector('script[src*="locate.js"]')) return;
-  var sc = document.createElement('script'); sc.src = '/locate.js?v=1'; sc.defer = true; document.head.appendChild(sc);
+  function addLocate(){
+    if (window.LawdbLocation || document.querySelector('script[src*="locate.js"]')) return;
+    var sc = document.createElement('script'); sc.src = '/locate.js?v=1'; sc.defer = true; document.head.appendChild(sc);
+  }
+  // The analytics choice (consent.js, tested by scripts/test-consent.mjs) comes first: Google's tag is loaded only after a visitor accepts, and the location card
+  // above waits until that small bar has been answered.
+  if (window.LawdbConsent || document.querySelector('script[src*="consent.js"]')) { addLocate(); return; }
+  var cs = document.createElement('script'); cs.src = '/consent.js?v=1'; cs.onload = addLocate; cs.onerror = addLocate; document.head.appendChild(cs);
 })();
 
 /* ===== Lead Marketplace: anything marked data-market-open stays hidden until the admin has opened the marketplace (and what is marked data-market-closed is hidden then) (GET /api/marketplace/status, cached for a minute).

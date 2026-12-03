@@ -174,8 +174,14 @@
         if (what === 'auto') { loc.ask().then(function () { counted('auto'); }, function () { /* no position this time: nothing to show */ }); return; }
         if (what !== 'ask') return;
         if (ASK_STYLE === 'native') { loc.request(); return; }
-        show();
+        afterConsent(show);
       });
+    }
+    // The analytics bar (consent.js) shares this corner of the screen and is asked first: the card waits until it has been answered, so two pop-ups are never stacked.
+    function afterConsent(fn) {
+      var c = win.LawdbConsent;
+      if (!c || !c.pending()) { fn(); return; }
+      win.addEventListener('lawdb:consent', function once() { win.removeEventListener('lawdb:consent', once); setTimeout(fn, 600); });
     }
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(run, 600); });
     else setTimeout(run, 600);

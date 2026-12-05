@@ -16,16 +16,16 @@ ok(MAX_LOCATIONS === 5, 'a firm can have five office pages from the owner side (
 
 const lib = read('src/lib/locations.js');
 ok(/export async function syncLocationFeatured/.test(lib) && /export async function linkLocation/.test(lib) && /export async function unlinkLocation/.test(lib), 'the library has sync, link and unlink');
-ok(/is itself an office of/.test(lib) && /has office pages of its own/.test(lib) && /own paid Featured plan/.test(lib) && /own free month/.test(lib), 'linking refuses nesting, a listing with its own plan, and one in its own free month');
+ok(/is itself an office of/.test(lib) && /has office pages of its own/.test(lib) && /own paid Featured plan/.test(lib) && /own free week/.test(lib), 'linking refuses nesting, a listing with its own plan, and one in its own free week');
 
 // every place that writes Featured also moves the office pages, or refuses for an office page
 const stripe = read('src/lib/stripe.js');
-ok(/if \(await mainOf\(env, slug\)\) return false;/.test(stripe) && /await syncLocationFeatured\(env, slug, actor, why\)/.test(stripe), 'subscriptions, the free month and cancellations (setFeatured) move every office page, and never set an office page by itself');
+ok(/if \(await mainOf\(env, slug\)\) return false;/.test(stripe) && /await syncLocationFeatured\(env, slug, actor, why\)/.test(stripe), 'subscriptions, the free week and cancellations (setFeatured) move every office page, and never set an office page by itself');
 ok(/ofMain\.slug; \/\/ paid from an office page/.test(stripe) && /const target = \(await mainOf\(env, String\(slug/.test(stripe), 'a payment made from or assigned to an office page is credited to the main listing');
 ok(/includedWith: \{ slug: ofMain\.slug/.test(stripe), "an office page's plan card says it is included with the main listing");
 const edit = read('src/lib/firm-edit.js');
 ok(/Featured follows \$\{ofMain\.name\}/.test(edit) && /await syncLocationFeatured\(env, slug, actor, 'changed by hand'\)/.test(edit), "the admin's Featured switch moves the office pages, and is refused on an office page");
-ok(/const ofMain = await mainOf\(env, slug\);\s*\n\s*if \(ofMain\) throw new HttpError\(409/.test(read('src/lib/trial.js')), 'an office page cannot start a free month of its own');
+ok(/const ofMain = await mainOf\(env, slug\);\s*\n\s*if \(ofMain\) throw new HttpError\(409/.test(read('src/lib/trial.js')), 'an office page cannot start a free week of its own');
 
 // the links move with a firm's address, a firm with office pages is not merged away, and the table is in the nightly backup
 const slug = read('src/lib/firm-slug.js');

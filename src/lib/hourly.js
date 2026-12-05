@@ -1,4 +1,4 @@
-// The hourly cron (wrangler.jsonc: "7 * * * *"): ends free months that ran out, warns the ones about to, and sends the weekly owner reports.
+// The hourly cron (wrangler.jsonc: "7 * * * *"): ends free trials that ran out, warns the ones about to, and sends the weekly owner reports.
 // Each part works through a small batch and remembers its place in the database, so a busy hour is simply finished by the next one.
 import { audit } from './audit.js';
 import { processTrials } from './trial.js';

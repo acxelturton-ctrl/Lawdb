@@ -109,7 +109,7 @@ ok(topUpButtons('smith-law-toronto').map((b) => `${b.credits}:${b.url}`).join() 
   ok(link === `${LINK}?client_reference_id=smith-law-toronto&prefilled_email=owner%40example.com`, 'with no key, the payment link is used, with the firm and email attached');
   ok((await p({})).upgradeUrl === null && (await p({ STRIPE_PAYMENT_LINK: 'https://example.com/pay' })).upgradeUrl === null, 'with neither, there is no upgrade button (nobody is sent to a page that charges the wrong price)');
   ok((await p({ STRIPE_SECRET_KEY: KEY }, { featured: 1, status: 'live' })).upgradeUrl === null, 'a Featured firm is not offered the upgrade');
-  ok((await p({ STRIPE_SECRET_KEY: KEY }, { featured: 1, status: 'live' }, { status: 'active', startedAt: '2026-11-01 00:00:00', endsAt: '2099-01-01 00:00:00' })).upgradeUrl === '/api/account/firms/smith-law-toronto/upgrade', 'a firm that is Featured only for its free month is offered it, to keep Featured');
+  ok((await p({ STRIPE_SECRET_KEY: KEY }, { featured: 1, status: 'live' }, { status: 'active', startedAt: '2026-11-01 00:00:00', endsAt: '2099-01-01 00:00:00' })).upgradeUrl === '/api/account/firms/smith-law-toronto/upgrade', 'a firm that is Featured only for its free week is offered it, to keep Featured');
   ok((await p({ STRIPE_SECRET_KEY: KEY }, { featured: 0, status: 'pending' })).upgradeUrl === null, 'a listing that is not live cannot be upgraded');
 }
 

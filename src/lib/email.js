@@ -306,16 +306,16 @@ export function featuredOffEmail(origin, { firmName }) {
   };
 }
 
-// ---- the free month and the weekly report
+// ---- the free week and the weekly report
 const longDate = (d) => new Date(String(d).replace(' ', 'T') + 'Z').toLocaleDateString('en-CA', { dateStyle: 'long', timeZone: 'America/Toronto' });
 const times = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export function trialStartedEmail(origin, { firmName, slug, endsAt }) {
   const link = `${origin}/account/#stats/${slug}`;
   return {
-    subject: `${firmName}: your free month of Featured has started`,
-    text: `${firmName} is Featured on LawDB until ${longDate(endsAt)}. No card was needed and nothing will be charged. When the month is over the listing goes back to Basic unless you choose to subscribe.\n\nHere is what you have now:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nAnd your own analytics: page views, visitors, which buttons were clicked and where visitors came from.\n\nSee your analytics: ${link}`,
-    html: `<p><b>${esc(firmName)}</b> is <b>Featured</b> on LawDB until <b>${esc(longDate(endsAt))}</b>. No card was needed and nothing will be charged. When the month is over the listing goes back to Basic unless you choose to subscribe.</p><p>Here is what you have now:</p><ul>${FEATURED_GETS.map((g) => `<li>${esc(g)}</li>`).join('')}</ul><p>And your own <b>analytics</b>: page views, visitors, which buttons were clicked and where visitors came from.</p>${button(link, 'See my analytics')}`,
+    subject: `${firmName}: your free week of Featured has started`,
+    text: `${firmName} is Featured on LawDB until ${longDate(endsAt)}. No card was needed and nothing will be charged. When the week is over the listing goes back to Basic unless you choose to subscribe.\n\nHere is what you have now:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nAnd your own analytics: page views, visitors, which buttons were clicked and where visitors came from.\n\nSee your analytics: ${link}`,
+    html: `<p><b>${esc(firmName)}</b> is <b>Featured</b> on LawDB until <b>${esc(longDate(endsAt))}</b>. No card was needed and nothing will be charged. When the week is over the listing goes back to Basic unless you choose to subscribe.</p><p>Here is what you have now:</p><ul>${FEATURED_GETS.map((g) => `<li>${esc(g)}</li>`).join('')}</ul><p>And your own <b>analytics</b>: page views, visitors, which buttons were clicked and where visitors came from.</p>${button(link, 'See my analytics')}`,
   };
 }
 
@@ -324,19 +324,19 @@ export function trialEndingEmail(origin, { firmName, slug, endsAt, daysLeft, pri
   const link = `${origin}/account/#edit/${slug}`;
   const line = `So far: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
   return {
-    subject: `${firmName}: your free month ends in ${times(daysLeft, 'day', 'days')}`,
-    text: `Your free month of Featured for ${firmName} ends on ${longDate(endsAt)}.\n\n${line}\n\nTo keep the Featured listing and your analytics, subscribe from your dashboard (${price}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.\n\nKeep Featured: ${link}`,
-    html: `<p>Your free month of Featured for <b>${esc(firmName)}</b> ends on <b>${esc(longDate(endsAt))}</b>.</p><p>${esc(line)}</p><p>To keep the Featured listing and your analytics, subscribe from your dashboard (${esc(price)}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.</p>${button(link, 'Keep Featured')}`,
+    subject: `${firmName}: your free week ends in ${times(daysLeft, 'day', 'days')}`,
+    text: `Your free week of Featured for ${firmName} ends on ${longDate(endsAt)}.\n\n${line}\n\nTo keep the Featured listing and your analytics, subscribe from your dashboard (${price}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.\n\nKeep Featured: ${link}`,
+    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> ends on <b>${esc(longDate(endsAt))}</b>.</p><p>${esc(line)}</p><p>To keep the Featured listing and your analytics, subscribe from your dashboard (${esc(price)}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.</p>${button(link, 'Keep Featured')}`,
   };
 }
 
 export function trialEndedEmail(origin, { firmName, slug, price, numbers }) {
   const link = `${origin}/account/#edit/${slug}`;
-  const line = `During your free month: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
+  const line = `During your free week: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
   return {
-    subject: `${firmName}: your free month has ended`,
-    text: `Your free month of Featured for ${firmName} has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.\n\n${line}\n\nYou can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time): ${link}`,
-    html: `<p>Your free month of Featured for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.</p><p>${esc(line)}</p><p>You can come back to Featured, with the full analytics and enquiries dashboard, any time (${esc(price)}, cancel any time).</p>${button(link, 'See my plan')}`,
+    subject: `${firmName}: your free week has ended`,
+    text: `Your free week of Featured for ${firmName} has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.\n\n${line}\n\nYou can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time): ${link}`,
+    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.</p><p>${esc(line)}</p><p>You can come back to Featured, with the full analytics and enquiries dashboard, any time (${esc(price)}, cancel any time).</p>${button(link, 'See my plan')}`,
   };
 }
 
@@ -352,8 +352,8 @@ export function weeklyReportEmail(origin, { firmName, slug, n, top, featured, tr
     `${times(n.enquiries, 'enquiry', 'enquiries')} through your page`,
   ];
   const pitch = featured
-    ? (trialDaysLeft != null ? `Your free month of Featured has ${times(trialDaysLeft, 'day', 'days')} left. Subscribe from your dashboard (${price}) to keep the analytics and the Featured listing.` : '')
-    : `On Basic you see the totals. Featured shows every button, where visitors came from, their devices and regions, and trends. Start a free month from your dashboard, no card needed.`;
+    ? (trialDaysLeft != null ? `Your free week of Featured has ${times(trialDaysLeft, 'day', 'days')} left. Subscribe from your dashboard (${price}) to keep the analytics and the Featured listing.` : '')
+    : `On Basic you see the totals. Featured shows every button, where visitors came from, their devices and regions, and trends. Start a free week from your dashboard, no card needed.`;
   return {
     subject: `${firmName}: ${times(n.views, 'view', 'views')} on LawDB this week`,
     text: `Your week on LawDB, ${firmName} (last 7 days):\n\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${pitch ? pitch + '\n\n' : ''}Open your dashboard: ${link}\n\nYou can turn this email off on the Analytics page of your dashboard.`,

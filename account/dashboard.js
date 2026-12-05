@@ -44,7 +44,7 @@ const logoSrc = (m) => (m.logo ? (/^(https?:)?\//.test(m.logo) ? m.logo : `/${m.
 const initialsOf = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const shortDate = (utc) => { const d = new Date(String(utc).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(utc)) ? '' : 'Z')); return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); };
 const ago = (m) => (m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
-const planLabel = (m) => (m.trialEnds ? 'Featured, free month' : m.featured ? 'Featured' : 'Basic');
+const planLabel = (m) => (m.trialEnds ? 'Featured, free week' : m.featured ? 'Featured' : 'Basic');
 
 const head = (title, extra) => h('div', { class: 'dxc-head' }, h('h2', null, title), extra || null);
 const more = (href, label) => h('a', { class: 'dxc-more', href }, label, icon('arrow', 15));
@@ -72,7 +72,7 @@ function firmCard(m) {
       h('ul', { class: 'dxc-checks' }, rows.length ? rows.map((r) => h('li', { class: r.done ? 'on' : '' }, h('span', { class: 'dxc-tick', 'aria-hidden': 'true' }, r.done ? icon('check', 13) : null), h('a', { href: `#edit/${m.slug}` }, r.t), r.pts ? h('em', null, `+${r.pts}`) : null))
         : [h('li', { class: 'on' }, h('span', { class: 'dxc-tick', 'aria-hidden': 'true' }, icon('check', 13)), 'Everything is filled in')])) : null,
     h('a', { class: 'dxc-btn', href: `#edit/${m.slug}` }, 'Edit my profile', icon('arrow', 16)),
-    !m.featured && live ? h('div', { class: 'dxc-up' }, h('p', null, lockIcon(14), 'Featured adds your logo, photos, a booking link and the analytics dashboard.'), h('a', { href: `#stats/${m.slug}` }, 'Try it free for a month')) : null,
+    !m.featured && live ? h('div', { class: 'dxc-up' }, h('p', null, lockIcon(14), 'Featured adds your logo, photos, a booking link and the analytics dashboard.'), h('a', { href: `#stats/${m.slug}` }, 'Try it free for a week')) : null,
     h('div', { class: 'dxc-pub' }, h('b', null, 'Your public listing'),
       h('div', { class: 'dxc-pubrow' }, logoTile(m), h('div', null, h('span', { class: 'dxc-pubname' }, m.name), h('span', { class: 'dxc-where' }, live ? 'Live on LawDB' : 'Not public yet')),
         live ? h('a', { class: 'dxc-view', href: `/firms/${m.slug}`, target: '_blank', rel: 'noopener', 'aria-label': 'View my public listing' }, 'View', icon('external', 14)) : null)));
@@ -93,7 +93,7 @@ function analyticsCard(m, base) {
         h('div', { class: 'dxk-row' }, tile('Page views', 'chart', s.views, null, 'last 30 days'), tile('Visitors', 'people', s.visitors, null, 'last 30 days'), tile('Button clicks', 'cursor', s.clicks, null, 'last 30 days'), tile('Enquiries', 'mail', s.enquiries, null, 'last 30 days')),
         h('div', { class: 'dxc-stage' }, h('div', { class: 'dxc-faded' }, h('h3', null, 'Page views trend', h('span', { class: 'dxc-pill' }, 'Sample')), box),
           h('div', { class: 'dxc-veil' }, h('span', { class: 'dxc-lock' }, lockIcon(14), 'Featured'), h('b', null, 'See a daily chart, every button click and where your visitors come from'),
-            h('a', { class: 'dxc-btn', href: `#stats/${m.slug}` }, d.plan.trialAvailable ? 'Start my free month' : 'See what Featured shows', icon('arrow', 16)))),
+            h('a', { class: 'dxc-btn', href: `#stats/${m.slug}` }, d.plan.trialAvailable ? 'Start my free week' : 'See what Featured shows', icon('arrow', 16)))),
         h('ul', { class: 'dxc-perks' }, ['A daily chart of views, visitors and clicks', 'Every call, message and website click counted', 'Where your visitors came from', 'A weekly summary email'].map((t) => h('li', null, h('span', { class: 'dxc-tick on', 'aria-hidden': 'true' }, icon('check', 13)), t))));
       return;
     }
@@ -191,7 +191,7 @@ export function viewDashboard({ user, mine, pending, marketOpen, slug, onPick })
     return h('div', { class: 'dxh' }, top,
       h('section', { class: 'dxc dxh-hero' },
         h('div', null, h('h2', null, pending ? 'Your request is waiting for approval' : 'Claim your firm and see it all here'),
-          h('p', null, pending ? 'We check every request so listings stay trustworthy. We will email you as soon as it is done.' : 'Find your firm in the directory and ask to manage it, or add it if it is not listed. It is free, and Featured firms get a free first month.')),
+          h('p', null, pending ? 'We check every request so listings stay trustworthy. We will email you as soon as it is done.' : 'Find your firm in the directory and ask to manage it, or add it if it is not listed. It is free, and Featured firms get a free first week.')),
         pending ? null : h('a', { class: 'dxc-btn', href: '#find' }, 'Find or add my firm', icon('arrow', 16))),
       h('div', { class: 'dxh-grid' }, h('section', { class: 'dxc dxc-market dxh-wide' }, head('Lead Marketplace'), h('div', { class: 'dxc-body' },
         h('p', { class: 'dxc-lead' }, 'People looking for a lawyer, ready when you are'), h('p', { class: 'dxc-hint' }, 'Verified firms see new enquiries from people in their area and unlock the ones they want with prepaid credits.'),

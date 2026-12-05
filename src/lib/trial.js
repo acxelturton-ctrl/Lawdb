@@ -1,22 +1,23 @@
-// The free month of Featured.
+// The free week of Featured.
 //
 // - An approved owner of a live Basic firm can start it once, with one click and no card. The firm becomes Featured straight away.
-// - Five days before the end the owners get an email with their own numbers so far. When it ends the firm goes back to Basic (and they get the
-//   numbers for the whole month), unless a subscription is running, in which case it simply carries on as a paying Featured firm.
+// - Two days before the end the owners get an email with their own numbers so far. When it ends the firm goes back to Basic (and they get the
+//   numbers for the whole week), unless a subscription is running, in which case it simply carries on as a paying Featured firm.
 // - The hourly cron (processTrials) does the warning and the ending, a few at a time, so a thousand trials never become one big job.
 // - A firm gets one trial, ever. Only the admin can grant another (or a longer one) by hand.
 //
 // Featured itself is the existing firms.featured flag (setFeatured in stripe.js, which also keeps the audit trail), so every Featured benefit
 // works during the trial without any other code knowing about it.
 import { HttpError } from './http.js';
+import { TRIAL_DAYS } from './plans.js';
 import { audit } from './audit.js';
 import { sendMail, trialStartedEmail, trialEndingEmail, trialEndedEmail } from './email.js';
 import { setFeatured, ownerEmails, FEATURED_PRICE_LABEL } from './stripe.js';
 import { mainOf } from './locations.js';
 import { torontoDay } from './stats.js';
 
-export const TRIAL_DAYS = 30;
-export const WARN_DAYS = 5;
+export { TRIAL_DAYS }; // the length lives in plans.js, with the prices
+export const WARN_DAYS = 2;
 const BATCH = 25; // per hourly run: keeps each run well inside the platform's limits on queries and outgoing mail
 
 const sqlTime = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
@@ -46,16 +47,16 @@ async function mailOwners(env, exec, slug, message) {
   return to.length;
 }
 
-// Starts (or, for the admin, restarts) the free month. source 'owner' = the owner's own click; 'admin' = given by hand, any length.
+// Starts (or, for the admin, restarts) the free week. source 'owner' = the owner's own click; 'admin' = given by hand, any length.
 // `minutes` is for the tests only (it is ignored unless the Worker runs locally with DEV_ECHO_LINK): a trial of any length, even one that has already run out.
 export async function startTrial(env, { slug, actor = null, source = 'owner', days = TRIAL_DAYS, minutes, origin, exec }) {
   const firm = await firmRow(env, slug);
   if (!firm) throw new HttpError(404, 'Firm not found');
-  if (firm.status !== 'live') throw new HttpError(409, 'The free month can start once the listing is live.');
+  if (firm.status !== 'live') throw new HttpError(409, 'The free week can start once the listing is live.');
   const ofMain = await mainOf(env, slug);
-  if (ofMain) throw new HttpError(409, `This page is an office of ${ofMain.name}, so it is Featured whenever that listing is. Start the free month on ${ofMain.name}.`);
+  if (ofMain) throw new HttpError(409, `This page is an office of ${ofMain.name}, so it is Featured whenever that listing is. Start the free week on ${ofMain.name}.`);
   const old = await getTrial(env, slug);
-  if (source === 'owner' && old) throw new HttpError(409, old.status === 'active' ? 'Your free month is already running.' : 'This firm has already had its free month.');
+  if (source === 'owner' && old) throw new HttpError(409, old.status === 'active' ? 'Your free week is already running.' : 'This firm has already had its free week.');
   if (firm.featured && old?.status !== 'active') throw new HttpError(409, 'This firm is already Featured.');
   const test = env.DEV_ECHO_LINK === '1' && Number.isFinite(Number(minutes));
   const length = Math.max(1, Math.min(90, Math.floor(Number(days)) || TRIAL_DAYS));

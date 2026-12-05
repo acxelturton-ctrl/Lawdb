@@ -1,7 +1,7 @@
 // A firm with several offices: one page per office, one Featured plan for all of them.
 //
 // Each office is an ordinary listing (its own address, phone, website and page, in its own city's list and on the map). What ties them together is a row in
-// firm_locations: the MAIN listing holds the plan, the LOCATIONS follow it. Whenever the main listing's Featured flag changes (a payment, the free month starting
+// firm_locations: the MAIN listing holds the plan, the LOCATIONS follow it. Whenever the main listing's Featured flag changes (a payment, the free week starting
 // or ending, a cancellation, the admin) syncLocationFeatured copies it to every location, so all the Featured benefits (badge, placement, pictures, booking link,
 // enquiries dashboard, analytics) apply to every office page with no second payment. A location never has a plan of its own: its plan card says so, a payment
 // made from it is credited to the main listing, and its Featured flag cannot be set by hand.
@@ -77,7 +77,7 @@ export async function linkLocation(env, admin, locationSlug, rawMain) {
     throw new HttpError(409, 'This listing has its own paid Featured plan. Cancel or move that payment first, so the firm does not pay twice.');
   }
   if (await env.DB.prepare("SELECT 1 FROM firm_trials WHERE firm_slug = ? AND status = 'active'").bind(locationSlug).first()) {
-    throw new HttpError(409, 'This listing is in its own free month. End that first, so it does not switch Featured off by itself later.');
+    throw new HttpError(409, 'This listing is in its own free week. End that first, so it does not switch Featured off by itself later.');
   }
   await env.DB.prepare('INSERT INTO firm_locations (location_slug, main_slug, created_by) VALUES (?, ?, ?)').bind(locationSlug, mainSlug, admin?.id ?? null).run();
   await syncLocationFeatured(env, mainSlug, admin, 'linked');

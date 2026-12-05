@@ -52,7 +52,7 @@ export async function upgrade({ request, env, url, params, createFn = createChec
   return guarded(params.slug, 'edit', async () => {
     if (!checkoutEnabled(env)) throw new HttpError(503, 'Online payment is not set up yet.');
     const user = await owned(env, request, params.slug);
-    // the same rule as the plan card: Basic, or Featured only because of the free month, a live listing, not an office page (it follows its main listing)
+    // the same rule as the plan card: Basic, or Featured only because of the free week, a live listing, not an office page (it follows its main listing)
     const plan = await planInfo(env, user, params.slug);
     if (!plan.upgradeUrl) throw new HttpError(409, 'This firm cannot be upgraded here.');
     await underLimit(env, user);

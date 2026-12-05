@@ -11,7 +11,7 @@
 export const FIRM_PRICE = 199;
 export const LAWYER_PRICE = 49;       // an individual Featured lawyer
 export const FIRM_LAWYER_PAGES = 3;   // lawyer pages the firm plan includes
-export const TRIAL_DAYS = 30;
+export const TRIAL_DAYS = 7;          // the free week of Featured (src/lib/trial.js has the rules; stripe.js and the dashboard read this number)
 export const FIRM_PRICE_LABEL = '$' + FIRM_PRICE + ' / month';
 export const LAWYER_PRICE_LABEL = '$' + LAWYER_PRICE + ' / month';
 export const priceText = (n) => '$' + n + ' a month';

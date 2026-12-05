@@ -39,7 +39,7 @@ export const DEFAULTS = {
   headStartMinutes: 20,              // Featured firms see a new inquiry this long before everyone else
   holdAreas: [],                     // practice areas whose inquiries always wait for the admin (the sensitive-wording check always applies)
   holdSources: [],                   // doors (SOURCES) whose inquiries always wait for the admin: switch a new door on in review, then let it list by itself once its quality is known
-  featuredFree: true,                // a firm that PAYS for Featured (an active subscription, not the free month and not Featured set by hand) unlocks inquiries at no cost (the owner, 3 December 2026)
+  featuredFree: true,                // a firm that PAYS for Featured (an active subscription, not the free week and not Featured set by hand) unlocks inquiries at no cost (the owner, 3 December 2026)
   featuredFreeCap: 0,                // the most free unlocks one such firm gets in a calendar month; 0 = no limit (after that, the usual price)
   welcomeCredits: 0,                 // credits a firm gets the first time it opens the marketplace (the brief says "consider 1 to 2"; a credit is a dollar, so it is off)
   alertWaveSize: 15, alertGapMinutes: 5, alertMaxWaves: 3,
@@ -292,7 +292,7 @@ export async function savePrefs(env, slug, body) {
 // ---------------------------------------------------------------- the board (blurred previews)
 // What a firm sees: no name, email, phone or description, only the preview. Featured firms see a new inquiry `headStartMinutes` before everyone else.
 // An inquiry that came through a firm's own page is never offered to that firm (it already has it).
-// Does this firm unlock inquiries for free? Only a firm that is Featured AND paying for it: an active Featured subscription (Stripe). Not the free month, not a lapsed or failed payment
+// Does this firm unlock inquiries for free? Only a firm that is Featured AND paying for it: an active Featured subscription (Stripe). Not the free week, not a lapsed or failed payment
 // (past_due), and not Featured set by hand: the admin can give those firms credits instead. `cap` (a setting, 0 = none) is the most free unlocks in a calendar month; `active` is
 // "free right now".
 export async function includedStatus(env, cfg, state) {

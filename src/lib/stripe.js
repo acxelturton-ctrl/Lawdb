@@ -7,13 +7,12 @@
 import { creditTopUp } from './marketplace.js';
 import { checkoutEnabled, upgradePath } from './stripe-checkout.js';
 import { audit } from './audit.js';
-import { FIRM_PRICE_LABEL } from './plans.js';
+import { FIRM_PRICE_LABEL, TRIAL_DAYS } from './plans.js';
 import { adminEmails } from './auth.js';
 import { syncLocationFeatured, mainOf } from './locations.js';
 import { mailInBackground, featuredOnEmail, featuredOffEmail, paymentReviewEmail, paymentFailedEmail } from './email.js';
 
 export const FEATURED_PRICE_LABEL = FIRM_PRICE_LABEL; // the firm plan (src/lib/plans.js)
-const TRIAL_DAYS = 30; // the free month (trial.js has the rules; the number is repeated here only to tell the dashboard)
 const enc = new TextEncoder();
 const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -60,12 +59,12 @@ export async function reconcileFeatured(env, slug, why) {
   const live = subs.some((s) => s.status === 'active' || s.status === 'past_due'); // past_due keeps it on while Stripe retries the card
   const keep = subs.some((s) => s.featured_before === 1);
   if (live) {
-    // A payment ends the free month in the firm's favour: the trial is marked converted so its ending never touches the paid listing.
+    // A payment ends the free week in the firm's favour: the trial is marked converted so its ending never touches the paid listing.
     await env.DB.prepare("UPDATE firm_trials SET status = 'subscribed', ended_at = datetime('now') WHERE firm_slug = ? AND status = 'active'").bind(slug).run();
     return setFeatured(env, slug, true, null, why);
   }
   if (!keep && subs.some((s) => s.status === 'canceled')) {
-    // A free month still running keeps the listing Featured until it ends by itself.
+    // A free week still running keeps the listing Featured until it ends by itself.
     if (await env.DB.prepare("SELECT 1 FROM firm_trials WHERE firm_slug = ? AND status = 'active'").bind(slug).first()) return false;
     return setFeatured(env, slug, false, null, why);
   }
@@ -89,7 +88,7 @@ async function onCheckoutCompleted(env, session, exec, origin) {
   const ofMain = slug ? await mainOf(env, slug) : null;
   if (ofMain) slug = ofMain.slug; // paid from an office page: the plan belongs to the firm's main listing
   const firm = slug ? await env.DB.prepare("SELECT slug, featured FROM firms WHERE slug = ? AND status = 'live'").bind(slug).first() : null;
-  // A firm that is Featured only because of its free month was not "already Featured by hand": cancelling the subscription must still end Featured.
+  // A firm that is Featured only because of its free week was not "already Featured by hand": cancelling the subscription must still end Featured.
   const onTrial = !!(firm && await env.DB.prepare("SELECT 1 FROM firm_trials WHERE firm_slug = ? AND status = 'active'").bind(slug).first());
   const matched = !!(firm && email && (await ownerEmails(env, slug)).map((e) => e.toLowerCase()).includes(email));
 
@@ -236,7 +235,7 @@ export async function planInfo(env, user, slug) {
   const sub = await env.DB.prepare("SELECT status, period_end AS periodEnd, cancel_at_period_end AS cancelAtPeriodEnd FROM firm_subscriptions WHERE firm_slug = ? AND status IN ('active','past_due') ORDER BY created_at DESC LIMIT 1").bind(slug).first();
   const featured = !!firm?.featured;
   const base = (env.STRIPE_PAYMENT_LINK || '').trim();
-  // The upgrade button is for Basic firms, and for a firm in its free month (that is how it keeps Featured). With a Stripe key set it is our own checkout route (the price comes
+  // The upgrade button is for Basic firms, and for a firm in its free week (that is how it keeps Featured). With a Stripe key set it is our own checkout route (the price comes
   // from src/lib/plans.js, src/routes/checkout.js); without one, the payment link, if there is one.
   const mayUpgrade = (!featured || trialRow?.status === 'active') && firm?.status === 'live';
   let upgradeUrl = null;
@@ -249,7 +248,7 @@ export async function planInfo(env, user, slug) {
     subscription: sub ? { status: sub.status, periodEnd: sub.periodEnd, cancelAtPeriodEnd: !!sub.cancelAtPeriodEnd } : null,
     upgradeUrl,
     portalUrl: sub && /^https:\/\//.test(portal) ? portal : null,
-    // The free month: running (with its end date), already used, or still on offer to this firm.
+    // The free week: running (with its end date), already used, or still on offer to this firm.
     trial: trialRow ? { status: trialRow.status, startedAt: trialRow.startedAt, endsAt: trialRow.endsAt, daysLeft: trialRow.status === 'active' ? Math.max(0, Math.ceil((new Date(trialRow.endsAt.replace(' ', 'T') + 'Z') - Date.now()) / 86400000)) : 0, views: trialRow.views, actions: trialRow.actions, enquiries: trialRow.enquiries } : null,
     trialAvailable: !trialRow && !featured && firm?.status === 'live',
     trialDays: TRIAL_DAYS,

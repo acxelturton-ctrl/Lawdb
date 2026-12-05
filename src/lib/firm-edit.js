@@ -242,7 +242,7 @@ export async function applyFirmEdit(env, actor, slug, body, { admin }) {
     .run();
   await audit(env, actor, 'firm.update', 'firm', slug, changes);
   if ('featured' in changes) {
-    await trialAdminChanged(env, slug, !!firm.featured); // a free month running at the time must not undo (or outlive) the admin's choice
+    await trialAdminChanged(env, slug, !!firm.featured); // a free week running at the time must not undo (or outlive) the admin's choice
     await syncLocationFeatured(env, slug, actor, 'changed by hand'); // the firm's office pages follow
   }
   return { changed: Object.keys(changes), firm: { ...firm, about: aboutText || '' }, status };

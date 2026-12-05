@@ -113,9 +113,9 @@ async function viewOverview() {
     h('div', { class: 'grid' },
       stat(s.leads.new, 'New leads'), stat(s.leadsLast7Days, 'Leads, last 7 days'),
       stat(s.pendingApprovals, 'Waiting for your approval'), stat(s.featuredSubscriptions, 'Featured subscriptions'), stat(money(s.featuredMonthlyCents), 'Featured, per month'), stat(s.firms, 'Firms listed'), stat(s.featured, 'Featured firms'), stat(s.blogPosts, 'Blog posts')),
-    s.trials && h('div', { class: 'card' }, h('b', null, 'Free months'),
+    s.trials && h('div', { class: 'card' }, h('b', null, 'Free trials'),
       h('p', { class: 'muted' }, `Running ${s.trials.active} (${s.trials.endingSoon} ending within a week) \u00b7 Ended without paying ${s.trials.ended} \u00b7 Turned into a subscription ${s.trials.subscribed}${s.trials.conversion !== null ? ` \u00b7 Conversion ${s.trials.conversion}%` : ''}`),
-      h('p', { class: 'muted' }, 'Owners start a free month from their dashboard (30 days, no card). Give or end one for any firm from that firm\u2019s Analytics page under Firms.')),
+      h('p', { class: 'muted' }, 'Owners start a free week from their dashboard (7 days, no card). Give or end one for any firm from that firm\u2019s Analytics page under Firms.')),
     h('div', { class: 'card' }, h('b', null, 'Backups'),
       h('p', { class: 'muted' }, s.lastBackupAt ? 'Last backup: ' + when(s.lastBackupAt) + '. A copy is made every night and kept for 35 days.' : 'No backup has run yet.'),
       h('div', { class: 'row' }, backupBtn), backupOut),
@@ -328,7 +328,7 @@ async function viewFirmEdit(slug, flash) {
   const base = '/api/admin/firms/' + encodeURIComponent(slug);
   const data = await api('GET', base);
   const reload = async (message) => mount(shell(me, 'firms', await viewFirmEdit(slug, message || undefined)));
-  return h('div', null, h('p', { class: 'row spread' }, h('a', { href: '#firms' }, '← All firms'), h('a', { href: `#firms/analytics/${encodeURIComponent(slug)}` }, 'Analytics and free month for this firm \u2192')),
+  return h('div', null, h('p', { class: 'row spread' }, h('a', { href: '#firms' }, '← All firms'), h('a', { href: `#firms/analytics/${encodeURIComponent(slug)}` }, 'Analytics and free week for this firm \u2192')),
     profileEditor({ mode: 'admin', data, base, flash, onSaved: reload }),
     h('div', { class: 'ed-wrap' }, invitePanel(slug)));
 }

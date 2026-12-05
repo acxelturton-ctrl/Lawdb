@@ -379,10 +379,10 @@ export async function planGet({ request, env, params }) {
 }
 
 
-// ---------------------------------------------------------------- analytics and the free month (own firm)
+// ---------------------------------------------------------------- analytics and the free week (own firm)
 const rangeOf = (url) => { const n = clampInt(url.searchParams.get('days'), 30, 1, 90); return RANGES.includes(n) ? n : 30; };
 
-// Featured firms (and firms in their free month) get the full dashboard. Basic firms get their own 30-day headline numbers and an invitation, so they
+// Featured firms (and firms in their free week) get the full dashboard. Basic firms get their own 30-day headline numbers and an invitation, so they
 // can see what they are missing without seeing the detail.
 export async function analytics({ request, env, params, url }) {
   const user = await requireUser(env, request);
@@ -404,7 +404,7 @@ export async function analyticsCsvDownload({ request, env, params, url }) {
   return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="lawdb-analytics-${params.slug}.csv"`, ...NO_STORE } });
 }
 
-// One click, no card: the firm is Featured for a month (see lib/trial.js for the rules).
+// One click, no card: the firm is Featured for the free week (see lib/trial.js for the rules).
 export async function trialStart({ request, env, params, url, exec }) {
   const user = await requireUser(env, request);
   await requireOwner(env, user, params.slug);

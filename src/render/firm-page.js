@@ -180,7 +180,15 @@ function chipsHtml(f, v) {
 // "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
 // directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
 // endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#f4ecd8;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
+const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}' +
+  '.verified{position:relative;margin:24px 0;padding:24px 24px 20px;border:1px solid #e6d4a4;border-top:4px solid #c9a050;border-radius:20px;background:#fff;color:#2a2a2a;box-shadow:0 18px 40px -30px rgba(42,42,42,.4)}' +
+  '.vf-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.vf-badge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f4ecd8;border:1.5px solid #c9a050;color:#2a2a2a}.vf-badge svg{width:26px;height:26px}' +
+  '.verified h2{margin:0;font-size:22px;line-height:1.2}.verified p.vf-when{display:inline-block;margin:6px 0 0;padding:3px 11px;border-radius:999px;background:#f7f1e0;border:1px solid #ece6d3;color:#5f5f5f;font-size:12.5px;font-weight:600;line-height:1.5}' +
+  '.vf-list{margin:0;padding:0;list-style:none;display:grid;gap:12px}.vf-list li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5}.vf-tick{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:50%;background:#c9a050;color:#2a2a2a}.vf-tick svg{width:13px;height:13px}' +
+  '.verified p.vf-look{margin:20px 0 0;padding:14px 16px;border-radius:14px;background:#fffdf8;border:1px solid #ece6d3}.vf-lead{display:block;margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f5f5f}' +
+  '.verified .vf-look a{display:inline-block;max-width:100%;box-sizing:border-box;min-height:44px;padding:10px 16px;border:1.5px solid #c9a050;border-radius:12px;background:#fff;color:#2a2a2a;font-size:14.5px;font-weight:700;line-height:1.35;text-decoration:none}.verified .vf-look a:hover{background:#f4ecd8}.verified .vf-look a::first-letter{text-transform:uppercase}.verified .vf-look a::after{content:"\\2197";margin-left:8px;font-size:16px}' +
+  '.verified .vf-look+p:not(.vf-note){margin:14px 0 0;font-size:14.5px;line-height:1.5;color:#3a3a3a}.verified .vf-look+p:not(.vf-note) b{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:8px;background:#f4ecd8;border:1px solid #e6d4a4;color:#2a2a2a;letter-spacing:.04em}' +
+  '.verified p.vf-note{margin:16px 0 0;padding-top:14px;border-top:1px solid #ece6d3;font-size:13px;line-height:1.55;color:#5f5f5f}@media(max-width:520px){.verified{padding:20px 18px 18px}.verified h2{font-size:20px}}</style>';
 // The link in the Verified box. The lawyer's own page when the address was pasted, else (British Columbia and Québec) a search of the directory for them, else the directory.
 function verifyLink(v) {
   const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener nofollow">${esc(text)}</a>`;
@@ -197,8 +205,10 @@ function verifiedHtml(v) {
     v.checked.registration && `The lawyer is listed in the ${v.society.name}\u2019s public directory`,
     v.checked.office && 'The office address and phone number match',
   ].filter(Boolean);
-  return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><h2>${TICK_SVG}Verified by LawDB</h2><p>Checked in ${esc(when)}:</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` +
-    `<p>Look for yourself: ${verifyLink(v)}.</p>` +
+  const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>';
+  return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><div class="vf-head"><span class="vf-badge" aria-hidden="true">${SHIELD}</span><div><h2>Verified by LawDB</h2><p class="vf-when">Checked in ${esc(when)}</p></div></div>` +
+    `<ul class="vf-list">${items.map((i) => `<li><span class="vf-tick" aria-hidden="true">${TICK_SVG}</span><span>${esc(i)}</span></li>`).join('')}</ul>` +
+    `<p class="vf-look"><span class="vf-lead">Look for yourself</span>${verifyLink(v)}</p>` +
     (v.number ? `<p class="vf-num">${esc(v.society.name)} number: <b>${esc(v.number)}</b></p>` : '') +
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }

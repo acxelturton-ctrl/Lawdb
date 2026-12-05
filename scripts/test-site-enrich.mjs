@@ -172,7 +172,7 @@ const read = (p) => readFileSync(p, 'utf8');
 // ---- the wiring ----
 {
   const admin = read('src/routes/admin.js'), account = read('src/routes/account.js'), images = read('src/lib/images.js'), worker = read('src/worker.js'), ui = read('admin/ui.js'), acc = read('account/account.js');
-  ok(/if \(body\.status === 'approved'\) exec\(fillFromSite\(env, admin, m\.slug\)\)/.test(admin), 'approving a listing starts the look-up, after the answer');
+  ok(/if \(body\.status === 'approved'\) exec\(fillFromSite\(env, admin, m\.slug\)(?:\.then\(\(\) => fillCommentsFromSite\(env, admin, m\.slug\)\))?\)/.test(admin), 'approving a listing starts the look-up, after the answer (then the look for client comments, scripts/test-comments-finder.mjs)');
   ok(/route\('POST', '\/api\/admin\/firms\/:slug\/fill-from-site', admin\.fillFromSiteNow\)/.test(worker) && /export async function fillFromSiteNow[\s\S]{0,200}requireAdmin/.test(admin), 'the admin can run it for a firm, and only the admin');
   // the creator of a pending listing may add a logo and cover: not a stranger, not an approved owner's Featured rules, not photos
   ok(/m\.status = 'pending' AND f\.status = 'pending' AND f\.created_by = \?1/.test(account) && /if \(setup && !\(await isSetupCreator/.test(account), 'only the person who created a still-pending listing can add pictures to it before approval');

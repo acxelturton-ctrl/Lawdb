@@ -205,37 +205,37 @@ function verifiedHtml(v) {
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
 const OFFICES_CSS = '<style>.offices{margin:22px 0}.offices h2{font-size:18px;margin:0 0 10px}.offices ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}.offices li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.offices .office-name{font-weight:700;color:#2a2a2a}.offices .office-tel,.offices .office-site{font-size:14px;white-space:nowrap}.offices a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.offices a:hover{text-decoration-color:#2a2a2a}.offices-note{margin:10px 0 0;font-size:14px;color:#5f5f5f}</style>';
 const COMMENTS_CSS = `<style>
-.cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#fff;background:linear-gradient(135deg,#2a2a2a 0%,#2a2a2a 100%);box-shadow:0 24px 50px -28px #2a2a2a}
-.cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#3a3a3a;pointer-events:none}
+.cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#2a2a2a;background:#fff;border:1px solid #ece6d3;box-shadow:0 18px 40px -30px rgba(42,42,42,.35)}
+.cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#f4ecd8;pointer-events:none}
 .cm-head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
-.cm-eyebrow{margin:0 0 6px;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e2bd6a}
-.cm h2{margin:0;font-size:26px;line-height:1.15;color:#fff}
+.cm-eyebrow{margin:0 0 6px;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9a050}
+.cm h2{margin:0;font-size:26px;line-height:1.15;color:#2a2a2a}
 .cm-ctl{display:none;gap:10px;flex:none}
-.cm-ar{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid #c9a050;background:transparent;color:#e2bd6a;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.cm-ar{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid #c9a050;background:#fff;color:#2a2a2a;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
 .cm-ar:hover:not([disabled]){background:#c9a050;color:#2a2a2a}
 .cm-ar[disabled]{opacity:.35;cursor:default}
 .cm-track{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .cm-track.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cm-track.n1{grid-template-columns:minmax(0,1fr)}
 .cm-track.n1 blockquote{max-width:46em}
-.cm-card{position:relative;margin:0;padding:26px 20px 18px;border-radius:16px;background:#2a2a2a;border:1px solid #3a3a3a;display:flex;flex-direction:column;gap:14px;transition:transform .25s,border-color .25s}
+.cm-card{position:relative;margin:0;padding:26px 20px 18px;border-radius:16px;background:#fffdf8;border:1px solid #ece6d3;display:flex;flex-direction:column;gap:14px;transition:transform .25s,border-color .25s}
 .cm-card:hover{transform:translateY(-3px);border-color:#c9a050}
-.cm-card::before{content:"";position:absolute;left:20px;top:-1px;width:44px;height:3px;border-radius:0 0 3px 3px;background:#e2bd6a}
-.cm-card blockquote{margin:0;font:400 16px/1.6 "Source Serif 4",Georgia,serif;color:#fff}
-.cm-card blockquote::before{content:"\\201C";color:#e2bd6a;font-size:1.35em;line-height:0;margin-right:3px;vertical-align:-.25em}
+.cm-card::before{content:"";position:absolute;left:20px;top:-1px;width:44px;height:3px;border-radius:0 0 3px 3px;background:#c9a050}
+.cm-card blockquote{margin:0;font:400 16px/1.6 "Source Serif 4",Georgia,serif;color:#2a2a2a}
+.cm-card blockquote::before{content:"\\201C";color:#c9a050;font-size:1.35em;line-height:0;margin-right:3px;vertical-align:-.25em}
 .cm-js .cm-card:not(.open) blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
 .cm-foot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.cm-more{display:none;padding:0 0 1px;border:0;border-bottom:1px solid #c9a050;background:none;color:#e2bd6a;font:600 13.5px Inter,sans-serif;cursor:pointer}
+.cm-more{display:none;padding:0 0 1px;border:0;border-bottom:1px solid #c9a050;background:none;color:#2a2a2a;font:600 13.5px Inter,sans-serif;cursor:pointer}
 .cm-js .cm-card.cut .cm-more{display:inline-block}
-.cm-more:hover{color:#fff}
-.cm-by{font:600 13px Inter,sans-serif;color:#e2bd6a}
+.cm-more:hover{color:#5f5f5f}
+.cm-by{font:600 13px Inter,sans-serif;color:#5f5f5f}
 .cm-by::before{content:"\\2014\\00a0"}
 .cm-dots{display:none;justify-content:center;gap:8px;margin-top:16px}
-.cm-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:#3a3a3a;cursor:pointer;transition:width .3s,background .3s}
-.cm-dots button[aria-current="true"]{width:26px;background:#e2bd6a}
-.cm-note{position:relative;margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#bdbdbd}
-.cm-note a{color:#e2bd6a;font-weight:600}
-.cm-track:focus-visible,.cm-ar:focus-visible,.cm-more:focus-visible,.cm-dots button:focus-visible{outline:2px solid #e2bd6a;outline-offset:3px}
+.cm-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:#ece6d3;cursor:pointer;transition:width .3s,background .3s}
+.cm-dots button[aria-current="true"]{width:26px;background:#c9a050}
+.cm-note{position:relative;margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#5f5f5f}
+.cm-note a{color:#2a2a2a;font-weight:600}
+.cm-track:focus-visible,.cm-ar:focus-visible,.cm-more:focus-visible,.cm-dots button:focus-visible{outline:2px solid #c9a050;outline-offset:3px}
 @media(max-width:760px){
 .cm{padding:24px 16px 20px}
 .cm h2{font-size:22px}

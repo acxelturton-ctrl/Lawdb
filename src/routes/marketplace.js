@@ -16,7 +16,10 @@ const originOf = (env, url) => env.SITE_ORIGIN || url.origin;
 // ---------------------------------------------------------------- public
 export async function status({ env }) {
   const open = await mk.isOpen(env);
-  return cached({ open, available: open ? await mk.countAvailable(env) : 0 }, 60); // only whether it is open and how many are waiting
+  if (!open) return cached({ open, available: 0 }, 60);
+  const cfg = await mk.getConfig(env);
+  // whether it is open, how many are waiting (a number, never an inquiry), and the prices and rules the admin has set (they are on every inquiry anyway), for the public page
+  return cached({ open, available: await mk.countAvailable(env), prices: cfg.prices, rules: { discountPercent: cfg.discountPercent, fullHours: cfg.fullHours, expiryDays: cfg.expiryDays, headStartMinutes: cfg.headStartMinutes }, featuredFree: !!cfg.featuredFree }, 60);
 }
 
 const ipHashOf = (request) => sha256Hex('ip:' + (request.headers.get('cf-connecting-ip') || 'local'));

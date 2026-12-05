@@ -1,18 +1,47 @@
 // Best-effort address lookup for owner-submitted listings (OpenStreetMap Nominatim, free, no key).
 // Returns { lat, lng } inside Canada, or null. Never throws: when it fails the admin enters the
 // coordinates while approving. Skipped in local development so tests never depend on the internet.
+const HEADERS = { 'user-agent': 'LawDB.ca listing verification (info@lawdb.ca)', accept: 'application/json' };
+const inCanadaBox = (lat, lng) => lat >= 41 && lat <= 84 && lng >= -142 && lng <= -52;
+
+// The street line of an address, the way a map knows it: no suite, unit or floor, no building name, no postal code or province after it.
+//   "280 Metcalfe St Ste 200"                                   -> "280 Metcalfe St"
+//   "370 King Street West, Suite #805"                          -> "370 King Street West"
+//   "Mississauga Law Chambers, 201 City Centre Drive, Suite 200" -> "201 City Centre Drive"
+//   "11-1155 North Service Road West, Oakville, ON L6M 3E3"     -> "1155 North Service Road West"
+// A map cannot find "Ste 200", so a listing with a suite number used to get no pin of its own (only the middle of its city, which hides the map). '' when there is no street number.
+export function streetOf(address) {
+  let a = String(address || '').replace(/,?\s*Canada\s*$/i, '').trim();
+  a = a.replace(/,\s*(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|NT|NU|YT)\b.*$/i, '');
+  const unit = /[,\s]+(?:ste|suite|unit|bureau|floor|fl|apt)\.?\s*#?\s*[\w-]+\s*$/i;
+  const parts = a.split(',').map((x) => x.trim()).filter(Boolean);
+  const street = parts.find((x) => /^\d/.test(x));
+  if (!street) return '';
+  return street.replace(unit, '').replace(/^\d+\s*-\s*(?=\d)/, '').replace(/\s*#\s*[\w-]+$/, '').replace(unit, '').replace(/[.\s]+$/, '').trim();
+}
+
+async function ask(params) {
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&addressdetails=1&${params}`, { headers: HEADERS, signal: AbortSignal.timeout(4000) });
+  if (!res.ok) return null;
+  return (await res.json())[0] || null;
+}
+
 export async function geocode(env, { address, city, province }) {
   if (env.DEV_ECHO_LINK === '1') return null;
   try {
+    // 1. the street line on its own, with the city and province as separate fields: this finds the building. Only a hit with a house number counts as the exact address
+    //    (a hit that is just the street would put the pin somewhere along it).
+    const street = streetOf(address);
+    if (street && city) {
+      const hit = await ask(new URLSearchParams({ street, city, state: province || '', country: 'Canada' }).toString()).catch(() => null);
+      const lat = Number(hit?.lat), lng = Number(hit?.lon);
+      if (hit?.address?.house_number && inCanadaBox(lat, lng)) return { lat, lng };
+    }
+    // 2. the whole address as one line, as before (also used for a postal code or a town on its own)
     const q = [address, city, province, 'Canada'].filter(Boolean).join(', ');
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=${encodeURIComponent(q)}`, {
-      headers: { 'user-agent': 'LawDB.ca listing verification (info@lawdb.ca)', accept: 'application/json' },
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return null;
-    const hit = (await res.json())[0];
+    const hit = await ask(`q=${encodeURIComponent(q)}`);
     const lat = Number(hit?.lat), lng = Number(hit?.lon);
-    return lat >= 41 && lat <= 84 && lng >= -142 && lng <= -52 ? { lat, lng } : null;
+    return inCanadaBox(lat, lng) ? { lat, lng } : null;
   } catch {
     return null;
   }

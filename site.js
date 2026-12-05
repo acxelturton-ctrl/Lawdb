@@ -236,5 +236,15 @@
     [].forEach.call(document.querySelectorAll('[data-market-count]'), function(el){ el.textContent = label; });
     [].forEach.call(document.querySelectorAll('[data-market-some]'), function(el){ el.hidden = !(n > 0); });
     [].forEach.call(document.querySelectorAll('[data-market-none]'), function(el){ el.hidden = n > 0; });
+    // the prices and rules the admin has set (public: they are on every inquiry), so the Lead Marketplace page never shows a stale number. The page carries the usual ones as text.
+    var say = function(sel, v){ if (v === undefined || v === null || v === '') return; [].forEach.call(document.querySelectorAll(sel), function(el){ el.textContent = v; }); };
+    if (s.prices && typeof s.prices === 'object') {
+      var all = [];
+      Object.keys(s.prices).forEach(function(k){ var v = Number(s.prices[k]); if (v > 0) { all.push(v); say('[data-market-price="' + k + '"]', v); } });
+      if (all.length) { say('[data-market-minprice]', Math.min.apply(null, all)); say('[data-market-maxprice]', Math.max.apply(null, all)); }
+    }
+    if (s.rules) { say('[data-market-discount]', s.rules.discountPercent); say('[data-market-hours]', s.rules.fullHours); say('[data-market-expiry]', s.rules.expiryDays); }
+    // [data-market-free] (firms that pay for Featured unlock at no cost) shows only while the admin has that switched on
+    [].forEach.call(document.querySelectorAll('[data-market-free]'), function(el){ el.hidden = !s.featuredFree; });
   }).catch(function(){});
 })();

@@ -259,14 +259,14 @@ export const FEATURED_PERKS = [
   ['Articles that work harder.', 'A Featured badge on each story on LawDB News, a LawDB page for every article that search engines can find, an Articles page on your profile that search engines can find too (once you have three articles), and higher placement in the home page news strip.'],
 ];
 
-// One click, no card: starts the owner's free month of Featured (POST .../trial), then reloads so every screen shows the new plan.
+// One click, no card: starts the owner's free week of Featured (POST .../trial), then reloads so every screen shows the new plan.
 // `base` is the firm's API address (/api/account/firms/<slug>); the button is disabled while it works and shows the reason if it is refused.
 export async function startFreeMonth(base, btn) {
   btn.disabled = true;
   try {
     const r = await fetch(`${base}/trial`, { method: 'POST', credentials: 'same-origin' });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'Could not start the free month');
+    if (!r.ok) throw new Error(d.error || 'Could not start the free week');
     location.reload();
   } catch (err) { btn.disabled = false; btn.after(note('msg-err', err.message)); }
 }
@@ -293,9 +293,9 @@ export function planPanel(base) {
       line = sub.status === 'past_due' ? 'Featured. The last payment did not go through. Please update your card on the billing page.'
         : sub.cancelAtPeriodEnd ? `Featured until ${fmt(sub.periodEnd)}. It will not renew.`
         : `Featured${sub.periodEnd ? '. Renews on ' + fmt(sub.periodEnd) : ''}.`;
-    } else if (featured && p.trial && p.trial.status === 'active') line = `Featured for your free month: ${p.trial.daysLeft} ${p.trial.daysLeft === 1 ? 'day' : 'days'} left (until ${fmt(p.trial.endsAt)}). Nothing is charged; the listing goes back to Basic when it ends unless you subscribe.`;
+    } else if (featured && p.trial && p.trial.status === 'active') line = `Featured for your free week: ${p.trial.daysLeft} ${p.trial.daysLeft === 1 ? 'day' : 'days'} left (until ${fmt(p.trial.endsAt)}). Nothing is charged; the listing goes back to Basic when it ends unless you subscribe.`;
     else if (featured) line = 'Featured. Managed by LawDB.';
-    else line = p.trial && p.trial.status !== 'active' ? `Basic (free). Your free month ended on ${fmt(p.trial.endsAt)}.` : 'Basic (free).';
+    else line = p.trial && p.trial.status !== 'active' ? `Basic (free). Your free week ended on ${fmt(p.trial.endsAt)}.` : 'Basic (free).';
     root.replaceChildren(h('div', null,
       h('div', { class: 'row spread' }, h('h2', null, 'Your plan'), h('span', { class: 'badge' + (featured ? ' featured' : '') }, featured ? 'Featured' : 'Basic')),
       h('p', null, line),
@@ -309,8 +309,8 @@ export function planPanel(base) {
         perks(),
         h('p', { class: 'muted' }, 'Featured changes where and how your firm is shown on LawDB. It does not guarantee calls, clients or search-engine rankings, and you can cancel any time.'),
         p.trialAvailable && h('div', { class: 'fa-offer' },
-          h('p', null, h('b', null, `Try it free for ${p.trialDays} days.`), ' No card needed. Your listing is Featured straight away, with the analytics dashboard, and goes back to Basic by itself when the month ends unless you subscribe.'),
-          (() => { const b = h('button', { class: 'primary', type: 'button' }, 'Start my free month'); b.addEventListener('click', () => startFreeMonth(base.replace(/\/plan$/, ''), b)); return b; })()),
+          h('p', null, h('b', null, `Try it free for ${p.trialDays} days.`), ' No card needed. Your listing is Featured straight away, with the analytics dashboard, and goes back to Basic by itself when the week ends unless you subscribe.'),
+          (() => { const b = h('button', { class: 'primary', type: 'button' }, 'Start my free week'); b.addEventListener('click', () => startFreeMonth(base.replace(/\/plan$/, ''), b)); return b; })()),
         p.upgradeUrl ? h('a', { href: p.upgradeUrl, target: '_blank', rel: 'noopener' }, h('button', { class: p.trialAvailable ? '' : 'primary', type: 'button' }, 'Upgrade to Featured')) : h('p', { class: 'muted' }, 'Upgrading is not available right now.'),
         p.upgradeUrl && h('p', { class: 'muted' }, 'Checkout opens on Stripe. Your listing becomes Featured automatically once the payment goes through. Please pay with the same email address you sign in with, so the payment can be matched to your firm.')),
       p.portalUrl && h('div', { class: 'row' }, h('a', { href: p.portalUrl, target: '_blank', rel: 'noopener' }, h('button', { type: 'button' }, 'Manage billing')))));

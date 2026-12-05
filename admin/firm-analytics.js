@@ -246,7 +246,7 @@ export function analyticsView({ base, mode = 'owner', slug, name = '', onPlanCha
     return h('div', null,
       h('div', { class: 'lx-tiles' }, tile(s.views, 'Page views, last 30 days'), tile(s.visitors, 'Visitors'), tile(s.clicks, 'Button clicks'), tile(s.enquiries, 'Enquiries')),
       h('div', { class: 'card lx-locked' },
-        used ? h('p', { class: 'fa-banner ended' }, `Your free month ended on ${fmtEnd(plan.trial.endsAt)}.`, plan.trial.views != null ? ` During it your page had ${num(plan.trial.views)} views, ${num(plan.trial.actions)} button clicks and ${num(plan.trial.enquiries)} enquiries.` : '') : null,
+        used ? h('p', { class: 'fa-banner ended' }, `Your free week ended on ${fmtEnd(plan.trial.endsAt)}.`, plan.trial.views != null ? ` During it your page had ${num(plan.trial.views)} views, ${num(plan.trial.actions)} button clicks and ${num(plan.trial.enquiries)} enquiries.` : '') : null,
         h('div', { class: 'row spread' }, h('h2', null, 'See what your visitors do'), h('span', { class: 'ed-pill big' }, lockIcon(), 'Featured')),
         h('p', { class: 'muted' }, 'On the Basic plan you see these four totals. Featured opens the full dashboard:'),
         h('ul', { class: 'lx-perks' }, [
@@ -257,29 +257,29 @@ export function analyticsView({ base, mode = 'owner', slug, name = '', onPlanCha
           'Your busiest days, a plain-language summary, a spreadsheet export and a weekly email',
         ].map((t) => h('li', null, t))),
         plan.trialAvailable ? h('div', null,
-          h('div', { class: 'row' }, (() => { const b = h('button', { class: 'primary', type: 'button' }, `Start your free month`); b.addEventListener('click', () => startTrial(b)); return b; })()),
+          h('div', { class: 'row' }, (() => { const b = h('button', { class: 'primary', type: 'button' }, `Start your free week`); b.addEventListener('click', () => startTrial(b)); return b; })()),
           h('p', { class: 'muted' }, `No card needed. Your listing is Featured for ${plan.trialDays} days with everything above, then goes back to Basic by itself unless you subscribe (${plan.price}).`))
         : plan.upgradeUrl ? h('div', null, h('a', { href: plan.upgradeUrl, target: '_blank', rel: 'noopener' }, h('button', { class: 'primary', type: 'button' }, `Upgrade to Featured, ${plan.price}`)), h('p', { class: 'muted' }, 'Cancel any time. Checkout opens on Stripe.'))
         : h('p', { class: 'muted' }, 'Upgrading is not available right now.')),
       previewDashboard());
   }
 
-  // ---- the banner about the free month
+  // ---- the banner about the free week
   function trialBanner() {
     const t = data.plan.trial;
     if (mode === 'admin') {
       return h('div', { class: 'fa-banner admin' },
-        h('span', null, t ? `Free month: ${t.status}${t.status === 'active' ? `, ends ${fmtEnd(t.endsAt)}` : ''} (${t.source === 'admin' ? 'given by you' : 'started by the owner'}).` : 'No free month used.'),
+        h('span', null, t ? `Free week: ${t.status}${t.status === 'active' ? `, ends ${fmtEnd(t.endsAt)}` : ''} (${t.source === 'admin' ? 'given by you' : 'started by the owner'}).` : 'No free week used.'),
         h('span', { class: 'row' },
-          (!t || t.status !== 'active') && !data.plan.featured && (() => { const b = h('button', { type: 'button' }, 'Give a free month (30 days)'); b.addEventListener('click', () => adminTrial('POST', { days: 30 })); return b; })(),
-          t && t.status === 'active' && (() => { const b = h('button', { type: 'button' }, 'Add another 30 days'); b.addEventListener('click', () => adminTrial('POST', { days: 30 })); return b; })(),
+          (!t || t.status !== 'active') && !data.plan.featured && (() => { const b = h('button', { type: 'button' }, 'Give a free week (7 days)'); b.addEventListener('click', () => adminTrial('POST', { days: 7 })); return b; })(),
+          t && t.status === 'active' && (() => { const b = h('button', { type: 'button' }, 'Add another 7 days'); b.addEventListener('click', () => adminTrial('POST', { days: 7 })); return b; })(),
           t && t.status === 'active' && (() => { const b = h('button', { type: 'button', title: 'The firm stays Featured with no end date, like a plan you set by hand' }, 'Keep Featured for good'); b.addEventListener('click', () => adminTrial('POST', { keep: true })); return b; })(),
           t && t.status === 'active' && (() => { const b = h('button', { type: 'button' }, 'End it now'); b.addEventListener('click', () => adminTrial('DELETE')); return b; })()));
     }
     if (!t || t.status !== 'active') return null;
     const left = t.daysLeft;
     return h('div', { class: 'fa-banner' },
-      h('span', null, h('b', null, 'Your free month of Featured: '), `${left} ${left === 1 ? 'day' : 'days'} left (until ${fmtEnd(t.endsAt)}). Nothing is charged.`),
+      h('span', null, h('b', null, 'Your free week of Featured: '), `${left} ${left === 1 ? 'day' : 'days'} left (until ${fmtEnd(t.endsAt)}). Nothing is charged.`),
       data.plan.upgradeUrl ? h('a', { href: data.plan.upgradeUrl, target: '_blank', rel: 'noopener' }, h('button', { class: 'primary', type: 'button' }, `Keep Featured, ${data.plan.price}`)) : null);
   }
 

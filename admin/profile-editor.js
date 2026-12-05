@@ -367,7 +367,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
         try { await api('DELETE', `/api/admin/firms/${slug}/location`); location.reload(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); un.disabled = false; un.textContent = 'Unlink this office page'; delete un.dataset.sure; }
       });
       return h('details', { class: 'ed-addr', open: true }, h('summary', null, 'Office page of ' + rel.name),
-        h('p', { class: 'ed-hint' }, 'One Featured plan for the whole firm: this page is Featured whenever ', h('a', { href: `#firms/edit/${rel.slug}` }, rel.name), ' is. It has no plan of its own and no free month of its own.'),
+        h('p', { class: 'ed-hint' }, 'One Featured plan for the whole firm: this page is Featured whenever ', h('a', { href: `#firms/edit/${rel.slug}` }, rel.name), ' is. It has no plan of its own and no free week of its own.'),
         h('div', { class: 'row' }, un), msg);
     }
     const input = h('input', { type: 'text', maxlength: 80, autocomplete: 'off', spellcheck: 'false', placeholder: 'main-listing-address', 'aria-label': 'Address of the firm\'s main listing' });
@@ -479,11 +479,11 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   // Three columns, as on MSPdatabase: Basic Information | Website & Blog, then Description | Location, then Address and Opening hours.
   // On a phone they stack in that order.
   const grid = h('div', { class: 'ed-grid' }, h('div', { class: 'ed-stack' }, basic, know), h('div', { class: 'ed-stack' }, web, desc), h('div', { class: 'ed-stack' }, loc, addr, hours));
-  // On Basic: a clear list of what is locked and the way to unlock it (the free month, or Featured), instead of a sentence nobody reads.
+  // On Basic: a clear list of what is locked and the way to unlock it (the free week, or Featured), instead of a sentence nobody reads.
   const unlockBanner = locked && (() => {
     const cta = h('div', { class: 'row' });
     fetch(`${base}/plan`, { credentials: 'same-origin' }).then((r) => r.json()).then((plan) => {
-      if (plan.trialAvailable) { const b = h('button', { class: 'primary', type: 'button' }, 'Start my free month'); b.addEventListener('click', () => startFreeMonth(base, b)); cta.append(b, h('span', { class: 'muted' }, `${plan.trialDays} days of Featured, no card needed`)); }
+      if (plan.trialAvailable) { const b = h('button', { class: 'primary', type: 'button' }, 'Start my free week'); b.addEventListener('click', () => startFreeMonth(base, b)); cta.append(b, h('span', { class: 'muted' }, `${plan.trialDays} days of Featured, no card needed`)); }
       else if (plan.upgradeUrl) cta.append(h('a', { href: plan.upgradeUrl, target: '_blank', rel: 'noopener' }, h('button', { class: 'primary', type: 'button' }, 'Upgrade to Featured')), h('span', { class: 'muted' }, plan.price));
     }).catch(() => {});
     const item = (t) => h('li', null, icon('lock'), t);

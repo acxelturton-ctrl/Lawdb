@@ -26,7 +26,7 @@ export async function viewMarketplaceAdmin() {
     const rules = h('div', null,
       h('p', null, 'Full price for the first ', num('fullHours', c.fullHours, 'any'), ' hours, then ', num('discountPercent', c.discountPercent), '% off, and the inquiry expires after ', num('expiryDays', c.expiryDays, 'any'), ' days.'),
       h('p', null, 'Featured firms see a new inquiry ', num('headStartMinutes', c.headStartMinutes, 'any'), ' minutes before everyone else. A bad-lead report is allowed for ', num('reportHours', c.reportHours, 'any'), ' hours after unlocking.'),
-      h('p', null, h('label', null, freeBox, ' Firms that pay for Featured (an active subscription: not the free month, not Featured set by hand) unlock inquiries for free. At most '), num('featuredFreeCap', c.featuredFreeCap), ' free unlocks a month each (0 = no limit); after that the usual price.'),
+      h('p', null, h('label', null, freeBox, ' Firms that pay for Featured (an active subscription: not the free week, not Featured set by hand) unlock inquiries for free. At most '), num('featuredFreeCap', c.featuredFreeCap), ' free unlocks a month each (0 = no limit); after that the usual price.'),
       h('p', null, 'Alerts: up to ', num('alertWaveSize', c.alertWaveSize), ' firms per wave, ', num('alertGapMinutes', c.alertGapMinutes, 'any'), ' minutes apart, at most ', num('alertMaxWaves', c.alertMaxWaves), ' waves. Welcome credits for a firm that joins: ', num('welcomeCredits', c.welcomeCredits), '.'));
     const save = h('button', { class: 'primary', type: 'button', onclick: async (e) => {
       e.target.disabled = true;

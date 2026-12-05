@@ -1418,7 +1418,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   ok((await call('GET', '/api/admin/payments')).status === 401, 'payments need sign-in');
 
-  // ---- analytics and the free month
+  // ---- analytics and the free week
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const SLUG = 'achkar-law';
   const beacon = (body, ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36') =>
@@ -1428,7 +1428,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   cookie = '';
   as(o1.jar);
   const before0 = (await call('GET', `/api/account/firms/${SLUG}/analytics`)).data;
-  ok(before0.locked === true && before0.summary.days === 30 && before0.plan.trialAvailable === true && before0.plan.trialDays === 30 && before0.plan.featured === false, 'a Basic firm\'s Analytics tab is the locked view, and the free month is on offer');
+  ok(before0.locked === true && before0.summary.days === 30 && before0.plan.trialAvailable === true && before0.plan.trialDays === 7 && before0.plan.featured === false, 'a Basic firm\'s Analytics tab is the locked view, and the free week is on offer');
   const viewsBefore = before0.summary.views, clicksBefore = before0.summary.clicks, visitorsBefore = before0.summary.visitors; // (an earlier check already sent one call, one book and one locked-book click for this firm)
 
   const sends = [
@@ -1448,23 +1448,23 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(JSON.stringify(locked1).includes('"report"') === false && !('actions' in locked1.summary) && !('sources' in locked1.summary), 'and nothing of the detail');
   as(o2.jar);
   ok((await call('GET', `/api/account/firms/${SLUG}/analytics`)).status === 403, 'another firm\'s owner cannot read this firm\'s analytics');
-  ok((await call('GET', `/api/account/firms/${SLUG}/analytics.csv`)).status === 403 && (await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 403 && (await call('PATCH', `/api/account/firms/${SLUG}/reports`, { off: true })).status === 403, 'nor download them, start their free month, or change their emails');
+  ok((await call('GET', `/api/account/firms/${SLUG}/analytics.csv`)).status === 403 && (await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 403 && (await call('PATCH', `/api/account/firms/${SLUG}/reports`, { off: true })).status === 403, 'nor download them, start their free week, or change their emails');
   cookie = '';
   ok((await call('GET', `/api/account/firms/${SLUG}/analytics`)).status === 401 && (await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 401, 'both need a sign-in');
   as(o1.jar);
   ok((await call('GET', `/api/account/firms/${SLUG}/analytics.csv`)).status === 403, 'a Basic firm cannot download the spreadsheet');
 
-  // the free month: one click, no card
+  // the free week: one click, no card
   const t1 = await call('POST', `/api/account/firms/${SLUG}/trial`);
-  ok(t1.status === 201 && t1.data.plan.trial.status === 'active' && t1.data.plan.trial.daysLeft >= 29 && t1.data.plan.featured === true && t1.data.plan.trialAvailable === false, 'the owner starts the free month with one click: Featured for 30 days');
+  ok(t1.status === 201 && t1.data.plan.trial.status === 'active' && t1.data.plan.trial.daysLeft >= 6 && t1.data.plan.featured === true && t1.data.plan.trialAvailable === false, 'the owner starts the free week with one click: Featured for 7 days');
   ok(await firmFeatured(SLUG) === true && JSON.parse((await getRaw('/firms_data.json')).text).find((f) => f.slug === SLUG).featured === true, 'the firm is Featured straight away, in the directory too');
   ok((await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 409, 'a second click is refused (already running)');
-  ok((await auditSubjects()).some((x) => /Achkar Law: your free month of Featured has started/.test(x || '')), 'the owner is emailed that the free month started');
+  ok((await auditSubjects()).some((x) => /Achkar Law: your free week of Featured has started/.test(x || '')), 'the owner is emailed that the free week started');
   as(o1.jar); // (auditSubjects looks at the activity log as the admin)
-  ok((await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === SLUG).trialEnds, 'the dashboard knows the free month is running');
+  ok((await call('GET', '/api/account/me')).data.memberships.find((m) => m.slug === SLUG).trialEnds, 'the dashboard knows the free week is running');
   const planT = (await call('GET', `/api/account/firms/${SLUG}/plan`)).data;
   const modeT = upgradeMode(planT.upgradeUrl, SLUG);
-  ok(planT.trial.status === 'active' && modeT !== 'bad' && (modeT !== 'link' || new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG) && (!KEYED_CHECKOUT || modeT === 'route') && planT.trialAvailable === false, 'the plan card shows the running free month, with the button to keep Featured');
+  ok(planT.trial.status === 'active' && modeT !== 'bad' && (modeT !== 'link' || new URL(planT.upgradeUrl).searchParams.get('client_reference_id') === SLUG) && (!KEYED_CHECKOUT || modeT === 'route') && planT.trialAvailable === false, 'the plan card shows the running free week, with the button to keep Featured');
 
   // a second address for enquiries: a Featured benefit, never public
   const INTAKE = `intake-${run}@achkar-intake.example`;
@@ -1487,7 +1487,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // the full dashboard
   const full = (await call('GET', `/api/account/firms/${SLUG}/analytics?days=7`)).data;
   const act = (k) => full.report.actions.find((a) => a.key === k)?.n;
-  ok(full.locked === false && full.report.days === 7 && full.report.series.length === 7 && full.report.previousSeries.length === 7, 'a firm in its free month gets the full dashboard, with a comparison period');
+  ok(full.locked === false && full.report.days === 7 && full.report.series.length === 7 && full.report.previousSeries.length === 7, 'a firm in its free week gets the full dashboard, with a comparison period');
   ok(full.report.totals.views >= 4 && full.report.totals.visitors >= 3 && full.report.totals.clicks >= 5, 'views, visitors and clicks are there');
   ok(act('call') === 3 && act('website') === 1 && act('message') === 1 && act('social-linkedin') === 1 && act('book') === 1 && full.report.actions[0].key === 'call', 'every button is counted on its own, most used first (3 calls: two now, one from the earlier check)');
   ok(full.report.sources.items.some((i) => i.key === 'google') && full.report.sources.items.some((i) => i.key === 'direct') && full.report.sources.items.some((i) => i.key === 'lawdb'), 'where visitors came from: Google, typed in, and browsing LawDB');
@@ -1519,40 +1519,40 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(adm.status === 200 && adm.data.admin === true && adm.data.report.totals.views >= 3 && adm.data.plan.trial.status === 'active', 'the admin opens the same dashboard for any firm, with its free-month record');
   ok((await call('GET', '/api/admin/firms/no-such-firm-xyz/analytics')).status === 404, 'an unknown firm has no analytics');
   const funnel0 = (await call('GET', '/api/admin/stats')).data.trials;
-  ok(funnel0.active >= 1 && funnel0.total >= 1, 'the overview counts running free months');
+  ok(funnel0.active >= 1 && funnel0.total >= 1, 'the overview counts running free trials');
   as(o1.jar);
   ok((await call('GET', `/api/admin/firms/${SLUG}/analytics`)).status === 403 && (await call('POST', `/api/admin/firms/${SLUG}/trial`, { days: 30 })).status === 403 && (await call('GET', '/api/admin/trials')).status === 403, 'owners cannot use the admin\'s analytics or trial tools');
 
-  // five days before the end: a warning with the firm's own numbers, once
+  // two days before the end: a warning with the firm's own numbers, once
   as(adminJar);
-  ok((await call('POST', `/api/admin/firms/${SLUG}/trial`, { minutes: 4 * 1440 })).status === 201, 'the admin can restart a free month (here with 4 days left)');
-  const warnCount = async () => (await call('GET', '/api/admin/audit?limit=200')).data.entries.filter((e) => e.action === 'mail.dev' && /Achkar Law: your free month ends in 4 days/.test(e.detail?.subject || '')).length;
+  ok((await call('POST', `/api/admin/firms/${SLUG}/trial`, { minutes: 2 * 1440 })).status === 201, 'the admin can restart a free week (here with 2 days left)');
+  const warnCount = async () => (await call('GET', '/api/admin/audit?limit=200')).data.entries.filter((e) => e.action === 'mail.dev' && /Achkar Law: your free week ends in 2 days/.test(e.detail?.subject || '')).length;
   await runCron(HOURLY); await wait(400);
   await runCron(HOURLY); await wait(300);
-  ok(await warnCount() === 1, 'the hourly job warns the owner once that the month ends in 4 days');
+  ok(await warnCount() === 1, 'the hourly job warns the owner once that the free week ends in 2 days');
 
   // it runs out: back to Basic, with a recap
-  ok((await call('POST', `/api/admin/firms/${SLUG}/trial`, { minutes: -1 })).status === 201 && await firmFeatured(SLUG) === true, 'a free month that has run out is still Featured until the hourly job notices');
+  ok((await call('POST', `/api/admin/firms/${SLUG}/trial`, { minutes: -1 })).status === 201 && await firmFeatured(SLUG) === true, 'a free week that has run out is still Featured until the hourly job notices');
   await runCron(HOURLY); await wait(500);
   ok(await firmFeatured(SLUG) === false, 'the hourly job ends it: the firm is back to Basic');
-  ok((await auditSubjects()).some((x) => /Achkar Law: your free month has ended/.test(x || '')), 'and the owner is emailed a recap');
+  ok((await auditSubjects()).some((x) => /Achkar Law: your free week has ended/.test(x || '')), 'and the owner is emailed a recap');
   as(o1.jar);
   const ended = (await call('GET', `/api/account/firms/${SLUG}/analytics`)).data;
-  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && (ended.plan.upgradeUrl !== null || !KEYED_CHECKOUT) && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free month');
-  ok((await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 409, 'a firm gets one free month; a second is refused');
+  ok(ended.locked === true && ended.plan.trial.status === 'ended' && ended.plan.trialAvailable === false && (ended.plan.upgradeUrl !== null || !KEYED_CHECKOUT) && ended.plan.trial.views >= 3, 'the owner sees the locked view with the numbers from the month, and an upgrade link instead of a second free week');
+  ok((await call('POST', `/api/account/firms/${SLUG}/trial`)).status === 409, 'a firm gets one free week; a second is refused');
   const toOwnerOnly = await leadTo('after');
   ok(toOwnerOnly.status === 201 && !toOwnerOnly.to.includes(INTAKE) && toOwnerOnly.to.includes(ownerEmail1.toLowerCase()), 'back on Basic, enquiries go only to the people who manage the listing (the second address is kept, not used)');
   ok((await call('GET', `/api/account/firms/${SLUG}`)).data.enquiryEmail === INTAKE && (await call('PATCH', `/api/account/firms/${SLUG}`, { enquiryEmail: 'other@example.com' })).status === 403 && (await call('PATCH', `/api/account/firms/${SLUG}`, { enquiryEmail: '' })).status === 200 && (await call('GET', `/api/account/firms/${SLUG}`)).data.enquiryEmail === '', 'a Basic firm cannot set a new address, but can remove the one it has');
 
-  // paying during the free month turns it into a subscription, and the end of the subscription ends Featured
+  // paying during the free week turns it into a subscription, and the end of the subscription ends Featured
   as(adminJar);
   await call('POST', `/api/admin/firms/${SLUG}/trial`, { days: 30 });
-  ok(await firmFeatured(SLUG) === true, 'the admin can give another free month');
+  ok(await firmFeatured(SLUG) === true, 'the admin can give another free week');
   cookie = '';
   const subT = 'sub_trial_' + run;
   await stripePost(checkout(subT, { slug: SLUG, email: ownerEmail1 }));
   as(adminJar);
-  ok((await call('GET', '/api/admin/trials')).data.trials.find((t) => t.slug === SLUG).status === 'subscribed', 'a payment during the free month marks it as turned into a subscription');
+  ok((await call('GET', '/api/admin/trials')).data.trials.find((t) => t.slug === SLUG).status === 'subscribed', 'a payment during the free week marks it as turned into a subscription');
   cookie = '';
   await stripePost(subEvent('customer.subscription.deleted', subT, 'canceled'));
   ok(await firmFeatured(SLUG) === false, 'and cancelling that subscription ends Featured as usual');
@@ -1562,17 +1562,17 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const basic = (await call('GET', '/api/admin/firms?plan=basic&status=live&limit=5')).data.firms.find((f) => f.slug !== SLUG);
   ok(!!basic, 'a second Basic firm is there for the admin tools');
   const B = basic.slug;
-  ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 201 && await firmFeatured(B) === true, 'the admin gives a firm a free month by hand (no owner needed)');
+  ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 201 && await firmFeatured(B) === true, 'the admin gives a firm a free week by hand (no owner needed)');
   ok((await call('DELETE', `/api/admin/firms/${B}/trial`)).status === 200 && await firmFeatured(B) === false, 'and ends it with one click');
   ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 201, 'and can start it again');
-  ok((await call('POST', `/api/admin/firms/${B}/trial`, { keep: true })).data.trial.status === 'kept' && await firmFeatured(B) === true, '"Keep Featured for good" turns a running free month into a plain hand-set plan');
+  ok((await call('POST', `/api/admin/firms/${B}/trial`, { keep: true })).data.trial.status === 'kept' && await firmFeatured(B) === true, '"Keep Featured for good" turns a running free week into a plain hand-set plan');
   ok((await call('POST', `/api/admin/firms/${B}/trial`, { keep: true })).status === 409, 'there is nothing left to keep a second time');
-  ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 409, 'a firm that is already Featured cannot be given a free month');
+  ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 409, 'a firm that is already Featured cannot be given a free week');
   await call('PATCH', `/api/admin/firms/${B}`, { featured: false });
   ok(await firmFeatured(B) === false, 'the admin can switch it off like any hand-set plan');
   await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 });
   await call('PATCH', `/api/admin/firms/${B}`, { featured: false });
-  ok(await firmFeatured(B) === false && (await call('GET', '/api/admin/trials')).data.trials.find((t) => t.slug === B).status === 'ended', 'switching Featured off by hand during a free month ends the free month too');
+  ok(await firmFeatured(B) === false && (await call('GET', '/api/admin/trials')).data.trials.find((t) => t.slug === B).status === 'ended', 'switching Featured off by hand during a free week ends the free week too');
   ok((await call('POST', '/api/admin/firms/no-such-firm-xyz/trial', { days: 30 })).status === 404, 'an unknown firm cannot be given one');
   const funnel1 = (await call('GET', '/api/admin/trials')).data.funnel;
   ok(funnel1.subscribed >= 1 && funnel1.ended >= 1 && funnel1.total >= 2 && funnel1.conversion !== null, 'the funnel counts ended, subscribed and the conversion rate');
@@ -2474,13 +2474,13 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(adminJar);
   const moveFirm = await call('POST', '/api/admin/firms', { name: `Address Test Firm ${run}`, city: 'Toronto', province: 'ON', address: '1 Test St, Toronto, ON M5V 1A1', phone: '+14165550123', website: 'https://example.com', tags: ['Family Law', 'Divorce'], caseTypes: ['family'], about: Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), lat: 43.65, lng: -79.38 });
   const addrA = moveFirm.data.slug, addrB = `moved-${run}`, addrC = `moved-again-${run}`;
-  ok(moveFirm.status === 201 && (await call('PUT', `/api/admin/firms/${addrA}/verification`, { registrant: 'Pat Smith', checks: { registration: true, identity: true } })).status === 200 && (await call('POST', `/api/admin/firms/${addrA}/trial`, { days: 30 })).status === 201, 'a firm to move, with a verification and a free month attached');
+  ok(moveFirm.status === 201 && (await call('PUT', `/api/admin/firms/${addrA}/verification`, { registrant: 'Pat Smith', checks: { registration: true, identity: true } })).status === 200 && (await call('POST', `/api/admin/firms/${addrA}/trial`, { days: 30 })).status === 201, 'a firm to move, with a verification and a free week attached');
   const hopTo = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: r.headers.get('location'), text: r.status === 200 ? await r.text() : '' }; };
   const movedOnce = await call('PUT', `/api/admin/firms/${addrA}/slug`, { slug: `  ${addrB.toUpperCase()} ` });
   ok(movedOnce.status === 200 && movedOnce.data.slug === addrB && movedOnce.data.oldSlug === addrA, 'the admin changes the page address (tidied to lowercase)');
   const nowAt = (await call('GET', `/api/admin/firms/${addrB}`)).data;
   ok(nowAt.slug === addrB && nowAt.firm.slug === addrB && nowAt.firm.name === `Address Test Firm ${run}` && (await call('GET', `/api/admin/firms/${addrA}`)).status === 404, 'the firm is found at the new address only, and its record carries the new address too');
-  ok((await call('GET', `/api/admin/firms/${addrB}/verification`)).data.status === 'verified' && (await call('GET', `/api/admin/firms/${addrB}/analytics`)).data.plan?.trial?.status === 'active', 'its verification and free month came with it');
+  ok((await call('GET', `/api/admin/firms/${addrB}/verification`)).data.status === 'verified' && (await call('GET', `/api/admin/firms/${addrB}/analytics`)).data.plan?.trial?.status === 'active', 'its verification and free week came with it');
   const pgNew = await hopTo(hdl(addrB)), pgOld = await hopTo('/firms/' + addrA);
   ok(pgNew.status === 200 && pgNew.text.includes(hdl(addrB)) && !pgNew.text.includes(`${hdl(addrA)}"`), 'the new address shows the page, naming only the new address');
   ok(pgOld.status === 301 && pgOld.location === hdl(addrB), 'the old address redirects to it for good (301)');
@@ -2682,7 +2682,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     as(ownerO.jar);
     const plan = (await call('GET', `/api/account/firms/${newOff}/plan`)).data;
     ok(plan.includedWith?.slug === mainNew && plan.upgradeUrl === null && plan.trialAvailable === false, "an office page's plan card says it is included with the main listing, with nothing to buy");
-    ok((await call('POST', `/api/account/firms/${newOff}/trial`, {})).status === 409, 'an office page has no free month of its own');
+    ok((await call('POST', `/api/account/firms/${newOff}/trial`, {})).status === 409, 'an office page has no free week of its own');
     ok((await call('POST', `/api/account/firms/${newOff}/locations`, { city: 'Halifax', province: 'ON', address: '2 Main St' })).status === 409, 'an office page cannot add office pages');
 
     // the limit

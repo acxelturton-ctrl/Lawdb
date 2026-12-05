@@ -37,7 +37,7 @@ export const FREE = {
 
 export const FEATURED = {
   title: 'Featured adds',
-  note: 'Locked on Basic. All of it opens the day you start your free month.',
+  note: 'Locked on Basic. All of it opens the day you start your free week.',
   groups: [
     ['Be seen first', [
       ['Above Basic firms in search results', 'With a Featured Partner card. Basic firms follow, sorted by rating'],
@@ -81,7 +81,7 @@ export function table({ basicHref, basicLabel, basicShort, featHref, featLabel, 
   const head = `<thead><tr>
         <th class="pc-lab pc-corner" scope="col">What you get</th>
         <th class="pc-h pc-b" scope="col"><span class="pc-name">Basic</span><span class="pc-price">Free</span><span class="pc-sub">Always free</span>${basicBtn}</th>
-        <th class="pc-h pc-f" id="planFeatured" scope="col"><span class="pc-tag">First 30 days free</span><span class="pc-name">Featured firm</span><span class="pc-price">$${FIRM_PRICE}<small> / month</small></span><span class="pc-sub">No card to start. Cancel any time.</span>${featBtn}</th>
+        <th class="pc-h pc-f" id="planFeatured" scope="col"><span class="pc-tag">first 7 days free</span><span class="pc-name">Featured firm</span><span class="pc-price">$${FIRM_PRICE}<small> / month</small></span><span class="pc-sub">No card to start. Cancel any time.</span>${featBtn}</th>
       </tr></thead>`;
 
   const free = `<tr class="pc-band pc-band-free"><th colspan="3" scope="colgroup"><b>${esc(FREE.title)}</b><span>${esc(FREE.note)}</span></th></tr>
@@ -92,7 +92,7 @@ export function table({ basicHref, basicLabel, basicShort, featHref, featLabel, 
       ` + rows.map((r) => `<tr class="pc-lk">${label(r)}${lock()}${tick('pc-f')}</tr>`).join('\n      ')).join('\n      ');
 
   const foot = `<tfoot><tr>
-        <td class="pc-lab pc-end"><b>Start free. Upgrade when you are ready.</b><small>Featured is free for your first 30 days. No card to start.</small></td>
+        <td class="pc-lab pc-end"><b>Start free. Upgrade when you are ready.</b><small>Featured is free for your first 7 days. No card to start.</small></td>
         <td class="pc-b">${basicBtn}</td>
         <td class="pc-f">${featBtn}</td>
       </tr></tfoot>`;
@@ -111,8 +111,8 @@ export function table({ basicHref, basicLabel, basicShort, featHref, featLabel, 
 }
 
 export const PAGES = [
-  { file: 'for-firms.html', indent: '  ', basicHref: '/list-your-firm', basicLabel: 'List your firm free', basicShort: 'List free', featHref: '/list-your-firm?plan=featured', featLabel: 'Start your free month', featShort: 'Free month' },
-  { file: 'list-your-firm.html', indent: '    ', basicHref: '/account/#find', basicLabel: 'Create your free account', basicShort: 'Join free', featHref: '/account/#firms', featLabel: 'Start your free month', featShort: 'Free month' },
+  { file: 'for-firms.html', indent: '  ', basicHref: '/list-your-firm', basicLabel: 'List your firm free', basicShort: 'List free', featHref: '/list-your-firm?plan=featured', featLabel: 'Start your free week', featShort: 'Free week' },
+  { file: 'list-your-firm.html', indent: '    ', basicHref: '/account/#find', basicLabel: 'Create your free account', basicShort: 'Join free', featHref: '/account/#firms', featLabel: 'Start your free week', featShort: 'Free week' },
 ];
 
 const START = '<!-- plan-table:start -->', END = '<!-- plan-table:end -->';

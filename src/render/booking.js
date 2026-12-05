@@ -32,7 +32,7 @@ export function bookingRow({ url, name, managed = false, featured = false }) {
   const note = !featured
     ? (managed
       ? `Online booking is a Featured feature. The owner of ${esc(name)} can unlock it from the dashboard (the first month is free).`
-      : `Online booking is a Featured feature. If you run ${esc(name)}, use &ldquo;Claim this listing&rdquo; below to start a free month and add your booking link.`)
+      : `Online booking is a Featured feature. If you run ${esc(name)}, use &ldquo;Claim this listing&rdquo; below to start a free week and add your booking link.`)
     : (managed
       ? `${esc(name)} hasn&#x27;t added an online booking link yet.`
       : `${esc(name)} hasn&#x27;t added an online booking link yet. If you run this firm, use &ldquo;Claim this listing&rdquo; below to add one.`);

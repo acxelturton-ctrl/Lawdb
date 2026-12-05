@@ -299,7 +299,7 @@ async function handle(request, env, ctx) {
 
 export default {
   // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder;
-  // at 7 past every hour the free months (ending and warning) and the weekly owner reports.
+  // at 7 past every hour the free trials (ending and warning) and the weekly owner reports.
   // They are separate runs so each stays within the platform's limit on outgoing requests.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(event.cron === '37 7 * * *' ? searchNightly(env).catch((err) => console.error('search console run failed', err))

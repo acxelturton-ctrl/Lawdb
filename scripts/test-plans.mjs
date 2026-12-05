@@ -2,13 +2,14 @@
 //   node --no-warnings scripts/test-plans.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES, FIRM_PRICE_LABEL, LAWYER_PRICE_LABEL, TRIAL_DAYS } from '../src/lib/plans.js';
 import { FEATURED_PRICE_LABEL } from '../src/lib/stripe.js';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
 
-ok(FIRM_PRICE === 199 && LAWYER_PRICE === 49 && FIRM_LAWYER_PAGES === 3 && FIRM_PRICE_LABEL === '$199 / month' && LAWYER_PRICE_LABEL === '$49 / month' && FEATURED_PRICE_LABEL === FIRM_PRICE_LABEL && TRIAL_DAYS === 30, 'a firm is $199 a month with pages for 3 lawyers included, an individual lawyer is $49 a month, and the billing code reads the firm price from the same place');
+ok(FIRM_PRICE === 199 && LAWYER_PRICE === 49 && FIRM_LAWYER_PAGES === 3 && FIRM_PRICE_LABEL === '$199 / month' && LAWYER_PRICE_LABEL === '$49 / month' && FEATURED_PRICE_LABEL === FIRM_PRICE_LABEL && TRIAL_DAYS === 7, 'a firm is $199 a month with pages for 3 lawyers included, an individual lawyer is $49 a month, and the billing code reads the firm price from the same place');
 const PROMO = readFileSync('index.html', 'utf8').match(/<div class="menu-promo">[\s\S]*?\n  <\/div>/)[0]; // the box is the same on every page (apply-featured-promo.mjs --check says so)
 ok(PROMO.includes('$199 a month for a firm') && PROMO.includes('pages for up to 3 of its lawyers included') && PROMO.includes('their own page for $49 a month') && !PROMO.includes('$99') && PROMO.includes('>Get Featured<') && PROMO.includes('Lawyers: claim your listing'), 'the menu box names both prices and the 3 included pages, speaks to lawyers and keeps its Get Featured button');
 
@@ -56,6 +57,25 @@ ok(page('refund-policy.html').includes('$199 per month for a firm and $49 per mo
 // the claim form
 const js = page('lawyer-claim.js');
 ok(js.includes("form: 'lawyer-claim'") && js.includes('/api/leads') && !/innerHTML/.test(js), 'the claim form posts to the leads endpoint as a lawyer-claim and writes only text');
+
+// the free trial is 7 days (it was 30), in the one place the code reads it, and the two trials running on 5 December 2026 follow it
+const trialLib = readFileSync('src/lib/trial.js', 'utf8'), stripeLib = readFileSync('src/lib/stripe.js', 'utf8');
+ok(/from '\.\/plans\.js'/.test(trialLib) && /from '\.\/plans\.js'/.test(stripeLib) && !/TRIAL_DAYS = \d/.test(trialLib) && !/const TRIAL_DAYS = \d/.test(stripeLib), 'trial.js and stripe.js read the trial length from plans.js, they do not repeat it');
+ok(/Your first 7 days are free/.test(PROMO) && !/first 30 days|free month/i.test(PROMO), 'the box in every menu says the first 7 days are free');
+const trialDb = new DatabaseSync(':memory:');
+for (const f of readdirSync('migrations').filter((x) => x.endsWith('.sql') && x < '0053').sort()) trialDb.exec(readFileSync(join('migrations', f), 'utf8'));
+for (const slug of ['nutakor-law-ottawa', 'goodmanhalioua', 'other-firm', 'old-trial']) trialDb.prepare("INSERT INTO firms (slug, name, city, province, region, data, status) VALUES (?, ?, 'Ottawa', 'ON', 'eastern', '{}', 'live')").run(slug, slug);
+const trial = (slug, started, ends, status = 'active') => trialDb.prepare("INSERT INTO firm_trials (firm_slug, source, started_at, ends_at, status) VALUES (?, 'owner', ?, ?, ?)").run(slug, started, ends, status);
+trial('nutakor-law-ottawa', '2026-12-05 18:35:45', '2027-01-04 18:35:45'); trial('goodmanhalioua', '2026-12-01 14:19:43', '2026-12-31 14:19:43');
+trial('other-firm', '2026-12-02 10:00:00', '2027-01-01 10:00:00');          // an admin-given trial of another firm: not named, not touched
+trial('old-trial', '2026-10-01 10:00:00', '2026-10-31 10:00:00', 'ended');   // already over: not touched
+const trialMig = readFileSync('migrations/0053_trial_seven_days.sql', 'utf8');
+trialDb.exec(trialMig);
+const endsAt = (slug) => trialDb.prepare('SELECT ends_at FROM firm_trials WHERE firm_slug = ?').get(slug).ends_at;
+ok(endsAt('nutakor-law-ottawa') === '2026-12-12 18:35:45' && endsAt('goodmanhalioua') === '2026-12-08 14:19:43', 'the two running trials now end 7 days after they started');
+ok(endsAt('other-firm') === '2027-01-01 10:00:00' && endsAt('old-trial') === '2026-10-31 10:00:00', 'no other trial is changed');
+trialDb.exec(trialMig);
+ok(endsAt('goodmanhalioua') === '2026-12-08 14:19:43', 'running the migration again changes nothing');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

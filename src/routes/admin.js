@@ -152,14 +152,14 @@ export async function firmAnalyticsReport({ request, env, params, url }) {
   return reply({ locked: false, name: firm.name, admin: true, report: await firmAnalytics(env, params.slug, RANGES.includes(days) ? days : 30), plan: { featured: !!firm.featured, trial: await getTrial(env, params.slug) } });
 }
 
-// Give a firm a free month by hand (any length up to 90 days), or restart one.
+// Give a firm a free week by hand (any length up to 90 days), or restart one.
 export async function trialGrant({ request, env, params, url, exec }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request, 200).catch(() => ({}));
   if (body.keep === true) {
-    // "Keep Featured for good": the free month stops being a free month; the firm stays Featured with no end date (the admin can switch it off like any hand-set plan).
+    // "Keep Featured for good": the free week stops being a free week; the firm stays Featured with no end date (the admin can switch it off like any hand-set plan).
     const t = await getTrial(env, params.slug);
-    if (!t || t.status !== 'active') throw new HttpError(409, 'There is no free month running for this firm.');
+    if (!t || t.status !== 'active') throw new HttpError(409, 'There is no free week running for this firm.');
     await trialAdminChanged(env, params.slug, true);
     await audit(env, admin, 'trial.keep', 'firm', params.slug, {});
     return reply({ ok: true, trial: await getTrial(env, params.slug) });

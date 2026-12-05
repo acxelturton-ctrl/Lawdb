@@ -1816,7 +1816,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(leadA && leadA.price === 49 && leadA.priceTier === 'full' && leadA.headStart === true && leadA.urgencyLabel === 'This week', 'a Featured firm sees the inquiry at once, at full price');
     ok(!/Quokka|Bank Street|mk-person|613 555|rear-ended|Tuesday/.test(JSON.stringify(bA.data)), 'the preview carries no name, email, phone or words of the description');
     as(o4.jar);
-    ok((await call('GET', `${B}/board`)).data.leads.length === 0 && (await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', B)).data.balance === 100, 'a Basic firm does not see it until the head start is over, cannot unlock it early, and is not charged');
+    ok((await call('GET', `${B}/board`)).data.leads.every((l) => l.id !== leadA.id) && (await call('POST', `${B}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', B)).data.balance === 100, 'a Basic firm does not see it until the head start is over, cannot unlock it early, and is not charged');
     await tick();
     ok((await mails('New inquiry: Personal Injury in Ottawa', `owner3-${run}@example.com`)).length === 1 && (await mails('New inquiry: Personal Injury in Ottawa', `owner4-${run}@example.com`)).length === 0, 'the first wave of alerts goes to the matching Featured firm only');
     await sleepMs(Math.max(0, 13500 - (Date.now() - t0)));

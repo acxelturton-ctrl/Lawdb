@@ -20,7 +20,11 @@ export async function viewMarket(slug, firmName, opts = {}) {
       h('a', { href: `#edit/${slug}` }, h('button', { class: 'primary', type: 'button' }, 'Open My firm'))));
   }
 
-  let state = info, section = opts.section || 'board', widen = false, area = '', city = '';
+  // Every firm sees every inquiry; the tick narrows the board to the firm's own area (its provinces and cities in Settings). It is remembered in this browser, per firm.
+  const LOCAL_KEY = `lawdb.mk.local.${slug}`;
+  const savedLocal = () => { try { return localStorage.getItem(LOCAL_KEY) === '1'; } catch { return false; } };
+  const saveLocal = (on) => { try { localStorage.setItem(LOCAL_KEY, on ? '1' : '0'); } catch { /* storage blocked: it is not remembered */ } };
+  let state = info, section = opts.section || 'board', local = savedLocal(), area = '', city = '';
   const body = h('div'), balance = h('b', { class: 'mk-bal' });
   const drawBalance = () => { balance.textContent = credits(state.balance); if (typeof drawIncluded === 'function') drawIncluded(); };
 
@@ -61,20 +65,26 @@ export async function viewMarket(slug, firmName, opts = {}) {
   const tabs = () => h('div', { class: 'row' }, [['board', 'Inquiries'], ['mine', 'Unlocked'], ['settings', 'Settings'], ['ledger', 'Credits']].map(([id, label]) =>
     h('button', { type: 'button', class: id === section ? 'primary' : '', onclick: () => { section = id; draw(); } }, label)));
 
+  // "my area" in words: the cities from Settings if there are any, else the provinces
+  const areaText = () => {
+    const p = state.prefs, provs = p.provinces.map((x) => PROVINCES[x] || x).join(', ');
+    return p.cities.length ? `${p.cities.join(', ')} · ${provs}` : provs || 'your province';
+  };
+
   // ---- the board
   async function board() {
     const box = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
     const qs = new URLSearchParams();
-    if (widen) qs.set('widen', '1');
+    if (local) qs.set('local', '1');
     if (area) qs.set('area', area);
     if (city) qs.set('city', city);
     const data = await api('GET', `${base}/board?${qs}`);
     state.balance = data.balance; if (data.included) state.included = data.included; drawBalance();
     const filters = h('div', { class: 'row' },
-      h('select', { 'aria-label': 'Practice area', onchange: (e) => { area = e.target.value; draw(); } }, h('option', { value: '' }, 'My practice areas'), Object.entries(state.areas).map(([k, v]) => h('option', { value: k, selected: k === area }, v))),
+      h('select', { 'aria-label': 'Practice area', onchange: (e) => { area = e.target.value; draw(); } }, h('option', { value: '' }, 'All practice areas'), Object.entries(state.areas).map(([k, v]) => h('option', { value: k, selected: k === area }, v))),
       h('input', { type: 'text', placeholder: 'City', 'aria-label': 'City', value: city, onchange: (e) => { city = e.target.value.trim(); draw(); } }),
-      h('label', null, h('input', { type: 'checkbox', checked: widen, onchange: (e) => { widen = e.target.checked; draw(); } }), ' Show every province and practice area'));
-    const cards = data.leads.length ? data.leads.map((l) => leadCard(l)) : [h('p', { class: 'muted' }, 'No inquiries match right now. New ones appear here as they come in, and we email you when one matches (see Settings).')];
+      h('label', null, h('input', { type: 'checkbox', checked: local, onchange: (e) => { local = e.target.checked; saveLocal(local); draw(); } }), ` Only show inquiries in my area (${areaText()})`));
+    const cards = data.leads.length ? data.leads.map((l) => leadCard(l)) : [h('p', { class: 'muted' }, local ? 'No inquiries in your area right now. Untick the box above to see every inquiry, wherever it is. New ones appear here as they come in.' : 'No inquiries right now. New ones appear here as they come in, and we email you when one matches your area (see Settings).')];
     box.replaceChildren(filters, ...cards);
     return box;
   }
@@ -127,7 +137,8 @@ export async function viewMarket(slug, firmName, opts = {}) {
     const cities = h('input', { type: 'text', value: state.prefs.cities.join(', '), placeholder: 'All cities', 'aria-label': 'Cities' });
     const alerts = h('select', { 'aria-label': 'Alerts' }, [['instant', 'Email me as soon as an inquiry matches'], ['daily', 'One email a day'], ['off', 'No emails']].map(([v, t]) => h('option', { value: v, selected: v === state.alerts }, t)));
     return h('div', { class: 'card' },
-      h('h2', null, 'What you want to see'),
+      h('h2', null, 'Your area and alerts'),
+      h('p', { class: 'muted small' }, 'You see every inquiry on the Inquiries tab. These choices decide which new inquiries we email you about, and what the "Only show inquiries in my area" box shows.'),
       h('p', { class: 'muted' }, 'Practice areas'), h('div', null, checks(areas, state.areas, (k, v) => v)),
       h('p', { class: 'muted' }, 'Provinces'), h('div', null, checks(provs, Object.fromEntries(state.provinces.map((p) => [p, PROVINCES[p] || p])), (k, v) => v)),
       h('p', { class: 'muted' }, 'Cities (optional, separated by commas; empty means all)'), cities,

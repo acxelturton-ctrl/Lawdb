@@ -127,7 +127,7 @@ export async function firmBoard({ request, env, params, url }) {
   await ownerOf(env, request, params.slug);
   const state = await openAndEligible(env, params.slug);
   const q = url.searchParams;
-  const leads = await mk.board(env, state, { widen: q.get('widen') === '1', area: q.get('area') || '', province: (q.get('province') || '').toUpperCase(), city: (q.get('city') || '').slice(0, 60) });
+  const leads = await mk.board(env, state, { local: q.get('local') === '1', area: q.get('area') || '', province: (q.get('province') || '').toUpperCase(), city: (q.get('city') || '').slice(0, 60) });
   return reply({ leads, balance: state.balance, included: await mk.includedStatus(env, await mk.getConfig(env), state) });
 }
 export async function firmUnlock({ request, env, params }) {

@@ -22,6 +22,7 @@ import { signinCheck } from '../lib/oauth.js';
 import { findLogos, fetchPicture } from '../lib/logo-finder.js';
 import { fillFromSite } from '../lib/site-enrich.js';
 import { fillCommentsFromSite } from '../lib/comments-finder.js';
+import { fillFaqsFromSite } from '../lib/faq-finder.js';
 import { photoQueue, previewPhoto, decidePhoto, photoFirms, acceptFirm } from '../lib/lawyer-photos.js';
 import { firmAnalytics, RANGES } from '../lib/firm-analytics.js';
 import { startTrial, endTrial, getTrial, trialFunnel, trialAdminChanged } from '../lib/trial.js';
@@ -345,7 +346,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   // As soon as a listing is approved, look on the firm's own website for the logo and cover it is missing (never replacing what it has). It runs
   // after the answer is sent, and never fails the approval (src/lib/site-enrich.js).
   // and, for the same listing, any client comments its website publishes in a readable way ("What clients say"; never replacing comments it already has)
-  if (body.status === 'approved') exec(fillFromSite(env, admin, m.slug).then(() => fillCommentsFromSite(env, admin, m.slug)));
+  if (body.status === 'approved') exec(fillFromSite(env, admin, m.slug).then(() => fillCommentsFromSite(env, admin, m.slug)).then(() => fillFaqsFromSite(env, admin, m.slug)));
   return reply({ ok: true });
 }
 
@@ -606,7 +607,7 @@ export async function fillFromSiteNow({ request, env, params }) {
   const exists = await env.DB.prepare('SELECT 1 AS x FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!exists) throw new HttpError(404, 'Firm not found');
   const pictures = await fillFromSite(env, admin, params.slug);
-  return reply({ ok: true, ...pictures, comments: await fillCommentsFromSite(env, admin, params.slug) });
+  return reply({ ok: true, ...pictures, comments: await fillCommentsFromSite(env, admin, params.slug), faqs: await fillFaqsFromSite(env, admin, params.slug) });
 }
 
 export async function logoAccept({ request, env, params }) {

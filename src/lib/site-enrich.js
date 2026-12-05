@@ -38,7 +38,14 @@ export function robotsDisallows(text, path) {
       if (applies && k === 'disallow' && m[2].trim()) rules.push(m[2].trim());
     }
   }
-  return rules.some((r) => r === '/' || (!!r.split('*')[0] && path.startsWith(r.split('*')[0])));
+  // A rule is a prefix of the path; "*" stands for anything and a closing "$" for the end. We read the path without its query, so a rule about a query string ("/*?tag=*") never matches.
+  // (A rule that starts with "*" used to count as "/", which disallowed every page of any Squarespace site.)
+  return rules.some((r) => {
+    if (r === '/') return true;
+    const end = r.endsWith('$');
+    const re = new RegExp('^' + (end ? r.slice(0, -1) : r).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + (end ? '$' : ''));
+    return re.test(path);
+  });
 }
 
 // The address to read: the website on file, https (a plain http address is upgraded), no login in it. Null when it cannot be one.

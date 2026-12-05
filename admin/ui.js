@@ -168,7 +168,7 @@ export function picturesPanel(base, { locked = false, fillUrl = '' } = {}) {
       section('Cover picture', 'cover', by('cover'), 'The wide picture at the top of your page.', false),
       section('Photos', 'photo', by('photo'), 'Up to 6 photos, shown on your page.', true),
       fillUrl && h('div', { class: 'pics-sec' }, h('b', null, "Look on the firm's own website"),
-        h('p', { class: 'muted' }, 'Finds the logo and cover this firm is missing, and the client comments it publishes itself (for "What clients say"), on its own website. Nothing already added is replaced. It runs by itself when a listing is approved.'),
+        h('p', { class: 'muted' }, 'Finds the logo and cover this firm is missing, the client comments it publishes itself (for "What clients say") and the questions it answers itself (for "Before you call"), on its own website. Nothing already added is replaced. It runs by itself when a listing is approved.'),
         h('button', { type: 'button', onclick: fillFromSite }, 'Look now')),
       out);
   }
@@ -179,7 +179,8 @@ export function picturesPanel(base, { locked = false, fillUrl = '' } = {}) {
       const r = await send('POST', fillUrl);
       const got = [r.logo && 'a logo', r.cover && 'a cover picture'].filter(Boolean);
       const cm = r.comments && r.comments.found ? ` Added ${r.comments.found} client comment${r.comments.found === 1 ? '' : 's'} from the website.` : '';
-      out.replaceChildren(note(got.length || cm ? 'msg-ok' : 'msg-err', (got.length ? `Added ${got.join(' and ')} from the website.` : r.skipped ? `Pictures: nothing to do (${r.skipped}).` : `Pictures: nothing added (${r.note || 'nothing suitable was found'}).`) + cm + (!cm && r.comments && r.comments.note ? ` Comments: ${r.comments.note}.` : '')));
+      const fq = r.faqs && r.faqs.found ? ` Added ${r.faqs.found} answer${r.faqs.found === 1 ? '' : 's'} the firm gives on its own website.` : '';
+      out.replaceChildren(note(got.length || cm || fq ? 'msg-ok' : 'msg-err', (got.length ? `Added ${got.join(' and ')} from the website.` : r.skipped ? `Pictures: nothing to do (${r.skipped}).` : `Pictures: nothing added (${r.note || 'nothing suitable was found'}).`) + cm + (!cm && r.comments && r.comments.note ? ` Comments: ${r.comments.note}.` : '') + fq + (!fq && r.faqs && r.faqs.note ? ` Answers: ${r.faqs.note}.` : '')));
       await load();
     } catch (err) { out.replaceChildren(note('msg-err', err.message)); }
   }

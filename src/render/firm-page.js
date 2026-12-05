@@ -1,6 +1,7 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
 import { cleanDetails } from '../lib/details.js';
+import { guideHtml } from '../lib/firm-guide.js';
 import { lawyersOf, lawyerHasPage, lawyerLead, inPractice } from '../lib/lawyers.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { firmTitle } from '../lib/seo-titles.js';
@@ -664,8 +665,9 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], nea
   const photosHtml = photoTags.length ? `\n    <div class="photos"><h2>Photos</h2><div class="photo-grid">${photoTags.join('')}</div></div>` : '';
   const cards = stats?.practice || [];
   const hoursHtml = hoursCard(hours, f.province);
-  // Same text on every firm of a case type, so only Featured firms show it (see also the Worker, which does the same for hand-built pages).
-  const guide = f.featured ? (C.GUIDES[(f.caseTypes || [])[0]] || '') : '';
+  // "Before you call about ...": made from what THIS firm says it does (its own services, its own FAQs; src/lib/firm-guide.js). A firm that gives nothing specific gets the block
+  // that is the same on every firm of a case type, and only when it is Featured: identical text on hundreds of pages is not something to put on a directory.
+  const guide = guideHtml(f, C.GUIDES);
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
   const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby });

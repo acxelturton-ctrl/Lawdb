@@ -18,7 +18,7 @@ const cacheSeconds = (env) => {
 // What the browser needs to list and map a firm. These stay in the database (and on the firm's own page) but are not sent with the
 // directory list: a Maps link nobody reads, a one-line blurb, the picture files of the firm's own page, the Directions link, which the
 // page rebuilds from the address (see SHIM), and the social links, which only the firm's own page shows (about a sixth of the list).
-export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social', 'comments', 'commentsOff', 'lawyers', 'lawyersOff', 'lawyersLocked', 'lawyersSolo', 'lawyerPhotos'];
+export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social', 'comments', 'commentsOff', 'faqs', 'faqsOff', 'lawyers', 'lawyersOff', 'lawyersLocked', 'lawyersSolo', 'lawyerPhotos'];
 const slimRow = (json, dir = null) => {
   const o = JSON.parse(json);
   // The Featured lawyers of a Featured firm, and any lawyer on an individual plan (each has a page of their own) travel as `fl`, a name, the lawyer's slug (s) and the address of the page (a, /<a>) each: the map gives each one a pin of their own.

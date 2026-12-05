@@ -107,7 +107,7 @@ ok(Array.isArray(comments('race-firm')) && comments('race-firm').length === 3, '
 
 // ---------------------------------------------------------------- the wiring
 const admin = read('src/routes/admin.js'), ui = read('admin/ui.js'), docs = read('docs/ARCHITECTURE.md');
-ok(/exec\(fillFromSite\(env, admin, m\.slug\)\.then\(\(\) => fillCommentsFromSite\(env, admin, m\.slug\)\)\)/.test(admin) && /comments: await fillCommentsFromSite\(env, admin, params\.slug\)/.test(admin), 'approving a listing looks for comments after the logo and cover, and the admin\'s "Look now" does both');
+ok(/exec\(fillFromSite\(env, admin, m\.slug\)\.then\(\(\) => fillCommentsFromSite\(env, admin, m\.slug\)\)(?:\.then\(\(\) => fillFaqsFromSite\(env, admin, m\.slug\)\))?\)/.test(admin) && /comments: await fillCommentsFromSite\(env, admin, params\.slug\)/.test(admin), 'approving a listing looks for comments after the logo and cover, and the admin\'s "Look now" does both');
 ok(/client comments it publishes itself/.test(ui) && /Added \$\{r\.comments\.found\} client comment/.test(ui), 'the button says it looks for comments and reports what it added');
 ok(/Testimonials when a firm is approved/.test(docs) && /comments-finder\.js/.test(docs), 'the docs describe it');
 ok(/test-comments-finder\.mjs/.test(read('package.json')), 'the test is part of npm run check');

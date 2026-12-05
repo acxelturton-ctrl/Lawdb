@@ -41,7 +41,7 @@ const BLURB = /\b(we|our (firm|team|lawyers?|attorneys?|services?|practice|offic
 const TESTIMONIAL_CLASS = /testimonial|t[ée]moignage|review|feedback|client[-_]?(say|quote|story|comment)/i;
 
 const words = (s) => (String(s).match(/[\p{L}\p{N}'’-]+/gu) || []).length;
-const squash = (s) => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+export const squash = (s) => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', eacute: 'é', egrave: 'è', agrave: 'à', ccedil: 'ç', ecirc: 'ê', icirc: 'î', ocirc: 'ô', ucirc: 'û', laquo: '«', raquo: '»' };
 // The page's bytes as text: the character set the page itself names (a few law firm sites are still windows-1252), else UTF-8. A comment with a broken character is dropped.
 export function decodeHtml(bytes) {
@@ -49,7 +49,7 @@ export function decodeHtml(bytes) {
   const cs = (head.match(/<meta[^>]+charset\s*=\s*["']?\s*([\w-]+)/i) || head.match(/content-type[^>]+charset\s*=\s*([\w-]+)/i) || [])[1];
   try { return new TextDecoder(cs || 'utf-8').decode(bytes); } catch { return new TextDecoder('utf-8').decode(bytes); }
 }
-const decode = (s) => String(s).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {
+export const decode = (s) => String(s).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {
   if (e[0] === '#') { const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ' '; }
   return ENTITIES[e.toLowerCase()] ?? m;
 });

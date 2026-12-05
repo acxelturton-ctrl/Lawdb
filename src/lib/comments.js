@@ -16,7 +16,7 @@ export const TARGET_CHARS = 190;
 
 // Grief and crime: a family's worst day is not something to put in a card on a directory page, even when the firm published it.
 const SENSITIVE = /\b(?:kill(?:ed|ing)?|die[sd]?|dying|death|dead|deceased|passed\s+away|funeral|murder(?:ed)?|suicide|rape[sd]?|sexual(?:ly)?|assault(?:ed)?|molest\w*|abus(?:e|ed|ive)|grie[fv]\w*|lost\s+(?:my|our)\s+(?:son|daughter|husband|wife|child|mother|father|baby|brother|sister)|wrongful\s+death|décéd\w*|mort|meurtre|suicid\w*|agression|viol)\b/i;
-const PHONE_OR_EMAIL = /@|\b\d{3}[\s.)-]*\d{3}[\s.-]*\d{4}\b/;
+export const PHONE_OR_EMAIL = /@|\b\d{3}[\s.)-]*\d{3}[\s.-]*\d{4}\b/;
 
 const words = (s) => (s.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 60);
@@ -46,7 +46,7 @@ export function tidyAuthor(a) {
 }
 
 const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
-const sameSite = (url, website) => {
+export const sameSite = (url, website) => {
   const a = hostOf(url), b = hostOf(website);
   return !!a && !!b && (a === b || a.endsWith('.' + b) || b.endsWith('.' + a));
 };

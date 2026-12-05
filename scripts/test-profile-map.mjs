@@ -1,6 +1,6 @@
 // The map on a firm's profile (firm-map.js, the Location card in src/render/firm-page.js, site.css):  node --no-warnings scripts/test-profile-map.mjs
 //   this firm's rating pill and up to three of the nearest firms, a card along the bottom with the picture, name, rating, kind of firm and "Open · Closes 5 PM", and one tap
-//   anywhere on it to the firm's city page with the firm selected (?firm=<slug>, which the city page reads). A city with no page of its own gets the map with nothing to tap.
+//   anywhere on it to the firm's city page with the firm selected (?firm=<slug>, which the city page reads). A city with no page of its own sends the tap to the Find page (/find-lawyers?firm=<slug>), which opens the map on the firm.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { renderFirmPage } from '../src/render/firm-page.js';
@@ -58,11 +58,15 @@ const withHero = renderFirmPage({ firm: { ...base, src: 'images/logos/samfiru.jp
 const withRemote = renderFirmPage({ firm: { ...base, logoUrl: 'https://samfiru.com/logo.png' }, hours, nearby });
 ok(/<span class="pmc-img pmc-logo"><img src="[^"]*images\/logos\/samfiru\.jpg" alt=""/.test(withLogo) && /<span class="pmc-img"><img src="[^"]*img\/abc123" alt=""/.test(withHero) && /pmc-mono"[^>]*>SA<img src="https:\/\/samfiru\.com\/logo\.png"[^>]*onerror="this\.remove\(\)"/.test(withRemote), 'the card picture is the cover photo, else the logo, else a logo from the firm\'s site over its initials (so a failed picture is never a blank tile)');
 
-// a city with no page of its own: the map, with nothing to tap
+// a city with no page of its own: the tap leads to the LawDB map (the Find page) opened on the firm
 const regina = renderFirmPage({ firm: { ...base, name: 'Prairie Legal', slug: 'prairie-legal', city: 'Regina', province: 'SK', rating: 0, count: 0, lat: 50.4452, lng: -104.6189 }, hours: null, nearby: [] });
 const rdata = JSON.parse(regina.match(/id="pfMapData">([^<]*)</)[1]);
-ok(!/pmc-go|View on Regina/.test(regina) && !CITY_HUBS.has('saskatchewan/regina') && /class="pf-map no-link" id="pfMap"/.test(regina) && !/<a class="pmc/.test(regina) && /<div class="pmc">/.test(regina) && !/data-hub=/.test(regina) && rdata.pins.length === 1 && rdata.pins[0].h === '', 'a city with no page (Regina) gets the map and the card, but no link anywhere');
+ok(!/View on Regina/.test(regina) && !CITY_HUBS.has('saskatchewan/regina') && !/class="pf-map no-link"/.test(regina) && /<a class="pmc" href="\/find-lawyers" data-hub="\/find-lawyers" data-slug="prairie-legal">/.test(regina) && /<a class="pmc-expand" href="\/find-lawyers"[^>]*title="Open the LawDB map with Prairie Legal selected"[^>]*>[\s\S]*?<span>View on the map<\/span><\/a>/.test(regina) && rdata.pins.length === 1 && rdata.pins[0].h === '/find-lawyers', 'a city with no page (Regina) still leads somewhere: the card and the corner button ("View on the map") open the LawDB map on the firm');
 ok(!/class="pmc-st"/.test(regina) || /id="pfMapSt" hidden/.test(regina), 'no hours: the open line stays hidden');
+
+// the Find page opens on a firm (?firm=<slug>), after the deferred map scripts and the firm list are both there
+const find = readFileSync(new URL('../find-lawyers.html', import.meta.url), 'utf8');
+ok(/var slug = params\.get\('firm'\);/.test(find) && /Promise\.all\(\[loadFirms\(\), pageScriptsP\]\)/.test(find) && /startNear\(\{ lat: Number\(f\.lat\), lng: Number\(f\.lng\), label: f\.city \+ ', ' \+ f\.province, prov: f\.province, me: false \}, null\)/.test(find), 'the Find page opens the map on the firm named in ?firm=, as the nearest-firms view centred on it');
 
 // every other thing it relies on
 const approx = renderFirmPage({ firm: { ...base, approxCoords: true }, hours, nearby });

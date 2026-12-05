@@ -1,7 +1,7 @@
 /* The map on a firm's profile (the Location card): the firm's pin as a rating pill with its name under it, a few of the nearest firms as smaller pills, and a card along
    the bottom (picture, name, rating and kind of firm, "Open · Closes 5 PM"), like the maps in a chat answer. It is a still picture: it does not pan or zoom, so a thumb
    scrolling the page never moves it. One tap anywhere on it (the card, a pin, the corner button or the map) opens the firm's city page with that firm selected and zoomed
-   to (lawdb.ca/ontario/toronto/?firm=<slug>, which the city page already understands). A city with no page of its own gets the same map with nothing to tap.
+   to (lawdb.ca/ontario/toronto/?firm=<slug>, which the city page already understands). A city with no page of its own sends the tap to the Find page (/find-lawyers?firm=<slug>), which opens the map on the firm.
    - The page (src/render/firm-page.js) writes the markup and a JSON block #pfMapData: { tz, hours: { 1..7: [[from, to] in minutes after midnight] }, pins: [{ s slug, n name,
      r rating (0 = none), lat, lng, h the city page's address or '', sel: 1 for this firm }] }.
    - The links in the page are the plain city page address; "?firm=" is added in the moment before a tap (pointer down, hover, focus), so a search engine never sees a

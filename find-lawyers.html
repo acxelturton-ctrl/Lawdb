@@ -939,6 +939,18 @@ if(deepCity){
   var near = params.get('near');
   if(near && near.trim()) startNearFromUrl(near.trim(), (deepCase && CASE_LABEL[deepCase]) ? deepCase : null);
 })();
+// ?firm=<slug>: the map opened on that firm and the firms around it. A firm's own page sends its map here when its city has no page of its own (src/render/firm-page.js).
+// It is the same "nearest firms to a spot" view as ?near=, centred on the firm; /lawdb-map.js reads the same ?firm= and selects the firm on the map.
+(function(){
+  var slug = params.get('firm');
+  if(!slug || params.get('near') || params.get('q') || deepCity || deepProvince) return;
+  // after the deferred map scripts have run (pageScriptsP): startNear rewrites the address, and /lawdb-map.js must have read ?firm= first
+  Promise.all([loadFirms(), pageScriptsP]).then(function(r){
+    var f = r[0].filter(function(x){ return x.slug === slug; })[0];
+    if(!f || !(Number(f.lat) && Number(f.lng))) return;
+    startNear({ lat: Number(f.lat), lng: Number(f.lng), label: f.city + ', ' + f.province, prov: f.province, me: false }, null);
+  }).catch(function(){});
+})();
 // A free-text search arriving from the homepage (?q=family+lawyer+in+Ottawa)
 // runs through the same smart search as the bar on this page.
 (function(){

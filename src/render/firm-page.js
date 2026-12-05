@@ -333,14 +333,15 @@ function postal(f) {
 // map: map-style.js) and under it the address with a Directions link. The owner wanted it like the maps in a chat answer (3 December 2026): this firm as a rating pill with its
 // name under it, the nearest few firms as smaller pills, and a card along the bottom with the firm's picture, name, rating, kind of firm and whether it is open now. It is a
 // still picture (a thumb scrolling the page never moves it), and one tap anywhere on it opens the firm's city page with the firm selected and zoomed to (?firm=<slug>, which
-// the city page already reads). A city with no page of its own gets the same map with nothing to tap. The behaviour is in /firm-map.js (tested: scripts/test-profile-map.mjs).
+// the city page already reads). A city with no page of its own sends the tap to the LawDB map (the Find page, which also reads ?firm=<slug>) opened on the firm. The behaviour is in /firm-map.js (tested: scripts/test-profile-map.mjs).
 // The site has no Google Maps key, so the map is drawn here. A firm with no usable coordinates (or only approximate ones) still gets the address row.
 const KM = (a, b) => {
   const r = (d) => (d * Math.PI) / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 };
-// The city page a firm belongs to ('' when its city has no page of its own).
-const hubOf = (n) => { const ps = PROV_SLUG[n.province], cs = citySlug(n.city); return ps && CITY_HUBS.has(`${ps}/${cs}`) ? `/${ps}/${cs}/` : ''; };
+// Where a tap on the map leads: the firm's city page when its city has one; otherwise the LawDB map (the Find page) opened on the firm, so every firm's map leads somewhere.
+const FIND_MAP = '/find-lawyers';
+const hubOf = (n) => { const ps = PROV_SLUG[n.province], cs = citySlug(n.city); return ps && CITY_HUBS.has(`${ps}/${cs}`) ? `/${ps}/${cs}/` : FIND_MAP; };
 const ratingOf = (n) => (num(n.rating) > 0 && num(n.count) > 0 ? Math.round(num(n.rating) * 10) / 10 : 0);
 // Opening hours as minutes after midnight per day (1 = Monday ... 7 = Sunday), the shape /firm-map.js reads.
 function hoursMinutes(hours) {
@@ -383,7 +384,8 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   const link = (cls, inner, extra = '') => (hub ? `<a class="${cls}" href="${esc(hub)}" data-hub="${esc(hub)}" data-slug="${esc(f.slug)}"${extra}>${inner}</a>` : `<div class="${cls}">${inner}</div>`);
   const card = link('pmc', `${mapCardImg(f)}<span class="pmc-txt"><span class="pmc-name">${esc(f.name)}</span><span class="pmc-sub">${rated ? `<s>&#9733;</s> ${rated.toFixed(1)} &middot; ` : ''}${esc(cat)}</span><span class="pmc-st" id="pfMapSt" hidden><b></b><i></i></span></span>${hub ? `<span class="pmc-go" aria-hidden="true">${GO_SVG}</span>` : ''}`);
   // a labelled button in the corner, so it is clear that the map leads somewhere: the city page with this firm selected
-  const expand = hub ? link('pmc-expand', `${EXPAND_SVG}<span>View on ${esc(f.city)} map</span>`, ` title="Open the ${esc(f.city)} page with ${esc(f.name)} selected"`) : '';
+  const cityPage = hub !== FIND_MAP;
+  const expand = hub ? link('pmc-expand', `${EXPAND_SVG}<span>${cityPage ? `View on ${esc(f.city)} map` : 'View on the map'}</span>`, ` title="${cityPage ? `Open the ${esc(f.city)} page with ${esc(f.name)} selected` : `Open the LawDB map with ${esc(f.name)} selected`}"`) : '';
   return `<div class="pf-map${hub ? '' : ' no-link'}" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
     '      <script src="/map-style.js" defer></script>\n' +
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +

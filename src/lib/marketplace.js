@@ -308,15 +308,17 @@ export async function includedStatus(env, cfg, state) {
   return { on, cap, used, left, active: cap === 0 || left > 0 };
 }
 
-export async function board(env, state, { widen = false, area = '', province = '', city = '' } = {}) {
+// Every signed-in firm sees EVERY inquiry, wherever it is (the owner, 5 December 2026). `local` (the "only in my area" tick) narrows the board to the firm's own provinces and cities
+// from its settings; `area` (a practice area), `province` and `city` are filters it picks by hand. `widen` is accepted for older callers and does nothing: showing everything is the default.
+export async function board(env, state, { local = false, area = '', province = '', city = '' } = {}) {
   const cfg = await getConfig(env);
   const where = ["status = 'approved'", "expires_at > datetime('now')", 'firm_slug IS NULL', '(source_firm IS NULL OR source_firm != ?)'];
   const args = [state.slug];
   if (!state.featured) { where.push("datetime(approved_at, '+' || CAST(? * 60 AS INTEGER) || ' seconds') <= datetime('now')"); args.push(cfg.headStartMinutes); }
-  const areas = area ? [area] : widen ? [] : state.prefs.practiceAreas, provs = province ? [province] : widen ? [] : state.prefs.provinces;
+  const areas = area ? [area] : [], provs = province ? [province] : local ? state.prefs.provinces : [];
   if (areas.length) { where.push(`practice_area IN (${areas.map(() => '?').join(',')})`); args.push(...areas); }
   if (provs.length) { where.push(`province IN (${provs.map(() => '?').join(',')})`); args.push(...provs); }
-  const cities = city ? [city] : widen ? [] : state.prefs.cities;
+  const cities = city ? [city] : local ? state.prefs.cities : [];
   if (cities.length) { where.push(`city COLLATE NOCASE IN (${cities.map(() => '?').join(',')})`); args.push(...cities); }
   const { results } = await env.DB.prepare(
     `SELECT id, practice_area, province, city, urgency, summary_public, approved_at, expires_at, source FROM marketplace_leads WHERE ${where.join(' AND ')} ORDER BY approved_at DESC, id DESC LIMIT 60`

@@ -124,7 +124,12 @@ function marketCard(m, base, open) {
     const info = await api('GET', `${base}/marketplace`);
     if (!info.open) return body.replaceChildren(h('p', { class: 'dxc-lead' }, 'The Lead Marketplace is not open yet.'), steps);
     if (!info.eligible) return body.replaceChildren(h('p', { class: 'dxc-lead' }, 'One step before you can unlock enquiries'), h('p', { class: 'dxc-hint' }, info.reason), steps, h('a', { class: 'dxc-btn', href: `#edit/${m.slug}` }, 'Open my firm', icon('arrow', 16)));
-    const board = await api('GET', `${base}/marketplace/board`);
+    // Every firm sees every lead; the tick narrows it to the firm's own area (its provinces and cities in Settings). Remembered in this browser, per firm, and shared with the Lead Marketplace page.
+    const LOCAL_KEY = `lawdb.mk.local.${m.slug}`;
+    let local = false;
+    try { local = localStorage.getItem(LOCAL_KEY) === '1'; } catch { /* not remembered */ }
+    const draw = async () => {
+    const board = await api('GET', `${base}/marketplace/board${local ? '?local=1' : ''}`);
     const leads = board.leads || [];
     const bal = board.balance != null ? board.balance : info.balance;
     const buy = (info.topUps || []).slice(0, 3);
@@ -133,11 +138,16 @@ function marketCard(m, base, open) {
       h('div', { class: 'dxm-top' },
         h('div', { class: 'dxm-count' }, h('span', null, 'Available leads'), h('b', null, num(leads.length))),
         h('a', { class: 'dxc-btn', href: link }, 'View leads', icon('arrow', 16))),
+      h('label', { class: 'dxm-local' }, h('input', { type: 'checkbox', checked: local, onchange: (e) => {
+        local = e.target.checked;
+        try { localStorage.setItem(LOCAL_KEY, local ? '1' : '0'); } catch { /* not remembered */ }
+        draw().catch((err) => body.replaceChildren(note('msg-err', err.message)));
+      } }), ' Only leads in my area'),
       leads.length ? h('ul', { class: 'dxm-list' }, leads.slice(0, 3).map((l) => h('li', null, h('a', { href: link },
         h('span', { class: 'dxm-ic' }, icon('tag', 16)),
         h('span', { class: 'dxm-what' }, h('b', null, `${l.practiceAreaLabel} in ${[l.city, l.province].filter(Boolean).join(', ')}`), h('small', null, `${l.urgencyLabel} · ${ago(l.ageMinutes)}`)),
         h('span', { class: 'dxm-price' }, l.included ? 'Included' : credits(l.price))))))
-        : h('div', { class: 'dxm-empty' }, icon('mail', 22), h('b', null, 'Find qualified leads in your area'), h('small', null, 'New enquiries from people looking for a lawyer appear here, and we email you when one matches.')),
+        : h('div', { class: 'dxm-empty' }, icon('mail', 22), h('b', null, local ? 'No leads in your area right now' : 'No leads right now'), h('small', null, local ? 'Untick the box to see every lead, wherever it is. New ones appear here as they come in.' : 'New enquiries from people looking for a lawyer appear here, and we email you when one matches your area.')),
       free
         ? h('div', { class: 'dxm-credits' },
           h('div', null, h('span', null, 'Your Featured plan'), h('b', null, 'Leads are included')),
@@ -146,6 +156,8 @@ function marketCard(m, base, open) {
           h('div', null, h('span', null, 'Your credits'), h('b', null, credits(bal))),
           buy.length ? h('div', { class: 'dxm-buy' }, buy.map((t) => h('a', { href: t.url, target: '_blank', rel: 'noopener' }, `Add ${t.credits}`))) : h('small', null, 'Write to info@lawdb.ca to add credits.')),
       free ? h('ol', { class: 'dxc-steps' }, STEPS_INCLUDED.map(([t, s], i) => h('li', null, h('span', { class: 'dxc-n' }, String(i + 1)), h('div', null, h('b', null, t), h('small', null, s))))) : steps);
+    };
+    await draw();
   })().catch((err) => body.replaceChildren(note('msg-err', err.message)));
   return h('section', { class: 'dxc dxc-market' }, head('Lead Marketplace'), body, more(link, 'Open the Lead Marketplace'));
 }

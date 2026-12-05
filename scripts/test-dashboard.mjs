@@ -36,7 +36,8 @@ ok(/Continue with Google/.test(acc) && /social\.length \? null : form/.test(acc)
 
 // ---- the home screen
 for (const card of ['dxc-firm', 'dxc-analytics', 'dxc-market', 'dxc-feed']) ok(dash.includes(card) && css.includes(`.${card}`), `the ${card.slice(4)} card is built and styled`);
-ok(/api\('GET', `\$\{base\}\/analytics\?days=30`\)/.test(dash) && /\$\{base\}\/marketplace`/.test(dash) && /\/marketplace\/board`/.test(dash) && /'\/api\/account\/feed'/.test(dash), 'the cards read the real endpoints: analytics, marketplace and its board, and the feed');
+ok(/api\('GET', `\$\{base\}\/analytics\?days=30`\)/.test(dash) && /\$\{base\}\/marketplace`/.test(dash) && /\/marketplace\/board\$\{local \? '\?local=1' : ''\}`/.test(dash) && /'\/api\/account\/feed'/.test(dash), 'the cards read the real endpoints: analytics, marketplace and its board (every lead, or only the firm\'s area when ticked), and the feed');
+ok(/lawdb\.mk\.local\.\$\{m\.slug\}/.test(dash) && /Only leads in my area/.test(dash), 'the Lead Marketplace card has an "only leads in my area" tick, remembered in the browser');
 ok(/d\.locked/.test(dash) && /sampleReport\(30\)/.test(dash) && /inert: true/.test(dash), 'a Basic firm sees its own four totals and a greyed, untouchable sample chart with the way to start the free month');
 ok(/info\.eligible/.test(dash) && /info\.reason/.test(dash) && /info\.open/.test(dash), 'a firm that cannot unlock yet is told why, and a closed marketplace says so');
 ok(/topUps/.test(dash) && /Add \$\{t\.credits\}/.test(dash) && /STEPS/.test(dash), 'the marketplace card shows the credit balance, one-tap top-ups and the three steps');

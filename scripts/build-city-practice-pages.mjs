@@ -69,8 +69,13 @@ export function cloneFor(target, tpl, slug, pageExists) {
   for (const [a, b] of names) {
     swaps.push([`${a}, ${T.name}`, `${b}, ${P.name}`], [`${a}, ${tpl.code}`, `${b}, ${target.code}`]);
   }
-  for (const [a, b] of swaps) html = html.split(a).join(b);
-  for (const [a, b] of names) html = html.split(a).join(esc(b) === b ? b : esc(b));
+  // Each swap leaves a placeholder and the placeholders are filled at the end, so a name that contains the template's name ("North Vancouver" on a page copied from "Vancouver")
+  // is not swapped again by the next rule ("North North Vancouver").
+  const holes = [];
+  const hole = (a, b) => { const t = `\uE000${holes.length}\uE001`; holes.push([t, b]); html = html.split(a).join(t); };
+  for (const [a, b] of swaps) hole(a, b);
+  for (const [a, b] of names) hole(a, esc(b) === b ? b : esc(b));
+  for (const [t, b] of holes) html = html.split(t).join(b);
   if (cross) {
     // regulator, legal aid and the limitation sentence first (they contain the first province's name), then the name itself
     html = html.split(T.regulator).join(P.regulator).split(T.legalAid).join(P.legalAid);

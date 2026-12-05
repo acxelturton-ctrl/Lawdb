@@ -1,0 +1,40 @@
+{
+  "_about": "The city pages added in December 2026 (scripts/add-city-hubs.mjs reads this file). A city gets a page when at least four firms that pass the bar are listed in it; the regions are what the Find page and the city pages filter by.",
+  "lastmod": "2026-12-05",
+  "regions": {
+    "AB": [
+      { "id": "ab-central", "label": "Central Alberta (Red Deer)", "lat": 52.2681, "lng": -113.8112 },
+      { "id": "ab-south", "label": "Southern Alberta (Lethbridge, Medicine Hat)", "lat": 49.6935, "lng": -112.8418 },
+      { "id": "ab-peace", "label": "Peace Country (Grande Prairie)", "lat": 55.1707, "lng": -118.7947 },
+      { "id": "ab-north", "label": "Northern Alberta (Fort McMurray)", "lat": 56.7267, "lng": -111.38 }
+    ],
+    "BC": [
+      { "id": "bc-fraser", "label": "Surrey & Fraser Valley (Surrey, Langley, Abbotsford, Chilliwack)" },
+      { "id": "bc-burnaby", "label": "Burnaby & Tri-Cities (Burnaby, Coquitlam, Maple Ridge)" },
+      { "id": "bc-okanagan", "label": "Okanagan (Kelowna, Vernon, Penticton)" },
+      { "id": "bc-northshore", "label": "North Shore (North Vancouver)", "lat": 49.32, "lng": -123.07 }
+    ],
+    "MB": [
+      { "id": "mb-south", "label": "Southern Manitoba (Portage la Prairie, Winkler)", "lat": 49.58, "lng": -98.0 }
+    ]
+  },
+  "cities": [
+    { "province": "alberta", "city": "Red Deer", "slug": "red-deer", "region": "ab-central" },
+    { "province": "alberta", "city": "Lethbridge", "slug": "lethbridge", "region": "ab-south" },
+    { "province": "alberta", "city": "Medicine Hat", "slug": "medicine-hat", "region": "ab-south" },
+    { "province": "alberta", "city": "Grande Prairie", "slug": "grande-prairie", "region": "ab-peace" },
+    { "province": "alberta", "city": "St. Albert", "slug": "st-albert", "region": "ab-edmonton" },
+    { "province": "alberta", "city": "Airdrie", "slug": "airdrie", "region": "ab-calgary" },
+    { "province": "alberta", "city": "Fort McMurray", "slug": "fort-mcmurray", "region": "ab-north" },
+    { "province": "alberta", "city": "Sherwood Park", "slug": "sherwood-park", "region": "ab-edmonton" },
+    { "province": "british-columbia", "city": "Langley", "slug": "langley", "region": "bc-fraser" },
+    { "province": "british-columbia", "city": "Coquitlam", "slug": "coquitlam", "region": "bc-burnaby" },
+    { "province": "british-columbia", "city": "North Vancouver", "slug": "north-vancouver", "region": "bc-northshore" },
+    { "province": "british-columbia", "city": "Chilliwack", "slug": "chilliwack", "region": "bc-fraser" },
+    { "province": "british-columbia", "city": "Maple Ridge", "slug": "maple-ridge", "region": "bc-burnaby" },
+    { "province": "british-columbia", "city": "Vernon", "slug": "vernon", "region": "bc-okanagan" },
+    { "province": "british-columbia", "city": "Penticton", "slug": "penticton", "region": "bc-okanagan" },
+    { "province": "manitoba", "city": "Portage la Prairie", "slug": "portage-la-prairie", "region": "mb-south" },
+    { "province": "manitoba", "city": "Winkler", "slug": "winkler", "region": "mb-south" }
+  ]
+}

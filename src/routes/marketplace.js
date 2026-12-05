@@ -7,6 +7,7 @@ import { audit } from '../lib/audit.js';
 import { mailInBackground, marketplaceReceivedEmail, marketplaceHeldEmail, marketplaceReportEmail, marketplaceReportDecisionEmail } from '../lib/email.js';
 import * as mk from '../lib/marketplace.js';
 import * as intake from '../lib/intake.js';
+import * as booking from '../lib/consult.js';
 import { checkoutEnabled, topUpButtons, TOPUP_MIN, TOPUP_MAX } from '../lib/stripe-checkout.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
@@ -74,6 +75,37 @@ export async function intakeAnswer({ request, env, params }) {
   return reply(intake.personView(await intake.answerIntake(env, state, { q: body.q, a: body.skip === true ? '' : body.a })));
 }
 
+// ---------------------------------------------------------------- the person's consultation page (the Concierge, layer 2: src/lib/consult.js)
+// Opened with the secret in the link of the email the firm's offer was sent in (/your-consultation#<secret>). Fixed texts only; the person picks, moves or cancels a time, or stops the emails.
+// Not tied to the open switch: a consultation already offered or booked keeps working if the admin closes the marketplace.
+async function consultOf(env, token) {
+  const row = await booking.loadByToken(env, token);
+  if (!row) throw new HttpError(404, 'This link is not valid.');
+  return row;
+}
+const mailer = (env, exec) => (m) => mailInBackground(env, exec, m);
+export async function consultGet({ env, params }) {
+  return reply(await booking.personView(env, await consultOf(env, params.token)));
+}
+export async function consultPick({ request, env, params, url, exec }) {
+  const row = await consultOf(env, params.token);
+  const body = await readJson(request, 500);
+  if (typeof body.start !== 'string') throw new HttpError(422, 'Which time did you choose?');
+  return reply(await booking.personView(env, await booking.pick(env, row, body.start, { origin: originOf(env, url), mail: mailer(env, exec) })));
+}
+export async function consultCancel({ env, params, url, exec }) {
+  const row = await consultOf(env, params.token);
+  return reply(await booking.personView(env, await booking.cancelByPerson(env, row, { origin: originOf(env, url), mail: mailer(env, exec) })));
+}
+export async function consultStop({ env, params }) {
+  return reply(await booking.personView(env, await booking.stopEmails(env, await consultOf(env, params.token))));
+}
+export async function consultCalendar({ env, params, url }) {
+  const ics = booking.calendarFor(await consultOf(env, params.token), originOf(env, url));
+  if (!ics) throw new HttpError(404, 'There is no booked consultation.');
+  return new Response(ics, { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="consultation.ics"', 'cache-control': 'no-store' } });
+}
+
 // ---------------------------------------------------------------- firm dashboard
 async function ownerOf(env, request, slug) {
   const user = await requireUser(env, request);
@@ -130,17 +162,22 @@ export async function firmBoard({ request, env, params, url }) {
   const leads = await mk.board(env, state, { local: q.get('local') === '1', area: q.get('area') || '', province: (q.get('province') || '').toUpperCase(), city: (q.get('city') || '').slice(0, 60) });
   return reply({ leads, balance: state.balance, included: await mk.includedStatus(env, await mk.getConfig(env), state) });
 }
-export async function firmUnlock({ request, env, params }) {
+export async function firmUnlock({ request, env, params, url, exec }) {
   await ownerOf(env, request, params.slug);
   const state = await openAndEligible(env, params.slug);
-  const unlocked = await mk.unlockLead(env, state, clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER));
+  const id = clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER);
+  const unlocked = await mk.unlockLead(env, state, id);
+  await booking.autoOffer(env, params.slug, id, { origin: originOf(env, url), mail: mailer(env, exec) }); // only for a firm that asked for it, and never for a flagged inquiry
   const after = await mk.firmState(env, params.slug);
-  return reply({ ok: true, lead: unlocked, balance: after.balance, included: await mk.includedStatus(env, await mk.getConfig(env), after) });
+  return reply({ ok: true, lead: { ...unlocked, consult: (await booking.forLeads(env, params.slug, [id]))[id] || null }, balance: after.balance, included: await mk.includedStatus(env, await mk.getConfig(env), after) });
 }
 export async function firmUnlocked({ request, env, params }) {
   await ownerOf(env, request, params.slug);
   await openAndEligible(env, params.slug);
-  return reply({ leads: await mk.unlockedList(env, params.slug) });
+  const leads = await mk.unlockedList(env, params.slug);
+  const consults = await booking.forLeads(env, params.slug, leads.map((l) => l.id));
+  const times = await booking.getTimes(env, params.slug);
+  return reply({ leads: leads.map((l) => ({ ...l, consult: consults[l.id] || null })), consult: { ready: booking.timesReady(times), tz: await booking.firmTz(env, params.slug) } });
 }
 export async function firmReport({ request, env, params, url, exec }) {
   await ownerOf(env, request, params.slug);
@@ -152,6 +189,47 @@ export async function firmReport({ request, env, params, url, exec }) {
   if (to.length) mailInBackground(env, exec, { to, ...marketplaceReportEmail(originOf(env, url), { firmName: state.name, leadId: id, reason: mk.REPORT_REASONS[body.reason], note: String(body.note || '').slice(0, 500) }) });
   return reply({ ok: true });
 }
+// The consultation times a firm offers (Settings), and what happens after the offer (the buttons next to an unlocked inquiry).
+async function timesView(env, slug) {
+  const times = await booking.getTimes(env, slug);
+  const { slots, tz } = await booking.openSlots(env, slug, { times });
+  return { times, tz, ready: booking.timesReady(times), next: slots.slice(0, 6).map((s) => s.start), choices: { lengths: booking.LENGTHS, notice: booking.NOTICE_HOURS, daysAhead: booking.DAYS_AHEAD, kinds: booking.KINDS } };
+}
+export async function firmConsultTimes({ request, env, params }) {
+  await ownerOf(env, request, params.slug);
+  await openAndEligible(env, params.slug);
+  return reply(await timesView(env, params.slug));
+}
+export async function firmConsultTimesSave({ request, env, params }) {
+  const user = await ownerOf(env, request, params.slug);
+  await openAndEligible(env, params.slug);
+  const body = await readJson(request, 4000);
+  await booking.saveTimes(env, params.slug, body);
+  await audit(env, user, 'marketplace.consult_times', 'firm', params.slug, { auto: body.auto === true });
+  return reply(await timesView(env, params.slug));
+}
+const leadIdOf = (params) => clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER);
+export async function firmConsultOffer({ request, env, params, url, exec }) {
+  await ownerOf(env, request, params.slug);
+  await openAndEligible(env, params.slug);
+  const id = leadIdOf(params);
+  await booking.offer(env, params.slug, id, { by: 'firm', origin: originOf(env, url), mail: mailer(env, exec) });
+  return reply({ ok: true, consult: (await booking.forLeads(env, params.slug, [id]))[id] || null });
+}
+export async function firmConsultCancel({ request, env, params, url, exec }) {
+  await ownerOf(env, request, params.slug);
+  await openAndEligible(env, params.slug);
+  const id = leadIdOf(params);
+  await booking.cancelByFirm(env, params.slug, id, { origin: originOf(env, url), mail: mailer(env, exec) });
+  return reply({ ok: true, consult: (await booking.forLeads(env, params.slug, [id]))[id] || null });
+}
+export async function firmConsultOutcome({ request, env, params, url, exec }) {
+  await ownerOf(env, request, params.slug);
+  await openAndEligible(env, params.slug);
+  const id = leadIdOf(params), body = await readJson(request, 500);
+  await booking.markOutcome(env, params.slug, id, body.outcome, { origin: originOf(env, url), mail: mailer(env, exec) });
+  return reply({ ok: true, consult: (await booking.forLeads(env, params.slug, [id]))[id] || null });
+}
 export async function firmLedger({ request, env, params }) {
   await ownerOf(env, request, params.slug);
   await openAndEligible(env, params.slug);
@@ -161,20 +239,21 @@ export async function firmLedger({ request, env, params }) {
 // ---------------------------------------------------------------- admin
 export async function adminOverview({ request, env }) {
   await requireAdmin(env, request);
-  const [cfg, leads, money, firms, reports, doors] = await Promise.all([
+  const [cfg, leads, money, firms, reports, doors, consults] = await Promise.all([
     mk.getConfig(env),
     env.DB.prepare('SELECT status, COUNT(*) AS n FROM marketplace_leads GROUP BY status').all(),
     env.DB.prepare("SELECT type, COUNT(*) AS n, SUM(amount) AS credits, SUM(CASE WHEN amount = 0 THEN 1 ELSE 0 END) AS free FROM marketplace_ledger GROUP BY type").all(),
     env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(balance), 0) AS balance FROM marketplace_firms').first(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM marketplace_reports WHERE status = 'open'").first(),
     env.DB.prepare('SELECT source, status, COUNT(*) AS n FROM marketplace_leads GROUP BY source, status').all(), // which door each inquiry came through, and what became of it
+    env.DB.prepare('SELECT status, COUNT(*) AS n FROM marketplace_consults GROUP BY status').all(), // the Concierge's consultations: offered, booked, completed, no-shows
   ]);
   const bySource = Object.fromEntries(mk.SOURCE_IDS.map((id) => [id, {}]));
   for (const r of doors.results) (bySource[r.source] ||= {})[r.status] = r.n;
   const by = Object.fromEntries(money.results.map((r) => [r.type, r]));
   const sold = -(by.unlock?.credits || 0), refunded = by.refund?.credits || 0;
   return reply({
-    config: cfg, defaults: mk.DEFAULTS, areas: mk.AREA_LABEL, sources: mk.SOURCES, bySource,
+    config: cfg, defaults: mk.DEFAULTS, areas: mk.AREA_LABEL, sources: mk.SOURCES, bySource, consults: Object.fromEntries(consults.results.map((r) => [r.status, r.n])),
     stats: { leads: Object.fromEntries(leads.results.map((r) => [r.status, r.n])), unlocks: by.unlock?.n || 0, freeUnlocks: by.unlock?.free || 0, creditsSold: sold, creditsRefunded: refunded, netRevenue: sold - refunded, topUps: by.topup?.credits || 0, topUpCount: by.topup?.n || 0, granted: (by.promo?.credits || 0) + (by.adjust?.credits || 0), firms: firms.n, balances: firms.balance, openReports: reports.n },
   });
 }
@@ -221,6 +300,7 @@ export async function adminReportDecision({ request, env, params, url, exec }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request);
   const out = await mk.decideReport(env, admin, clampInt(params.id, 0, 0, Number.MAX_SAFE_INTEGER), body);
+  if (body.action === 'approve') await booking.closeForLead(env, out.leadId); // a junk inquiry: no more messages to that person
   const owners = await env.DB.prepare("SELECT u.email FROM firm_members m JOIN users u ON u.id = m.user_id WHERE m.firm_slug = ? AND m.status = 'approved' AND u.disabled = 0").bind(out.firmSlug).all();
   const firm = await env.DB.prepare('SELECT name FROM firms WHERE slug = ?').bind(out.firmSlug).first();
   const to = owners.results.map((o) => o.email);

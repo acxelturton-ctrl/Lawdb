@@ -44,6 +44,8 @@ const TABLES = {
   marketplace_ledger: 'SELECT * FROM marketplace_ledger ORDER BY id', // every top-up, unlock, refund and grant: money, so it is backed up
   marketplace_reports: 'SELECT * FROM marketplace_reports ORDER BY id',
   marketplace_intake: 'SELECT * FROM marketplace_intake ORDER BY lead_id', // the assistant's questions and answers and the briefs (cleared with the inquiry's details)
+  marketplace_consult_times: 'SELECT * FROM marketplace_consult_times ORDER BY firm_slug', // when each firm takes consultations (the Concierge, layer 2)
+  marketplace_consults: 'SELECT * FROM marketplace_consults ORDER BY id', // the offered and booked consultations (no personal details: those stay with the inquiry)
 };
 const PAGE = 2000;
 

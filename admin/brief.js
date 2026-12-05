@@ -25,5 +25,5 @@ export function briefBlock(it) {
       list('Papers they have', b.documents), list('Their questions', b.questions), list('Not said yet (ask on the first call)', b.missing)) : null,
     (it.transcript || []).length ? h('details', { class: 'bf-qa' }, h('summary', null, `Their answers (${answered} of ${it.transcript.length})`),
       h('dl', null, it.transcript.map((t) => [h('dt', null, t.question), h('dd', null, t.answer || 'Skipped')]))) : null,
-    h('p', { class: 'muted small bf-note' }, 'Written by an AI from what the person said. It can be wrong or incomplete, it is not legal advice, and the facts are not checked. Confirm them with the person.'));
+    b ? h('p', { class: 'muted small bf-note' }, 'Written by an AI from what the person said. It can be wrong or incomplete, it is not legal advice, and the facts are not checked. Confirm them with the person.') : null);
 }

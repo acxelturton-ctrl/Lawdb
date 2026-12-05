@@ -11,7 +11,7 @@ const credits = (n) => `${n} credit${n === 1 ? '' : 's'}`;
 export async function viewMarketplaceAdmin() {
   const root = h('div');
   let section = 'overview';
-  const tabs = () => h('div', { class: 'row' }, [['overview', 'Overview and settings'], ['held', 'On hold'], ['reports', 'Reports'], ['firms', 'Firms and credits'], ['ledger', 'Ledger']].map(([id, label]) =>
+  const tabs = () => h('div', { class: 'row' }, [['overview', 'Overview and settings'], ['held', 'On hold'], ['listed', 'Listed now'], ['reports', 'Reports'], ['firms', 'Firms and credits'], ['ledger', 'Ledger']].map(([id, label]) =>
     h('button', { type: 'button', class: id === section ? 'primary' : '', onclick: () => { section = id; draw(); } }, label)));
 
   async function overview() {
@@ -81,6 +81,27 @@ export async function viewMarketplaceAdmin() {
     }));
   }
 
+  // Inquiries on the board that no firm has unlocked yet. The admin can withdraw one (a person asked to be removed, or something slipped through): its details are cleared.
+  async function listed() {
+    const d = await api('GET', '/api/admin/marketplace/leads?status=approved');
+    if (!d.leads.length) return h('p', { class: 'muted' }, 'Nothing is listed right now.');
+    return h('div', null, d.leads.map((l) => {
+      const msg = h('span', { 'aria-live': 'polite' });
+      const withdraw = async (e) => {
+        if (!confirm(`Withdraw inquiry #${l.id}? It leaves the board and the person's name, email, phone, answers and brief are cleared. This cannot be undone.`)) return;
+        e.target.disabled = true;
+        try { await api('POST', `/api/admin/marketplace/leads/${l.id}/decision`, { action: 'withdraw' }); draw(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); e.target.disabled = false; }
+      };
+      return h('article', { class: 'card lead' },
+        h('div', { class: 'row spread' }, h('b', null, `#${l.id} ${l.practiceAreaLabel} · ${[l.city, l.province].filter(Boolean).join(', ')}`), h('span', { class: 'badge featured' }, 'Listed')),
+        h('div', { class: 'meta' }, l.details && h('span', null, `${l.details.name} · ${l.details.email}${l.details.phone ? ' · ' + l.details.phone : ''}`), h('span', null, `Sent ${when(l.created_at)}`), h('span', null, `Came through: ${l.sourceLabel || l.source}`), l.expires_at && h('span', null, `Expires ${when(l.expires_at)}`)),
+        h('div', { class: 'body' }, l.details ? l.details.description : ''),
+        briefBlock(l.intake),
+        h('p', { class: 'muted small' }, `What firms see: ${l.summary_public}`),
+        h('div', { class: 'row' }, h('button', { type: 'button', onclick: withdraw }, 'Withdraw this inquiry (clears the details)'), msg));
+    }));
+  }
+
   async function reports() {
     const d = await api('GET', '/api/admin/marketplace/reports');
     if (!d.reports.length) return h('p', { class: 'muted' }, 'No reports waiting.');
@@ -122,7 +143,7 @@ export async function viewMarketplaceAdmin() {
 
   async function draw() {
     root.replaceChildren(h('h1', null, 'Lead Marketplace'), tabs(), h('p', { class: 'muted' }, 'Loading…'));
-    try { root.replaceChildren(h('h1', null, 'Lead Marketplace'), tabs(), await { overview, held, reports, firms, ledger }[section]()); }
+    try { root.replaceChildren(h('h1', null, 'Lead Marketplace'), tabs(), await { overview, held, listed, reports, firms, ledger }[section]()); }
     catch (err) { root.replaceChildren(h('h1', null, 'Lead Marketplace'), tabs(), note('msg-err', err.message)); }
   }
   await draw();

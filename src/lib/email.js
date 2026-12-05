@@ -5,11 +5,11 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 // Transactional email through Brevo (sender info@lawdb.ca is verified there).
 // Resend (https://resend.com): used for the Lead Marketplace alert emails when the RESEND_API_KEY secret is set and the sending domain is verified there (SPF, DKIM and DMARC
 // in the DNS); until then those emails go through Brevo like every other email. ALERTS_FROM ("Name <address>") overrides the sender.
-async function sendViaResend(env, { recipients, subject, text, html }) {
+async function sendViaResend(env, { recipients, subject, text, html, replyTo }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${(env.RESEND_API_KEY || '').trim()}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: (env.ALERTS_FROM || '').trim() || `${env.MAIL_FROM_NAME || 'LawDB'} <${env.MAIL_FROM_EMAIL || 'info@lawdb.ca'}>`, to: recipients, subject, html, text }),
+    body: JSON.stringify({ from: (env.ALERTS_FROM || '').trim() || `${env.MAIL_FROM_NAME || 'LawDB'} <${env.MAIL_FROM_EMAIL || 'info@lawdb.ca'}>`, to: recipients, subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!res.ok) {
     let why = '';
@@ -18,12 +18,12 @@ async function sendViaResend(env, { recipients, subject, text, html }) {
   }
 }
 
-export async function sendMail(env, { to, subject, text, html, transport }) {
+export async function sendMail(env, { to, subject, text, html, transport, replyTo }) {
   const recipients = [].concat(to).filter(Boolean);
   if (!recipients.length) return;
   // Local development: do not send, leave a trace the tests (and a developer) can read.
   if (env.DEV_ECHO_LINK === '1') return audit(env, null, 'mail.dev', 'email', recipients.join(','), { subject });
-  if (transport === 'alerts' && (env.RESEND_API_KEY || '').trim()) return sendViaResend(env, { recipients, subject, text, html });
+  if (transport === 'alerts' && (env.RESEND_API_KEY || '').trim()) return sendViaResend(env, { recipients, subject, text, html, replyTo });
   const apiKey = (env.BREVO_API_KEY || '').trim(); // tolerate a stray space or newline from pasting
   if (!apiKey) throw new Error('BREVO_API_KEY secret is missing or empty');
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -35,6 +35,7 @@ export async function sendMail(env, { to, subject, text, html, transport }) {
       subject,
       htmlContent: html,
       textContent: text,
+      ...(replyTo ? { replyTo: { email: replyTo } } : {}),
     }),
   });
   if (!res.ok) {
@@ -48,6 +49,13 @@ export async function sendMail(env, { to, subject, text, html, transport }) {
   }
 }
 
+// For the scheduled jobs: sends now, and a failure is logged and swallowed (one bad address must not stop the others).
+export const mailNow = (env, message) =>
+  sendMail(env, message).catch((err) => {
+    console.error('mail failed', err);
+    return audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+  });
+
 // Fire-and-forget: a mail problem is written to the audit log (Activity tab) and never blocks the action.
 export const mailInBackground = (env, exec, message) =>
   exec(
@@ -57,9 +65,9 @@ export const mailInBackground = (env, exec, message) =>
     })
   );
 
-const button = (link, label) =>
+export const button = (link, label) =>
   `<p><a href="${esc(link)}" style="background:#e2bd6a;color:#2a2a2a;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">${esc(label)}</a></p>`;
-const small = (text) => `<p style="color:#5f5f5f;font-size:13px">${esc(text)}</p>`;
+export const small = (text) => `<p style="color:#5f5f5f;font-size:13px">${esc(text)}</p>`;
 
 export function loginEmail(link) {
   return {

@@ -36,10 +36,13 @@ import * as market from './routes/marketplace.js';
 import * as checkout from './routes/checkout.js';
 import { expireLeads } from './lib/marketplace.js';
 import { processAlerts } from './lib/marketplace-alerts.js';
+import { runBookingJobs } from './lib/consult.js';
+import { mailNow } from './lib/email.js';
 
-// Every five minutes: expire old inquiries and send the next wave of alerts. Never throws (a failure is logged and the next run tries again).
+// Every five minutes: expire old inquiries, send the next wave of alerts, and send the Concierge's reminders and nudges (src/lib/consult.js). Never throws (a failure is logged and the next run tries again).
 async function marketplaceTick(env) {
   try { await expireLeads(env); await processAlerts(env); } catch (err) { console.error('marketplace run failed', err); }
+  try { await runBookingJobs(env, { origin: env.SITE_ORIGIN || 'https://lawdb.ca', mail: (m) => mailNow(env, m) }); } catch (err) { console.error('booking run failed', err); }
 }
 
 const route = (method, pattern, handler) => ({
@@ -79,6 +82,11 @@ const ROUTES = [
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),
   route('GET', '/api/marketplace/intake/:token', market.intakeGet),
   route('POST', '/api/marketplace/intake/:token/answer', market.intakeAnswer),
+  route('GET', '/api/marketplace/consult/:token', market.consultGet),
+  route('POST', '/api/marketplace/consult/:token/pick', market.consultPick),
+  route('POST', '/api/marketplace/consult/:token/cancel', market.consultCancel),
+  route('POST', '/api/marketplace/consult/:token/stop', market.consultStop),
+  route('GET', '/api/marketplace/consult/:token/calendar.ics', market.consultCalendar),
   route('POST', '/api/a', stats.collect),
   route('POST', '/api/ai/match', ai.match),
 
@@ -217,6 +225,11 @@ const ROUTES = [
   route('GET', '/api/pay/lawyer/:token', checkout.lawyerPay),
   route('POST', '/api/account/firms/:slug/marketplace/leads/:id/unlock', market.firmUnlock),
   route('GET', '/api/account/firms/:slug/marketplace/unlocked', market.firmUnlocked),
+  route('GET', '/api/account/firms/:slug/marketplace/consult-times', market.firmConsultTimes),
+  route('PUT', '/api/account/firms/:slug/marketplace/consult-times', market.firmConsultTimesSave),
+  route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/consult', market.firmConsultOffer),
+  route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/consult/cancel', market.firmConsultCancel),
+  route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/consult/outcome', market.firmConsultOutcome),
   route('POST', '/api/account/firms/:slug/marketplace/unlocked/:id/report', market.firmReport),
   route('GET', '/api/account/firms/:slug/marketplace/ledger', market.firmLedger),
   route('PATCH', '/api/account/leads/:id', account.updateLead),

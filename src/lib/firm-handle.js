@@ -15,7 +15,7 @@ export const RESERVED = new Set(('about account admin ads ai-search alberta api 
   '_headers dashboard data db desktop docs email-previews employment-lawyers faq family-lawyers favicon find-lawyers firm firms firms_data firms_hours follow for-firms grow-your-practice help hero-anim home home-map home-wide ' +
   'how-it-works images img immigration-lawyers index join lawdb-map lawdb-places lawdb-search firm-map lawyer lawyer-claim lawyers legal list-your-firm litigation-lawyers locate login logout lw-app lwa mail manitoba map-style ' +
   'marketplace migrations new-firms news ontario package package-lock personal-injury-lawyers places plan-compare plans pricing privacy privacy-policy province-pages public quebec readme real-estate-lawyers refund-policy report-listing ' +
-  'request-a-lawyer robots scripts search signin signup site sitemap sitemap-firms sitemap-news src static suggest terms thank-you traffic-ticket-lawyers wills-estate-lawyers wrangler www your-request').split(' '));
+  'request-a-lawyer robots scripts search signin signup site sitemap sitemap-firms sitemap-news src static suggest terms thank-you traffic-ticket-lawyers wills-estate-lawyers wrangler www your-consultation your-request').split(' '));
 
 export const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const noDashes = (s) => s.replace(/-/g, '');

@@ -32,7 +32,7 @@ ok(/viewMarket\(m\.slug, m\.name, \{ section: 'ledger', title: false \}\)/.test(
 ok(/planPanel\(`\/api\/account\/firms\/\$\{encodeURIComponent\(m\.slug\)\}\/plan`\)/.test(acc), 'and shows the plan next to it');
 ok(/classList\.remove\('ap', 'ap-in', 'dash'\)/.test(acc) && acc.split("'ap', 'ap-in', 'dash'").length - 1 >= 3, 'the sign-in page and the welcome steps do not use the dashboard look');
 ok(/function pickedSlug\(\)/.test(acc) && /sessionStorage\.setItem\(PICK, v\)/.test(acc), 'a person with several firms picks the one the dashboard shows, and it is remembered for the visit');
-ok(/Continue with Google/.test(acc) && /social\.length \? null : form/.test(acc), 'the sign-in card is untouched');
+ok(/Continue with Google/.test(acc) && /Continue with LinkedIn/.test(acc) && /\.\.\.social, social\.length \? h\('p', \{ class: 'auth-or' \}/.test(acc) && /forms, msg/.test(acc), 'the sign-in card still offers Google and LinkedIn, now with the email and password form always beneath them');
 
 // ---- the home screen
 for (const card of ['dxc-firm', 'dxc-analytics', 'dxc-market', 'dxc-feed']) ok(dash.includes(card) && css.includes(`.${card}`), `the ${card.slice(4)} card is built and styled`);

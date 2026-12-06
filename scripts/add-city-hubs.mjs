@@ -11,7 +11,9 @@
 //   - the list of cities that have a page of their own (CITY_PAGE_MAP in the same pages), so a click on the map goes to the city page,
 //   - the "Browse by city" chips on the province page (refresh-hub-counts.mjs only counts and orders the chips that are already there),
 //   - the sitemap (a city page and each of its practice-area pages).
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+// A city listed under "retired" in the file is taken out again from all of these (its folder, its entry in each list, its chip, its sitemap lines): a city page that no longer has the
+// firms to stand on (December 2026: only firms with a logo and a cover photo stay) must not be left behind.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { loadSiteFirms } from './lib/site-firms.mjs';
 
 const CHECK = process.argv.includes('--check');
@@ -42,6 +44,13 @@ const centre = (province, city) => {
   return l.length ? { lat: l.reduce((a, f) => a + f.lat, 0) / l.length, lng: l.reduce((a, f) => a + f.lng, 0) / l.length } : null;
 };
 const km = (a, b) => { const r = (d) => (d * Math.PI) / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
+
+// ---------------------------------------------------------------- cities taken out again
+const retired = (cfg.retired && cfg.retired.cities) || [], retiredRegions = new Set((cfg.retired && cfg.retired.regions) || []);
+for (const c of retired) {
+  const dir = `${c.province}/${c.slug}`;
+  if (existsSync(dir)) { if (CHECK) { stale++; console.error('should be gone:', dir); } else rmSync(dir, { recursive: true, force: true }); }
+}
 
 // every city page that exists (or is about to), as { province code, city, dir }
 const hubs = [];
@@ -94,21 +103,25 @@ for (const file of pageFiles) {
       r[prov] = r[prov] || [];
       for (const x of list) { const have = r[prov].find((y) => y.id === x.id); if (have) have.label = x.label; else r[prov].push({ id: x.id, label: x.label }); }
     }
+    for (const prov of Object.keys(r)) r[prov] = r[prov].filter((y) => !retiredRegions.has(y.id));
     html = html.replace(REG_FIELD, () => `const REGIONS_BY_PROVINCE = ${py(r)};`);
   }
   if (cen) {
     const c = JSON.parse(cen[1]);
     for (const list of Object.values(cfg.regions)) for (const x of list) if (x.lat) c[x.id] = { lat: x.lat, lng: x.lng };
+    for (const id of retiredRegions) delete c[id];
     html = html.replace(CEN_FIELD, () => `const REGION_CENTERS = ${py(c)};`);
   }
   if (map) {
     const m = JSON.parse(map[1]);
     for (const h of hubs) if (h.ours) m[`${h.city}|${h.code}`] = `${h.dir}/${h.slug}/`;
+    for (const c of retired) delete m[`${c.city}|${PROVS[c.province].code}`];
     html = html.replace(MAP_FIELD, () => `var CITY_PAGE_MAP = ${py(m)};`);
   }
   // the province page's city chips: a link for each new city (the count is written by refresh-hub-counts.mjs)
   const prov = Object.entries(PROVS).find(([d]) => file === `${d}/index.html`);
   if (prov) {
+    for (const c of retired.filter((x) => x.province === prov[0])) html = html.replace(new RegExp(`<a class="seo-chip" href="${c.slug}/">[^<]*<span>[^<]*</span></a>`, 'g'), '');
     for (const h of hubs.filter((x) => x.ours && x.dir === prov[0])) {
       if (!html.includes(`href="${h.slug}/"`)) html = html.replace(/(<h3>Browse by city<\/h3>\s*<div class="seo-chips">[\s\S]*?)(<\/div>)/, (_, a, b) => `${a}<a class="seo-chip" href="${h.slug}/">${esc(h.city)} <span>0</span></a>${b}`);
     }
@@ -122,10 +135,14 @@ for (const file of pageFiles) {
   const old = xml;
   const today = cfg.lastmod || '2026-12-05';
   const add = (loc, priority) => { if (!xml.includes(`<loc>https://lawdb.ca/${loc}</loc>`)) xml = xml.replace('</urlset>', `  <url>\n    <loc>https://lawdb.ca/${loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>\n</urlset>`); };
+  for (const c of retired) xml = xml.replace(new RegExp(`  <url>\\n    <loc>https://lawdb\\.ca/${c.province}/${c.slug}/?[^<]*</loc>[\\s\\S]*?</url>\\n`, 'g'), '');
   for (const h of hubs) {
     if (!h.ours) continue;
     add(`${h.dir}/${h.slug}/`, '0.8');
-    for (const t of PRACTICE) if (existsSync(`${h.dir}/${h.slug}/${t}.html`)) add(`${h.dir}/${h.slug}/${t}`, '0.7');
+    for (const t of PRACTICE) {
+      if (existsSync(`${h.dir}/${h.slug}/${t}.html`)) add(`${h.dir}/${h.slug}/${t}`, '0.7');
+      else xml = xml.replace(new RegExp(`  <url>\\n    <loc>https://lawdb\\.ca/${h.dir}/${h.slug}/${t}</loc>[\\s\\S]*?</url>\\n`, 'g'), '');   // a practice page that was deleted (fewer than four firms left)
+    }
   }
   if (xml !== old) save('sitemap.xml', xml);
 }

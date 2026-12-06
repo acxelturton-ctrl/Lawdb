@@ -1,5 +1,5 @@
 // Looks for each firm's own share picture (the og:image / twitter:image its website names for previews) as a candidate cover or bio photo.
-//   NODE_USE_ENV_PROXY=1 node scripts/find-firm-photos.mjs <out-dir> [--limit=N]
+//   NODE_USE_ENV_PROXY=1 node scripts/find-firm-photos.mjs <out-dir> [--limit=N] [--batch=N]
 // Public https only, same checks as every picture the site takes (a real JPEG, PNG or WebP), at least 600 px wide.
 // Writes <out-dir>/<slug>.<ext> and <out-dir>/manifest.json ({ slug: { url, width, height, bytes, file } }). Nothing goes on the site
 // until a person has looked at the pictures: scripts/apply-firm-photos.mjs only uses the ones listed in data/firm-photos.json.
@@ -17,6 +17,10 @@ const firms = JSON.parse(readFileSync('firms_data.json', 'utf8')).map((f) => ({ 
 for (const file of readdirSync('data').filter((f) => /^firms-batch-\d+\.json$/.test(f)).sort()) {
   for (const f of JSON.parse(readFileSync(`data/${file}`, 'utf8'))) firms.push({ slug: f.slug, website: f.website });
 }
+
+// --batch=14: only the firms of that batch (a new batch is looked at on its own, not all two thousand firms again)
+const onlyBatch = (process.argv.find((a) => a.startsWith('--batch=')) || '').split('=')[1];
+if (onlyBatch) { const keep = new Set(JSON.parse(readFileSync(`data/firms-batch-${onlyBatch}.json`, 'utf8')).map((f) => f.slug)); firms.splice(0, firms.length, ...firms.filter((f) => keep.has(f.slug))); }
 
 const decode = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
 async function get(url, accept, max) {

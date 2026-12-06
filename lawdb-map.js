@@ -323,7 +323,7 @@
       // each Featured lawyer of a Featured firm gets a pin of their own, standing in a row to the LEFT of the firm's pin (its name is on the right), four to a row, at the same spot: the
       // offset is in screen pixels, so it is the same at every zoom, and the firm's pin, which is drawn above them, is never covered
       if(f.featured && f.fl) f.fl.forEach(function(l, k){
-        lp.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: { idx: i, name: l.n, off: [-(45 + 36 * (k % 4)), -34 * Math.floor(k / 4)] } });
+        lp.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: { idx: i, name: l.n, off: [-(52 + 36 * (k % 4)), -38 * Math.floor(k / 4)] } });
       });
     });
     try { map.getSource('firms').setData(fc(b)); map.getSource('firms-feat').setData(fc(ft)); map.getSource('lawyers').setData(fc(lp)); } catch(e){}
@@ -520,7 +520,9 @@
     x.shadowColor = 'rgba(42,42,42,0.35)'; x.shadowBlur = 3; x.shadowOffsetY = 1.5;
     x.beginPath(); x.moveTo(17, 44);
     x.bezierCurveTo(17, 44, 3, 28, 3, 16.5); x.arc(17, 16.5, 14, Math.PI, 0, false); x.bezierCurveTo(31, 28, 17, 44, 17, 44); x.closePath();
-    x.fillStyle = fill; x.fill(); x.shadowColor = 'transparent'; x.lineWidth = 1.4; x.strokeStyle = stroke; x.stroke();
+    var body = fill;
+    if(gold && fill === '#d9b35a'){ body = x.createLinearGradient(0, 2, 0, 44); body.addColorStop(0, '#f6dc9a'); body.addColorStop(0.55, '#d9b560'); body.addColorStop(1, '#c9a050'); }
+    x.fillStyle = body; x.fill(); x.shadowColor = 'transparent'; x.lineWidth = 1.4; x.strokeStyle = (gold && fill === '#d9b35a') ? '#fff6dc' : stroke; x.stroke();
     if(gold){
       // a white disc with the LawDB database-stack mark in gold
       x.beginPath(); x.arc(17, 16.5, 8.6, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill();
@@ -529,6 +531,11 @@
       x.beginPath(); x.moveTo(12, 12.6); x.lineTo(12, 20.4); x.ellipse(17, 20.4, 5, 2.1, 0, Math.PI, 0, true); x.lineTo(22, 12.6); x.closePath(); x.fill();
       x.strokeStyle = '#ffffff'; x.lineWidth = 1; x.beginPath(); x.ellipse(17, 15.4, 5, 2, 0, 0, Math.PI); x.stroke();
       x.beginPath(); x.ellipse(17, 18.1, 5, 2, 0, 0, Math.PI); x.stroke();
+      // the maple leaf of the LawDB mark, in navy, on the stack
+      var LP = [[50,4],[58,20],[67,14],[63,36],[77,28],[80,37],[96,31],[88,51],[96,56],[78,69],[82,78],[56,73],[56,96],[44,96],[44,73],[18,78],[22,69],[4,56],[12,51],[4,31],[20,37],[23,28],[37,36],[33,14],[42,20]];
+      x.fillStyle = '#172033'; x.beginPath();
+      LP.forEach(function(p, i){ var px = 13.4 + p[0] * 0.076, py = 11.6 + p[1] * 0.076; if(i) x.lineTo(px, py); else x.moveTo(px, py); });
+      x.closePath(); x.fill();
     } else {
       x.beginPath(); x.arc(17, 16.5, 5.2, 0, Math.PI * 2); x.fillStyle = dot || '#ffffff'; x.fill();
     }
@@ -559,7 +566,7 @@
   }
   function labelLayer(id, source, feat, filter){
     var F2 = pickFonts(), lay = {
-      'text-field': textField(feat), 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [1.15, -1.75],
+      'text-field': textField(feat), 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [feat ? 1.55 : 1.15, -1.75],
       'text-max-width': 10, 'text-optional': true, 'text-allow-overlap': false, 'symbol-sort-key': ['get', 'prio']
     };
     var font = F2.reg || F2.any; if(font) lay['text-font'] = font;
@@ -585,12 +592,14 @@
     var notCluster = ['!', ['has', 'point_count']];
 
     map.addLayer({ id: 'firm-cluster-halo', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
-      paint: { 'circle-color': 'rgba(226,189,106,0.2)', 'circle-radius': ['step', ['get', 'point_count'], 24, 5, 28, 15, 33] } });
+      paint: { 'circle-color': '#f3d78f', 'circle-opacity': 0.5, 'circle-blur': 0.9, 'circle-radius': ['step', ['get', 'point_count'], 25, 5, 30, 15, 36] } });
     map.addLayer({ id: 'firm-cluster', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
-      paint: { 'circle-color': '#e2bd6a', 'circle-radius': ['step', ['get', 'point_count'], 17, 5, 21, 15, 26], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } });
+      paint: { 'circle-color': '#d9b560', 'circle-radius': ['step', ['get', 'point_count'], 17, 5, 21, 15, 26], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } });
+    map.addLayer({ id: 'firm-cluster-core', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
+      paint: { 'circle-color': '#f6dc9a', 'circle-radius': ['step', ['get', 'point_count'], 12, 5, 16, 15, 21], 'circle-translate': [0, -1.5], 'circle-blur': 0.5 } });
     var cl = { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-allow-overlap': true };
     if(tf) cl['text-font'] = tf;
-    map.addLayer({ id: 'firm-cluster-count', type: 'symbol', source: 'firms', filter: ['has', 'point_count'], layout: cl, paint: { 'text-color': '#2a2a2a' } });
+    map.addLayer({ id: 'firm-cluster-count', type: 'symbol', source: 'firms', filter: ['has', 'point_count'], layout: cl, paint: { 'text-color': '#172033' } });
 
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
       layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
@@ -601,8 +610,13 @@
     map.addLayer({ id: 'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 13,
       layout: { 'icon-image': 'gm-pin-lawyer', 'icon-size': 0.72, 'icon-offset': ['array', 'number', 2, ['get', 'off']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
+    // Featured firms glow: a wide soft gold halo and a brighter core, centred on the head of the pin (the pin is anchored at its tip)
+    map.addLayer({ id: 'firm-feat-glow', type: 'circle', source: 'firms-feat',
+      paint: { 'circle-color': '#ffd266', 'circle-opacity': 0.8, 'circle-blur': 1, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 38, 13, 50], 'circle-translate': [0, -26], 'circle-translate-anchor': 'viewport', 'circle-pitch-alignment': 'viewport' } });
+    map.addLayer({ id: 'firm-feat-glow-core', type: 'circle', source: 'firms-feat',
+      paint: { 'circle-color': '#fff3c8', 'circle-opacity': 0.85, 'circle-blur': 0.9, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 18, 13, 26], 'circle-translate': [0, -26], 'circle-translate-anchor': 'viewport', 'circle-pitch-alignment': 'viewport' } });
     map.addLayer({ id: 'firm-feat-pin', type: 'symbol', source: 'firms-feat',
-      layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.62, 13, 0.9], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+      layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 1.05], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
     labelLayer('firm-feat-label', 'firms-feat', true, null);
 
     map.addLayer({ id: 'firm-pin-sel', type: 'symbol', source: 'firm-sel',
@@ -612,6 +626,27 @@
     // the person's own dot is under every pin (a pin is never hidden behind it)
     map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 20, 'circle-color': '#e2bd6a', 'circle-opacity': 0.2 } }, 'firm-pin');
     map.addLayer({ id: 'me-dot', type: 'circle', source: 'me', paint: { 'circle-radius': 7.5, 'circle-color': '#e2bd6a', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } }, 'firm-pin');
+
+    // A basic-firm cluster that lands under a Featured firm's pin is hidden: the Featured pin stands alone, with no bubble behind it
+    var CL_LAYERS = ['firm-cluster-halo', 'firm-cluster', 'firm-cluster-core', 'firm-cluster-count'], hiddenKey = '';
+    function hideClustersUnderFeatured(){
+      try {
+        var fts = map.querySourceFeatures('firms-feat'), cls = map.queryRenderedFeatures({ layers: ['firm-cluster'] }), ids = [];
+        if(fts.length && cls.length){
+          var fp = fts.map(function(f){ return map.project(f.geometry.coordinates); });
+          cls.forEach(function(c){
+            var cp = map.project(c.geometry.coordinates);
+            for(var i = 0; i < fp.length; i++){ if(Math.abs(fp[i].x - cp.x) < 30 && Math.abs(fp[i].y - cp.y) < 30){ ids.push(c.properties.cluster_id); break; } }
+          });
+        }
+        var key = ids.sort().join(',');
+        if(key === hiddenKey) return;
+        hiddenKey = key;
+        CL_LAYERS.forEach(function(id){ map.setFilter(id, ids.length ? ['all', ['has', 'point_count'], ['!', ['in', ['get', 'cluster_id'], ['literal', ids]]]] : ['has', 'point_count']); });
+      } catch(e){}
+    }
+    map.on('idle', hideClustersUnderFeatured);
+    map.on('moveend', hideClustersUnderFeatured);
 
     var tapLayers = ['firm-pin', 'firm-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel'];
     function pick(e){

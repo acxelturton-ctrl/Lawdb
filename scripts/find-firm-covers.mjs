@@ -1,6 +1,6 @@
 // Second look for a cover picture, for firms that still have none: the pictures on the firm's OWN home page (the large banner or hero picture,
 // a team or office photo), not only the share picture the first search used (scripts/find-firm-photos.mjs).
-//   NODE_USE_ENV_PROXY=1 node scripts/find-firm-covers.mjs <out-dir> [--limit=N]
+//   NODE_USE_ENV_PROXY=1 node scripts/find-firm-covers.mjs <out-dir> [--limit=N] [--batch=N]
 // Public https only; a site's robots.txt is honoured (a home page it disallows for everyone is not read); same checks as every picture the
 // site takes (a real JPEG, PNG or WebP, big enough). Logos, icons, badges, social and payment pictures are skipped by name, and a picture that
 // turns up on more than one firm's site (a theme's stock banner) is dropped. Writes up to two candidates per firm to <out-dir> and a
@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { robotsDisallows } from '../src/lib/site-enrich.js';
 const sharp = createRequire(import.meta.url)('sharp');
 
 const out = process.argv[2];
@@ -32,6 +33,10 @@ for (const file of readdirSync('data').filter((f) => /^firms-batch-\d+\.json$/.t
   for (const f of JSON.parse(readFileSync(`data/${file}`, 'utf8'))) if (!f.heroImage && !have.has(f.slug)) firms.push({ slug: f.slug, website: f.website });
 }
 
+// --batch=14: only the firms of that batch
+const onlyBatch = (process.argv.find((a) => a.startsWith('--batch=')) || '').split('=')[1];
+if (onlyBatch) { const keep = new Set(JSON.parse(readFileSync(`data/firms-batch-${onlyBatch}.json`, 'utf8')).map((f) => f.slug)); firms.splice(0, firms.length, ...firms.filter((f) => keep.has(f.slug))); }
+
 const decode = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
 
 async function get(url, accept, max, asText = false) {
@@ -45,29 +50,18 @@ async function get(url, accept, max, asText = false) {
   return { bytes, url: res.url, type: res.headers.get('content-type') || '' };
 }
 
-// robots.txt: "Disallow" lines under User-agent: * (or us)
+// robots.txt: the same rule the Worker's readers use (src/lib/site-enrich.js), so a page the site asks us not to read is not read
 const robotsCache = new Map();
 async function allowed(origin, path) {
   if (!robotsCache.has(origin)) {
     robotsCache.set(origin, (async () => {
       try {
         const res = await fetch(origin + '/robots.txt', { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(6000) });
-        if (!res.ok) return [];
-        const rules = []; let applies = false, sawAgent = false;
-        for (const raw of (await res.text()).split(/\r?\n/)) {
-          const line = raw.replace(/#.*$/, '').trim();
-          const m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
-          if (!m) continue;
-          const k = m[1].toLowerCase();
-          if (k === 'user-agent') { if (!sawAgent) applies = false; sawAgent = true; if (m[2].trim() === '*' || /lawdb/i.test(m[2])) applies = true; }
-          else { sawAgent = false; if (applies && k === 'disallow' && m[2].trim()) rules.push(m[2].trim()); }
-        }
-        return rules;
-      } catch { return []; }
+        return res.ok ? await res.text() : '';
+      } catch { return ''; }
     })());
   }
-  const rules = await robotsCache.get(origin);
-  return !rules.some((r) => (r === '/' ? true : !!r.split('*')[0] && path.startsWith(r.split('*')[0])));
+  return !robotsDisallows(await robotsCache.get(origin), path);
 }
 
 const SKIP_NAME = /(logo|icon|favicon|sprite|avatar|badge|award|seal|trust|rating|review|star|social|facebook|linkedin|twitter|instagram|youtube|yelp|google|clio|payment|visa|mastercard|spinner|loading|placeholder|blank|pixel|1x1|transparent|arrow|bullet|button|\bmap\b|qr|signature|thumb-?nail-?small|wp-emoji|gravatar|certificate|\bbbb\b|lexpert|avvo|superlawyers|martindale|best-lawyers)/i;

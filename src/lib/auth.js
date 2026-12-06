@@ -27,6 +27,7 @@ export async function createSession(env, request, userId) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < datetime('now', '-1 day')"),
+    env.DB.prepare("DELETE FROM login_attempts WHERE created_at < datetime('now', '-1 day')"),
     env.DB.prepare(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+${SESSION_DAYS} days'))`).bind(
       await sha256Hex(token),
       userId

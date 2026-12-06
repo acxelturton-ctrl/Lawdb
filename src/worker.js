@@ -93,6 +93,8 @@ const ROUTES = [
   route('POST', '/api/stripe/webhook', stripe.webhook),
 
   route('POST', '/api/auth/request-link', auth.requestLink),
+  route('POST', '/api/auth/register', auth.register),
+  route('POST', '/api/auth/login', auth.login),
   route('POST', '/api/auth/verify', auth.verify),
   route('POST', '/api/auth/invite-accept', invite.accept),
   route('POST', '/api/auth/logout', auth.logout),

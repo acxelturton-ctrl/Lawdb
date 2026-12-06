@@ -189,6 +189,28 @@ let issued = 1;
 for (let i = 0; i < 4; i++) if ((await call('POST', '/api/auth/request-link', { email: ADMIN })).data.dev_link) issued++;
 ok(issued === 3, `link throttle holds at 3 (issued ${issued})`);
 
+// --- email and password (the real Worker: PBKDF2 has to run inside workerd, within its 100,000-iteration limit)
+{
+  const adminJar = cookie;
+  const ip = { 'cf-connecting-ip': freshIp() };
+  const email = `pw-${Date.now().toString(36)}@example.com`, pw = 'correct horse battery';
+  cookie = '';
+  ok((await call('POST', '/api/auth/register', { email, password: 'short' }, ip)).status === 422, 'a weak password is refused');
+  const reg = await call('POST', '/api/auth/register', { email, password: pw, name: 'Pat Lee' }, ip);
+  ok(reg.status === 200 && reg.data.dev_link, 'a sign-up with a password sends a confirmation link');
+  ok((await call('POST', '/api/auth/login', { email, password: pw }, ip)).status === 401, 'there is no account, and no sign-in, until the link is used');
+  const conf = await call('POST', '/api/auth/verify', { token: tokenFrom(reg.data.dev_link) });
+  ok(conf.status === 200 && conf.data.user.role === 'member', 'the link creates the account as a plain member');
+  cookie = '';
+  const inn = await call('POST', '/api/auth/login', { email, password: pw }, ip);
+  ok(inn.status === 200 && (await call('GET', '/api/auth/me')).data.user?.email === email, 'the email and password sign in');
+  cookie = '';
+  const bad = await call('POST', '/api/auth/login', { email, password: pw + 'x' }, ip), none = await call('POST', '/api/auth/login', { email: `nobody-${email}`, password: pw }, ip);
+  ok(bad.status === 401 && none.status === 401 && bad.data.error === none.data.error && !bad.headers.get('set-cookie'), 'a wrong password and an unknown address get the same refusal');
+  ok((await call('POST', '/api/auth/login', { email: ADMIN, password: pw }, ip)).status === 401, 'an admin address cannot sign in with a password');
+  cookie = adminJar;
+}
+
 // --- admin API
 const st = await call('GET', '/api/admin/stats');
 ok(st.status === 200 && st.data.firms > 300, 'stats');
@@ -2294,7 +2316,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const acct = await getRaw('/account/');
     ok(acct.status === 200 && acct.text.includes('/account/account.js'), 'the account page loads');
     const acctJs = readFileSync(new URL('../account/account.js', import.meta.url), 'utf8');
-    ok(acctJs.includes('Continue with Google') && acctJs.includes('Continue with LinkedIn') && acctJs.includes('social.length ? null : form') && acctJs.includes('/api/auth/${k}/start'), 'the sign-in card offers Google and LinkedIn, and shows the e-mail form only when neither is set up');
+    ok(acctJs.includes('Continue with Google') && acctJs.includes('Continue with LinkedIn') && acctJs.includes('/api/auth/${k}/start') && acctJs.includes('/api/auth/register') && acctJs.includes('/api/auth/login') && !acctJs.includes('social.length ? null : form'), 'the sign-in card offers Google and LinkedIn, and always shows the email and password form beneath them');
     const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     ok(home.indexOf('class="top-c"') > 0 && home.indexOf('class="top-c"') < home.indexOf('class="citystrip"') && !/<h2>Featured Partners<\/h2>/.test(home) && home.includes('<h2 id="topH">Top-rated lawyers across Canada</h2>'), 'the homepage opens with the top-rated firms (not paid partners), then the city strip, and has no paid partners block');
 

@@ -136,7 +136,7 @@
     var sub = mkEl('p', '', claim ? 'Sign in to manage this listing: edit your description, practice areas, hours and photos. We check every request so listings stay trustworthy.' : follow ? 'Stay up to date with news and updates from the law firms you care about. Free.' : 'Keep the stories you want to read again in your own list. Free.');
     var li = mkEl('a', 'lw-gate-btn go', 'Log in'); li.href = '/account/'; li.setAttribute('role', 'button');
     var su = mkEl('a', 'lw-gate-btn alt', 'Sign up'); su.href = '/account/?join=1'; su.setAttribute('role', 'button');
-    var fine = mkEl('small', '', 'Continue with Google or LinkedIn. No password to remember.');
+    var fine = mkEl('small', '', 'Sign in with your email and password, Google or LinkedIn.');
     [li, su].forEach(function (a, i) { a.addEventListener('click', function (ev) { ev.preventDefault(); toAccount(action, i === 1); }); });
     [x, logo, h, sub, li, su, fine].forEach(function (e) { card.appendChild(e); });
     wrap.appendChild(card); document.body.appendChild(wrap);
@@ -286,7 +286,7 @@
       })(i);
       pick.onmouseleave = function () { paint(mine); };
       row.appendChild(pick);
-      row.appendChild(el('span', 'lw-note', mine ? 'Tap a star to change it.' : d.signedIn ? 'Tap a star.' : 'Tap a star. Free, with Google or LinkedIn.'));
+      row.appendChild(el('span', 'lw-note', mine ? 'Tap a star to change it.' : d.signedIn ? 'Tap a star.' : 'Tap a star. Free, with your email, Google or LinkedIn.'));
     }
     box.appendChild(row);
     if (d.mine && d.mine.comment && d.mine.commentStatus !== 'approved') {

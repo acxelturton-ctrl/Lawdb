@@ -79,11 +79,22 @@ export function loginEmail(link) {
 
 export const sendLoginEmail = (env, to, link) => sendMail(env, { to, ...loginEmail(link) });
 
+// Sent when someone creates an account with a password, or chooses a new one. The password is saved only when this link is used. `existing`: the address already has an account.
+export function confirmEmail(link, { existing = false } = {}) {
+  const what = existing ? 'choose a new password for your LawDB account' : 'create your LawDB account';
+  return {
+    subject: existing ? 'Confirm your new password for LawDB' : 'Confirm your email to finish creating your LawDB account',
+    text: `Use this link to ${what}. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.`,
+    html: `<p>Use this button to ${what}. The link works once and expires in 15 minutes.</p>${button(link, existing ? 'Confirm my new password' : 'Confirm my email')}${small('If you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.')}`,
+  };
+}
+export const sendConfirmEmail = (env, to, link, opts) => sendMail(env, { to, ...confirmEmail(link, opts) });
+
 export function inviteEmail(link, { firmName, days }) {
   return {
     subject: `Your ${firmName} profile on LawDB is ready`,
-    text: `Hello,\n\nAs we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use this link to sign in and edit ${firmName}: your description, practice areas, hours, photos and more.\n\n${link}\n\nThe link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address.\n\nIf you were not expecting this, you can ignore this email.`,
-    html: `<p>As we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use the button below to sign in and edit <b>${esc(firmName)}</b>: your description, practice areas, hours, photos and more.</p>${button(link, 'Open my profile')}${small(`The link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address. If you were not expecting this, you can ignore this email.`)}`,
+    text: `Hello,\n\nAs we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use this link to sign in and edit ${firmName}: your description, practice areas, hours, photos and more.\n\n${link}\n\nThe link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page.\n\nIf you were not expecting this, you can ignore this email.`,
+    html: `<p>As we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use the button below to sign in and edit <b>${esc(firmName)}</b>: your description, practice areas, hours, photos and more.</p>${button(link, 'Open my profile')}${small(`The link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page. If you were not expecting this, you can ignore this email.`)}`,
   };
 }
 

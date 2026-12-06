@@ -32,36 +32,94 @@ async function renderLogin() {
   if (SIGNIN_MESSAGES[q]) msg.replaceChildren(note('msg-err', SIGNIN_MESSAGES[q]));
   let providers = {};
   try { providers = await api('GET', '/api/auth/providers'); } catch { /* the email link always works */ }
-  const email = h('input', { type: 'email', id: 'email', required: true, autocomplete: 'email', placeholder: 'you@example.com' });
-  const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Continue');
-  const form = h('form', {
-    class: 'auth-form',
-    onsubmit: async (e) => {
-      e.preventDefault();
-      btn.disabled = true;
-      msg.replaceChildren();
-      try {
-        await api('POST', '/api/auth/request-link', { email: email.value, signup: true });
-        const sent = email.value;
-        form.replaceChildren(
-          h('h2', { class: 'auth-sent-h' }, 'Check your email'),
-          h('p', { class: 'muted' }, 'We sent a one-time sign-in link to ', h('b', null, sent), '. It works once and expires in 15 minutes.'),
-          h('p', { class: 'muted small' }, h('a', { href: '/account/' }, 'Use a different email')));
-      } catch (err) {
-        msg.replaceChildren(note('msg-err', err.message));
-        btn.disabled = false;
-      }
-    },
-  }, h('label', { for: 'email' }, 'Email address'), email, btn);
+  const join = new URLSearchParams(location.search).get('join') === '1';
   const OFFERED = ['google', 'linkedin'];
   const social = OFFERED.filter((k) => providers[k]).map((k) => h('a', { class: 'provider', href: `/api/auth/${k}/start` }, icon(k), k === 'google' ? 'Continue with Google' : 'Continue with LinkedIn'));
-  // Members sign in with Google or LinkedIn only. The email box is the fallback when neither is set up, so nobody is ever locked out (admins use the email link on /admin/).
-  const join = new URLSearchParams(location.search).get('join') === '1';
+
+  // Three ways in, all on this card: Google or LinkedIn, an email address with a password (the usual way), or a one-time link sent to the address. A new address is confirmed by email
+  // before its account exists, whichever way it is used (src/routes/auth.js).
+  let mode = join ? 'create' : 'signin';   // create | signin | forgot | sent
+  let typed = '';                          // the address stays when the person switches tab
+  let sentKind = 'create';                 // what the "check your email" panel is about: create | reset | link
+  const forms = h('div', { class: 'auth-forms' });
+  const show = (m) => { mode = m; msg.replaceChildren(); draw(); };
+  const emailBox = (id) => { const i = h('input', { type: 'email', id, required: true, autocomplete: 'email', placeholder: 'you@example.com', value: typed }); i.addEventListener('input', () => { typed = i.value; }); return i; };
+  const pwBox = (id, auto, { min = false } = {}) => {
+    const input = h('input', { type: 'password', id, required: true, autocomplete: auto, maxlength: '128', minlength: min ? '10' : false });
+    const toggle = h('button', { class: 'auth-pw-toggle', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Show the password', onclick: () => {
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      toggle.textContent = reveal ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-pressed', String(reveal));
+      toggle.setAttribute('aria-label', reveal ? 'Hide the password' : 'Show the password');
+    } }, 'Show');
+    return { input, box: h('div', { class: 'auth-pw' }, input, toggle) };
+  };
+  const linkBtn = (text, onclick) => h('button', { class: 'auth-link', type: 'button', onclick }, text);
+  // Runs one form: the button is off while it works, and a refusal is shown under the card.
+  const submitting = (btn, work) => async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    msg.replaceChildren();
+    try { await work(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); btn.disabled = false; }
+  };
+  const afterSent = (kind) => { typed = typed.trim(); sentKind = kind; show('sent'); };
+  const sendLink = async () => { await api('POST', '/api/auth/request-link', { email: typed, signup: true }); afterSent('link'); };
+
+  const createForm = () => {
+    const email = emailBox('email'), pw = pwBox('password', 'new-password', { min: true });
+    const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Create account');
+    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await api('POST', '/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('create'); }) },
+      h('label', { for: 'email' }, 'Email address'), email,
+      h('label', { for: 'password' }, 'Choose a password'), pw.box,
+      h('p', { class: 'auth-hint' }, 'At least 10 characters. A few words in a row works well.'),
+      btn,
+      h('p', { class: 'auth-links' }, linkBtn('Prefer no password? Email me a sign-in link', async () => { if (!/.+@.+\..+/.test(typed)) return msg.replaceChildren(note('msg-err', 'Type your email address above first.')); msg.replaceChildren(); try { await sendLink(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); } })));
+  };
+  const signinForm = () => {
+    const email = emailBox('email'), pw = pwBox('password', 'current-password');
+    const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Sign in');
+    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => {
+      await api('POST', '/api/auth/login', { email: email.value, password: pw.input.value });
+      try { localStorage.setItem('lawdb_in', '1'); } catch (e) { /* optional */ }
+      location.replace('/account/' + location.hash);
+    }) },
+      h('label', { for: 'email' }, 'Email address'), email,
+      h('label', { for: 'password' }, 'Password'), pw.box,
+      btn,
+      h('p', { class: 'auth-links' }, linkBtn('Forgot your password?', () => show('forgot')),
+        linkBtn('Email me a sign-in link instead', async () => { if (!/.+@.+\..+/.test(typed)) return msg.replaceChildren(note('msg-err', 'Type your email address above first.')); msg.replaceChildren(); try { await sendLink(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); } })));
+  };
+  const forgotForm = () => {
+    const email = emailBox('email'), pw = pwBox('password', 'new-password', { min: true });
+    const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Email me a confirmation link');
+    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await api('POST', '/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('reset'); }) },
+      h('h2', { class: 'auth-sent-h' }, 'Choose a new password'),
+      h('p', { class: 'muted' }, 'Type your email address and the password you want from now on. We email you a link, and the new password starts working when you open it.'),
+      h('label', { for: 'email' }, 'Email address'), email,
+      h('label', { for: 'password' }, 'New password'), pw.box,
+      h('p', { class: 'auth-hint' }, 'At least 10 characters.'),
+      btn,
+      h('p', { class: 'auth-links' }, linkBtn('Back to sign in', () => show('signin'))));
+  };
+  const sentPanel = () => h('div', { class: 'auth-form' },
+    h('h2', { class: 'auth-sent-h' }, 'Check your email'),
+    h('p', { class: 'muted' }, sentKind === 'link' ? 'We sent a one-time sign-in link to ' : 'We sent a confirmation link to ', h('b', null, typed),
+      sentKind === 'link' ? '. It works once and expires in 15 minutes.' : sentKind === 'reset' ? '. Open it to start using your new password. It works once and expires in 15 minutes.' : '. Open it to confirm your email and finish creating your account. It works once and expires in 15 minutes.'),
+    h('p', { class: 'muted small' }, 'Nothing yet? Look in your spam folder.'),
+    h('p', { class: 'muted small' }, h('a', { href: '/account/' }, 'Use a different email')));
+  function draw() {
+    const tab = (id, label) => h('button', { class: 'auth-tab', type: 'button', role: 'tab', 'aria-selected': String(mode === id), onclick: () => show(id) }, label);
+    forms.replaceChildren(
+      mode === 'create' || mode === 'signin' ? h('div', { class: 'auth-tabs', role: 'tablist' }, tab('create', 'Create account'), tab('signin', 'Sign in')) : null,
+      mode === 'create' ? createForm() : mode === 'signin' ? signinForm() : mode === 'forgot' ? forgotForm() : sentPanel());
+  }
+  draw();
   // Small drawings, shown as images so they need no extra files.
   const svgImg = (svg, size) => h('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg), alt: '', width: size, height: size });
   const stroke = (color, d, w) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const TICK = stroke('#e2bd6a', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>', 2.2);
-  const CHECKS = ['No password to remember or lose', 'The same sign-in creates your account, and it is free', 'We never post anything on your behalf'];
+  const CHECKS = ['Sign up with your email address, Google or LinkedIn', 'It is free, and the same sign-in creates your account', 'We never post anything on your behalf'];
   const PERKS = [
     ['Follow firms', 'See new stories from the firms you care about in your own feed.', '<path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.2 12C19 16.6 12 21 12 21z"/>'],
     ['Save stories', 'Keep the articles you want to read again in one list.', '<path d="M6 3h12v18l-6-4.5L6 21z"/>'],
@@ -79,7 +137,7 @@ async function renderLogin() {
       h('div', { class: 'auth-card' },
         h('h2', null, join ? 'Create your free LawDB account' : 'Create an account or sign in'),
         h('p', { class: 'auth-terms' }, 'By continuing, you agree to LawDB’s ', h('a', { href: '/terms' }, 'Terms'), ' and ', h('a', { href: '/privacy-policy' }, 'Privacy Policy'), '.'),
-        h('div', { class: 'auth-btns' }, ...social, social.length ? null : form, msg)))),
+        h('div', { class: 'auth-btns' }, ...social, social.length ? h('p', { class: 'auth-or' }, h('span', null, 'or use your email')) : null, forms, msg)))),
     h('section', { class: 'auth-perks' },
       h('h2', null, 'What you can do with a free account'),
       h('div', { class: 'auth-perk-grid' }, ...PERKS.map(([t, d, path]) => h('div', { class: 'auth-perk' }, svgImg(stroke('#2a2a2a', path, 1.8), 28), h('h3', null, t), h('p', null, d)))))));

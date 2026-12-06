@@ -55,6 +55,19 @@ async function renderLogin() {
     } }, 'Show');
     return { input, box: h('div', { class: 'auth-pw' }, input, toggle) };
   };
+  // A phone can lose its connection for a moment ("Load failed" in Safari, "Failed to fetch" elsewhere: the request got no answer at all). Sending the form once more is safe, because
+  // a sign-up, a sign-in and a link request can be repeated; an answer from the server (even a refusal) is never retried.
+  const post = async (path, body) => {
+    const offline = (e) => !e.status;
+    try { return await api('POST', path, body); } catch (e) {
+      if (!offline(e)) throw e;
+      await new Promise((r) => setTimeout(r, 800));
+      try { return await api('POST', path, body); } catch (e2) {
+        if (!offline(e2)) throw e2;
+        throw new Error('We could not reach LawDB. Check your connection and try again.');
+      }
+    }
+  };
   const linkBtn = (text, onclick) => h('button', { class: 'auth-link', type: 'button', onclick }, text);
   // Runs one form: the button is off while it works, and a refusal is shown under the card.
   const submitting = (btn, work) => async (e) => {
@@ -64,12 +77,12 @@ async function renderLogin() {
     try { await work(); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); btn.disabled = false; }
   };
   const afterSent = (kind) => { typed = typed.trim(); sentKind = kind; show('sent'); };
-  const sendLink = async () => { await api('POST', '/api/auth/request-link', { email: typed, signup: true }); afterSent('link'); };
+  const sendLink = async () => { await post('/api/auth/request-link', { email: typed, signup: true }); afterSent('link'); };
 
   const createForm = () => {
     const email = emailBox('email'), pw = pwBox('password', 'new-password', { min: true });
     const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Create account');
-    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await api('POST', '/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('create'); }) },
+    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await post('/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('create'); }) },
       h('label', { for: 'email' }, 'Email address'), email,
       h('label', { for: 'password' }, 'Choose a password'), pw.box,
       h('p', { class: 'auth-hint' }, 'At least 10 characters. A few words in a row works well.'),
@@ -80,7 +93,7 @@ async function renderLogin() {
     const email = emailBox('email'), pw = pwBox('password', 'current-password');
     const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Sign in');
     return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => {
-      await api('POST', '/api/auth/login', { email: email.value, password: pw.input.value });
+      await post('/api/auth/login', { email: email.value, password: pw.input.value });
       try { localStorage.setItem('lawdb_in', '1'); } catch (e) { /* optional */ }
       location.replace('/account/' + location.hash);
     }) },
@@ -93,7 +106,7 @@ async function renderLogin() {
   const forgotForm = () => {
     const email = emailBox('email'), pw = pwBox('password', 'new-password', { min: true });
     const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Email me a confirmation link');
-    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await api('POST', '/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('reset'); }) },
+    return h('form', { class: 'auth-form', onsubmit: submitting(btn, async () => { await post('/api/auth/register', { email: email.value, password: pw.input.value }); typed = email.value; afterSent('reset'); }) },
       h('h2', { class: 'auth-sent-h' }, 'Choose a new password'),
       h('p', { class: 'muted' }, 'Type your email address and the password you want from now on. We email you a link, and the new password starts working when you open it.'),
       h('label', { for: 'email' }, 'Email address'), email,

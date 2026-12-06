@@ -171,6 +171,7 @@ const sqlText = read('migrations/0055_password_sign_in.sql');
 ok(/password_hash/.test(sqlText) && !/DEFAULT\s+'[^']{4,}'/.test(sqlText.replace(/datetime\('now'\)/g, '')) && /login_attempts/.test(sqlText), 'the migration adds the password hash and the table of wrong tries, and no password');
 const accountJs = read('account/account.js');
 ok(/\/api\/auth\/register/.test(accountJs) && /\/api\/auth\/login/.test(accountJs) && /type: 'password'/.test(accountJs) && /pwBox\('password', 'new-password'/.test(accountJs) && /pwBox\('password', 'current-password'/.test(accountJs) && /autocomplete: auto/.test(accountJs), 'the sign-in screen has the password boxes, marked so a browser or a password manager offers to fill and save them');
+ok(/const post = async \(path, body\)/.test(accountJs) && /await post\('\/api\/auth\/register'/.test(accountJs) && /await post\('\/api\/auth\/login'/.test(accountJs) && /We could not reach LawDB/.test(accountJs) && !/await api\('POST', '\/api\/auth\/(register|login|request-link)'/.test(accountJs), 'a dropped connection on the sign-in card is tried once more, then explained in plain words (not "Load failed"); an answer from the server is never retried');
 ok(!/No password to remember or lose/.test(accountJs + read('account/index.html') + read('account/welcome.html')), 'no page still says there is no password');
 const policy = read('privacy-policy.html');
 ok(/password/i.test(policy) && /hash/i.test(policy), 'the privacy policy says a password is kept only as a hash');

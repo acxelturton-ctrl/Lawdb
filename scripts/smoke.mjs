@@ -628,7 +628,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
 
   // the admin sees the request, and the Overview counts it
   const vAdminGet = await call('GET', '/api/admin/firms/achkar-law/verification');
-  ok(vAdminGet.status === 200 && vAdminGet.data.status === 'requested' && vAdminGet.data.registrant === 'Marie Achkar' && vAdminGet.data.lawSociety.directory.startsWith('https://lso.ca/'), 'the admin sees who the firm named, with the law society directory link');
+  ok(vAdminGet.status === 200 && vAdminGet.data.status === 'requested' && vAdminGet.data.registrant === 'Marie Achkar' && vAdminGet.data.lawSociety.directory.startsWith('https://lsodirectory.lso.ca/'), 'the admin sees who the firm named, with the law society directory link');
   const vStats = (await call('GET', '/api/admin/stats')).data.verifications;
   ok(vStats && vStats.count >= 1 && vStats.list.some((r) => r.slug === 'achkar-law'), 'the Overview counts the request and links the firm');
   const vAuditAsk = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
@@ -638,7 +638,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const vDo = await call('PUT', '/api/admin/firms/achkar-law/verification', { registrant: 'Marie Achkar', checks: { identity: true, registration: true, office: false }, note: 'found in the directory' });
   ok(vDo.status === 200 && vDo.data.status === 'verified' && vDo.data.checked.registration === true && vDo.data.checked.office === false && vDo.data.verifiedAt, 'the admin records the checks and verifies the firm');
   const vPage = await getRaw(await firmAt('achkar-law'));
-  ok(vPage.text.includes('class="pf-chip is-verified"') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lso.ca/public-resources/finding-a-lawyer-or-paralegal/lawyer-and-paralegal-directory')
+  ok(vPage.text.includes('class="pf-chip is-verified"') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lsodirectory.lso.ca/en-US/')
     && vPage.text.includes('The person who manages this profile is who they say they are') && !vPage.text.includes('The office address and phone number match') && vPage.text.includes('It is not an endorsement'), 'the page shows the badge, what was checked, the law society link and that it is not an endorsement');
   ok(!vPage.text.includes('Marie Achkar') && !vPage.text.includes('P99999') && !vPage.text.includes('found in the directory') && !(await getRaw('/api/firms/achkar-law')).text.includes('P99999') && !(await getRaw('/firms_data.json')).text.includes('P99999'), 'the name, the number and the admin\'s note are nowhere on the public page or in the public data');
   const vAuditDo = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
@@ -1692,7 +1692,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('PUT', '/api/admin/marketplace/config', { open: true, headStartMinutes: 0.2 })).status === 200, 'the admin opens the Lead Marketplace');
     await call('PATCH', `/api/admin/firms/${MA}`, { featured: true }); await call('PATCH', `/api/admin/firms/${MB}`, { featured: false });
     cookie = '';
-    { const st = (await call('GET', '/api/marketplace/status')).data; ok(st.open === true && typeof st.available === 'number' && Object.keys(st).sort().join() === 'available,open', 'anyone can see that it is open and how many inquiries are waiting: a number, and nothing else'); }
+    { const st = (await call('GET', '/api/marketplace/status')).data; ok(st.open === true && typeof st.available === 'number' && Object.keys(st).sort().join() === 'available,featuredFree,open,prices,rules' && Object.values(st.prices).every((n) => Number.isInteger(n) && n > 0) && Object.values(st.rules).every((n) => typeof n === 'number'), 'anyone can see that it is open, how many inquiries are waiting (a number) and the prices and rules for the public page, and nothing about an inquiry'); }
 
     // unverified firms and visitors see nothing
     as(o3.jar);
@@ -1869,7 +1869,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((winnerIsA ? balA === 151 && balB === 200 : balA === 200 && balB === 151) && ledA.filter((r) => r.type === 'unlock').length + ledB.filter((r) => r.type === 'unlock').length === 1, 'one charge of 49 credits, one unlock row, and the other firm paid nothing');
     const winJar = winnerIsA ? o3.jar : o4.jar, loseJar = winnerIsA ? o4.jar : o3.jar, winBase = winnerIsA ? A : B, loseBase = winnerIsA ? B : A;
     as(winJar);
-    ok((await call('POST', `${winBase}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', winBase)).data.balance === (winnerIsA ? 50 : 50), 'a second click by the winner does not charge again');
+    ok((await call('POST', `${winBase}/leads/${leadA.id}/unlock`)).status === 409 && (await call('GET', winBase)).data.balance === 151, 'a second click by the winner does not charge again (200 credits, one charge of 49)');
     ok((await call('GET', `${winBase}/unlocked`)).data.leads.length === 1 && (await call('GET', `${winBase}/board`)).data.leads.every((l) => l.id !== leadA.id), 'the inquiry is in the winner\'s unlocked list and gone from its board');
     as(loseJar);
     ok((await call('GET', `${loseBase}/board`)).data.leads.every((l) => l.id !== leadA.id) && (await call('GET', `${loseBase}/unlocked`)).data.leads.length === 0, 'it disappears for the other firm, which never gets the details');
@@ -1902,7 +1902,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok((await call('POST', `/api/admin/marketplace/leads/${held2.id}/decision`, { action: 'reject' })).status === 200 && (await call('GET', '/api/admin/marketplace/leads?status=rejected')).data.leads.find((l) => l.id === held2.id).details === null, 'the admin rejects one: its details are cleared');
 
     // price drops after the full-price hours, and an inquiry expires (fractions of a day make this testable)
-    ok((await call('PUT', '/api/admin/marketplace/config', { fullHours: 0.0005, expiryDays: 0.00025 })).status === 200, 'the admin sets a short price schedule for the test');
+    ok((await call('PUT', '/api/admin/marketplace/config', { fullHours: 0.0005, expiryDays: 0.00025, headStartMinutes: 0 })).status === 200, 'the admin sets a short price schedule for the test (and no head start, so the firm that happens to win the race above is not kept waiting)');
     cookie = '';
     await call('POST', '/api/marketplace/inquiries', { ...person, email: `mk-decay-${run}@example.com`, description: 'A dog bit my leg at the park yesterday and I would like advice about what I can claim.' }, mkIp());
     as(winJar);

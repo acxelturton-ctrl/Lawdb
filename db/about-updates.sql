@@ -2648,6 +2648,11 @@ The firm works from 2939 Portland Drive and acts for individuals and families ac
 The firm works from 2939 Portland Drive and acts for individuals and families across Oakville, Halton Region, Peel and the Greater Toronto Area in immigration, family law, criminal defence including DUI, civil litigation, real estate and wills and estates, in English, Albanian, Italian, Arabic, Punjabi, Hindi, Farsi and Urdu.
 
 If you are buying, selling or refinancing a property, you can contact Brace Law Professional Corporation in Oakville to talk through your situation and what to do next. You can reach the firm at (905) 815-6555, or send a consultation request from this page.');
+UPDATE firms SET about = 'Braithwaite Boyle Accident Injury Law is an Edmonton law firm. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Braithwaite Boyle Accident Injury Law in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'braithwaite-boyle-accident-injury-law-edmonton' AND about = 'Braithwaite Boyle Accident Injury Law is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Braithwaite Boyle Accident Injury Law in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Brandon Crawford is an Ottawa criminal defence law firm. The firm serves clients in Ottawa, Ontario.
 
 If you or someone close to you has been charged with an offence, Brandon Crawford can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'brandon-crawford-ottawa' AND about = 'Brandon Crawford is a law firm in Ottawa, Ontario that practises criminal defence. Clients rate the firm 5.0 out of 5 from 34 public Google reviews. The office is at 141 Laurier Ave W Ste 402, Ottawa, ON K2P 1L5, and you can call (613) 637-2290 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours. In its own words: “Charged with a criminal offence? The experienced criminal defence lawyers at Edelson Foord Law will work tirelessly to defend you.”';
@@ -2791,6 +2796,11 @@ Founder Brij Mohan is a trial lawyer who was called to the Alberta bar in 1994. 
 Founder Brij Mohan is a trial lawyer who was called to the Alberta bar in 1994.
 
 If you or a loved one has been injured in an accident, Brij Mohan & Associates offers legal guidance in Edmonton to help you understand your options and decide on next steps. Call (780) 951-2662 or request a consultation on this page.');
+UPDATE firms SET about = 'Brij Mohan & Associates is a Surrey, British Columbia law firm. The firm serves clients in Surrey, British Columbia.
+
+If you need legal advice, Brij Mohan & Associates offers legal guidance in Surrey to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'brij-mohan-and-associates-surrey' AND about = 'Brij Mohan & Associates is a law firm based in Surrey, British Columbia. The firm serves clients in Surrey, British Columbia.
+
+If you need legal advice, you can contact Brij Mohan & Associates in Surrey to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Brill Law is a Halifax, Nova Scotia personal injury law firm. The firm serves clients in Halifax, Nova Scotia.
 
 If you or a loved one has been injured in an accident, Brill Law offers legal guidance in Halifax to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'brill-law-halifax' AND about IN ('Brill Law is a law firm in Halifax, Nova Scotia that practises personal injury. Clients rate the firm 4.8 out of 5 from 48 public Google reviews. The office is at 5991 Spring Garden Rd, Halifax, NS B3H 4R7, and you can call (902) 800-6845 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Brill Law is a Halifax, Nova Scotia personal injury law firm. The firm serves clients in Halifax, Nova Scotia.
@@ -2820,6 +2830,11 @@ The firm, incorporated as Brisebois Law Professional Corporation, was founded by
 The firm, incorporated as Brisebois Law Professional Corporation, was founded by Paul Brisebois, who was called to the Ontario bar in 1996, holds law degrees from the University of Windsor and the University of Detroit Mercy and taught wills and estate law at St. Clair College for 14 years. Associate Margaret Rice practises alongside, from 2475 Central Avenue, Suite 101. Services cover civil litigation, corporate and commercial law, real estate and mortgages, wills, estate planning, guardianship and elder law, in English and French.
 
 If you need legal advice, Brisebois Law Office can explain your options and the next steps. To get in touch, call (519) 974-5884 or use the Request a consultation button on this page.');
+UPDATE firms SET about = 'Britannia Law is a Vancouver, British Columbia law firm. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, Britannia Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'britannia-law-vancouver' AND about = 'Britannia Law is a law firm based in Vancouver, British Columbia. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, you can contact Britannia Law in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Broadhurst & Kooy LLP is a Vancouver family law firm at 970 Burrard Street, with family lawyer Shelina Sayani among its lawyers. The firm advises on divorce and separation, property division, child custody and parenting-time disputes, separation, cohabitation and prenuptial agreements, spousal and child support, guardianship, adoption and relocation, and offers mediation, arbitration and parenting coordination.
 
 If you are separating, divorcing or dealing with a parenting or support issue, you can contact Broadhurst & Kooy LLP in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'broadhurst-and-kooy-llp-vancouver' AND about IN ('Broadhurst & Kooy LLP is a law firm in Vancouver, British Columbia that practises family law. Clients rate the firm 4.8 out of 5 from 18 public Google reviews. The office is at 970 Burrard St, Vancouver, BC V6Z 2R4, and you can visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Broadhurst & Kooy LLP is a Vancouver firm whose lawyers practise exclusively family law.
@@ -2858,6 +2873,11 @@ The firm has helped Canadians with debt for more than 20 years and serves client
 It offers government-regulated debt relief options, namely consumer proposals, bankruptcy and debt consolidation. A consumer proposal sets a monthly payment based on what the person can afford, while bankruptcy usually concludes within nine months. The firm has helped Canadians with debt for more than 20 years and serves clients nationwide from an office on Consilium Place in Scarborough. Its Licensed Insolvency Trustees include Jeff Lewis, Karen Adler and Bonnie Bryan, and its core values are putting clients first, taking ownership, succeeding together and doing the right thing.
 
 If you need legal advice, Bromwich+Smith can explain your options and the next steps. To get in touch, call (855) 884-9243 or use the Request a consultation button on this page.');
+UPDATE firms SET about = 'Brook Law is a Nanaimo, British Columbia law firm. The firm serves clients in Nanaimo, British Columbia.
+
+If you need legal advice, you can contact Brook Law in Nanaimo to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'brook-law-nanaimo' AND about = 'Brook Law is a law firm based in Nanaimo, British Columbia. The firm serves clients in Nanaimo, British Columbia.
+
+If you need legal advice, you can contact Brook Law in Nanaimo to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Brown Family Law and Mediation is a Guelph practice focused on family law settlements, mediation and collaborative law.
 
 The principal lawyer became a member of the Ontario bar in 2001, has practised only family law since 2004 and has worked as a sole practitioner since 2007. After about 20 years in the courts, he stopped litigating to concentrate on settlement work, which leaves a more open schedule. He has training in collaborative family law and mediation, seeks to reduce conflict and create value for both sides, and limits the number of clients he acts for. Clients meet with him directly rather than with an assistant or a junior lawyer.
@@ -4608,6 +4628,11 @@ Irina Davydova studied law at City, University of London, and has experience in 
 Irina Davydova studied law at City, University of London, and has experience in real estate law, particularly mortgage matters, having once managed a boutique mortgage brokerage. She also acts on commercial matters and offers immigration services. The firm works in English and Russian, supports virtual signing, offers after-hours and weekend appointments, and provides a land transfer tax calculator that accounts for first-time homebuyer rebates.
 
 If you are buying, selling or refinancing a property, DavyLaw can explain your options and the next steps. To get in touch, call (647) 613-6349 or use the Request a consultation button on this page.');
+UPDATE firms SET about = 'Dawson Mullin Law is a Victoria, British Columbia law firm. The firm serves clients in Victoria, British Columbia.
+
+If you need legal advice, you can contact Dawson Mullin Law in Victoria to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'dawson-mullin-law-victoria' AND about = 'Dawson Mullin Law is a law firm based in Victoria, British Columbia. The firm serves clients in Victoria, British Columbia.
+
+If you need legal advice, you can contact Dawson Mullin Law in Victoria to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Day + Borg LLP is a Streetsville law firm in Mississauga handling business, real estate, estates and family law matters.
 
 Lawyers Michael Day, David Borg, Christopher Gray and Terrence Langlois practise from 93 Queen Street South. The firm handles business law, residential and commercial real estate, estate planning including wills, trusts and powers of attorney, estate administration and probate, family law, civil litigation and construction law.
@@ -5016,6 +5041,11 @@ The practitioners share office space at 145 Wharncliffe Road South, Suite 100, a
 The practitioners share office space at 145 Wharncliffe Road South, Suite 100, and operate as independent sole practitioners rather than a partnership. Lawyers Harkamal Singh and Li Tian are joined by a licensed paralegal and a regulated Canadian immigration consultant. Services include immigration, citizenship and refugee protection matters, deportation defence, family law, residential real estate and notary work, in English, Arabic, Spanish, Mandarin, Cantonese, Hindi, Punjabi and Urdu, and Legal Aid Ontario certificates are accepted for newcomers and refugee families in London and Southwestern Ontario.
 
 If you are separating, divorcing or dealing with a parenting or support issue, Diversitas Law Group offers legal guidance in London to help you understand your options and decide on next steps. Call (519) 914-3380 or request a consultation on this page.');
+UPDATE firms SET about = 'Divorce Easy is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, Divorce Easy offers legal guidance in Calgary to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'divorce-easy-calgary-divorce-experts-calgary' AND about = 'Divorce Easy - Calgary Divorce Experts is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Divorce Easy - Calgary Divorce Experts in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'DLA Piper (Canada) LLP is the Toronto office of a global law firm with lawyers in over 40 countries.
 
 The firm advised Realty Income on its EUR1.078 billion joint venture with KKR and IntraBio on its US$2.0 billion acquisition by Shionogi. It publishes material on the changing landscape of AI laws and regulations and on sports ownership. Sustainability, pro bono work and global leadership are part of its profile, with Frank Ryan, Charles Severs and Loren Brown named. The Toronto location is at 333 Bay St.
@@ -5975,6 +6005,11 @@ Me François Gaudreau defends people charged in the Joliette, Repentigny and Lav
 Me François Gaudreau defends people charged in the Joliette, Repentigny and Laval areas, with service points in Joliette, Laval, Saint-Jérôme, Terrebonne, Trois-Rivières and Témiscamingue (Ville-Marie). The firm supports clients from the first steps after an arrest for impaired driving through to court appearances, and helps challenge a ticket considered unjustified. The firm works in French.
 
 If you or someone close to you has been charged with an offence, FG Avocat inc. offers legal guidance in Repentigny to help you understand your options and decide on next steps. Call (438) 865-5297 or request a consultation on this page.');
+UPDATE firms SET about = 'FH&P Lawyers is a Kelowna, British Columbia law firm. The firm serves clients in Kelowna, British Columbia.
+
+If you need legal advice, you can contact FH&P Lawyers in Kelowna to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'fh-and-p-lawyers-kelowna' AND about = 'FH&P Lawyers is a law firm based in Kelowna, British Columbia. The firm serves clients in Kelowna, British Columbia.
+
+If you need legal advice, you can contact FH&P Lawyers in Kelowna to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Fidelis Law Droit is a Moncton personal injury law firm. The firm serves clients in Moncton, New Brunswick.
 
 If you or a loved one has been injured in an accident, you can contact Fidelis Law Droit in Moncton to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'fidelis-law-droit-moncton' AND about IN ('Fidelis Law Droit is a law firm in Moncton, New Brunswick that practises personal injury. Clients rate the firm 4.9 out of 5 from 130 public Google reviews. The office is at 171 Lutz St, Moncton, NB E1C 5E8, and you can call (506) 801-1126 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Fidelis Law Droit is a Moncton personal injury law firm. The firm serves clients in Moncton, New Brunswick.
@@ -6084,6 +6119,11 @@ The firm is a father, son and daughter team raised in Sudbury, made up of Fred, 
 The firm is a father, son and daughter team raised in Sudbury, made up of Fred, Carter and Krista Fortier. Carter Fortier advises on corporate and business law, including buying and selling businesses, over more than 25 years, and Krista Fortier handles family law including parenting time and decision-making. Max, the office dog, greets visitors.
 
 If you are buying, selling or refinancing a property, you can contact Fortier Law Firm in Greater Sudbury to talk through your situation and what to do next. You can reach the firm at (705) 674-8375, or send a consultation request from this page.');
+UPDATE firms SET about = 'Forum Law LLP is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Forum Law LLP in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'forum-law-llp-calgary-calgary' AND about = 'Forum Law LLP Calgary is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Forum Law LLP Calgary in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Forum Law LLP is an Edmonton full-service law firm established in 2017, acting for individuals, families and businesses across Alberta.
 
 The firm works from a single office at 11835 149 Street NW and handles a broad range of work, including civil litigation, corporate and commercial law, real estate, family law, wills and estates, employment, construction and franchise law, for clients in Edmonton and across the province, in English, Arabic, Punjabi, Cantonese and Mandarin.
@@ -8300,6 +8340,11 @@ Iven Tse holds a law degree from Dalhousie University and handles wills and esta
 Iven Tse holds a law degree from Dalhousie University and handles wills and estates, residential and commercial real estate, business and commercial law, immigration, corporate and family law for individuals, families and business owners across Vancouver.
 
 If you need a will, a power of attorney or help with an estate, you can contact Iven KS Tse Law Corporation in Vancouver to talk through your situation and what to do next. You can reach the firm at (604) 877-2686, or send a consultation request from this page.');
+UPDATE firms SET about = 'Ivy Law is a law firm with its office in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, Ivy Law offers legal guidance in Calgary to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'ivy-law-calgary' AND about = 'Ivy Law is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Ivy Law in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'J Boskovic Law Firm is a Stoney Creek general practice law firm in business since 2012, led by lawyer J Boskovic. The firm is based in Hamilton, Ontario.
 
 The firm works from 31 King Street West in Stoney Creek and handles real estate transactions, wills and estates, powers of attorney, certification and notarization, and translations for clients across Stoney Creek and the Hamilton area, in English and Serbian.
@@ -8894,6 +8939,11 @@ If you or someone close to you has been charged with an offence, you can contact
 UPDATE firms SET about = 'Jonathan Kleiman Barrister and Solicitor is a Toronto law firm. The firm serves clients in Toronto, Ontario.
 
 If you need legal advice, Jonathan Kleiman Barrister and Solicitor can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'jonathan-kleiman-barrister-and-solicitor-toronto' AND about = 'Jonathan Kleiman Barrister and Solicitor is a law firm in Toronto, Ontario. Clients rate the firm 4.8 out of 5 from 260 public Google reviews. The office is at 1235 Bay St. Unit 700, Toronto, ON M5R 3K4, and you can call (416) 554-1639 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours. In its own words: “Toronto business lawyer for incorporations, contracts, leases, business sales, and disputes, including Small Claims. Flat fees and a free 30-min consult.”';
+UPDATE firms SET about = 'Jones Divorce and Family Law is a Calgary law firm. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, Jones Divorce and Family Law offers legal guidance in Calgary to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'jones-divorce-and-family-law-calgary' AND about = 'Jones Divorce and Family Law is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Jones Divorce and Family Law in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Jordan Allingham is a Vancouver criminal defence law firm. The firm serves clients in Vancouver, British Columbia.
 
 If you or someone close to you has been charged with an offence, Jordan Allingham offers legal guidance in Vancouver to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'jordan-allingham-vancouver' AND about = 'Jordan Allingham is a law firm in Vancouver, British Columbia that practises criminal defence. Clients rate the firm 4.9 out of 5 from 32 public Google reviews. The office is at 319 W Pender St #440, Vancouver, BC V6B 1T3, and you can call (236) 521-3268 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.';
@@ -9146,6 +9196,11 @@ The firm works from Suite 203 at 8388 128 Street in Surrey’s York Centre near 
 The firm works from Suite 203 at 8388 128 Street in Surrey’s York Centre near Newton and North Delta, and its practice covers real estate, family law, immigration, criminal defence, business law and civil litigation for Surrey and nearby communities, in English, Punjabi and Hindi.
 
 If you are separating, divorcing or dealing with a parenting or support issue, you can contact K S Lawyers in Surrey to talk through your situation and what to do next. You can reach the firm at (604) 503-0556, or send a consultation request from this page.');
+UPDATE firms SET about = 'Kahane Law Office is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, Kahane Law Office can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'kahane-law-office-calgary' AND about = 'Kahane Law Office is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Kahane Law Office in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Kahane Law Office is a law firm established in 2004 by Jeffrey Kahane, King’s Counsel, based in Calgary with an Edmonton office.
 
 The Edmonton office is at Suite 205, 8704 51 Avenue NW, with Edmonton partner Evan Clarke among the firm’s lawyers. The firm’s practice covers residential and commercial real estate, wills and estates, family law, corporate and commercial law, employment, civil litigation, criminal defence, immigration, administrative law, guardianship and trusteeship applications and notary services for individuals, families and small businesses.
@@ -10485,6 +10540,11 @@ If you are separating, divorcing or dealing with a parenting or support issue, y
 UPDATE firms SET about = 'Legalbird is an Abbotsford family law and litigation law firm. Its listed practice areas are family law and civil litigation, and it serves clients in Abbotsford, British Columbia.
 
 If you are separating, divorcing or dealing with a parenting or support issue, Legalbird can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'legalbird-abbotsford' AND about = 'Legalbird is a law firm in Abbotsford, British Columbia that practises family law and civil litigation. Clients rate the firm 4.7 out of 5 from 37 public Google reviews. The office is at 2579 Montrose Ave #210, Abbotsford, BC V2S 3T4, and you can call (604) 923-0371 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours. In its own words: “Legalbird handles family law and civil litigation across BC, with offices in Vancouver, Delta, & Abbotsford and services throughout Surrey. Free consultations.”';
+UPDATE firms SET about = 'Legalbird is a Vancouver, British Columbia law firm. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, Legalbird offers legal guidance in Vancouver to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'legalbird-family-and-civil-litigation-vancouver' AND about = 'Legalbird | Family and Civil Litigation is a law firm based in Vancouver, British Columbia. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, you can contact Legalbird | Family and Civil Litigation in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'LegalWills is a law firm in Ottawa, Ontario that practises wills and estates.
 
 LegalWills is operated by PartingWishes Inc. and was founded in 2000 by Tim Hewson and Henry Raud, with its first online will service launching in 2001. Jessica Houle, a Franco-Ontarian wills and estates lawyer with civil law and common law degrees from the University of Ottawa, is its chief strategy officer. The service is available in English and French across Canada.
@@ -11508,6 +11568,11 @@ Led by lawyer Mariana Samaan, the firm works from 635 Erie Street East and handl
 Led by lawyer Mariana Samaan, the firm works from 635 Erie Street East and handles residential and commercial real estate, wills and estate planning, business and contract law and notary services. Clients are served in English and Arabic, and the practice acts for individuals, families and businesses in Windsor, Essex County and nearby communities such as Tecumseh, LaSalle and Chatham.
 
 If you need a will, a power of attorney or help with an estate, Mariana Samaan Law Firm can explain your options and the next steps. To get in touch, call (519) 915-3795 or use the Request a consultation button on this page.');
+UPDATE firms SET about = 'Marigold Law Group is a Victoria, British Columbia law firm. The firm serves clients in Victoria, British Columbia.
+
+If you need legal advice, Marigold Law Group offers legal guidance in Victoria to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'marigold-law-group-victoria' AND about = 'Marigold Law Group is a law firm based in Victoria, British Columbia. The firm serves clients in Victoria, British Columbia.
+
+If you need legal advice, you can contact Marigold Law Group in Victoria to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Ottawa''s Marin Immigration Law handles citizenship by descent, Express Entry and sponsorship applications for families around the world. It also prepares work and study permits, files reconsideration requests, and brings Federal Court applications to overturn IRCC refusals, as well as mandamus applications.
 
 Founded in 2023, the firm pairs its lawyers with an in-house genealogist who locates family records for citizenship by descent applications, including those under Bill C-3. The lawyers work in English and French and are licensed by the Law Society of Ontario.
@@ -15231,6 +15296,11 @@ The four-lawyer firm, whose team includes Connette Falkson and Wes Lavergne, adv
 The four-lawyer firm, whose team includes Connette Falkson and Wes Lavergne, advises individuals, families and businesses in Sault Ste. Marie on real estate, wills, estates and trusts, business and corporate law, family law and civil litigation from an office on Queen Street East.
 
 If you are buying, selling or refinancing a property, you can contact Provenzano Law in Sault Ste. Marie to talk through your situation and what to do next. You can reach the firm at (705) 949-5411, or send a consultation request from this page.');
+UPDATE firms SET about = 'Prowse Barrette LLP is an Edmonton, Alberta law firm. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, Prowse Barrette LLP can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'prowse-barrette-llp-edmonton' AND about = 'Prowse Barrette LLP is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Prowse Barrette LLP in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Prudent Law is a Mississauga firm that handles corporate, real estate and litigation matters for individuals and businesses.
 
 It offers all-inclusive pricing on corporate and real estate matters and also acts in debt collection and other disputes. Its blog covers questions such as what a seller can do when a buyer fails to pay a deposit and what a litigation lawyer does. The office is at 4 Robert Speck Parkway, Suite 360.
@@ -15270,6 +15340,11 @@ The firm has four lawyers, including Navraj Singh, Raheel Nazim and Rupinder Sin
 The firm has four lawyers, including Navraj Singh, Raheel Nazim and Rupinder Singh, and works from Suite 1145 at 6520 36 Street NE. Its practice covers criminal defence, family law, personal injury, real estate, immigration and business and corporate law for clients across northeast Calgary.
 
 If you are buying, selling or refinancing a property, PSB Law Office offers legal guidance in Calgary to help you understand your options and decide on next steps. Call (403) 454-0950 or request a consultation on this page.');
+UPDATE firms SET about = 'Pun & Jiang Law Corporation is a Richmond law firm. The firm serves clients in Richmond, British Columbia.
+
+If you need legal advice, you can contact Pun & Jiang Law Corporation in Richmond to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'pun-and-jiang-law-corporation-richmond' AND about = 'Pun & Jiang Law Corporation is a law firm based in Richmond, British Columbia. The firm serves clients in Richmond, British Columbia.
+
+If you need legal advice, you can contact Pun & Jiang Law Corporation in Richmond to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Punzalan Law is a Winnipeg family law and real estate law firm. Its listed practice areas are family law and real estate, and it serves clients in Winnipeg, Manitoba.
 
 If you are separating, divorcing or dealing with a parenting or support issue, Punzalan Law offers legal guidance in Winnipeg to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'punzalan-law-winnipeg' AND about IN ('Punzalan Law is a law firm in Winnipeg, Manitoba that practises family law and real estate. Clients rate the firm 4.5 out of 5 from 25 public Google reviews. The office is at 10 Fort St #210B, Winnipeg, MB R3C 1C4, and you can call (204) 594-5181 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Punzalan Law is a Winnipeg family law and real estate law firm. Its listed practice areas are family law and real estate, and it serves clients in Winnipeg, Manitoba.
@@ -16255,6 +16330,11 @@ The firm was established in 1998 by Russell Alexander, who has written four book
 Founded in 1998 by Russell Alexander, the firm has further Ontario offices in Whitby, Lindsay, Markham, Peterborough, Concord, Oshawa and Kingston. The firm was established in 1998 by Russell Alexander, who has written four books on separation, divorce and family law. It runs the Russell I. Alexander Giving Fund, an annual Pro Bono Day and the Russell Alexander Law Scholarship, and it offers free Family Law Now virtual events.
 
 If you are separating, divorcing or dealing with a parenting or support issue, you can contact Russell Alexander Collaborative Family Lawyers in Toronto to talk through your situation and what to do next. You can reach the firm at (647) 492-1481, or send a consultation request from this page.');
+UPDATE firms SET about = 'Russell Alexander Collaborative Family Lawyers is a Calgary law firm. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Russell Alexander Collaborative Family Lawyers in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'russell-alexander-collaborative-family-lawyers-calgary' AND about = 'Russell Alexander Collaborative Family Lawyers is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Russell Alexander Collaborative Family Lawyers in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Ruth Preston Law is a Fredericton, New Brunswick law firm. The firm serves clients in Fredericton, New Brunswick.
 
 If you need legal advice, Ruth Preston Law offers legal guidance in Fredericton to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'ruth-preston-law-fredericton' AND about IN ('Ruth Preston Law is a law firm in Fredericton, New Brunswick that practises general practice. Clients rate the firm 5.0 out of 5 from 3 public Google reviews. The office is at 573 King St, Fredericton, NB E3B 1E8, and you can call (506) 457-2247 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Ruth Preston Law is a Fredericton, New Brunswick law firm. The firm serves clients in Fredericton, New Brunswick.
@@ -16518,6 +16598,11 @@ Practising since 2022 from the historic Ritchie Mill building in Strathcona, the
 It also consults for other criminal defence lawyers on factums, strategy and trial support and acts for individuals charged with serious offences across Alberta, the Northwest Territories and Canada, in English.
 
 If you or someone close to you has been charged with an offence, Sankoff Criminal Law offers legal guidance in Edmonton to help you understand your options and decide on next steps. Call (587) 337-9133 or request a consultation on this page.');
+UPDATE firms SET about = 'Sarah Leamon Law Group is a Vancouver, British Columbia law firm. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, you can contact Sarah Leamon Law Group in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'sarah-leamon-law-group-vancouver' AND about = 'Sarah Leamon Law Group is a law firm based in Vancouver, British Columbia. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, you can contact Sarah Leamon Law Group in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Sarao Law Professional Corporation is an Etobicoke law firm led by lawyer Navdeep Singh Sarao, handling real estate, family and immigration matters. The firm represents clients in matters involving title and closings, commercial real estate, wills and powers of attorney, serving Toronto.
 
 The firm works from Suite 5 at 130 Westmore Drive and acts on residential and commercial real estate closings, family law, business law, immigration, wills and powers of attorney, with notary public and commissioner of oaths services, in English, Hindi, Punjabi and Urdu.
@@ -16778,6 +16863,11 @@ Led by president and managing director David Share, the firm works from Suite 18
 Led by president and managing director David Share, the firm works from Suite 1800 at 330 5 Street SW in Calgary and handles disability and insurance claims including employee long-term disability benefits, employee short-term disability benefits and privately purchased disability benefits.
 
 If you have lost a job, are in a workplace dispute or need advice on an employment contract, Share Lawyers Calgary can explain your options and the next steps. To get in touch, call (587) 803-3049 or use the Request a consultation button on this page.');
+UPDATE firms SET about = 'Share Lawyers is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, Share Lawyers offers legal guidance in Edmonton to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'share-lawyers-edmonton-edmonton' AND about = 'Share Lawyers Edmonton is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Share Lawyers Edmonton in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Sharma Law Professional Corporation is a Moncton real estate and immigration law firm. Its listed practice areas are real estate and immigration, and it serves clients in Moncton, New Brunswick.
 
 If you are buying, selling or refinancing a property, you can contact Sharma Law Professional Corporation in Moncton to talk through your situation and what to do next. You can send a consultation request from this page.', updated_at = datetime('now') WHERE slug = 'sharma-law-professional-corporation-moncton' AND about IN ('Sharma Law Professional Corporation is a law firm in Moncton, New Brunswick that practises real estate and immigration. Clients rate the firm 4.7 out of 5 from 37 public Google reviews. The office is at 247 High St, Moncton, NB E1C 9A6, and you can call (506) 380-2014 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Sharma Law Professional Corporation is a Moncton real estate and immigration law firm. Its listed practice areas are real estate and immigration, and it serves clients in Moncton, New Brunswick.
@@ -17421,6 +17511,11 @@ The one-lawyer firm handles collaborative divorce, mediation, one-day and uncont
 It serves families in Winnipeg, especially South Winnipeg communities such as Whyte Ridge, Linden Woods and Bridgewater, seeking out-of-court resolutions, in English.
 
 If you are separating, divorcing or dealing with a parenting or support issue, Soul Family Law offers legal guidance in Winnipeg to help you understand your options and decide on next steps. Call (204) 977-1064 or request a consultation on this page.');
+UPDATE firms SET about = 'South Fraser Law Group is a Surrey, British Columbia law firm. The firm serves clients in Surrey, British Columbia.
+
+If you need legal advice, South Fraser Law Group can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'south-fraser-law-group-surrey' AND about = 'South Fraser Law Group is a law firm based in Surrey, British Columbia. The firm serves clients in Surrey, British Columbia.
+
+If you need legal advice, you can contact South Fraser Law Group in Surrey to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Soye Brown Law Corporation is a Surrey, British Columbia law firm. The firm serves clients in Surrey, British Columbia.
 
 If you need legal advice, Soye Brown Law Corporation can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'soye-brown-law-corporation-surrey' AND about IN ('Soye Brown Law Corporation is a law firm in Surrey, British Columbia. Clients rate the firm 4.9 out of 5 from 106 public Google reviews. The office is at 6625 152A St Unit 205, Surrey, BC V3S 3L4, and you can call (604) 655-9339 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.', 'Soye Brown Law Corporation is a Surrey, British Columbia law firm. The firm serves clients in Surrey, British Columbia.
@@ -17446,6 +17541,16 @@ Partners Carlo Spadafora, Mark Lepore and Paul Johnson, who heads the litigation
 Partners Carlo Spadafora, Mark Lepore and Paul Johnson, who heads the litigation group, work with counsel Hugh MacDonald in a team of nine lawyers advising on business and corporate law, real estate, municipal and development law, wills, estates and trusts, civil litigation, employment and labour, administrative and regulatory law, and landlord and tenant matters, in English, French, Italian, Ojibway and Spanish.
 
 If you are buying, selling or refinancing a property, Spadafora Johnson Lepore LLP offers legal guidance in Sault Ste. Marie to help you understand your options and decide on next steps. Call (705) 949-7790 or request a consultation on this page.');
+UPDATE firms SET about = 'Spectrum Family Law is a Calgary, Alberta law firm. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, Spectrum Family Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'spectrum-family-law-calgary-calgary' AND about = 'Spectrum Family Law - Calgary is a law firm based in Calgary, Alberta. The firm serves clients in Calgary, Alberta.
+
+If you need legal advice, you can contact Spectrum Family Law - Calgary in Calgary to talk through your situation and what to do next. You can send a consultation request from this page.';
+UPDATE firms SET about = 'Spectrum Family Lawyers is an Edmonton, Alberta law firm. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, Spectrum Family Lawyers can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'spectrum-family-lawyers-edmonton-edmonton' AND about = 'Spectrum Family Lawyers - Edmonton is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Spectrum Family Lawyers - Edmonton in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Spectrum Family Lawyers is a Vancouver family law firm. The firm serves clients in Vancouver, British Columbia.
 
 If you are separating, divorcing or dealing with a parenting or support issue, Spectrum Family Lawyers can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'spectrum-family-lawyers-vancouver' AND about = 'Spectrum Family Lawyers is a law firm in Vancouver, British Columbia that practises family law. Clients rate the firm 4.8 out of 5 from 79 public Google reviews. The office is at 134 Abbott St #301, Vancouver, BC V6B 2K4, and you can call (778) 452-0221 or visit the firm''s website to ask about your matter. This listing is built from public business information; the firm can claim it on LawDB to add its own description, logo and hours.';
@@ -19382,6 +19487,16 @@ If you need a will, a power of attorney or help with an estate, Vest Wills and E
 The office is at 396 11 Ave SW SuiteSuite 730, Calgary, AB T2R 0C5.
 
 If you need a will, a power of attorney or help with an estate, Vest Wills and Estates Lawyers offers legal guidance in Calgary to help you understand your options and decide on next steps. Call (403) 226-9757 or request a consultation on this page.');
+UPDATE firms SET about = 'Vest Wills and Estates Lawyers is an Edmonton law firm. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, Vest Wills and Estates Lawyers offers legal guidance in Edmonton to help you understand your options and decide on next steps. Request a consultation on this page.', updated_at = datetime('now') WHERE slug = 'vest-wills-and-estates-lawyers-edmonton-edmonton' AND about = 'Vest Wills and Estates Lawyers - Edmonton is a law firm based in Edmonton, Alberta. The firm serves clients in Edmonton, Alberta.
+
+If you need legal advice, you can contact Vest Wills and Estates Lawyers - Edmonton in Edmonton to talk through your situation and what to do next. You can send a consultation request from this page.';
+UPDATE firms SET about = 'Vest Wills and Estates Lawyers is a Vancouver law firm. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, Vest Wills and Estates Lawyers can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.', updated_at = datetime('now') WHERE slug = 'vest-wills-and-estates-lawyers-vancouver-vancouver' AND about = 'Vest Wills and Estates Lawyers - Vancouver is a law firm based in Vancouver, British Columbia. The firm serves clients in Vancouver, British Columbia.
+
+If you need legal advice, you can contact Vest Wills and Estates Lawyers - Vancouver in Vancouver to talk through your situation and what to do next. You can send a consultation request from this page.';
 UPDATE firms SET about = 'Vey Willetts LLP is an Ottawa employment and labour law firm established in 2014 by lawyers Andrew Vey and Paul Willetts. The firm handles wrongful dismissal, severance, constructive dismissal, harassment and human rights, employment contracts and workplace investigations for employees and employers, including executives, small businesses, technology companies and non-profits, in Ottawa and Eastern Ontario, in English.
 
 Senior counsel Ross Dunsmore, in practice since 1975, and Maureen Carlos practise with the partners from Suite 1023 at 222 Queen Street.

@@ -249,6 +249,7 @@ UPDATE firms SET handle = 'bourassagilbertavocats', data = json_set(data, '$.han
 UPDATE firms SET handle = 'bowriverlawllp', data = json_set(data, '$.handle', 'bowriverlawllp') WHERE slug = 'bow-river-law-llp-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'bpcabpersonalinjurylawyer', data = json_set(data, '$.handle', 'bpcabpersonalinjurylawyer') WHERE slug = 'bpcab-personal-injury-lawyer-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'bracelawprofessionalcorporation', data = json_set(data, '$.handle', 'bracelawprofessionalcorporation') WHERE slug = 'brace-law-professional-corporation' AND handle IS NULL;
+UPDATE firms SET handle = 'braithwaiteboyleaccidentinjurylaw', data = json_set(data, '$.handle', 'braithwaiteboyleaccidentinjurylaw') WHERE slug = 'braithwaite-boyle-accident-injury-law-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'brandoncrawford', data = json_set(data, '$.handle', 'brandoncrawford') WHERE slug = 'brandon-crawford-ottawa' AND handle IS NULL;
 UPDATE firms SET handle = 'brartamberrigbybadham', data = json_set(data, '$.handle', 'brartamberrigbybadham') WHERE slug = 'brar-tamber-rigby-badham' AND handle IS NULL;
 UPDATE firms SET handle = 'brasslawoffice', data = json_set(data, '$.handle', 'brasslawoffice') WHERE slug = 'brass-law-office-ottawa' AND handle IS NULL;
@@ -262,13 +263,16 @@ UPDATE firms SET handle = 'brianpfefferlekc', data = json_set(data, '$.handle', 
 UPDATE firms SET handle = 'briandsaavocats', data = json_set(data, '$.handle', 'briandsaavocats') WHERE slug = 'briand-s-a-avocats' AND handle IS NULL;
 UPDATE firms SET handle = 'bridgepointlaw', data = json_set(data, '$.handle', 'bridgepointlaw') WHERE slug = 'bridgepoint-law-kingston' AND handle IS NULL;
 UPDATE firms SET handle = 'brijmohanandassociates', data = json_set(data, '$.handle', 'brijmohanandassociates') WHERE slug = 'brij-mohan-and-associates-edmonton' AND handle IS NULL;
+UPDATE firms SET handle = 'brijmohanandassociates2', data = json_set(data, '$.handle', 'brijmohanandassociates2') WHERE slug = 'brij-mohan-and-associates-surrey' AND handle IS NULL;
 UPDATE firms SET handle = 'brilllaw', data = json_set(data, '$.handle', 'brilllaw') WHERE slug = 'brill-law-halifax' AND handle IS NULL;
 UPDATE firms SET handle = 'brilllaw2', data = json_set(data, '$.handle', 'brilllaw2') WHERE slug = 'brill-law-sydney' AND handle IS NULL;
 UPDATE firms SET handle = 'briseboislawoffice', data = json_set(data, '$.handle', 'briseboislawoffice') WHERE slug = 'brisebois-law-office-windsor' AND handle IS NULL;
+UPDATE firms SET handle = 'britannialaw', data = json_set(data, '$.handle', 'britannialaw') WHERE slug = 'britannia-law-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'broadhurstandkooyllp', data = json_set(data, '$.handle', 'broadhurstandkooyllp') WHERE slug = 'broadhurst-and-kooy-llp-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'broderickpartnersllp', data = json_set(data, '$.handle', 'broderickpartnersllp') WHERE slug = 'broderick-partners-llp' AND handle IS NULL;
 UPDATE firms SET handle = 'brodskyamygouldkinahanmahoney', data = json_set(data, '$.handle', 'brodskyamygouldkinahanmahoney') WHERE slug = 'brodsky-amy-gould-kinahan-mahoney-winnipeg' AND handle IS NULL;
 UPDATE firms SET handle = 'bromwichsmith', data = json_set(data, '$.handle', 'bromwichsmith') WHERE slug = 'bromwich-smith-toronto' AND handle IS NULL;
+UPDATE firms SET handle = 'brooklaw', data = json_set(data, '$.handle', 'brooklaw') WHERE slug = 'brook-law-nanaimo' AND handle IS NULL;
 UPDATE firms SET handle = 'brownfamilylaw', data = json_set(data, '$.handle', 'brownfamilylaw') WHERE slug = 'brown-family-law-guelph' AND handle IS NULL;
 UPDATE firms SET handle = 'brownecriminaldefence', data = json_set(data, '$.handle', 'brownecriminaldefence') WHERE slug = 'browne-criminal-defence-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'brownleellp', data = json_set(data, '$.handle', 'brownleellp') WHERE slug = 'brownlee-llp' AND handle IS NULL;
@@ -439,6 +443,7 @@ UPDATE firms SET handle = 'davidsongregory', data = json_set(data, '$.handle', '
 UPDATE firms SET handle = 'davieandassociatestriallawyers', data = json_set(data, '$.handle', 'davieandassociatestriallawyers') WHERE slug = 'davie-and-associates-trial-lawyers-penticton' AND handle IS NULL;
 UPDATE firms SET handle = 'davieswardphillipsvinebergllp', data = json_set(data, '$.handle', 'davieswardphillipsvinebergllp') WHERE slug = 'davies-ward-phillips-vineberg-llp' AND handle IS NULL;
 UPDATE firms SET handle = 'davylaw', data = json_set(data, '$.handle', 'davylaw') WHERE slug = 'davylaw-north-york' AND handle IS NULL;
+UPDATE firms SET handle = 'dawsonmullinlaw', data = json_set(data, '$.handle', 'dawsonmullinlaw') WHERE slug = 'dawson-mullin-law-victoria' AND handle IS NULL;
 UPDATE firms SET handle = 'dayborgllp', data = json_set(data, '$.handle', 'dayborgllp') WHERE slug = 'day-borg-llp-mississauga' AND handle IS NULL;
 UPDATE firms SET handle = 'dbsllp', data = json_set(data, '$.handle', 'dbsllp') WHERE slug = 'dbs-llp-brampton' AND handle IS NULL;
 UPDATE firms SET handle = 'debakkerlaw', data = json_set(data, '$.handle', 'debakkerlaw') WHERE slug = 'de-bakker-law-thunder-bay' AND handle IS NULL;
@@ -474,6 +479,7 @@ UPDATE firms SET handle = 'dimiclaw', data = json_set(data, '$.handle', 'dimicla
 UPDATE firms SET handle = 'dimitritrofimofflawyer', data = json_set(data, '$.handle', 'dimitritrofimofflawyer') WHERE slug = 'dimitri-trofimoff-lawyer-ottawa' AND handle IS NULL;
 UPDATE firms SET handle = 'dionneavocatsboucherville', data = json_set(data, '$.handle', 'dionneavocatsboucherville') WHERE slug = 'dionne-avocats-boucherville-brossard' AND handle IS NULL;
 UPDATE firms SET handle = 'diversitaslawgroup', data = json_set(data, '$.handle', 'diversitaslawgroup') WHERE slug = 'diversitas-law-group-london' AND handle IS NULL;
+UPDATE firms SET handle = 'divorceeasycalgarydivorceexperts', data = json_set(data, '$.handle', 'divorceeasycalgarydivorceexperts') WHERE slug = 'divorce-easy-calgary-divorce-experts-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'dlapipercanadallp', data = json_set(data, '$.handle', 'dlapipercanadallp') WHERE slug = 'dla-piper-canada-llp' AND handle IS NULL;
 UPDATE firms SET handle = 'dlegallawofficewills', data = json_set(data, '$.handle', 'dlegallawofficewills') WHERE slug = 'dlegal-law-office-wills-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'dnglaw', data = json_set(data, '$.handle', 'dnglaw') WHERE slug = 'dng-law-ottawa' AND handle IS NULL;
@@ -563,6 +569,7 @@ UPDATE firms SET handle = 'fehrmanghebatilawllp', data = json_set(data, '$.handl
 UPDATE firms SET handle = 'feldkaliaprofessionalcorporation', data = json_set(data, '$.handle', 'feldkaliaprofessionalcorporation') WHERE slug = 'feld-kalia-professional-corporation-toronto' AND handle IS NULL;
 UPDATE firms SET handle = 'fellowslaw', data = json_set(data, '$.handle', 'fellowslaw') WHERE slug = 'fellows-law-halifax' AND handle IS NULL;
 UPDATE firms SET handle = 'fgavocatinc', data = json_set(data, '$.handle', 'fgavocatinc') WHERE slug = 'fg-avocat-inc-repentigny' AND handle IS NULL;
+UPDATE firms SET handle = 'fhandplawyers', data = json_set(data, '$.handle', 'fhandplawyers') WHERE slug = 'fh-and-p-lawyers-kelowna' AND handle IS NULL;
 UPDATE firms SET handle = 'fidelislawdroit', data = json_set(data, '$.handle', 'fidelislawdroit') WHERE slug = 'fidelis-law-droit-moncton' AND handle IS NULL;
 UPDATE firms SET handle = 'fiduslegal', data = json_set(data, '$.handle', 'fiduslegal') WHERE slug = 'fidus-legal-saskatoon' AND handle IS NULL;
 UPDATE firms SET handle = 'fieldlaw', data = json_set(data, '$.handle', 'fieldlaw') WHERE slug = 'field-law' AND handle IS NULL;
@@ -574,6 +581,7 @@ UPDATE firms SET handle = 'flahertymccarthyllp', data = json_set(data, '$.handle
 UPDATE firms SET handle = 'flecklaw', data = json_set(data, '$.handle', 'flecklaw') WHERE slug = 'fleck-law-sarnia' AND handle IS NULL;
 UPDATE firms SET handle = 'forestroadlawgroupstjohns', data = json_set(data, '$.handle', 'forestroadlawgroupstjohns') WHERE slug = 'forest-road-law-group-st-john-s' AND handle IS NULL;
 UPDATE firms SET handle = 'fortierlawfirm', data = json_set(data, '$.handle', 'fortierlawfirm') WHERE slug = 'fortier-law-firm' AND handle IS NULL;
+UPDATE firms SET handle = 'forumlawllpcalgary', data = json_set(data, '$.handle', 'forumlawllpcalgary') WHERE slug = 'forum-law-llp-calgary-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'forumlawllp', data = json_set(data, '$.handle', 'forumlawllp') WHERE slug = 'forum-law-llp-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'forwardlawllp', data = json_set(data, '$.handle', 'forwardlawllp') WHERE slug = 'forward-law-llp' AND handle IS NULL;
 UPDATE firms SET handle = 'fosterslawllp', data = json_set(data, '$.handle', 'fosterslawllp') WHERE slug = 'fosters-law-llp-london' AND handle IS NULL;
@@ -777,6 +785,7 @@ UPDATE firms SET handle = 'isbistercoertzeassociates', data = json_set(data, '$.
 UPDATE firms SET handle = 'isenbergandshuman', data = json_set(data, '$.handle', 'isenbergandshuman') WHERE slug = 'isenberg-and-shuman-north-york' AND handle IS NULL;
 UPDATE firms SET handle = 'islandlawoffice', data = json_set(data, '$.handle', 'islandlawoffice') WHERE slug = 'island-law-office-victoria' AND handle IS NULL;
 UPDATE firms SET handle = 'ivenkstselawcorporation', data = json_set(data, '$.handle', 'ivenkstselawcorporation') WHERE slug = 'iven-ks-tse-law-corporation-vancouver' AND handle IS NULL;
+UPDATE firms SET handle = 'ivylaw', data = json_set(data, '$.handle', 'ivylaw') WHERE slug = 'ivy-law-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'jboskoviclawfirm', data = json_set(data, '$.handle', 'jboskoviclawfirm') WHERE slug = 'j-boskovic-law-firm-hamilton' AND handle IS NULL;
 UPDATE firms SET handle = 'jflawfirm', data = json_set(data, '$.handle', 'jflawfirm') WHERE slug = 'j-f-law-firm-saskatoon' AND handle IS NULL;
 UPDATE firms SET handle = 'jkalirailawfirm', data = json_set(data, '$.handle', 'jkalirailawfirm') WHERE slug = 'j-kalirai-law-firm-mississauga' AND handle IS NULL;
@@ -838,6 +847,7 @@ UPDATE firms SET handle = 'jomhalawoffice', data = json_set(data, '$.handle', 'j
 UPDATE firms SET handle = 'jonathanabrametzpersonalinjurylawyer', data = json_set(data, '$.handle', 'jonathanabrametzpersonalinjurylawyer') WHERE slug = 'jonathan-abrametz-personal-injury-lawyer-saskatoon' AND handle IS NULL;
 UPDATE firms SET handle = 'jonathanjisraelslawcorporation', data = json_set(data, '$.handle', 'jonathanjisraelslawcorporation') WHERE slug = 'jonathan-j-israels-law-corporation-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'jonathankleimanbarristerandsolicitor', data = json_set(data, '$.handle', 'jonathankleimanbarristerandsolicitor') WHERE slug = 'jonathan-kleiman-barrister-and-solicitor-toronto' AND handle IS NULL;
+UPDATE firms SET handle = 'jonesdivorceandfamilylaw', data = json_set(data, '$.handle', 'jonesdivorceandfamilylaw') WHERE slug = 'jones-divorce-and-family-law-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'jordanallingham', data = json_set(data, '$.handle', 'jordanallingham') WHERE slug = 'jordan-allingham-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'josephanagyinjurylaw', data = json_set(data, '$.handle', 'josephanagyinjurylaw') WHERE slug = 'joseph-a-nagy-injury-law-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'joshuagoldberglaw', data = json_set(data, '$.handle', 'joshuagoldberglaw') WHERE slug = 'joshua-goldberg-law-toronto' AND handle IS NULL;
@@ -860,6 +870,7 @@ UPDATE firms SET handle = 'justitiacabinetdavocats', data = json_set(data, '$.ha
 UPDATE firms SET handle = 'juzkiwlaw', data = json_set(data, '$.handle', 'juzkiwlaw') WHERE slug = 'juzkiw-law' AND handle IS NULL;
 UPDATE firms SET handle = 'jydllp', data = json_set(data, '$.handle', 'jydllp') WHERE slug = 'jyd-llp-north-york' AND handle IS NULL;
 UPDATE firms SET handle = 'kslawyers', data = json_set(data, '$.handle', 'kslawyers') WHERE slug = 'k-s-lawyers-surrey' AND handle IS NULL;
+UPDATE firms SET handle = 'kahanelawoffice2', data = json_set(data, '$.handle', 'kahanelawoffice2') WHERE slug = 'kahane-law-office-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'kahanelawoffice', data = json_set(data, '$.handle', 'kahanelawoffice') WHERE slug = 'kahane-law-office-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'kahlonlaw', data = json_set(data, '$.handle', 'kahlonlaw') WHERE slug = 'kahlon-law-mississauga' AND handle IS NULL;
 UPDATE firms SET handle = 'kahlonlawoffice', data = json_set(data, '$.handle', 'kahlonlawoffice') WHERE slug = 'kahlon-law-office-brampton' AND handle IS NULL;
@@ -986,6 +997,7 @@ UPDATE firms SET handle = 'legalfocusllp', data = json_set(data, '$.handle', 'le
 UPDATE firms SET handle = 'legalroute', data = json_set(data, '$.handle', 'legalroute') WHERE slug = 'legal-route-brampton' AND handle IS NULL;
 UPDATE firms SET handle = 'legalsolutionslawfirm', data = json_set(data, '$.handle', 'legalsolutionslawfirm') WHERE slug = 'legal-solutions-law-firm-toronto' AND handle IS NULL;
 UPDATE firms SET handle = 'legalbird', data = json_set(data, '$.handle', 'legalbird') WHERE slug = 'legalbird-abbotsford' AND handle IS NULL;
+UPDATE firms SET handle = 'legalbirdfamilyandcivillitigation', data = json_set(data, '$.handle', 'legalbirdfamilyandcivillitigation') WHERE slug = 'legalbird-family-and-civil-litigation-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'legalwills', data = json_set(data, '$.handle', 'legalwills') WHERE slug = 'legalwills-ottawa' AND handle IS NULL;
 UPDATE firms SET handle = 'leiterrahmeattorneysinc', data = json_set(data, '$.handle', 'leiterrahmeattorneysinc') WHERE slug = 'leiter-rahme-attorneys-inc-montreal' AND handle IS NULL;
 UPDATE firms SET handle = 'lelandkimpinskillp', data = json_set(data, '$.handle', 'lelandkimpinskillp') WHERE slug = 'leland-kimpinski-llp-saskatoon' AND handle IS NULL;
@@ -1079,6 +1091,7 @@ UPDATE firms SET handle = 'maqboollaw', data = json_set(data, '$.handle', 'maqbo
 UPDATE firms SET handle = 'marcandreletarteavocatinc', data = json_set(data, '$.handle', 'marcandreletarteavocatinc') WHERE slug = 'marc-andre-letarte-avocat-inc' AND handle IS NULL;
 UPDATE firms SET handle = 'marcsabourin', data = json_set(data, '$.handle', 'marcsabourin') WHERE slug = 'marc-sabourin-montreal' AND handle IS NULL;
 UPDATE firms SET handle = 'marianasamaanlawfirm', data = json_set(data, '$.handle', 'marianasamaanlawfirm') WHERE slug = 'mariana-samaan-law-firm' AND handle IS NULL;
+UPDATE firms SET handle = 'marigoldlawgroup', data = json_set(data, '$.handle', 'marigoldlawgroup') WHERE slug = 'marigold-law-group-victoria' AND handle IS NULL;
 UPDATE firms SET handle = 'marinimmigrationlaw', data = json_set(data, '$.handle', 'marinimmigrationlaw') WHERE slug = 'marin-immigration-law-ottawa' AND handle IS NULL;
 UPDATE firms SET handle = 'markchiulaw', data = json_set(data, '$.handle', 'markchiulaw') WHERE slug = 'mark-chiu-law-kelowna' AND handle IS NULL;
 UPDATE firms SET handle = 'markgrahamlawoffice', data = json_set(data, '$.handle', 'markgrahamlawoffice') WHERE slug = 'mark-graham-law-office' AND handle IS NULL;
@@ -1396,9 +1409,11 @@ UPDATE firms SET handle = 'propertylawfirmcbllp', data = json_set(data, '$.handl
 UPDATE firms SET handle = 'protomanniassociates', data = json_set(data, '$.handle', 'protomanniassociates') WHERE slug = 'protomanni-associates' AND handle IS NULL;
 UPDATE firms SET handle = 'prousedashcrouchllp', data = json_set(data, '$.handle', 'prousedashcrouchllp') WHERE slug = 'prouse-dash-crouch-llp-brampton' AND handle IS NULL;
 UPDATE firms SET handle = 'provenzanolaw', data = json_set(data, '$.handle', 'provenzanolaw') WHERE slug = 'provenzano-law' AND handle IS NULL;
+UPDATE firms SET handle = 'prowsebarrettellp', data = json_set(data, '$.handle', 'prowsebarrettellp') WHERE slug = 'prowse-barrette-llp-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'prudentlaw', data = json_set(data, '$.handle', 'prudentlaw') WHERE slug = 'prudent-law-mississauga' AND handle IS NULL;
 UPDATE firms SET handle = 'prudentialawprofessionalcorporation', data = json_set(data, '$.handle', 'prudentialawprofessionalcorporation') WHERE slug = 'prudentia-law-professional-corporation-markham' AND handle IS NULL;
 UPDATE firms SET handle = 'psblawoffice', data = json_set(data, '$.handle', 'psblawoffice') WHERE slug = 'psb-law-office-calgary' AND handle IS NULL;
+UPDATE firms SET handle = 'punandjianglawcorporation', data = json_set(data, '$.handle', 'punandjianglawcorporation') WHERE slug = 'pun-and-jiang-law-corporation-richmond' AND handle IS NULL;
 UPDATE firms SET handle = 'punzalanlaw', data = json_set(data, '$.handle', 'punzalanlaw') WHERE slug = 'punzalan-law-winnipeg' AND handle IS NULL;
 UPDATE firms SET handle = 'purserlaw', data = json_set(data, '$.handle', 'purserlaw') WHERE slug = 'purser-law-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'purvessmithlaw', data = json_set(data, '$.handle', 'purvessmithlaw') WHERE slug = 'purves-smith-law-guelph' AND handle IS NULL;
@@ -1490,6 +1505,7 @@ UPDATE firms SET handle = 'rubertosheikhllp', data = json_set(data, '$.handle', 
 UPDATE firms SET handle = 'rudnerlaw', data = json_set(data, '$.handle', 'rudnerlaw') WHERE slug = 'rudner-law' AND handle IS NULL;
 UPDATE firms SET handle = 'rupindersinghdhaliwalprofessionalcorporation', data = json_set(data, '$.handle', 'rupindersinghdhaliwalprofessionalcorporation') WHERE slug = 'rupinder-singh-dhaliwal-professional-corporation-brampton' AND handle IS NULL;
 UPDATE firms SET handle = 'russellalexandercollaborativefamilylawyers', data = json_set(data, '$.handle', 'russellalexandercollaborativefamilylawyers') WHERE slug = 'russell-alexander-collaborative-family-lawyers' AND handle IS NULL;
+UPDATE firms SET handle = 'russellalexandercollaborativefamilylawyers2', data = json_set(data, '$.handle', 'russellalexandercollaborativefamilylawyers2') WHERE slug = 'russell-alexander-collaborative-family-lawyers-calgary' AND handle IS NULL;
 UPDATE firms SET handle = 'ruthprestonlaw', data = json_set(data, '$.handle', 'ruthprestonlaw') WHERE slug = 'ruth-preston-law-fredericton' AND handle IS NULL;
 UPDATE firms SET handle = 'rwefamilylaw', data = json_set(data, '$.handle', 'rwefamilylaw') WHERE slug = 'rwe-family-law-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'ryanedmondsworkplacecounsel', data = json_set(data, '$.handle', 'ryanedmondsworkplacecounsel') WHERE slug = 'ryan-edmonds-workplace-counsel-toronto' AND handle IS NULL;
@@ -1514,6 +1530,7 @@ UPDATE firms SET handle = 'sanctumlaw', data = json_set(data, '$.handle', 'sanct
 UPDATE firms SET handle = 'sandhuandgomberlawcorporation', data = json_set(data, '$.handle', 'sandhuandgomberlawcorporation') WHERE slug = 'sandhu-and-gomber-law-corporation-surrey' AND handle IS NULL;
 UPDATE firms SET handle = 'sandrinebourgonavocatedroitcriminel', data = json_set(data, '$.handle', 'sandrinebourgonavocatedroitcriminel') WHERE slug = 'sandrine-bourgon-avocate-droit-criminel' AND handle IS NULL;
 UPDATE firms SET handle = 'sankoffcriminallaw', data = json_set(data, '$.handle', 'sankoffcriminallaw') WHERE slug = 'sankoff-criminal-law-edmonton' AND handle IS NULL;
+UPDATE firms SET handle = 'sarahleamonlawgroup', data = json_set(data, '$.handle', 'sarahleamonlawgroup') WHERE slug = 'sarah-leamon-law-group-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'saraolawprocorp', data = json_set(data, '$.handle', 'saraolawprocorp') WHERE slug = 'sarao-law-pro-corp-etobicoke' AND handle IS NULL;
 UPDATE firms SET handle = 'sasingimmigrationlawcentre', data = json_set(data, '$.handle', 'sasingimmigrationlawcentre') WHERE slug = 'sas-ing-immigration-law-centre' AND handle IS NULL;
 UPDATE firms SET handle = 'saskatchewanduilawyer', data = json_set(data, '$.handle', 'saskatchewanduilawyer') WHERE slug = 'saskatchewan-dui-lawyer-saskatoon' AND handle IS NULL;
@@ -1540,6 +1557,7 @@ UPDATE firms SET handle = 'sgklaw', data = json_set(data, '$.handle', 'sgklaw') 
 UPDATE firms SET handle = 'shaffielaw', data = json_set(data, '$.handle', 'shaffielaw') WHERE slug = 'shaffie-law-toronto' AND handle IS NULL;
 UPDATE firms SET handle = 'shapirollp', data = json_set(data, '$.handle', 'shapirollp') WHERE slug = 'shapiro-llp-north-york' AND handle IS NULL;
 UPDATE firms SET handle = 'sharelawyerscalgary', data = json_set(data, '$.handle', 'sharelawyerscalgary') WHERE slug = 'share-lawyers-calgary-calgary' AND handle IS NULL;
+UPDATE firms SET handle = 'sharelawyersedmonton', data = json_set(data, '$.handle', 'sharelawyersedmonton') WHERE slug = 'share-lawyers-edmonton-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'sharmalawprofessionalcorporation', data = json_set(data, '$.handle', 'sharmalawprofessionalcorporation') WHERE slug = 'sharma-law-professional-corporation-moncton' AND handle IS NULL;
 UPDATE firms SET handle = 'shawarlaw', data = json_set(data, '$.handle', 'shawarlaw') WHERE slug = 'shawar-law-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'sheardlawprofessionalcorporation', data = json_set(data, '$.handle', 'sheardlawprofessionalcorporation') WHERE slug = 'sheard-law-professional-corporation-toronto' AND handle IS NULL;
@@ -1601,9 +1619,12 @@ UPDATE firms SET handle = 'songcriminaldefence', data = json_set(data, '$.handle
 UPDATE firms SET handle = 'sorbaralaw', data = json_set(data, '$.handle', 'sorbaralaw') WHERE slug = 'sorbaralaw' AND handle IS NULL;
 UPDATE firms SET handle = 'sorbaralaw2', data = json_set(data, '$.handle', 'sorbaralaw2') WHERE slug = 'sorbaralaw-markham' AND handle IS NULL;
 UPDATE firms SET handle = 'soulfamilylaw', data = json_set(data, '$.handle', 'soulfamilylaw') WHERE slug = 'soul-family-law-winnipeg' AND handle IS NULL;
+UPDATE firms SET handle = 'southfraserlawgroup', data = json_set(data, '$.handle', 'southfraserlawgroup') WHERE slug = 'south-fraser-law-group-surrey' AND handle IS NULL;
 UPDATE firms SET handle = 'soyebrownlawcorporation', data = json_set(data, '$.handle', 'soyebrownlawcorporation') WHERE slug = 'soye-brown-law-corporation-surrey' AND handle IS NULL;
 UPDATE firms SET handle = 'spadaforaandmurphyllp', data = json_set(data, '$.handle', 'spadaforaandmurphyllp') WHERE slug = 'spadafora-and-murphy-llp-oakville' AND handle IS NULL;
 UPDATE firms SET handle = 'spadaforajohnsonleporellp', data = json_set(data, '$.handle', 'spadaforajohnsonleporellp') WHERE slug = 'spadafora-johnson-lepore-llp' AND handle IS NULL;
+UPDATE firms SET handle = 'spectrumfamilylawcalgary', data = json_set(data, '$.handle', 'spectrumfamilylawcalgary') WHERE slug = 'spectrum-family-law-calgary-calgary' AND handle IS NULL;
+UPDATE firms SET handle = 'spectrumfamilylawyersedmonton', data = json_set(data, '$.handle', 'spectrumfamilylawyersedmonton') WHERE slug = 'spectrum-family-lawyers-edmonton-edmonton' AND handle IS NULL;
 UPDATE firms SET handle = 'spectrumfamilylawyers', data = json_set(data, '$.handle', 'spectrumfamilylawyers') WHERE slug = 'spectrum-family-lawyers-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'spenceredwardspersonalinjurylawyer', data = json_set(data, '$.handle', 'spenceredwardspersonalinjurylawyer') WHERE slug = 'spencer-edwards-personal-injury-lawyer-saskatoon' AND handle IS NULL;
 UPDATE firms SET handle = 'spraggslaw', data = json_set(data, '$.handle', 'spraggslaw') WHERE slug = 'spraggs-law-coquitlam' AND handle IS NULL;
@@ -1788,6 +1809,8 @@ UPDATE firms SET handle = 'veritasavocats', data = json_set(data, '$.handle', 'v
 UPDATE firms SET handle = 'verreaudufresneavocats', data = json_set(data, '$.handle', 'verreaudufresneavocats') WHERE slug = 'verreau-dufresne-avocats' AND handle IS NULL;
 UPDATE firms SET handle = 'versuslawgroup', data = json_set(data, '$.handle', 'versuslawgroup') WHERE slug = 'versus-law-group-moncton' AND handle IS NULL;
 UPDATE firms SET handle = 'vestwillsandestateslawyers', data = json_set(data, '$.handle', 'vestwillsandestateslawyers') WHERE slug = 'vest-wills-and-estates-lawyers-calgary' AND handle IS NULL;
+UPDATE firms SET handle = 'vestwillsandestateslawyersedmonton', data = json_set(data, '$.handle', 'vestwillsandestateslawyersedmonton') WHERE slug = 'vest-wills-and-estates-lawyers-edmonton-edmonton' AND handle IS NULL;
+UPDATE firms SET handle = 'vestwillsandestateslawyersvancouver', data = json_set(data, '$.handle', 'vestwillsandestateslawyersvancouver') WHERE slug = 'vest-wills-and-estates-lawyers-vancouver-vancouver' AND handle IS NULL;
 UPDATE firms SET handle = 'veywillettsllp', data = json_set(data, '$.handle', 'veywillettsllp') WHERE slug = 'vey-willetts-llp-ottawa' AND handle IS NULL;
 UPDATE firms SET handle = 'vickhundal', data = json_set(data, '$.handle', 'vickhundal') WHERE slug = 'vick-hundal-brampton' AND handle IS NULL;
 UPDATE firms SET handle = 'vickerslawgroup', data = json_set(data, '$.handle', 'vickerslawgroup') WHERE slug = 'vickers-law-group' AND handle IS NULL;

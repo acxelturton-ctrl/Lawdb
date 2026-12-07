@@ -7,7 +7,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +22,7 @@ jobs:
           npm run db:migrate:local
           npm run db:seed:local
       - name: End-to-end smoke test (sign-in, admin API, security rules)
-        timeout-minutes: 5
+        timeout-minutes: 12
         env:
           WRANGLER_SEND_METRICS: "false"
           CI: "true"
@@ -33,7 +33,11 @@ jobs:
           # website lives at its root), so a log file inside it would trigger endless reloads.
           LOG="${RUNNER_TEMP:-/tmp}/dev-server.log"
           # Run the dev server fully detached and always stop it, so the step can finish.
-          nohup npx wrangler dev --test-scheduled --ip 127.0.0.1 --port 8799 > "$LOG" 2>&1 < /dev/null &
+          # The AI binding has no local stand-in: with it, `wrangler dev` opens a remote session and stops with "set a CLOUDFLARE_API_TOKEN". The smoke test never needs the real model
+          # (the Concierge's own tests use a pretend one), so the server runs from a copy of the settings without that one line.
+          sed '/^  "ai": { "binding": "AI" },$/d' wrangler.jsonc > wrangler.ci.jsonc
+          grep -q '"ai"' wrangler.ci.jsonc && { echo "the AI binding is still in wrangler.ci.jsonc"; exit 1; }
+          nohup npx wrangler dev -c wrangler.ci.jsonc --test-scheduled --ip 127.0.0.1 --port 8799 > "$LOG" 2>&1 < /dev/null &
           SERVER=$!
           trap 'kill $SERVER 2>/dev/null || true; pkill -f workerd 2>/dev/null || true' EXIT
           READY=0

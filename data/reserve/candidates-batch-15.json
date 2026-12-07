@@ -1,0 +1,2299 @@
+[
+ {
+  "name": "Dixon Legal LLP",
+  "city": "Okotoks",
+  "province": "AB",
+  "address": "51 Riverside Gate, Okotoks, AB T1S 1B2",
+  "phone": "+14039388131",
+  "rating": 4.4,
+  "count": 99,
+  "slug": "dixon-legal-llp-okotoks",
+  "website": "https://dixonlegal.ca",
+  "lat": 50.723425999999996,
+  "lng": -113.980212,
+  "categories": [
+   "Law firm",
+   "Attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.723425999999996%2C-113.980212&query_place_id=ChIJvwfN5zOYcVMRvGH7BmS84xA"
+ },
+ {
+  "name": "Southern Alberta Law Offices",
+  "city": "Okotoks",
+  "province": "AB",
+  "address": "64146 393 Loop E #13, Okotoks, AB T1S 0L1",
+  "phone": "+14039951410",
+  "rating": 4.6,
+  "count": 57,
+  "slug": "southern-alberta-law-offices-okotoks",
+  "website": "https://www.southernalbertalaw.net",
+  "lat": 50.700595899999996,
+  "lng": -113.89528449999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.700595899999996%2C-113.89528449999999&query_place_id=ChIJ3_20FdGZcVMR2t_pGAorZIk"
+ },
+ {
+  "name": "Harmony Law",
+  "city": "Okotoks",
+  "province": "AB",
+  "address": "40 Elizabeth St Ste 204, Okotoks, AB T1S 1B3",
+  "phone": "+14039822610",
+  "rating": 5,
+  "count": 10,
+  "slug": "harmony-law-okotoks",
+  "website": "https://www.harmonylaw.ca",
+  "lat": 50.7258655,
+  "lng": -113.9772584,
+  "categories": [
+   "Law firm",
+   "Administrative attorney",
+   "Business attorney",
+   "Civil law attorney",
+   "Employment attorney",
+   "Estate planning attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.7258655%2C-113.9772584&query_place_id=ChIJE-dBbXCZcVMRe19KZPfzeZg"
+ },
+ {
+  "name": "EBAB Personal Injury Lawyer",
+  "city": "Okotoks",
+  "province": "AB",
+  "address": "26 Crystal Ridge Dr #108B, Okotoks, AB T1S 2C3",
+  "phone": "+14038792505",
+  "rating": 5,
+  "count": 33,
+  "slug": "ebab-personal-injury-lawyer-okotoks",
+  "website": "https://ebablaw.ca",
+  "lat": 50.7235966,
+  "lng": -113.956598,
+  "categories": [
+   "Law firm",
+   "Civil law attorney",
+   "Insurance attorney",
+   "Personal injury attorney",
+   "Legal services",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.7235966%2C-113.956598&query_place_id=ChIJ76p0TDOYcVMRSpeTnE441jw"
+ },
+ {
+  "name": "Mountain Vista Law",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "101 Sunset Dr #4209, Cochrane, AB T4C 0W7",
+  "phone": "+14039810700",
+  "rating": 4.8,
+  "count": 65,
+  "slug": "mountain-vista-law-cochrane",
+  "website": "https://www.mountainvistalaw.com",
+  "lat": 51.213422099999995,
+  "lng": -114.470901,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.213422099999995%2C-114.470901&query_place_id=ChIJDVLVz4JAcVMRnjY_p8ibS90"
+ },
+ {
+  "name": "Keystone Legal",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "505 Railway St W Unit 4, Cochrane, AB T4C 2E2",
+  "phone": "+15873283328",
+  "rating": 5,
+  "count": 35,
+  "slug": "keystone-legal-cochrane",
+  "website": "https://www.keystone-legal.ca",
+  "lat": 51.1894079,
+  "lng": -114.4725344,
+  "categories": [
+   "Law firm",
+   "Business attorney",
+   "Civil law attorney",
+   "Estate planning attorney",
+   "Family law attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.1894079%2C-114.4725344&query_place_id=ChIJiY85MtUrNKYRn2U5rXh8Yhk"
+ },
+ {
+  "name": "Flow Real Property Law",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "307 1 St E, Cochrane, AB T4C 1Z3",
+  "phone": "+14039323333",
+  "rating": 5,
+  "count": 131,
+  "slug": "flow-real-property-law-cochrane",
+  "website": "https://flowlawyers.ca",
+  "lat": 51.1878348,
+  "lng": -114.46292799999999,
+  "categories": [
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.1878348%2C-114.46292799999999&query_place_id=ChIJg7mMcoxBcVMRitnoMBW-cTI"
+ },
+ {
+  "name": "WilsonLaw",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "105 1 St W Ste 204, Cochrane, AB T4C 0A1",
+  "phone": "+14038517149",
+  "rating": 4.9,
+  "count": 15,
+  "slug": "wilsonlaw-cochrane",
+  "website": "https://www.lgwilsonlaw.ca",
+  "lat": 51.188896899999996,
+  "lng": -114.4673998,
+  "categories": [
+   "Law firm",
+   "Elder law attorney",
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.188896899999996%2C-114.4673998&query_place_id=ChIJXcNQwJZvcVMRTFGeA6eQHCI"
+ },
+ {
+  "name": "BLPC AB Personal Injury Lawyer",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "309 1 St E #201B, Cochrane, AB T4C 1Z3",
+  "phone": "+14038792522",
+  "rating": 5,
+  "count": 22,
+  "slug": "blpc-ab-personal-injury-lawyer-cochrane",
+  "website": "https://ablaw.ca",
+  "lat": 51.187806599999995,
+  "lng": -114.4625129,
+  "categories": [
+   "Personal injury attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.187806599999995%2C-114.4625129&query_place_id=ChIJi2uVZ4NAcVMRXMxZjHADZfE"
+ },
+ {
+  "name": "Carruthers Law",
+  "city": "Cochrane",
+  "province": "AB",
+  "address": "225 Railway St E #50, Cochrane, AB T4C 2C3",
+  "phone": "+14039101730",
+  "rating": 5,
+  "count": 11,
+  "slug": "carruthers-law-cochrane",
+  "website": "https://carrutherslaw.ca",
+  "lat": 51.1860042,
+  "lng": -114.46151309999999,
+  "categories": [
+   "Civil law attorney",
+   "Estate litigation attorney",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.1860042%2C-114.46151309999999&query_place_id=ChIJ6flJ0whlmgkRHWhmN3O6h8Y"
+ },
+ {
+  "name": "PSM Lawyers",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "5009 47 St, Lloydminster, AB T9V 0E8",
+  "phone": "+17808752288",
+  "rating": 4.4,
+  "count": 30,
+  "slug": "psm-lawyers-lloydminster",
+  "website": "https://psmlaw.ca",
+  "lat": 53.2804842,
+  "lng": -110.00671539999999,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.2804842%2C-110.00671539999999&query_place_id=ChIJM5vMx5CyCVMRy1Olnm6gEok"
+ },
+ {
+  "name": "Knight Law Office",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "4912 50 Ave, Lloydminster, AB T9V 0W6",
+  "phone": "+17808759555",
+  "rating": 4.5,
+  "count": 43,
+  "slug": "knight-law-office-lloydminster",
+  "website": "https://www.lloydminsterlaw.ca",
+  "lat": 53.2831335,
+  "lng": -110.0056218,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.2831335%2C-110.0056218&query_place_id=ChIJN0ilxpayCVMRUtkkj6-MvzE"
+ },
+ {
+  "name": "Kenyon Law Office",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "5012 50 St, Lloydminster, AB T9V 0M1",
+  "phone": "+17808745800",
+  "rating": 4.8,
+  "count": 11,
+  "slug": "kenyon-law-office-lloydminster",
+  "website": "https://www.kenyonlaw.ca",
+  "lat": 53.2835684,
+  "lng": -110.0066413,
+  "categories": [
+   "Legal services",
+   "Corporate office",
+   "Estate planning attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.2835684%2C-110.0066413&query_place_id=ChIJ54-r1pCyCVMRem5DosFA8wA"
+ },
+ {
+  "name": "Fox Wakefield",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "5016 48 St, Lloydminster, AB T9V 0H8",
+  "phone": "+17808759105",
+  "rating": 4.8,
+  "count": 18,
+  "slug": "fox-wakefield-lloydminster",
+  "website": "https://www.foxwakefield.com",
+  "lat": 53.2818299,
+  "lng": -110.0072368,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.2818299%2C-110.0072368&query_place_id=ChIJB_S3NRaCY0ERWEV1Oa-Hf4E"
+ },
+ {
+  "name": "Kindrachuk Law Office",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "5014 48 St, Lloydminster, AB T9V 0E9",
+  "phone": "+17808756600",
+  "rating": 4.4,
+  "count": 10,
+  "slug": "kindrachuk-law-office-lloydminster",
+  "website": "https://www.kindrachuklaw.com",
+  "lat": 53.281793099999994,
+  "lng": -110.007044,
+  "categories": [
+   "Attorney",
+   "Estate planning attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.281793099999994%2C-110.007044&query_place_id=ChIJcz7e15CyCVMRuhfrjwRHpD8"
+ },
+ {
+  "name": "EBAB Personal Injury Lawyer",
+  "city": "Lloydminster",
+  "province": "AB",
+  "address": "2602 50 Ave, Lloydminster, AB T9V 2S3",
+  "phone": "+15876057003",
+  "rating": 5,
+  "count": 29,
+  "slug": "ebab-personal-injury-lawyer-lloydminster",
+  "website": "https://ebablaw.ca",
+  "lat": 53.2608751,
+  "lng": -110.0069261,
+  "categories": [
+   "Personal injury attorney",
+   "Civil law attorney",
+   "General practice attorney",
+   "Insurance attorney",
+   "Law firm",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.2608751%2C-110.0069261&query_place_id=ChIJCfLW53utCVMRTgUYr_kmbSA"
+ },
+ {
+  "name": "Share Lawyers Edmonton",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10665 Jasper Ave Unit 1430, Edmonton, AB T5J 3S9",
+  "phone": "+15873162949",
+  "rating": 5,
+  "count": 41,
+  "slug": "share-lawyers-edmonton-edmonton",
+  "website": "https://sharelawyers.com",
+  "lat": 53.5404944,
+  "lng": -113.5038738,
+  "categories": [
+   "Law firm",
+   "Employment attorney",
+   "Insurance attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5404944%2C-113.5038738&query_place_id=ChIJ41wPIAQjoFMRZnpWAn7JOFI"
+ },
+ {
+  "name": "Andrew F. Cao, KBL Law LLP",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "17318 106 Ave NW Fl 2, Edmonton, AB T5S 1H9",
+  "phone": "+17804895003",
+  "rating": 5,
+  "count": 657,
+  "slug": "andrew-f-cao-kbl-law-llp-edmonton",
+  "website": "https://www.facebook.com",
+  "lat": 53.5507997,
+  "lng": -113.62021589999999,
+  "categories": [
+   "Real estate attorney",
+   "Estate planning attorney",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5507997%2C-113.62021589999999&query_place_id=ChIJ6VLwFkAhoFMRh8mvzM7QzyU"
+ },
+ {
+  "name": "Lypkie Henderson",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "301, 316 Windermere Road NW, Windermere Blvd, Edmonton, AB T6W 2P3",
+  "phone": "+17806694544",
+  "rating": 4.9,
+  "count": 178,
+  "slug": "lypkie-henderson-edmonton",
+  "website": "https://www.lypkielaw.com",
+  "lat": 53.4403575,
+  "lng": -113.61894579999999,
+  "categories": [
+   "Law firm",
+   "Elder law attorney",
+   "Employment attorney",
+   "Estate planning attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.4403575%2C-113.61894579999999&query_place_id=ChIJVVUV90ofoFMRN2gVg0ei3Hs"
+ },
+ {
+  "name": "Prowse Barrette LLP",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10020 101A Ave NW #1450, Edmonton, AB T5J 3G2",
+  "phone": "+17804397171",
+  "rating": 4.4,
+  "count": 200,
+  "slug": "prowse-barrette-llp-edmonton",
+  "website": "https://prowsebarrette.com",
+  "lat": 53.5424964,
+  "lng": -113.49189159999999,
+  "categories": [
+   "Law firm",
+   "Employment attorney",
+   "Estate planning attorney",
+   "General practice attorney",
+   "Patent attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5424964%2C-113.49189159999999&query_place_id=ChIJab6TxzGjY0ERyHhpNfk344o"
+ },
+ {
+  "name": "Jurix Law",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "17920 105 Ave NW #200, Edmonton, AB T5S 2H5",
+  "phone": "+17809823045",
+  "rating": 5,
+  "count": 819,
+  "slug": "jurix-law-edmonton",
+  "website": "https://jurixlaw.ca",
+  "lat": 53.548972899999995,
+  "lng": -113.63124599999999,
+  "categories": [
+   "Law firm",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.548972899999995%2C-113.63124599999999&query_place_id=ChIJdWoRDighoFMRsESJKoG6GNc"
+ },
+ {
+  "name": "Vest Wills and Estates Lawyers - Edmonton",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10216 124 St #400, Edmonton, AB T5N 4A3",
+  "phone": "+15874423553",
+  "rating": 4.8,
+  "count": 25,
+  "slug": "vest-wills-and-estates-lawyers-edmonton-edmonton",
+  "website": "https://vestestatelawyers.com",
+  "lat": 53.5435902,
+  "lng": -113.5362538,
+  "categories": [
+   "Law firm",
+   "Estate litigation attorney",
+   "Estate planning attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5435902%2C-113.5362538&query_place_id=ChIJj_LicS8joFMRHetw2WetLKI"
+ },
+ {
+  "name": "Verhaeghe Law Office",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10525 170 St NW #203, Edmonton, AB T5P 4W2",
+  "phone": "+15874102500",
+  "rating": 4.5,
+  "count": 540,
+  "slug": "verhaeghe-law-office-edmonton",
+  "website": "https://freedomlaw.ca",
+  "lat": 53.5507564,
+  "lng": -113.61421969999999,
+  "categories": [
+   "Law firm",
+   "Civil law attorney",
+   "Attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5507564%2C-113.61421969999999&query_place_id=ChIJTTU_AOQgoFMRr2fX1fllFAM"
+ },
+ {
+  "name": "Nexus Legal",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "4512 99 St NW, Edmonton, AB T6E 5H5",
+  "phone": "+15878550008",
+  "rating": 5,
+  "count": 209,
+  "slug": "nexus-legal-edmonton",
+  "website": "https://www.nexuslegal.ca",
+  "lat": 53.4837067,
+  "lng": -113.4867512,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.4837067%2C-113.4867512&query_place_id=ChIJLQ6CMssYoFMRKtKnsI5oM1g"
+ },
+ {
+  "name": "Value Law Real Estate Lawyers",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10216 124 St #203, Edmonton, AB T5N 4A3",
+  "phone": "+17802979700",
+  "rating": 4.6,
+  "count": 97,
+  "slug": "value-law-real-estate-lawyers-edmonton",
+  "website": "https://valuelaw.ca",
+  "lat": 53.5437588,
+  "lng": -113.5364177,
+  "categories": [
+   "Real estate attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5437588%2C-113.5364177&query_place_id=ChIJZXqOhdsjoFMRdckJac-W-Q4"
+ },
+ {
+  "name": "Litco Law Injury & Employment Lawyers",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "8414 109 St NW Ste 230, Edmonton, AB T6G 1E2",
+  "phone": "+17803064372",
+  "rating": 4.8,
+  "count": 122,
+  "slug": "litco-law-injury-and-employment-lawyers-edmonton",
+  "website": "https://www.litcolaw.com",
+  "lat": 53.520479099999996,
+  "lng": -113.51264599999999,
+  "categories": [
+   "Personal injury attorney",
+   "Employment attorney",
+   "Law firm",
+   "Attorney",
+   "Legal services",
+   "Medical lawyer"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.520479099999996%2C-113.51264599999999&query_place_id=ChIJv8wF5KojoFMR__i1M7rBfAM"
+ },
+ {
+  "name": "Edmonton Accident Lawyers",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "11007 Jasper Ave #386, Edmonton, AB T5K 0K6",
+  "phone": "+17808868077",
+  "rating": 5,
+  "count": 17,
+  "slug": "edmonton-accident-lawyers-edmonton",
+  "website": "https://albertaaccidentlaw.com",
+  "lat": 53.5407535,
+  "lng": -113.5108348,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5407535%2C-113.5108348&query_place_id=ChIJyeYyHwAjoFMRWWDLlJjAQSw"
+ },
+ {
+  "name": "Braithwaite Boyle Accident Injury Law",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "11816 124 St, Edmonton, AB T5L 0M3",
+  "phone": "+17804519191",
+  "rating": 4.4,
+  "count": 86,
+  "slug": "braithwaite-boyle-accident-injury-law-edmonton",
+  "website": "https://www.accidentinjurylawyer.com",
+  "lat": 53.570927499999996,
+  "lng": -113.5363916,
+  "categories": [
+   "Personal injury attorney",
+   "Law firm",
+   "Attorney",
+   "Legal services",
+   "Medical lawyer",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.570927499999996%2C-113.5363916&query_place_id=ChIJy00iSOojoFMRt7qjOVcTpRg"
+ },
+ {
+  "name": "Strategic Criminal Defence Edmonton",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "9844 106 St, Edmonton, AB T5K 1B8",
+  "phone": "+15879307877",
+  "rating": 4.9,
+  "count": 164,
+  "slug": "strategic-criminal-defence-edmonton-edmonton",
+  "website": "https://www.strategiccriminaldefence.com",
+  "lat": 53.5369896,
+  "lng": -113.50341569999999,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5369896%2C-113.50341569999999&query_place_id=ChIJEXsVgTsioFMRx0PHBHdzLDQ"
+ },
+ {
+  "name": "Dawson Criminal Defence - Edmonton",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "9924 106 St #300, Edmonton, AB T5K 1G4",
+  "phone": "+15878470531",
+  "rating": 4.6,
+  "count": 17,
+  "slug": "dawson-criminal-defence-edmonton-edmonton",
+  "website": "https://www.dawsondefence.com",
+  "lat": 53.537977999999995,
+  "lng": -113.5032727,
+  "categories": [
+   "Criminal justice attorney",
+   "Law firm",
+   "Attorney",
+   "Legal services",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.537977999999995%2C-113.5032727&query_place_id=ChIJQTGj_jgioFMRvUklvxoZEQs"
+ },
+ {
+  "name": "King Defence",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10020 101A Ave NW, Edmonton, AB T5J 3G2",
+  "phone": "+17802216928",
+  "rating": 4.5,
+  "count": 26,
+  "slug": "king-defence-edmonton",
+  "website": "https://www.kingdefence.ca",
+  "lat": 53.542538199999996,
+  "lng": -113.49189159999999,
+  "categories": [
+   "Criminal justice attorney",
+   "Attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.542538199999996%2C-113.49189159999999&query_place_id=ChIJS3ma7kUioFMROBMG1i_n9YU"
+ },
+ {
+  "name": "Spectrum Family Lawyers - Edmonton",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10216 124 St #205, Edmonton, AB T5N 4A3",
+  "phone": "+17807560076",
+  "rating": 4.4,
+  "count": 116,
+  "slug": "spectrum-family-lawyers-edmonton-edmonton",
+  "website": "https://www.spectrumfamilylaw.ca",
+  "lat": 53.5437588,
+  "lng": -113.5364177,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5437588%2C-113.5364177&query_place_id=ChIJq6pqGisioFMRm2oLSccxzoA"
+ },
+ {
+  "name": "Devgun Law",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "5241 Calgary Trl NW #602, Edmonton, AB T6H 5G8",
+  "phone": "+17802501486",
+  "rating": 4.4,
+  "count": 117,
+  "slug": "devgun-law-edmonton",
+  "website": "https://www.devgunlawoffice.com",
+  "lat": 53.4902167,
+  "lng": -113.4935416,
+  "categories": [
+   "Family law attorney",
+   "Estate planning attorney",
+   "Immigration attorney",
+   "Mediation service",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.4902167%2C-113.4935416&query_place_id=ChIJz1elkMEYoFMRI0YItHI3-z8"
+ },
+ {
+  "name": "Alberta Law Office",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "551 Mistatim Way NW #210, Edmonton, AB T6V 0M9",
+  "phone": "+17804512959",
+  "rating": 4.9,
+  "count": 143,
+  "slug": "alberta-law-office-edmonton",
+  "website": "https://www.albertalawoffice.ca",
+  "lat": 53.60196,
+  "lng": -113.58149999999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Lawyers association",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.60196%2C-113.58149999999999&query_place_id=ChIJPVIJiTUloFMRrzchY9wQxdU"
+ },
+ {
+  "name": "The Divorce Company",
+  "city": "Edmonton",
+  "province": "AB",
+  "address": "10235 111 St NW #4, Edmonton, AB T5K 2V5",
+  "phone": "+17809900407",
+  "rating": 4.7,
+  "count": 221,
+  "slug": "the-divorce-company-edmonton",
+  "website": "https://thedivorcecompany.ca",
+  "lat": 53.5439906,
+  "lng": -113.51185339999999,
+  "categories": [
+   "Divorce service",
+   "Legal services",
+   "Mediation service"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=53.5439906%2C-113.51185339999999&query_place_id=ChIJmaxtPisioFMRDhN09tWqmk8"
+ },
+ {
+  "name": "Forum Law LLP Calgary",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "Calgary Place, Suite 710, 355 4 Ave SW Tower II, Calgary, AB T2P 0J1",
+  "phone": "+15873297166",
+  "rating": 5,
+  "count": 72,
+  "slug": "forum-law-llp-calgary-calgary",
+  "website": "https://www.forumlaw.ca",
+  "lat": 51.049279299999995,
+  "lng": -114.06974489999999,
+  "categories": [
+   "Law firm",
+   "Business attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.049279299999995%2C-114.06974489999999&query_place_id=ChIJ4-I-8_lvcVMREE045uihBgw"
+ },
+ {
+  "name": "Ivy Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "1212 31 Ave NE Ste 202, Calgary, AB T2E 7S8",
+  "phone": "+15873295310",
+  "rating": 4.9,
+  "count": 58,
+  "slug": "ivy-law-calgary",
+  "website": "https://ivylaw.ca",
+  "lat": 51.080931,
+  "lng": -114.03113769999999,
+  "categories": [
+   "Criminal justice attorney",
+   "Business attorney",
+   "Civil law attorney",
+   "Estate planning attorney",
+   "Family law attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.080931%2C-114.03113769999999&query_place_id=ChIJKxlwfUJlcVMRhOLu80DYex8"
+ },
+ {
+  "name": "Kahane Law Office",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "7309 Flint Rd SE, Calgary, AB T2H 1G3",
+  "phone": "+14032258810",
+  "rating": 4.5,
+  "count": 554,
+  "slug": "kahane-law-office-calgary",
+  "website": "https://kahanelaw.com",
+  "lat": 50.9875768,
+  "lng": -114.0658921,
+  "categories": [
+   "Law firm",
+   "Divorce lawyer",
+   "Employment attorney",
+   "Estate planning attorney",
+   "Family law attorney",
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.9875768%2C-114.0658921&query_place_id=ChIJY6zpL-NwcVMRBNjQf0vegQk"
+ },
+ {
+  "name": "Gusto Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "110 11 Ave SW Ste 206, Calgary, AB T2R 0B8",
+  "phone": "+14039888382",
+  "rating": 5,
+  "count": 31,
+  "slug": "gusto-law-calgary",
+  "website": "https://gustolaw.ca",
+  "lat": 51.0427106,
+  "lng": -114.064263,
+  "categories": [
+   "Attorney",
+   "Business attorney",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0427106%2C-114.064263&query_place_id=ChIJwYJInipxcVMRtTXwd1o2PDE"
+ },
+ {
+  "name": "Neumann Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "4620 Manilla Rd SE Office 1A, Calgary, AB T2G 4B7",
+  "phone": "+14034760521",
+  "rating": 5,
+  "count": 39,
+  "slug": "neumann-law-calgary",
+  "website": "https://www.ecnlaw.ca",
+  "lat": 51.0122119,
+  "lng": -114.0499947,
+  "categories": [
+   "Legal services",
+   "Business attorney",
+   "Estate planning attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0122119%2C-114.0499947&query_place_id=ChIJgaElNLVxcVMR99CnjrspOiE"
+ },
+ {
+  "name": "Calgary Litigation Employment Lawyers",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "903 8 Ave SW #900, Calgary, AB T2P 1L7",
+  "phone": "+15875232005",
+  "rating": 5,
+  "count": 15,
+  "slug": "calgary-litigation-employment-lawyers-calgary",
+  "website": "https://www.calgarylitigation.com",
+  "lat": 51.045801999999995,
+  "lng": -114.08172499999999,
+  "categories": [
+   "Employment attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.045801999999995%2C-114.08172499999999&query_place_id=ChIJTaWBWdRvcVMRiRV1Z9SFIvA"
+ },
+ {
+  "name": "Modern Wills Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "638 11 Ave SW #200, Calgary, AB AB T2R 0E2",
+  "phone": "+15879972202",
+  "rating": 5,
+  "count": 47,
+  "slug": "modern-wills-law-calgary",
+  "website": "https://www.modernwills.com",
+  "lat": 51.0429453,
+  "lng": -114.07604239999999,
+  "categories": [
+   "Law firm",
+   "Estate planning attorney",
+   "Legal services",
+   "Probate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0429453%2C-114.07604239999999&query_place_id=ChIJn1NXEMpxcVMRi957sV_AfBk"
+ },
+ {
+  "name": "Jade Sunrise Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "1110 Centre St N #500, Calgary, AB T2E 2R2",
+  "phone": "+14034563977",
+  "rating": 4.9,
+  "count": 127,
+  "slug": "jade-sunrise-law-calgary",
+  "website": "https://jadesunriselaw.com",
+  "lat": 51.0618573,
+  "lng": -114.06216529999999,
+  "categories": [
+   "Law firm",
+   "Administrative attorney",
+   "Business attorney",
+   "Employment attorney",
+   "Estate planning attorney",
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0618573%2C-114.06216529999999&query_place_id=ChIJXwItqiJvcVMR87r7SH5aUYo"
+ },
+ {
+  "name": "Bridgestone Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "1201 5 St SW #202, Calgary, AB T2P 0Y6",
+  "phone": "+14038897985",
+  "rating": 5,
+  "count": 47,
+  "slug": "bridgestone-law-calgary",
+  "website": "https://www.bridgestonelaw.ca",
+  "lat": 51.0413771,
+  "lng": -114.0744185,
+  "categories": [
+   "Estate planning attorney",
+   "Family law attorney",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0413771%2C-114.0744185&query_place_id=ChIJ004rS7JxcVMRes6H1QXEfWI"
+ },
+ {
+  "name": "Yanko Popovic Sidhu",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "300 Manning Rd NE, Calgary, AB T2E 8K4",
+  "phone": "+14032620262",
+  "rating": 4.7,
+  "count": 149,
+  "slug": "yanko-popovic-sidhu-calgary",
+  "website": "https://www.yanko.ca",
+  "lat": 51.0542508,
+  "lng": -114.01664489999999,
+  "categories": [
+   "Personal injury attorney",
+   "Insurance attorney",
+   "Law firm",
+   "Attorney",
+   "Medical lawyer"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0542508%2C-114.01664489999999&query_place_id=ChIJj1p4TMt6cVMRZfNnsVmetCs"
+ },
+ {
+  "name": "Law Fifty One LLP",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "1215 13 St SE #202, Calgary, AB T2G 3J4",
+  "phone": "+14034576727",
+  "rating": 4.8,
+  "count": 40,
+  "slug": "law-fifty-one-llp-calgary",
+  "website": "https://www.lawfiftyone.com",
+  "lat": 51.038211399999994,
+  "lng": -114.03402349999999,
+  "categories": [
+   "Personal injury attorney",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.038211399999994%2C-114.03402349999999&query_place_id=ChIJifxjvTpxcVMRlt_6WW8YYJE"
+ },
+ {
+  "name": "Blain Legal",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "2710 17 Ave SE #770, Calgary, AB T2A 0P6",
+  "phone": "+14032353838",
+  "rating": 4.8,
+  "count": 81,
+  "slug": "blain-legal-calgary",
+  "website": "https://www.blainlegal.com",
+  "lat": 51.0380859,
+  "lng": -113.9973285,
+  "categories": [
+   "Personal injury attorney",
+   "Estate planning attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0380859%2C-113.9973285&query_place_id=ChIJFWOfq8J6cVMRHhAbri4VDCI"
+ },
+ {
+  "name": "Strategic Criminal Defence",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "396 11 Ave SW Ste 610, Calgary, AB T2R 0C5",
+  "phone": "+14037196410",
+  "rating": 5,
+  "count": 872,
+  "slug": "strategic-criminal-defence-calgary",
+  "website": "https://www.strategiccriminaldefence.com",
+  "lat": 51.0428954,
+  "lng": -114.0710776,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0428954%2C-114.0710776&query_place_id=ChIJYy-vnOJvcVMRJ9Qi7pmxOvI"
+ },
+ {
+  "name": "Bitzer Criminal Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "160 Quarry Pk Blvd S E Ste 300, Calgary, AB T2C 3G3",
+  "phone": "+14034719699",
+  "rating": 4.7,
+  "count": 58,
+  "slug": "bitzer-criminal-law-calgary",
+  "website": "https://www.bitzercriminallaw.ca",
+  "lat": 50.9642464,
+  "lng": -114.0098281,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.9642464%2C-114.0098281&query_place_id=ChIJ-f-_qkt3cVMRndiOJmDoi7A"
+ },
+ {
+  "name": "Spectrum Family Law - Calgary",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "396 11 Ave SW Suite 720, Calgary, AB T2R 0C5",
+  "phone": "+14034520043",
+  "rating": 4.6,
+  "count": 66,
+  "slug": "spectrum-family-law-calgary-calgary",
+  "website": "https://www.spectrumfamilylaw.ca",
+  "lat": 51.0428954,
+  "lng": -114.0710776,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0428954%2C-114.0710776&query_place_id=ChIJZXQ50TVxcVMRIHswHz9WM9E"
+ },
+ {
+  "name": "Divorce Easy - Calgary Divorce Experts",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "5723 10 St NE Unit 406, Calgary, AB T2E 8W7",
+  "phone": "+14037747220",
+  "rating": 4.7,
+  "count": 152,
+  "slug": "divorce-easy-calgary-divorce-experts-calgary",
+  "website": "https://divorceeasy.ca",
+  "lat": 51.1046475,
+  "lng": -114.03894299999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Mediation service",
+   "Paralegal services provider"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.1046475%2C-114.03894299999999&query_place_id=ChIJY8kV5sJucVMRRZbHj0uw2Bg"
+ },
+ {
+  "name": "MacLean Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "West Tower Bankers Hall, 888 3 St SW 10th Floor, Calgary, AB T2P 5C5",
+  "phone": "+15877798011",
+  "rating": 4.5,
+  "count": 49,
+  "slug": "maclean-law-calgary",
+  "website": "https://macleanfamilylaw.ca",
+  "lat": 51.045199,
+  "lng": -114.06884699999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Elder law attorney",
+   "Estate litigation attorney",
+   "Estate planning attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.045199%2C-114.06884699999999&query_place_id=ChIJyzncYflvcVMRYiR-X-I9-R8"
+ },
+ {
+  "name": "Russell Alexander Collaborative Family Lawyers",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "144 4 Ave SW Unit 2114, Calgary, AB T2P 3N4",
+  "phone": "+15876024808",
+  "rating": 5,
+  "count": 13,
+  "slug": "russell-alexander-collaborative-family-lawyers-calgary",
+  "website": "https://www.russellalexander.com",
+  "lat": 51.0495708,
+  "lng": -114.06471069999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Law firm",
+   "Attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0495708%2C-114.06471069999999&query_place_id=ChIJTTU3Pu9vcVMRGvQUdbVo8LA"
+ },
+ {
+  "name": "Jones Divorce and Family Law",
+  "city": "Calgary",
+  "province": "AB",
+  "address": "639 5 Ave SW #1400, Calgary, AB T2P 0M9",
+  "phone": "+15873938070",
+  "rating": 4.4,
+  "count": 66,
+  "slug": "jones-divorce-and-family-law-calgary",
+  "website": "https://jonesdivorcelaw.com",
+  "lat": 51.0484989,
+  "lng": -114.07569029999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Law firm",
+   "Mediation service"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=51.0484989%2C-114.07569029999999&query_place_id=ChIJn5DlfhdwcVMRC8D1p4R3fKI"
+ },
+ {
+  "name": "SHIMON SEGAL CRIMINAL LAWYER",
+  "city": "Winnipeg",
+  "province": "MB",
+  "address": "155 Carlton St #1620, Winnipeg, MB R3C 3H8",
+  "phone": "+14314511630",
+  "rating": 4.8,
+  "count": 134,
+  "slug": "shimon-segal-criminal-lawyer-winnipeg-2",
+  "website": "https://www.segallaw.ca",
+  "lat": 49.8889023,
+  "lng": -97.143463,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8889023%2C-97.143463&query_place_id=ChIJVViMr8dx6lIRsLGFMH-Bnfw"
+ },
+ {
+  "name": "PROGRESSIVE LEGAL SOLUTIONS LLP",
+  "city": "Winnipeg",
+  "province": "MB",
+  "address": "201 Portage Ave E #1800, Winnipeg, MB R3B 3K6",
+  "phone": "+14313379477",
+  "rating": 5,
+  "count": 10,
+  "slug": "progressive-legal-solutions-llp-winnipeg",
+  "website": "https://www.plslaw.ca",
+  "lat": 49.8957719,
+  "lng": -97.13931509999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8957719%2C-97.13931509999999&query_place_id=ChIJSRy0-11x6lIR0PH8F9Dnkds"
+ },
+ {
+  "name": "Contrast Law",
+  "city": "Oak Bluff",
+  "province": "MB",
+  "address": "105 Fort Whyte Way #100, Oak Bluff, MB R4G 0B1",
+  "phone": "+12048084400",
+  "rating": 5,
+  "count": 139,
+  "slug": "contrast-law-oak-bluff",
+  "website": "https://contrastlaw.ca",
+  "lat": 49.8123374,
+  "lng": -97.2336162,
+  "categories": [
+   "Estate planning attorney",
+   "Business attorney",
+   "Elder law attorney",
+   "Attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8123374%2C-97.2336162&query_place_id=ChIJ7UpW4i4L6lIRbJULO7FB4MU"
+ },
+ {
+  "name": "Ellan Law Corporation",
+  "city": "Winnipeg",
+  "province": "MB",
+  "address": "431 Century St, Winnipeg, MB R3J 1J9",
+  "phone": "+14314583526",
+  "rating": 4.9,
+  "count": 40,
+  "slug": "ellan-law-corporation-winnipeg",
+  "website": "https://law.theellangroup.com",
+  "lat": 49.8880191,
+  "lng": -97.20531749999999,
+  "categories": [
+   "Law firm",
+   "Business attorney",
+   "Civil law attorney",
+   "Family law attorney",
+   "Notary public",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8880191%2C-97.20531749999999&query_place_id=ChIJfUSxH93fwVIRw-isoAJ_KLU"
+ },
+ {
+  "name": "Robertson Shypit Soble Wood",
+  "city": "Winnipeg",
+  "province": "MB",
+  "address": "1555 St Mary's Rd #202, Winnipeg, MB R2M 5L9",
+  "phone": "+12042576061",
+  "rating": 4.5,
+  "count": 118,
+  "slug": "robertson-shypit-soble-wood-winnipeg",
+  "website": "https://rsswlawyers.com",
+  "lat": 49.82387,
+  "lng": -97.11366389999999,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.82387%2C-97.11366389999999&query_place_id=ChIJ0RosVmx26lIRmxpkZA7O6iM"
+ },
+ {
+  "name": "Eric Wach Law",
+  "city": "Winnipeg",
+  "province": "MB",
+  "address": "430 River Ave #4, Winnipeg, MB R3L 0C6",
+  "phone": "+12042988248",
+  "rating": 4.9,
+  "count": 19,
+  "slug": "eric-wach-law-winnipeg",
+  "website": "https://www.wachlaw.com",
+  "lat": 49.879514699999994,
+  "lng": -97.1450024,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.879514699999994%2C-97.1450024&query_place_id=ChIJ4095oKJx6lIRr6QpMU3xzxs"
+ },
+ {
+  "name": "Britannia Law",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "34 W 7th Ave Unit 401, Vancouver, BC V5Y 1L6",
+  "phone": "+17786786250",
+  "rating": 5,
+  "count": 64,
+  "slug": "britannia-law-vancouver",
+  "website": "https://www.britannialaw.ca",
+  "lat": 49.264506999999995,
+  "lng": -123.10585189999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.264506999999995%2C-123.10585189999999&query_place_id=ChIJPa6fUfVzhlQRLNM2aOz4F7k"
+ },
+ {
+  "name": "AMR Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "355 Burrard St #1770, Vancouver, BC V6C 2G8",
+  "phone": "+16046769600",
+  "rating": 5,
+  "count": 29,
+  "slug": "amr-law-corporation-vancouver",
+  "website": "https://amrlawcorp.com",
+  "lat": 49.2874493,
+  "lng": -123.11704479999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2874493%2C-123.11704479999999&query_place_id=ChIJrwaElgVxhlQR0_oBJO-3LTk"
+ },
+ {
+  "name": "Voyer Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "134 Abbott St Ste 403, Vancouver, BC V6B 2K4",
+  "phone": "+16042309293",
+  "rating": 4.9,
+  "count": 66,
+  "slug": "voyer-law-corporation-vancouver",
+  "website": "https://voyerlaw.com",
+  "lat": 49.2840955,
+  "lng": -123.106071,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2840955%2C-123.106071&query_place_id=ChIJVVmCYnhxhlQR7YSpm2GDrf8"
+ },
+ {
+  "name": "Acumen Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "114 E 7th Ave #215, Vancouver, BC V5T 1M6",
+  "phone": "+16046858889",
+  "rating": 4.5,
+  "count": 627,
+  "slug": "acumen-law-corporation-vancouver",
+  "website": "https://www.vancouvercriminallaw.com",
+  "lat": 49.2645434,
+  "lng": -123.10240089999999,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2645434%2C-123.10240089999999&query_place_id=ChIJHc2KpH1xhlQRVYZh9PkzPIE"
+ },
+ {
+  "name": "Ackah Business Immigration Lawyer Vancouver",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "744 W Hastings St #400, Vancouver, BC V6C 1A5",
+  "phone": "+16049231357",
+  "rating": 4.8,
+  "count": 80,
+  "slug": "ackah-business-immigration-lawyer-vancouver-vancouver",
+  "website": "https://www.ackahlaw.com",
+  "lat": 49.285672999999996,
+  "lng": -123.1149389,
+  "categories": [
+   "Immigration attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.285672999999996%2C-123.1149389&query_place_id=ChIJG4EG2AdxhlQRUbaZQpv9lcE"
+ },
+ {
+  "name": "Vest Wills and Estates Lawyers - Vancouver",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "134 Abbott St #301, Vancouver, BC V6B 2K4",
+  "phone": "+16042567152",
+  "rating": 5,
+  "count": 20,
+  "slug": "vest-wills-and-estates-lawyers-vancouver-vancouver",
+  "website": "https://www.vestestatelawyers.com",
+  "lat": 49.2840955,
+  "lng": -123.106071,
+  "categories": [
+   "Estate planning attorney",
+   "Estate litigation attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2840955%2C-123.106071&query_place_id=ChIJdwh6lbJxhlQR9B8gIwQ5EME"
+ },
+ {
+  "name": "Yaletown Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "1228 Hamilton St #301, Vancouver, BC V6B 6L2",
+  "phone": "+16046843323",
+  "rating": 5,
+  "count": 15,
+  "slug": "yaletown-law-corporation-vancouver",
+  "website": "https://yaletownlaw.ca",
+  "lat": 49.2743299,
+  "lng": -123.12319559999999,
+  "categories": [
+   "General practice attorney",
+   "Estate planning attorney",
+   "Notary public",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2743299%2C-123.12319559999999&query_place_id=ChIJQYw0R9ZzhlQRDjbboMYjsd4"
+ },
+ {
+  "name": "Open Door Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "1030 Denman St Unit 125, Vancouver, BC V6G 2M6",
+  "phone": "+16046893667",
+  "rating": 4.4,
+  "count": 19,
+  "slug": "open-door-law-corporation-vancouver",
+  "website": "https://www.opendoorlaw.com",
+  "lat": 49.2886719,
+  "lng": -123.1385627,
+  "categories": [
+   "Law firm",
+   "Estate planning attorney",
+   "General practice attorney",
+   "Legal services",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2886719%2C-123.1385627&query_place_id=ChIJaVfhKyZyhlQRWow5baFWAyw"
+ },
+ {
+  "name": "Bahar M. Law Corporation",
+  "city": "West Vancouver",
+  "province": "BC",
+  "address": "1868 Marine Dr #203, West Vancouver, BC V7V 1J6",
+  "phone": "+16049884155",
+  "rating": 5,
+  "count": 288,
+  "slug": "bahar-m-law-corporation-west-vancouver",
+  "website": "https://www.bmlawcorp.com",
+  "lat": 49.3284902,
+  "lng": -123.16360189999999,
+  "categories": [
+   "Real estate attorney",
+   "Business to business service",
+   "General practice attorney",
+   "Law firm",
+   "Attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.3284902%2C-123.16360189999999&query_place_id=ChIJZ14mnEdwhlQRyHLKMChDARQ"
+ },
+ {
+  "name": "John Mickelson Law Corporation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "1231 Pacific Blvd Unit 322, Vancouver, BC V6B 2S2",
+  "phone": "+16046840040",
+  "rating": 4.5,
+  "count": 41,
+  "slug": "john-mickelson-law-corporation-vancouver",
+  "website": "https://www.personalinjurylawbc.com",
+  "lat": 49.2740213,
+  "lng": -123.12278509999999,
+  "categories": [
+   "Personal injury attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2740213%2C-123.12278509999999&query_place_id=ChIJt5SL9dZzhlQR_3PpY7IAtPI"
+ },
+ {
+  "name": "Collins Cullen Thom",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "750 W Broadway #1316, Vancouver, BC V5Z 1J3",
+  "phone": "+16047302678",
+  "rating": 4.8,
+  "count": 15,
+  "slug": "collins-cullen-thom-vancouver",
+  "website": "https://www.collinscullen.com",
+  "lat": 49.2630111,
+  "lng": -123.1211867,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2630111%2C-123.1211867&query_place_id=ChIJEWPtkMNzhlQRiI3lxxwEJSE"
+ },
+ {
+  "name": "Filkow Law Vancouver",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "450 SW Marine Dr #510, Vancouver, BC V5X 0C3",
+  "phone": "+16043300614",
+  "rating": 4.7,
+  "count": 170,
+  "slug": "filkow-law-vancouver-vancouver",
+  "website": "https://filkowlaw.com",
+  "lat": 49.2100984,
+  "lng": -123.11546369999999,
+  "categories": [
+   "Criminal justice attorney",
+   "Law firm",
+   "Attorney",
+   "Legal services",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2100984%2C-123.11546369999999&query_place_id=ChIJ9WP32tZzhlQRL_4sOlxpN10"
+ },
+ {
+  "name": "Sarah Leamon Law Group",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "325 Howe St #608, Vancouver, BC V6C 1G9",
+  "phone": "+16042394742",
+  "rating": 4.4,
+  "count": 153,
+  "slug": "sarah-leamon-law-group-vancouver",
+  "website": "https://www.sarahleamonlaw.com",
+  "lat": 49.2865079,
+  "lng": -123.11426089999999,
+  "categories": [
+   "Criminal justice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2865079%2C-123.11426089999999&query_place_id=ChIJHWv0XRhxhlQRDHLI7eaDG74"
+ },
+ {
+  "name": "Legalbird | Family and Civil Litigation",
+  "city": "Vancouver",
+  "province": "BC",
+  "address": "6969 Victoria Dr, Vancouver, BC V5P 3Y7",
+  "phone": "+16049230367",
+  "rating": 5,
+  "count": 13,
+  "slug": "legalbird-family-and-civil-litigation-vancouver",
+  "website": "https://www.legalbird.ca",
+  "lat": 49.2207727,
+  "lng": -123.0660374,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2207727%2C-123.0660374&query_place_id=ChIJ014qscB1hlQRhtfeDyCqMFA"
+ },
+ {
+  "name": "Wozniak & Walker",
+  "city": "Kamloops",
+  "province": "BC",
+  "address": "533 Nicola St, Kamloops, BC V2C 2V1",
+  "phone": "+12503746226",
+  "rating": 4.5,
+  "count": 53,
+  "slug": "wozniak-and-walker-kamloops",
+  "website": "https://www.wozniakwalker.ca",
+  "lat": 50.6721286,
+  "lng": -120.328549,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.6721286%2C-120.328549&query_place_id=ChIJoSuu36wtflMRfhTmyKGo2Fs"
+ },
+ {
+  "name": "Watson & Haines",
+  "city": "Kamloops",
+  "province": "BC",
+  "address": "206 Seymour St #103, Kamloops, BC V2C 6P5",
+  "phone": "+12503728803",
+  "rating": 4.6,
+  "count": 20,
+  "slug": "watson-and-haines-kamloops",
+  "website": "https://www.watsonhaines.ca",
+  "lat": 50.675052099999995,
+  "lng": -120.3363212,
+  "categories": [
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.675052099999995%2C-120.3363212&query_place_id=ChIJWyUk3VQsflMRU7ykW0qRgkY"
+ },
+ {
+  "name": "Ricalton Law",
+  "city": "Kamloops",
+  "province": "BC",
+  "address": "619 Victoria St #306, Kamloops, BC V2C 6W7",
+  "phone": "+17786962193",
+  "rating": 5,
+  "count": 20,
+  "slug": "ricalton-law-kamloops",
+  "website": "https://ricaltonlaw.com",
+  "lat": 50.675675399999996,
+  "lng": -120.32659079999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=50.675675399999996%2C-120.32659079999999&query_place_id=ChIJs4TMnVstflMRykTLIEXNOw8"
+ },
+ {
+  "name": "Warsh Law",
+  "city": "Nanaimo",
+  "province": "BC",
+  "address": "335 Wesley St #109, Nanaimo, BC V9R 2T5",
+  "phone": "+12507410003",
+  "rating": 4.4,
+  "count": 65,
+  "slug": "warsh-law-nanaimo",
+  "website": "https://warshlaw.com",
+  "lat": 49.164729,
+  "lng": -123.94099609999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Estate planning attorney",
+   "Law firm",
+   "Attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.164729%2C-123.94099609999999&query_place_id=ChIJpX628-KjiFQREPY7NrmNC14"
+ },
+ {
+  "name": "Duncan Allen Law LLP",
+  "city": "Nanaimo",
+  "province": "BC",
+  "address": "235 Bastion St #405, Nanaimo, BC V9R 3A3",
+  "phone": "+12505911055",
+  "rating": 4.5,
+  "count": 42,
+  "slug": "duncan-allen-law-llp-nanaimo",
+  "website": "https://www.duncanallenlaw.com",
+  "lat": 49.1660797,
+  "lng": -123.93790539999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Law firm",
+   "Attorney",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1660797%2C-123.93790539999999&query_place_id=ChIJUQAFEeOjiFQRVScB3JuweyA"
+ },
+ {
+  "name": "Brook Law",
+  "city": "Nanaimo",
+  "province": "BC",
+  "address": "75 Front St Unit 206, Nanaimo, BC V9R 5H9",
+  "phone": "+12507542529",
+  "rating": 4.4,
+  "count": 19,
+  "slug": "brook-law-nanaimo",
+  "website": "https://www.brooklawnanaimo.com",
+  "lat": 49.1674809,
+  "lng": -123.93695729999999,
+  "categories": [
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1674809%2C-123.93695729999999&query_place_id=ChIJJWQY7VihiFQR1SI2UBmSIog"
+ },
+ {
+  "name": "Mid Island Law",
+  "city": "Nanaimo",
+  "province": "BC",
+  "address": "1611 Bowen Rd #3, Nanaimo, BC V9S 1G5",
+  "phone": "+12362396773",
+  "rating": 5,
+  "count": 10,
+  "slug": "mid-island-law-nanaimo",
+  "website": "https://www.midislandlaw.ca",
+  "lat": 49.178149499999996,
+  "lng": -123.97431599999999,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Elder law attorney",
+   "Estate planning attorney",
+   "Law firm",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.178149499999996%2C-123.97431599999999&query_place_id=ChIJd5STwF5xhlQR5JwtF6AlyqU"
+ },
+ {
+  "name": "Collingwood Law Office",
+  "city": "Richmond",
+  "province": "BC",
+  "address": "5811 Cooney Rd. S401, Richmond, BC V6X 3M1",
+  "phone": "+16044342977",
+  "rating": 4.5,
+  "count": 15,
+  "slug": "collingwood-law-office-richmond",
+  "website": "https://www.collingwoodlawoffice.com",
+  "lat": 49.1718244,
+  "lng": -123.1317893,
+  "categories": [
+   "Attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1718244%2C-123.1317893&query_place_id=ChIJCbJ4Y5d2hlQRCFIk7Hoamqc"
+ },
+ {
+  "name": "Librus Legal",
+  "city": "Richmond",
+  "province": "BC",
+  "address": "6081 Number 3 Rd #707, Richmond, BC V6Y 2B2",
+  "phone": "+17788839682",
+  "rating": 5,
+  "count": 35,
+  "slug": "librus-legal-richmond",
+  "website": "https://librus.legal",
+  "lat": 49.169583599999996,
+  "lng": -123.13693649999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.169583599999996%2C-123.13693649999999&query_place_id=ChIJG_ZASLQLhlQRJIzGcj-9UJ4"
+ },
+ {
+  "name": "Pun & Jiang Law Corporation",
+  "city": "Richmond",
+  "province": "BC",
+  "address": "3820 Cessna Dr #340, Richmond, BC V7B 0A2",
+  "phone": "+16042140536",
+  "rating": 4.6,
+  "count": 10,
+  "slug": "pun-and-jiang-law-corporation-richmond",
+  "website": "https://punjianglaw.com",
+  "lat": 49.1858826,
+  "lng": -123.1438302,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1858826%2C-123.1438302&query_place_id=ChIJU4TUn4V1hlQRDi3kCFo9E-8"
+ },
+ {
+  "name": "Krentz & Hedman",
+  "city": "Abbotsford",
+  "province": "BC",
+  "address": "2975 Gladwin Rd #202, Abbotsford, BC V2T 5T4",
+  "phone": "+16048505036",
+  "rating": 4.8,
+  "count": 20,
+  "slug": "krentz-and-hedman-abbotsford",
+  "website": "https://www.khlaw.ca",
+  "lat": 49.0562775,
+  "lng": -122.31598579999999,
+  "categories": [
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.0562775%2C-122.31598579999999&query_place_id=ChIJD4xnYUQ1hFQROfjGUyT7nlA"
+ },
+ {
+  "name": "Clarity Family Law",
+  "city": "Abbotsford",
+  "province": "BC",
+  "address": "33771 George Ferguson Wy 630 A, Abbotsford, BC V2S 2M5",
+  "phone": "+16042102462",
+  "rating": 4.6,
+  "count": 17,
+  "slug": "clarity-family-law-abbotsford",
+  "website": "https://www.clarityfamilylaw.ca",
+  "lat": 49.050350699999996,
+  "lng": -122.29002039999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.050350699999996%2C-122.29002039999999&query_place_id=ChIJWSrXcZs1hFQRE_-WE3U3i10"
+ },
+ {
+  "name": "Downtown Abby Lawyers",
+  "city": "Abbotsford",
+  "province": "BC",
+  "address": "33775 Essendene Ave, Abbotsford, BC V2S 2H1",
+  "phone": "+16048521682",
+  "rating": 4.9,
+  "count": 12,
+  "slug": "downtown-abby-lawyers-abbotsford",
+  "website": "https://www.downtownabbylawyers.com",
+  "lat": 49.049244699999996,
+  "lng": -122.28976019999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.049244699999996%2C-122.28976019999999&query_place_id=ChIJRTrzmvNLhFQRbZ6AMuEzNtk"
+ },
+ {
+  "name": "ROXANNA SABIR LAW CORPORATION",
+  "city": "Abbotsford",
+  "province": "BC",
+  "address": "2539 Montrose Ave #320, Abbotsford, BC V2S 3T4",
+  "phone": "+17782411633",
+  "rating": 4.8,
+  "count": 22,
+  "slug": "roxanna-sabir-law-corporation-abbotsford",
+  "website": "https://www.roxannasabirlaw.com",
+  "lat": 49.0479276,
+  "lng": -122.2905875,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.0479276%2C-122.2905875&query_place_id=ChIJhW8jl51KhFQRMoPWWMni9KM"
+ },
+ {
+  "name": "Murphy Battista LLP - Kelowna",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "1708 Dolphin Ave Unit 804, Kelowna, BC V1Y 9S4",
+  "phone": "+12509797230",
+  "rating": 5,
+  "count": 24,
+  "slug": "murphy-battista-llp-kelowna-kelowna",
+  "website": "https://www.murphybattista.com",
+  "lat": 49.8795985,
+  "lng": -119.4604746,
+  "categories": [
+   "Law firm",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8795985%2C-119.4604746&query_place_id=ChIJr7PzXq_0fVMRkL2mMVrY0Uw"
+ },
+ {
+  "name": "FH&P Lawyers",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "400, 1628 Dickson Ave Landmark 4, Kelowna, BC V1Y 9X1",
+  "phone": "+12507624222",
+  "rating": 4.4,
+  "count": 127,
+  "slug": "fh-and-p-lawyers-kelowna",
+  "website": "https://www.fhplawyers.com",
+  "lat": 49.8815472,
+  "lng": -119.4617936,
+  "categories": [
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8815472%2C-119.4617936&query_place_id=ChIJpYshXq_0fVMR7S6UdMV41bM"
+ },
+ {
+  "name": "Kimmitt Wrzesniewski",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "1353 Ellis St #301, Kelowna, BC V1Y 1Z9",
+  "phone": "+12507636441",
+  "rating": 4.7,
+  "count": 35,
+  "slug": "kimmitt-wrzesniewski-kelowna",
+  "website": "https://www.kimmitt.ca",
+  "lat": 49.890095699999996,
+  "lng": -119.4930473,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.890095699999996%2C-119.4930473&query_place_id=ChIJNTrv-qf0fVMR_v6d4UhT6Sw"
+ },
+ {
+  "name": "Benson Law LLP",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "270 Hwy 33, Kelowna, BC V1X 1X7",
+  "phone": "+12504910206",
+  "rating": 4.4,
+  "count": 48,
+  "slug": "benson-law-llp-kelowna",
+  "website": "https://www.bensonlawllp.com",
+  "lat": 49.889340399999995,
+  "lng": -119.39056819999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.889340399999995%2C-119.39056819999999&query_place_id=ChIJ77JGxKZIc0ERmmJa0AfLaXY"
+ },
+ {
+  "name": "Price-Stephens Family Law",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "1630 Pandosy St #502, Kelowna, BC V1Y 1P7",
+  "phone": "+17785833133",
+  "rating": 5,
+  "count": 13,
+  "slug": "price-stephens-family-law-kelowna",
+  "website": "https://www.pricestephensfamilylaw.ca",
+  "lat": 49.8847241,
+  "lng": -119.4952247,
+  "categories": [
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8847241%2C-119.4952247&query_place_id=ChIJ5cmzPT31fVMRC5mX74yVH1o"
+ },
+ {
+  "name": "MacLean Family Law",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "1631 Dickson Ave 11th floor, Kelowna, BC V1Y 7W6",
+  "phone": "+17787541542",
+  "rating": 4.7,
+  "count": 15,
+  "slug": "maclean-family-law-kelowna",
+  "website": "https://macleanfamilylaw.ca",
+  "lat": 49.880281499999995,
+  "lng": -119.4612693,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Estate planning attorney",
+   "General practice attorney",
+   "Law firm",
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.880281499999995%2C-119.4612693&query_place_id=ChIJ4VtGLUp1glQRw92az0i3Pbc"
+ },
+ {
+  "name": "Courtyard Law Offices",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "2365 Gordon Dr #210, Kelowna, BC V1W 3C2",
+  "phone": "+12507622252",
+  "rating": 4.4,
+  "count": 48,
+  "slug": "courtyard-law-offices-kelowna",
+  "website": "https://kelownafamilylaw.com",
+  "lat": 49.871870699999995,
+  "lng": -119.4746723,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.871870699999995%2C-119.4746723&query_place_id=ChIJzf6tM1LFqUsR_4Cfg3Wxllg"
+ },
+ {
+  "name": "SRB Family Law",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "515 Harvey Ave #2, Kelowna, BC V1Y 6C7",
+  "phone": "+17788282655",
+  "rating": 5,
+  "count": 22,
+  "slug": "srb-family-law-kelowna",
+  "website": "https://sellekrbunn.ca",
+  "lat": 49.8832522,
+  "lng": -119.4925279,
+  "categories": [
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.8832522%2C-119.4925279&query_place_id=ChIJR2sz13f1fVMRTd9WIEcqTDU"
+ },
+ {
+  "name": "Cori L. McGuire Law Corporation",
+  "city": "Kelowna",
+  "province": "BC",
+  "address": "460 Doyle Ave #106, Kelowna, BC V1Y 0C2",
+  "phone": "+12507170926",
+  "rating": 4.6,
+  "count": 10,
+  "slug": "cori-l-mcguire-law-corporation-kelowna",
+  "website": "https://www.kelownalawyer.com",
+  "lat": 49.889255899999995,
+  "lng": -119.4940812,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Mediation service"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.889255899999995%2C-119.4940812&query_place_id=ChIJDVc-ayzzfVMRpzXsNO7eDsw"
+ },
+ {
+  "name": "Dylan Taylor | Victoria BC Real Estate Lawyer",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1497 Admirals Rd #102, Victoria, BC V9A 2P8",
+  "phone": "+12508969253",
+  "rating": 5,
+  "count": 107,
+  "slug": "dylan-taylor-victoria-bc-real-estate-lawyer-victoria",
+  "website": "https://tayloredlegalservices.ca",
+  "lat": 48.447883399999995,
+  "lng": -123.42825859999999,
+  "categories": [
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.447883399999995%2C-123.42825859999999&query_place_id=ChIJIVEgbkUNj1QRfs147IbZw6A"
+ },
+ {
+  "name": "Mullin DeMeo Wirk Law Corporation",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1626 Garnet Rd, Victoria, BC V8P 3C8",
+  "phone": "+12504773327",
+  "rating": 4.7,
+  "count": 110,
+  "slug": "mullin-demeo-wirk-law-corporation-victoria",
+  "website": "https://realestatelawvictoria.com",
+  "lat": 48.4679089,
+  "lng": -123.33155749999999,
+  "categories": [
+   "Real estate attorney",
+   "General practice attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.4679089%2C-123.33155749999999&query_place_id=ChIJu1gOw-Bzj1QRKTzYA8DHF54"
+ },
+ {
+  "name": "Lextegic Law Corporation",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "834 Johnson St TH3, Victoria, BC V8W 1N3",
+  "phone": "+17784026649",
+  "rating": 5,
+  "count": 62,
+  "slug": "lextegic-law-corporation-victoria",
+  "website": "https://www.lextegic.com",
+  "lat": 48.4269781,
+  "lng": -123.3603579,
+  "categories": [
+   "Law firm",
+   "Business attorney",
+   "Estate litigation attorney",
+   "Legal services",
+   "Attorney",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.4269781%2C-123.3603579&query_place_id=ChIJKQrN3Ix1j1QR36AAuQz2VN4"
+ },
+ {
+  "name": "Cook and View Law",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1175 Cook St #110, Victoria, BC V8V 4A1",
+  "phone": "+12502139412",
+  "rating": 5,
+  "count": 17,
+  "slug": "cook-and-view-law-victoria",
+  "website": "https://cookandviewlaw.ca",
+  "lat": 48.423899999999996,
+  "lng": -123.35336009999999,
+  "categories": [
+   "Law firm",
+   "Legal services",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.423899999999996%2C-123.35336009999999&query_place_id=ChIJh_V2sg91j1QRqMEEVX-W4rY"
+ },
+ {
+  "name": "Marigold Law Group",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "19 Dallas Rd #100, Victoria, BC V8V 5A6",
+  "phone": "+12509403594",
+  "rating": 4.8,
+  "count": 20,
+  "slug": "marigold-law-group-victoria",
+  "website": "https://www.marigoldlawgroup.com",
+  "lat": 48.422553699999995,
+  "lng": -123.38492559999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.422553699999995%2C-123.38492559999999&query_place_id=ChIJQa0B5bB1j1QR3z7sM9_z7ak"
+ },
+ {
+  "name": "Dawson Mullin Law",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1497 Admirals Rd #102, Victoria, BC V9A 2P8",
+  "phone": "+12505901154",
+  "rating": 4.7,
+  "count": 101,
+  "slug": "dawson-mullin-law-victoria",
+  "website": "https://www.realestatelawyervictoria.com",
+  "lat": 48.447883399999995,
+  "lng": -123.42825859999999,
+  "categories": [
+   "Law firm",
+   "Estate planning attorney",
+   "Family law attorney",
+   "General practice attorney",
+   "Mortgage broker",
+   "Mortgage lender"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.447883399999995%2C-123.42825859999999&query_place_id=ChIJw5DSOztzj1QR-bqNJrBnDOA"
+ },
+ {
+  "name": "JA Reimer Law Group",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1862 Oak Bay Ave, Victoria, BC V8R 1C5",
+  "phone": "+12507279938",
+  "rating": 5,
+  "count": 10,
+  "slug": "ja-reimer-law-group-victoria",
+  "website": "https://www.reimerlawgroup.ca",
+  "lat": 48.4265932,
+  "lng": -123.3266603,
+  "categories": [
+   "Legal services",
+   "Barrister",
+   "Civil law attorney",
+   "Estate planning attorney",
+   "Attorney",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.4265932%2C-123.3266603&query_place_id=ChIJgyFMMjxyj1QRJ8c-JougJe8"
+ },
+ {
+  "name": "MacLean Law",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "810 Humboldt St, Victoria, BC V8V 5B1",
+  "phone": "+16042439725",
+  "rating": 4.5,
+  "count": 15,
+  "slug": "maclean-law-victoria",
+  "website": "https://macleanfamilylaw.ca",
+  "lat": 48.420300499999996,
+  "lng": -123.3629287,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Elder law attorney",
+   "Estate litigation attorney",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.420300499999996%2C-123.3629287&query_place_id=ChIJ1dEldY11j1QR8GWv5OmOPrM"
+ },
+ {
+  "name": "Faber Law Group",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "852 Fort St #302, Victoria, BC V8W 1H8",
+  "phone": "+12505953805",
+  "rating": 4.8,
+  "count": 12,
+  "slug": "faber-law-group-victoria",
+  "website": "https://www.faberlawgroup.ca",
+  "lat": 48.424377299999996,
+  "lng": -123.3602932,
+  "categories": [
+   "Family law attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.424377299999996%2C-123.3602932&query_place_id=ChIJyc9ZwY50j1QRZWX73gnFGic"
+ },
+ {
+  "name": "Astute Legal",
+  "city": "Victoria",
+  "province": "BC",
+  "address": "1321 Blanshard St #301 Victoria, BC V8W 0B6",
+  "phone": "+12509001144",
+  "rating": 4.7,
+  "count": 67,
+  "slug": "astute-legal-victoria",
+  "website": "https://astutelegal.ca",
+  "lat": 48.426495499999994,
+  "lng": -123.36149929999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=48.426495499999994%2C-123.36149929999999&query_place_id=ChIJFRyfm4V0j1QRIL6wMJtFbMU"
+ },
+ {
+  "name": "Miller Law",
+  "city": "Burnaby",
+  "province": "BC",
+  "address": "5050 Kingsway #500, Burnaby, BC V5H 4H2",
+  "phone": "+16044285850",
+  "rating": 4.9,
+  "count": 16,
+  "slug": "miller-law-burnaby",
+  "website": "https://millerlawcorp.ca",
+  "lat": 49.2255463,
+  "lng": -122.99195069999999,
+  "categories": [
+   "Real estate attorney",
+   "Estate planning attorney",
+   "Law firm",
+   "Attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2255463%2C-122.99195069999999&query_place_id=ChIJcap8YVp2hlQRb9jV8XOWStE"
+ },
+ {
+  "name": "Filos Law Corporation",
+  "city": "Burnaby",
+  "province": "BC",
+  "address": "4664 Lougheed Hwy #176, Burnaby, BC V5C 5T5",
+  "phone": "+16044285578",
+  "rating": 5,
+  "count": 14,
+  "slug": "filos-law-corporation-burnaby",
+  "website": "https://www.filoslaw.com",
+  "lat": 49.2651672,
+  "lng": -122.9983865,
+  "categories": [
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2651672%2C-122.9983865&query_place_id=ChIJp1yZfZl3hlQRTv8-ipbzwVs"
+ },
+ {
+  "name": "LMN Law Group",
+  "city": "New Westminster",
+  "province": "BC",
+  "address": "500 6th Ave. #260, New Westminster, BC V3L 1V3",
+  "phone": "+16046203436",
+  "rating": 4.8,
+  "count": 119,
+  "slug": "lmn-law-group-new-westminster",
+  "website": "https://www.lmnlaw.ca",
+  "lat": 49.213662799999994,
+  "lng": -122.91918659999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.213662799999994%2C-122.91918659999999&query_place_id=ChIJT-p-rV52hlQR9hiMYHycTpQ"
+ },
+ {
+  "name": "Ascendancy Law Corp.",
+  "city": "Burnaby",
+  "province": "BC",
+  "address": "4603 Kingsway #305, Burnaby, BC V5H 4M4",
+  "phone": "+16044287660",
+  "rating": 4.9,
+  "count": 19,
+  "slug": "ascendancy-law-corp-burnaby",
+  "website": "https://ascendancylawcorp.com",
+  "lat": 49.2295486,
+  "lng": -123.00180569999999,
+  "categories": [
+   "Legal services"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2295486%2C-123.00180569999999&query_place_id=ChIJVVWVM_R2hlQRNtKH9vozEeo"
+ },
+ {
+  "name": "Valerie M Little - Law Corporation",
+  "city": "New Westminster",
+  "province": "BC",
+  "address": "631 Carnarvon St 3rd Floor, New Westminster, BC V3M 1E3",
+  "phone": "+16045263333",
+  "rating": 4.6,
+  "count": 81,
+  "slug": "valerie-m-little-law-corporation-new-westminster",
+  "website": "https://family-law.ca",
+  "lat": 49.2037003,
+  "lng": -122.91000779999999,
+  "categories": [
+   "Family law attorney",
+   "Attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2037003%2C-122.91000779999999&query_place_id=ChIJ6d4HCXLYhVQRuLdHkT6fzLU"
+ },
+ {
+  "name": "Logos Law Office",
+  "city": "Burnaby",
+  "province": "BC",
+  "address": "4392 Halifax St, Burnaby, BC V5C 3X5",
+  "phone": "+16042940101",
+  "rating": 4.5,
+  "count": 44,
+  "slug": "logos-law-office-burnaby",
+  "website": "https://www.logoslaw.ca",
+  "lat": 49.2678684,
+  "lng": -123.0065638,
+  "categories": [
+   "General practice attorney",
+   "Notary public"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.2678684%2C-123.0065638&query_place_id=ChIJETNJGi53hlQRVPh7VYfQXe8"
+ },
+ {
+  "name": "Murphy Battista LLP - Surrey",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "5455 152 St #114, Surrey, BC V3S 5A5",
+  "phone": "+16045790777",
+  "rating": 4.8,
+  "count": 21,
+  "slug": "murphy-battista-llp-surrey-surrey",
+  "website": "https://www.murphybattista.com",
+  "lat": 49.1022179,
+  "lng": -122.8024293,
+  "categories": [
+   "Law firm",
+   "Trial attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1022179%2C-122.8024293&query_place_id=ChIJAQBAzvzahVQR_tNzp3NI6lU"
+ },
+ {
+  "name": "Brij Mohan & Associates",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "12830 80 Ave #205, Surrey, BC V3W 3A8",
+  "phone": "+16045980988",
+  "rating": 4.8,
+  "count": 421,
+  "slug": "brij-mohan-and-associates-surrey",
+  "website": "https://www.brijmohan.com",
+  "lat": 49.1477332,
+  "lng": -122.8667493,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1477332%2C-122.8667493&query_place_id=ChIJL3ZRpYLZhVQR0uGoOwQAxYg"
+ },
+ {
+  "name": "Hambrook Law Corporation",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "15245 16 Ave, Surrey, BC V4A 1R6",
+  "phone": "+16045311461",
+  "rating": 4.7,
+  "count": 27,
+  "slug": "hambrook-law-corporation-surrey",
+  "website": "https://www.hambrookinjurylaw.com",
+  "lat": 49.0312893,
+  "lng": -122.79996759999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.0312893%2C-122.79996759999999&query_place_id=ChIJsXv9sX3DhVQRC-DgAhdZflE"
+ },
+ {
+  "name": "South Fraser Law Group",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "12565 88 Ave Unit 205, Surrey, BC V3W 3J7",
+  "phone": "+16045439111",
+  "rating": 4.8,
+  "count": 40,
+  "slug": "south-fraser-law-group-surrey",
+  "website": "https://www.sflg.ca",
+  "lat": 49.164210499999996,
+  "lng": -122.8753933,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.164210499999996%2C-122.8753933&query_place_id=ChIJJTiINp_ZhVQRZEczQaxff8E"
+ },
+ {
+  "name": "Dominion Law",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "15230 56 Ave #305, Surrey, BC V3S 5K7",
+  "phone": "+16045750111",
+  "rating": 4.7,
+  "count": 91,
+  "slug": "dominion-law-surrey",
+  "website": "https://www.dominionlaw.ca",
+  "lat": 49.104056899999996,
+  "lng": -122.79971599999999,
+  "categories": [
+   "Attorney",
+   "Civil law attorney",
+   "Family law attorney",
+   "General practice attorney",
+   "Law firm",
+   "Real estate attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.104056899999996%2C-122.79971599999999&query_place_id=ChIJz0pFd_vahVQRrdz-V1JB90Q"
+ },
+ {
+  "name": "Origin Law Corporation",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "15315 31st Ave #101, Surrey, BC V3Z 6X2",
+  "phone": "+16042658400",
+  "rating": 4.5,
+  "count": 77,
+  "slug": "origin-law-corporation-surrey",
+  "website": "https://originlaw.ca",
+  "lat": 49.0586553,
+  "lng": -122.79797649999999,
+  "categories": [
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.0586553%2C-122.79797649999999&query_place_id=ChIJS9k-ZGDDhVQRVi86v7OQxsc"
+ },
+ {
+  "name": "Sidhu Family Law",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "6832c King George Blvd, Surrey, BC V3W 4Z9",
+  "phone": "+17782001616",
+  "rating": 5,
+  "count": 26,
+  "slug": "sidhu-family-law-surrey",
+  "website": "https://sidhulegal.com",
+  "lat": 49.126503899999996,
+  "lng": -122.8450687,
+  "categories": [
+   "Family law attorney",
+   "Business attorney",
+   "Civil law attorney",
+   "Divorce lawyer",
+   "Law firm",
+   "Immigration attorney"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.126503899999996%2C-122.8450687&query_place_id=ChIJ0ymtYWDbhVQRsx9HaY-WYGo"
+ },
+ {
+  "name": "MacLean Law",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "9850 King George Blvd Suite 300, Surrey, BC V3T 0K7",
+  "phone": "+16045765400",
+  "rating": 4.7,
+  "count": 37,
+  "slug": "maclean-law-surrey",
+  "website": "https://macleanfamilylaw.ca",
+  "lat": 49.1816105,
+  "lng": -122.84503,
+  "categories": [
+   "Family law attorney",
+   "Divorce lawyer",
+   "Divorce service",
+   "Estate planning attorney",
+   "General practice attorney",
+   "Law firm"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.1816105%2C-122.84503&query_place_id=ChIJZUT8PwjQhVQRUBwo52D5DnM"
+ },
+ {
+  "name": "South Coast Law Group",
+  "city": "Surrey",
+  "province": "BC",
+  "address": "15315 66 Ave Unit 203, Surrey, BC V3S 7J1",
+  "phone": "+16044965096",
+  "rating": 4.6,
+  "count": 48,
+  "slug": "south-coast-law-group-surrey",
+  "website": "https://www.southcoastlaw.ca",
+  "lat": 49.123124399999995,
+  "lng": -122.79742929999999,
+  "categories": [
+   "Family law attorney",
+   "Legal services",
+   "Mediation service"
+  ],
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=49.123124399999995%2C-122.79742929999999&query_place_id=ChIJY8MsWFDXhVQRo5ACehJ9Zow"
+ }
+]

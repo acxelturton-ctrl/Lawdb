@@ -284,20 +284,17 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(ldOk, 'structured data is valid JSON and has no made-up rating');
   ok(pg.text.includes('8:30 am – 5 pm') && pg.text.includes('8:30 am – 12 pm, 1 pm – 5 pm') && /Saturday<\/span><span class="ht closed">Closed/.test(pg.text), 'opening hours card is rendered');
   ok(!JSON.stringify(JSON.parse((await getRaw('/firms_data.json')).text)).includes('Second paragraph'), 'about text stays out of the public firm list');
-  ok(!pg.text.includes('class="guide"') && pg.text.includes('class="lw-car"') && pg.text.includes('id="leadForm-' + slug2 + '"'), 'a Basic firm has nearby firms and a contact form, but not the shared "Before you call" guide');
-  // the guide is a Featured benefit
+  ok(!pg.text.includes('Before you call about') && pg.text.includes('class="lw-car"') && pg.text.includes('id="leadForm-' + slug2 + '"'), 'a Basic firm has nearby firms and a contact form, and no "Before you call" guide');
   // Who is Featured in the real data: only Barbarian Law and Blottman Legal Services (they have a commission arrangement with LawDB)
   const dbPage = (await getRaw(await firmAt('daniel-brown-law-llp'))).text;
   ok(!dbPage.includes('class="guide"') && !dbPage.includes('Featured on LawDB') && !dbPage.includes('Verified LawDB Featured firm') && dbPage.includes('Basic listing'), 'a firm taken off Featured (Daniel Brown Law LLP) now reads and behaves as a Basic listing');
   ok((await getRaw(await firmAt('blottman-legal-services'))).text.includes('Featured on LawDB') && (await getRaw(await firmAt('barbarian-law'))).text.includes('Featured on LawDB'), 'Blottman Legal Services and Barbarian Law are still Featured');
-  // Many tests below need one Featured firm that is in Toronto (the guide, the News badge, Featured-only News, a firm Featured by hand before it paid,
+  // Many tests below need one Featured firm that is in Toronto (the News badge, Featured-only News, a firm Featured by hand before it paid,
   // the follow suggestions). Daniel Brown Law LLP is that fixture: it is switched on here, as an admin would, and the tests below rely on it.
   ok((await call('PATCH', '/api/admin/firms/daniel-brown-law-llp', { featured: true })).status === 200, 'test setup: Daniel Brown Law LLP is made Featured for the tests below');
-  ok((await getRaw(await firmAt('achkar-law'))).text.includes('class="guide"') === false && (await getRaw(await firmAt('daniel-brown-law-llp'))).text.includes('class="guide"'), 'every firm page: Basic firms drop the shared guide, Featured firms keep it');
+  ok(!(await getRaw(await firmAt('achkar-law'))).text.includes('Before you call about') && !(await getRaw(await firmAt('daniel-brown-law-llp'))).text.includes('Before you call about'), 'no firm page, Basic or Featured, carries the general "Before you call" guide any more');
   await call('PATCH', '/api/admin/firms/' + slug2, { featured: true });
-  let featuredGuide = false;
-  for (let i = 0; i < 10 && !featuredGuide; i++) { featuredGuide = (await getRaw(await firmAt(slug2))).text.includes('class="guide"'); if (!featuredGuide) await new Promise((r) => setTimeout(r, 500)); }
-  ok(featuredGuide, 'a firm that becomes Featured gets the guide');
+  ok(!(await getRaw(await firmAt(slug2))).text.includes('Before you call about'), 'and a firm that becomes Featured does not get it either');
   await call('PATCH', '/api/admin/firms/' + slug2, { featured: false });
   ok(!/from \d+ Google reviews/.test(pg.text), 'no review line for a firm without Google data');
   const redir = await getRaw(`/firms/${slug2}.html`);

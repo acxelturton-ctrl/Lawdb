@@ -1,4 +1,4 @@
-// A firm's own FAQs, for the "Before you call" guide on its page: look on the firm's OWN website for the questions and answers it publishes itself, and show up to four of them
+// A firm's own FAQs, for the "Questions people ask" block on its page (src/lib/firm-guide.js): look on the firm's OWN website for the questions and answers it publishes itself, and show up to four of them
 // under "Answers from <firm>", with a link to the page they are on. Read once, when a listing is approved (src/routes/admin.js, after the logo, cover and testimonial readers) and by
 // the admin's "Look now" button; the answers are saved in the firm record as `faqs` and never re-read by themselves.
 //

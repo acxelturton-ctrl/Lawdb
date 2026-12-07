@@ -34,7 +34,7 @@ for (const slug of Object.keys(found).sort()) {
   if (!existsSync(page)) continue;
   const html = readFileSync(page, 'utf8');
   if (html.includes('class="hours-card"')) continue;
-  const at = html.indexOf('<div class="guide">');
+  const at = html.indexOf('<section class="lw-car"');   // the hours card sits just before the "Browse other lawyers" strip
   if (at < 0) { console.error('no place for hours in', slug); continue; }
   const card = hoursCard(hours, f.province).replace('Hours as provided by the firm.', 'Hours as listed on the firm&rsquo;s website.');
   if (CHECK) stale++; else writeFileSync(page, html.slice(0, at) + card + '\n    ' + html.slice(at));

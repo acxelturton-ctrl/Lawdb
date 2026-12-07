@@ -168,7 +168,7 @@ export function picturesPanel(base, { locked = false, fillUrl = '' } = {}) {
       section('Cover picture', 'cover', by('cover'), 'The wide picture at the top of your page.', false),
       section('Photos', 'photo', by('photo'), 'Up to 6 photos, shown on your page.', true),
       fillUrl && h('div', { class: 'pics-sec' }, h('b', null, "Look on the firm's own website"),
-        h('p', { class: 'muted' }, 'Finds the logo and cover this firm is missing, the client comments it publishes itself (for "What clients say") and the questions it answers itself (for "Before you call"), on its own website. Nothing already added is replaced. It runs by itself when a listing is approved.'),
+        h('p', { class: 'muted' }, 'Finds the logo and cover this firm is missing, the client comments it publishes itself (for "What clients say") and the questions it answers itself (for "Questions people ask"), on its own website. Nothing already added is replaced. It runs by itself when a listing is approved.'),
         h('button', { type: 'button', onclick: fillFromSite }, 'Look now')),
       out);
   }

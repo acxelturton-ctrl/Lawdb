@@ -665,9 +665,8 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], nea
   const photosHtml = photoTags.length ? `\n    <div class="photos"><h2>Photos</h2><div class="photo-grid">${photoTags.join('')}</div></div>` : '';
   const cards = stats?.practice || [];
   const hoursHtml = hoursCard(hours, f.province);
-  // "Before you call about ...": made from what THIS firm says it does (its own services, its own FAQs; src/lib/firm-guide.js). A firm that gives nothing specific gets the block
-  // that is the same on every firm of a case type, and only when it is Featured: identical text on hundreds of pages is not something to put on a directory.
-  const guide = guideHtml(f, C.GUIDES);
+  // The firm's own FAQs, from its own website (src/lib/firm-guide.js): the only guide block left. Nothing that is the same on every firm is added to the page.
+  const guide = guideHtml(f);
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
   const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby });

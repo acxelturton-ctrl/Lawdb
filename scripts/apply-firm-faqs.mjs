@@ -1,4 +1,4 @@
-// Writes the FAQs that firms answer on their own websites (data/firm-faqs.json, made by scripts/find-firm-faqs.mjs) as database updates, for the "Before you call" guide.
+// Writes the FAQs that firms answer on their own websites (data/firm-faqs.json, made by scripts/find-firm-faqs.mjs) as database updates, for the "Questions people ask" block on its page.
 //   node scripts/apply-firm-faqs.mjs          writes db/faqs-updates.sql
 //   node scripts/apply-firm-faqs.mjs --check  fails if the file is out of date
 // Every answer goes through cleanFaqs again (src/lib/faq-finder.js): the site's text rules, no phone numbers, links, prices or "call us", a source on the firm's own website, at most four.

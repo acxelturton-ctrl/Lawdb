@@ -211,8 +211,15 @@
   .hx-ico svg{ width:22px; height:22px; fill:#c9a050; }
   .hx-feat b{ display:block; font:700 16.5px 'Inter',sans-serif; color:#2a2a2a; }
   .hx-feat span.d{ display:block; font-size:14px; line-height:1.5; color:#5f5f5f; margin-top:3px; }
-  .hx .promo-links{ margin:26px 0 0; justify-content:center; }
+  .hx .promo-links{ margin:26px auto 0; justify-content:center; }
   .hx .promo-links a:nth-child(n+3){ border-color:transparent; background:transparent; text-decoration:underline; text-decoration-color:#c9a050; text-underline-offset:3px; padding-left:8px; padding-right:8px; }
+  /* on a phone the four links stack in one column: two full-width buttons, then two plain links under them */
+  @media (max-width:680px){
+    .hx .promo-links{ flex-direction:column; align-items:stretch; gap:12px; max-width:340px; }
+    .hx .promo-links a{ justify-content:center; text-align:center; font-size:16px; }
+    .hx .promo-links a:nth-child(-n+2){ padding-top:14px; padding-bottom:14px; }
+    .hx .promo-links a:nth-child(n+3){ padding-top:6px; padding-bottom:6px; }
+  }
   .hx-in > *{ animation:hxin .7s both; } .hx-in > :nth-child(2){ animation-delay:.12s; }
   @keyframes hxin{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
   @media (max-width:979px){ .hx-in{ padding:28px 18px 44px; } .hx-sub{ font-size:16px; } }
@@ -261,7 +268,7 @@
   <a href="/find-lawyers">Find Your Lawyer</a>
   <a href="/news">LawDB News</a>
   <a href="/new-firms">New listed firms</a>
-  <a href="/for-firms">Grow Leads to Your Law Firm</a>
+  <a href="/list-your-firm">List Your Firm</a>
   <a href="/contact">Contact Us</a>
   <a href="/about">About Us</a>
   <a class="menu-cta" href="/account/">Sign in</a>

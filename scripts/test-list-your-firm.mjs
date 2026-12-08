@@ -66,5 +66,17 @@ const firmPages = readdirSync('firms').filter((f) => f.endsWith('.html'));
 ok(firmPages.length > 300 && firmPages.every((f) => { const t = read(join('firms', f)); return /has been notified\./.test(t) && !/will be in touch soon/.test(t); }), `what a person sees after sending an enquiry says the firm has been notified, not that it will be in touch (${firmPages.length} firm pages)`);
 ok(!/enquiry emails carry on as before|Your enquiry emails keep coming either way/.test(read('src/lib/email.js')), 'no email still tells a Basic firm its enquiry emails carry on');
 
+// ---- the hamburger menu and the For Law Firms buttons
+const drawerLinks = [];
+(function walk(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', '.wrangler', '.git'].includes(e.name)) continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p); else if (p.endsWith('.html') || p === 'scripts/case-page.shell.html') { const t = read(p); const i = t.indexOf('id="menuDrawer"'); if (i > 0) drawerLinks.push([p, t.slice(i, t.indexOf('</nav>', i))]); }
+  }
+})('.');
+ok(drawerLinks.length > 700 && drawerLinks.every(([, d]) => d.includes('<a href="/list-your-firm">List Your Firm</a>') && !d.includes('Grow Leads to Your Law Firm</a>') && !d.includes('<a href="/for-firms">')), `the hamburger menu on all ${drawerLinks.length} pages has "List Your Firm" (to the List Your Firm page) where it used to say "Grow Leads to Your Law Firm"`);
+ok(/@media \(max-width:680px\)\{\s*\.hx \.promo-links\{ flex-direction:column; align-items:stretch;/.test(ff), 'on a phone the four buttons and links on For Law Firms stack in one column');
+
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

@@ -75,7 +75,7 @@ function firmCard(m) {
     !m.featured && live ? h('div', { class: 'dxc-up' }, h('p', null, lockIcon(14), 'Featured adds your logo, photos, a booking link and the analytics dashboard.'), h('a', { href: `#stats/${m.slug}` }, 'Try it free for a week')) : null,
     h('div', { class: 'dxc-pub' }, h('b', null, 'Your public listing'),
       h('div', { class: 'dxc-pubrow' }, logoTile(m), h('div', null, h('span', { class: 'dxc-pubname' }, m.name), h('span', { class: 'dxc-where' }, live ? 'Live on LawDB' : 'Not public yet')),
-        live ? h('a', { class: 'dxc-view', href: `/firms/${m.slug}`, target: '_blank', rel: 'noopener', 'aria-label': 'View my public listing' }, 'View', icon('external', 14)) : null)));
+        live ? h('a', { class: 'dxc-view', href: `/${m.handle || m.slug}`, target: '_blank', rel: 'noopener', 'aria-label': 'View my public listing' }, 'View', icon('external', 14)) : null)));
 }
 
 // ---------------------------------------------------------------- Analytics

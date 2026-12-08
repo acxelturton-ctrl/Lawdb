@@ -14,7 +14,7 @@ async function view(env) {
   const today = torontoDay();
   const { results } = await env.DB.prepare(
     `SELECT o.id, o.person, o.firm_slug AS firmSlug, o.firm_name AS firmName, o.channel, o.link, o.stage, o.note, o.follow_up AS followUp, o.last_contact AS lastContact,
-            f.name AS listedName, f.city, f.province, f.featured, f.status AS firmStatus, json_extract(f.data, '$.tags') AS tags,
+            f.name AS listedName, f.handle, f.city, f.province, f.featured, f.status AS firmStatus, json_extract(f.data, '$.tags') AS tags,
             EXISTS (SELECT 1 FROM firm_members m WHERE m.firm_slug = o.firm_slug AND m.status = 'approved') AS managed
      FROM outreach o LEFT JOIN firms f ON f.slug = o.firm_slug
      ORDER BY (o.follow_up IS NOT NULL AND o.follow_up <= ?) DESC, o.follow_up IS NULL, o.follow_up, COALESCE(o.updated_at, o.created_at) DESC, o.id DESC`
@@ -28,7 +28,7 @@ async function view(env) {
       id: r.id, person: r.person, firmSlug: r.firmSlug, firmName: r.listedName || r.firmName, channel: r.channel, link: r.link, stage: r.stage, note: r.note,
       followUp: r.followUp, lastContact: r.lastContact, due: !!r.followUp && r.followUp <= today && r.stage !== 'not-now',
       firmState: !r.firmSlug ? '' : !listed ? 'unlisted' : r.featured ? 'featured' : r.managed ? 'claimed' : 'listed',
-      post: listed ? welcomePost({ name: r.listedName, city: r.city, province: r.province, tags, slug: r.firmSlug, origin }) : '',
+      post: listed ? welcomePost({ name: r.listedName, city: r.city, province: r.province, tags, slug: r.firmSlug, handle: r.handle, origin }) : '',
     };
   });
   const counts = Object.fromEntries(STAGE_KEYS.map((k) => [k, rows.filter((r) => r.stage === k).length]));

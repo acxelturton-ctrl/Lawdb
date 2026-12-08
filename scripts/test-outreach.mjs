@@ -18,8 +18,8 @@ ok(cleanLink('https://www.linkedin.com/in/lawdb?utm_source=share_via&utm_content
 ok(['http://x.com/a', 'javascript:alert(1)', 'https://user:pw@x.com/', 'linkedin.com/in/x', '', null, 5].every((v) => cleanLink(v) === ''), 'anything that is not an https address is dropped');
 
 // the LinkedIn post
-const post = welcomePost({ name: 'Quantum Business Law', city: 'Markham', province: 'ON', tags: ['Business Law', 'Wills & Estates', 'Civil Litigation'], slug: 'quantum-business-law-markham', origin: 'https://lawdb.ca' });
-ok(post === 'Welcome to LawDB, Quantum Business Law! \u{1F389}\n\nTheir profile is now live on Canada\'s legal directory: Business Law and Wills & Estates in Markham, Ontario.\n\nSee their profile: https://lawdb.ca/firms/quantum-business-law-markham', 'the welcome post names the firm, its first two practice areas and where it is, and links its page');
+const post = welcomePost({ name: 'Quantum Business Law', city: 'Markham', province: 'ON', tags: ['Business Law', 'Wills & Estates', 'Civil Litigation'], slug: 'quantum-business-law-markham', handle: 'quantumbusinesslaw', origin: 'https://lawdb.ca' });
+ok(post === 'Welcome to LawDB, Quantum Business Law! \u{1F389}\n\nTheir profile is now live on Canada\'s legal directory: Business Law and Wills & Estates in Markham, Ontario.\n\nSee their profile: https://lawdb.ca/quantumbusinesslaw', 'the welcome post names the firm, its first two practice areas and where it is, and links its page');
 ok(welcomePost({ name: 'A Law', city: 'Surrey', province: 'BC', tags: [], slug: 'a-law-surrey', origin: 'https://lawdb.ca' }).includes('law firm in Surrey, British Columbia.') && welcomePost({ name: 'B Law', city: '', province: '', tags: null, slug: 'b', origin: 'https://lawdb.ca' }).includes('directory: law firm.'), 'a firm with no practice areas or no place still gets a sensible post');
 ok(!/best|top|leading|specialist|expert|guarantee/i.test(post), 'the post makes no claims about the firm that law societies restrict');
 

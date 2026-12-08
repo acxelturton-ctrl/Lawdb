@@ -127,7 +127,7 @@ export async function listFirms({ request, env, url }) {
   if (!ORDER[sort]) throw new HttpError(422, `sort must be one of: ${Object.keys(ORDER).join(', ')}`);
   const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const [list, total] = await env.DB.batch([
-    env.DB.prepare(`SELECT rowid AS id, slug, name, city, province, featured, rating, review_count, status, updated_at, data, hours, about, EXISTS (SELECT 1 FROM firm_verifications v WHERE v.firm_slug = firms.slug AND v.status = 'verified') AS verified FROM firms ${clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`).bind(...args, limit, offset),
+    env.DB.prepare(`SELECT rowid AS id, slug, handle, name, city, province, featured, rating, review_count, status, updated_at, data, hours, about, EXISTS (SELECT 1 FROM firm_verifications v WHERE v.firm_slug = firms.slug AND v.status = 'verified') AS verified FROM firms ${clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`).bind(...args, limit, offset),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM firms ${clause}`).bind(...args),
   ]);
   // `strength` is the profile strength out of 100 (see src/lib/profile-strength.js); the firm record itself is not sent.
@@ -136,12 +136,12 @@ export async function listFirms({ request, env, url }) {
 
 export async function getFirm({ request, env, params }) {
   await requireAdmin(env, request);
-  const row = await env.DB.prepare('SELECT rowid AS id, data, hours, about, status, updated_at, enquiry_email FROM firms WHERE slug = ?').bind(params.slug).first();
+  const row = await env.DB.prepare('SELECT rowid AS id, handle, data, hours, about, status, updated_at, enquiry_email FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!row) throw new HttpError(404, 'Firm not found');
   const firm = { ...JSON.parse(row.data), about: row.about || '' };
   const verified = (await getVerification(env, params.slug))?.status === 'verified';
   const location = await mainOf(env, params.slug), locations = location ? [] : await locationsOf(env, params.slug); // office pages of a firm: which firm this page belongs to, or which pages belong to it
-  return reply({ id: row.id, slug: params.slug, status: row.status, firm, location, locations, hours: row.hours ? JSON.parse(row.hours) : null, updatedAt: row.updated_at, enquiryEmail: row.enquiry_email || '', strength: profileStrength(firm, { about: row.about, hours: row.hours, verified }) });
+  return reply({ id: row.id, slug: params.slug, handle: row.handle || '', status: row.status, firm, location, locations, hours: row.hours ? JSON.parse(row.hours) : null, updatedAt: row.updated_at, enquiryEmail: row.enquiry_email || '', strength: profileStrength(firm, { about: row.about, hours: row.hours, verified }) });
 }
 
 // Any firm's analytics, whatever its plan (the same report the firm sees), plus its free-month record.
@@ -312,7 +312,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   const body = await readJson(request, 1000);
   if (body.status !== 'approved' && body.status !== 'rejected') throw new HttpError(422, "status must be 'approved' or 'rejected'");
   const m = await env.DB.prepare(
-    `SELECT m.id, m.status, m.firm_slug AS slug, u.email, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
+    `SELECT m.id, m.status, m.firm_slug AS slug, f.handle AS handle, u.email, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug WHERE m.id = ?`
   ).bind(Number.parseInt(params.id, 10)).first();
   if (!m) throw new HttpError(404, 'Request not found');
@@ -665,13 +665,13 @@ export async function verificationGet({ request, env, params }) {
 export async function verificationSet({ request, env, params, url, exec }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request, 3000);
-  const firm = await env.DB.prepare('SELECT name, province FROM firms WHERE slug = ?').bind(params.slug).first();
+  const firm = await env.DB.prepare('SELECT name, province, handle FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   const was = await getVerification(env, params.slug);
   await markVerified(env, admin, params.slug, body);
   if (!was || was.status !== 'verified') {
     const to = await ownerEmails(env, params.slug);
-    if (to.length) mailInBackground(env, exec, { to, ...verifiedEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug }) });
+    if (to.length) mailInBackground(env, exec, { to, ...verifiedEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, handle: firm.handle }) });
   }
   return reply(fullView(await getVerification(env, params.slug), firm.province));
 }

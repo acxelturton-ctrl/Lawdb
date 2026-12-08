@@ -13,6 +13,20 @@ let user = null;
 let memberships = [];
 let marketOpen = false; // the Lead Marketplace tab shows only while the admin has opened it
 
+// The firm-name box on List Your Firm sends people here with ?q=<name>. The name is kept (it survives the sign-up, even through the confirmation email) and fills the search on the
+// "Add or claim a firm" screen, so a person who typed their firm's name once never has to type it again. It is kept for a day, and used once.
+const FIND_KEY = 'lawdb_find';
+(function keepFind() {
+  const u = new URL(location.href);
+  if (!u.searchParams.has('q')) return;
+  const q = (u.searchParams.get('q') || '').trim().slice(0, 120);
+  u.searchParams.delete('q');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+  if (q.length >= 2) { try { localStorage.setItem(FIND_KEY, JSON.stringify({ q, t: Date.now() })); } catch (e) { /* not remembered */ } }
+})();
+const peekFind = () => { try { const v = JSON.parse(localStorage.getItem(FIND_KEY) || 'null'); return v && typeof v.q === 'string' && Date.now() - v.t < 864e5 ? v.q : ''; } catch (e) { return ''; } };
+const dropFind = () => { try { localStorage.removeItem(FIND_KEY); } catch (e) { /* nothing to drop */ } };
+
 // ---------------------------------------------------------------- sign in / create account
 const ICONS = {
   google: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#8c8c8c" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#c9a050" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>`,
@@ -226,8 +240,8 @@ function viewFirms() {
         h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))),
       h('div', { class: 'card' }, h('h2', null, 'What you get once it is yours'),
         h('div', { class: 'fx-two' },
-          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'Every enquiry emailed to you', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
-          h('div', null, h('b', null, 'Featured, with a free first week'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Enquiries to a second email address', 'The analytics dashboard: views, clicks, where visitors come from', 'The enquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
+          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'A heads-up when someone sends an enquiry', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
+          h('div', null, h('b', null, 'Featured, with a free first week'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Every enquiry emailed to you in full, and to a second address if you like', 'The analytics dashboard: views, clicks, where visitors come from', 'The enquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
         h('p', { class: 'muted' }, 'Curious? Open ', h('a', { href: '#stats' }, 'Analytics'), ' to see the dashboard with sample numbers.')));
   }
   return h('div', null, h('h1', null, 'Listings'), memberships.map((m) => {
@@ -366,6 +380,8 @@ function viewFind(slug) {
   }
 
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(find, 250); });
+  const typedBefore = slug ? '' : peekFind(); // the name typed on List Your Firm
+  if (typedBefore) { dropFind(); search.value = typedBefore; find(); }
   if (slug) { // opened from a firm page's "Claim this listing"
     api('GET', '/api/account/search?slug=' + encodeURIComponent(slug)).then(({ firms }) => { if (firms[0]) claimForm(firms[0]); }).catch(() => {});
   }
@@ -437,7 +453,7 @@ async function viewLeads(slug) {
   if (!mine.length) {
     return h('div', null, h('h1', null, 'Enquiries'), h('div', { class: 'card lx-locked' },
       h('div', { class: 'row spread' }, h('h2', null, 'Your enquiries inbox'), h('span', { class: 'ed-pill big' }, lockIcon(), 'Featured')),
-      h('p', { class: 'muted' }, 'When someone writes to your firm through your LawDB page, the enquiry is emailed to you. Featured firms also get them here, in one inbox.'),
+      h('p', { class: 'muted' }, 'When someone writes to your firm through your LawDB page, Featured firms get the enquiry in full by email and read it here, in one inbox. A Basic listing is told that one arrived.'),
       h('ul', { class: 'lx-perks' }, ['Every enquiry in one inbox, newest first', 'Reply by email or call in one tap', 'Status and private notes on each enquiry', 'Filters, search and a spreadsheet export', 'A weekly summary email'].map((t) => h('li', null, t))),
       h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
   }
@@ -456,8 +472,8 @@ async function viewLeads(slug) {
       h('div', { class: 'card lx-locked' },
         h('h2', null, s.total ? `${s.total} ${s.total === 1 ? 'enquiry' : 'enquiries'} so far` : 'No enquiries yet'),
         h('p', { class: 'muted' }, s.total
-          ? `${s.new} still new, ${s.week} in the last 7 days. We email you every enquiry as it arrives, so none are lost. Featured members also read and manage them here.`
-          : 'When someone contacts you through your LawDB page, we email it to you. Featured members also read and manage enquiries here.'),
+          ? `${s.total === 1 ? 'It is' : 'They are'} saved and waiting for you: ${s.new} still new, ${s.week} in the last 7 days. On a Basic listing we tell you an enquiry arrived but not what it says. Start your free week, or upgrade, and you can read ${s.total === 1 ? 'it' : 'them'} here, with every new one emailed to you in full.`
+          : 'When someone contacts you through your LawDB page, a Basic listing is told that an enquiry arrived. Featured firms get the person\'s name, email, phone and message by email, and read and manage them here.'),
         h('ul', { class: 'lx-perks' }, ['Every enquiry in one inbox, newest first', 'Reply by email or call in one tap', 'Status and private notes on each enquiry', 'Filters, search and a spreadsheet export', 'A weekly summary email'].map((t) => h('li', null, t))),
         first.upgradeUrl ? h('a', { href: first.upgradeUrl }, h('button', { class: 'primary', type: 'button' }, `Upgrade to Featured, ${first.price}`)) : h('a', { href: `#edit/${slug}` }, h('button', { class: 'primary', type: 'button' }, 'See my plan'))));
   }
@@ -867,6 +883,10 @@ const withPayNote = (view) => { const n = pendingPayNote; pendingPayNote = null;
 let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq; // a slower, older render must never overwrite a newer one
+  if (user && !location.hash && peekFind()) { // came from the firm-name box on List Your Firm: straight to the search, with no questions first (the claim form asks for their name and role)
+    if (!user.onboarded) { try { Object.assign(user, (await api('PATCH', '/api/account/profile', { complete: true })).profile); } catch (e) { /* the welcome questions are the fallback */ } }
+    if (user.onboarded) { location.hash = '#find'; return; } // the hash change draws the search
+  }
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');

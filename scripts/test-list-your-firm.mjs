@@ -1,0 +1,70 @@
+// The List Your Firm page (the page most firms land on) and the For Law Firms page: a firm-name box that carries the typed name through sign-up, three plain steps, real numbers only,
+// no generated pictures, and no "$49 lawyer page" line in the selling copy.
+//   node --no-warnings scripts/test-list-your-firm.mjs
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { leadEmail, leadTeaserEmail } from '../src/lib/email.js';
+import { BASIC_GETS_ENQUIRY_EMAILS, TRIAL_DAYS } from '../src/lib/plans.js';
+import { join } from 'node:path';
+
+let bad = 0;
+const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
+const read = (f) => readFileSync(f, 'utf8');
+const ly = read('list-your-firm.html'), ff = read('for-firms.html'), acct = read('account/account.js');
+
+// ---- the page
+const hero = ly.slice(ly.indexOf('<section class="ly-hero">'), ly.indexOf('</section>', ly.indexOf('<section class="ly-hero">')));
+ok(/<form class="ly-find" action="\/account\/" method="get"/.test(hero) && /<input type="hidden" name="join" value="1">/.test(hero) && /<input id="lyFirm" name="q" type="search"/.test(hero), 'the hero has a firm-name box that opens the account page on the create tab, with the name in the address (no script needed)');
+ok(/Not listed yet\? <a href="\/account\/\?join=1#find">Add your firm, free<\/a>/.test(hero), 'and a way in for a firm that is not listed yet');
+ok(/Free to list/.test(hero) && /No credit card/.test(hero) && /data-live="firms"/.test(hero) && /data-live="cities"/.test(hero) && /data-live="provinces"/.test(hero), 'it says free, no card, and shows today\'s real counts (filled in from the database)');
+ok(!/\$\d/.test(hero) && !/lawyer can have their own page/.test(ly), 'the hero names no price and no page does the "any lawyer can have their own page" line');
+const steps = (ly.match(/<ol class="ly-steps">([\s\S]*?)<\/ol>/) || [])[1] || '';
+ok((steps.match(/<li>/g) || []).length === 3 && /email and a password, or continue with Google or LinkedIn/.test(steps) && !/no password/i.test(ly), 'three steps, and step 1 says what sign-up is today (email and password, or Google or LinkedIn)');
+ok(!/Google or an email link/.test(ly) && (ly.match(/email and a password \(or with Google or LinkedIn\)/g) || []).length === 2, 'the FAQ answer says the same, in the page and in its structured data');
+ok(/id="lySticky"/.test(ly) && /IntersectionObserver/.test(ly) && /bottom:var\(--lwcons-h,0px\)/.test(ly), 'a "List your firm, free" bar stays at the bottom of a phone once the first screen has gone, above the cookie strip');
+ok(!/<img[^>]+(list-hero|featured-promo|featured-hero)/.test(ly + ff) && !['featured-hero-981.webp', 'featured-hero-640.webp', 'featured-promo-1536.webp', 'featured-promo-768.webp', 'list-hero-lawdb.jpg', 'list-hero-lawdb-960.webp', 'list-hero-lawdb-1672.webp'].some((f) => existsSync(join('images', f))), 'the generated pictures are gone from both pages and from the images folder');
+ok(/<img src="\/images\/logo-icon.png" alt="" width="24" height="24">/.test(hero) && /role="img" aria-label="An example of a LawDB listing/.test(hero) && /An example listing/.test(hero), 'the picture is a plain example listing built from the page itself, labelled as an example');
+for (const [name, text] of [['meta description', ly.match(/<meta name="description" content="([^"]*)"/)[1]], ['og description', ly.match(/<meta property="og:description" content="([^"]*)"/)[1]]]) ok(text.includes('$199 a month') && !text.includes('$49'), `the ${name} says the firm price and no lawyer price`);
+
+// ---- For Law Firms
+ok(!/hx-stage|hxStage|featured-hero/.test(ff) && (ff.match(/class="hx-feat"/g) || []).length === 4, 'For Law Firms has its four benefits as plain cards, with no picture to tap');
+ok(!/any lawyer can have their own page/.test(ff) && /A Featured firm includes a page of their own for up to 3 of its lawyers/.test(ff), 'its plan line says what a Featured firm includes, with no lawyer price');
+ok(/id="lawyers"/.test(ff) && /\$49<small> \/ month/.test(ff), 'the lawyers section further down still explains the individual lawyer plan');
+
+// ---- every page
+const bad49 = [];
+(function walk(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', '.wrangler', '.git'].includes(e.name)) continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p); else if (p.endsWith('.html') && /own page for \$49|\$49 a month on your own|paid by the lawyer/.test(read(p))) bad49.push(p);
+  }
+})('.');
+ok(bad49.length === 0, `no page sells "a lawyer can have their own page for $49 a month"${bad49.length ? ' (' + bad49.slice(0, 3).join(', ') + ')' : ''}`);
+
+// ---- the account screen keeps the typed name
+ok(/const FIND_KEY = 'lawdb_find'/.test(acct) && /u\.searchParams\.delete\('q'\)/.test(acct) && /history\.replaceState/.test(acct) && /\.slice\(0, 120\)/.test(acct), 'the account page keeps the typed name (at most 120 characters), and takes it out of the address');
+ok(/Date\.now\(\) - v\.t < 864e5/.test(acct), 'for one day');
+ok(/if \(user && !location\.hash && peekFind\(\)\)/.test(acct) && /api\('PATCH', '\/api\/account\/profile', \{ complete: true \}\)/.test(acct) && /location\.hash = '#find'/.test(acct), 'a person who came to list a firm skips the four welcome questions and lands on Add or claim a firm');
+ok(/const typedBefore = slug \? '' : peekFind\(\)/.test(acct) && /dropFind\(\); search\.value = typedBefore; find\(\)/.test(acct), 'the search there already holds the name and has run, and the name is used once');
+
+// ---- the plans: no dark band behind the cards, and who gets an enquiry by email
+ok(/\.tiers\{ padding:10px 0 6px; margin:8px 0 46px; \}/.test(ff) && !/\.tiers\{[^}]*background/.test(ff) && /\.tiers h2\{ color:#2a2a2a; \}/.test(ff), 'there is no black band behind the plans on For Law Firms: the heading and the line under it are dark text on the page');
+const cards = (page) => { const t = (page.match(/<div class="pp" id="plan-compare"[\s\S]*?<\/div>\n/) || [''])[0]; const [b, f] = t.split('id="planFeatured"'); return { basic: b || '', feat: f || '' }; };
+for (const [name, page] of [['For Law Firms', ff], ['List Your Firm', ly]]) {
+  const { basic, feat } = cards(page);
+  ok(!/Every enquiry emailed/.test(basic) && /A heads-up when someone sends an enquiry/.test(basic) && /Every enquiry emailed to you in full/.test(feat) && !/Every enquiry emailed/.test(basic + ' ' + (page.match(/<details class="faq-item"><summary>Is the Basic listing free/) ? page.match(/<details class="faq-item"><summary>Is the Basic listing free[\s\S]*?<\/details>/)[0] : '')), `${name}: on the free card an enquiry is a heads-up, and the full enquiry by email is on the Featured card`);
+}
+ok(BASIC_GETS_ENQUIRY_EMAILS === false, 'one switch in plans.js says a Basic firm does not get the words of an enquiry by email');
+const lead = { name: 'Pat Lee', email: 'pat@example.com', phone: '613 555 0142', message: 'I need help with a lease' };
+const full = leadEmail('https://lawdb.ca', 'Sample Law', lead), teaser = leadTeaserEmail('https://lawdb.ca', 'Sample Law', { days: TRIAL_DAYS });
+ok(['Pat Lee', 'pat@example.com', '613 555 0142', 'I need help with a lease'].every((v) => full.text.includes(v) && full.html.includes(v.replace('@', '@'))), 'a Featured firm is sent the name, email, phone and message');
+ok(['Pat', 'pat@', '613', 'lease'].every((v) => !teaser.text.includes(v) && !teaser.html.includes(v)) && /Sample Law/.test(teaser.text) && new RegExp(`free ${TRIAL_DAYS} days`).test(teaser.text) && /\/account\/#leads/.test(teaser.html), 'a Basic firm is only told that an enquiry arrived, and how to read it, with nothing about the person');
+const pub = read('src/routes/public.js');
+ok(/firm\.featured \|\| BASIC_GETS_ENQUIRY_EMAILS \? leadEmail\(/.test(pub) && /leadTeaserEmail\(origin, firm\.name/.test(pub), 'the enquiry handler sends the full email to Featured firms (paid or in the free week) and the notice to the others');
+ok(/A firm with a free Basic listing is only told that an inquiry arrived/.test(read('privacy-policy.html')), 'the privacy policy says so');
+const firmPages = readdirSync('firms').filter((f) => f.endsWith('.html'));
+ok(firmPages.length > 300 && firmPages.every((f) => { const t = read(join('firms', f)); return /has been notified\./.test(t) && !/will be in touch soon/.test(t); }), `what a person sees after sending an enquiry says the firm has been notified, not that it will be in touch (${firmPages.length} firm pages)`);
+ok(!/enquiry emails carry on as before|Your enquiry emails keep coming either way/.test(read('src/lib/email.js')), 'no email still tells a Basic firm its enquiry emails carry on');
+
+console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
+process.exit(bad ? 1 : 0);

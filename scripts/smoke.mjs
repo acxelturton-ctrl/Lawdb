@@ -1776,7 +1776,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
       const listed = await inList('approved', ctEmail);
       ok(listed.length === 1 && listed[0].source === 'contact-page' && listed[0].sourceLabel === 'Contact page' && listed[0].practice_area === 'immigration' && listed[0].province === 'MB', 'it is listed once, marked as having come through the Contact page');
       ok(listed[0].summary_public.startsWith('Immigration inquiry in Winnipeg, MB') && !/Wanda|Winnipeg Street|mk-ct|204 555|employer/.test(listed[0].summary_public), 'the public summary names the kind of lawyer and the place, never the person or her words');
-      ok(listed[0].consent && listed[0].consent.form === 'contact-page' && listed[0].consent.page === '/contact' && listed[0].consent.version === 'mp-inquiry-2026-11-v1' && !('ipHash' in listed[0].consent) && !('userAgent' in listed[0].consent), 'the admin sees which wording was agreed to, when, and on which page (not the browser or the address)');
+      ok(listed[0].consent && listed[0].consent.form === 'contact-page' && listed[0].consent.page === '/contact' && listed[0].consent.version === 'mp-inquiry-2026-12-v2' && !('ipHash' in listed[0].consent) && !('userAgent' in listed[0].consent), 'the admin sees which wording was agreed to, when, and on which page (not the browser or the address)');
       ok((await contactLeads()).some((l) => l.email === ctEmail && l.form === 'contact'), 'the message itself is also kept with the other Contact page messages, as before');
       ok((await mails('We have your request', ctEmail)).length === 1, 'the person gets one confirmation email');
       cookie = '';

@@ -12,6 +12,10 @@ export const FIRM_PRICE = 199;
 export const LAWYER_PRICE = 49;       // an individual Featured lawyer
 export const FIRM_LAWYER_PAGES = 3;   // lawyer pages the firm plan includes
 export const TRIAL_DAYS = 7;          // the free week of Featured (src/lib/trial.js has the rules; stripe.js and the dashboard read this number)
+// Who gets the words of an enquiry by email. false (the owner's choice, 8 Dec): a Featured firm (a paid one, or one in its free week) gets the person's name, email, phone and message
+// in its inbox the moment they write; a Basic firm is only told that an enquiry arrived (src/lib/email.js leadTeaserEmail) and reads it in the dashboard once it is Featured. Every enquiry
+// is saved either way and kept for 12 months. true puts it back to "every firm gets every enquiry by email".
+export const BASIC_GETS_ENQUIRY_EMAILS = false;
 export const FIRM_PRICE_LABEL = '$' + FIRM_PRICE + ' / month';
 export const LAWYER_PRICE_LABEL = '$' + LAWYER_PRICE + ' / month';
 export const priceText = (n) => '$' + n + ' a month';

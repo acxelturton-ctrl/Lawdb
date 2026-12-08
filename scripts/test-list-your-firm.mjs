@@ -2,6 +2,8 @@
 // no generated pictures, and no "$49 lawyer page" line in the selling copy.
 //   node --no-warnings scripts/test-list-your-firm.mjs
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { leadEmail, leadTeaserEmail } from '../src/lib/email.js';
+import { BASIC_GETS_ENQUIRY_EMAILS, TRIAL_DAYS } from '../src/lib/plans.js';
 import { join } from 'node:path';
 
 let bad = 0;
@@ -44,6 +46,25 @@ ok(/const FIND_KEY = 'lawdb_find'/.test(acct) && /u\.searchParams\.delete\('q'\)
 ok(/Date\.now\(\) - v\.t < 864e5/.test(acct), 'for one day');
 ok(/if \(user && !location\.hash && peekFind\(\)\)/.test(acct) && /api\('PATCH', '\/api\/account\/profile', \{ complete: true \}\)/.test(acct) && /location\.hash = '#find'/.test(acct), 'a person who came to list a firm skips the four welcome questions and lands on Add or claim a firm');
 ok(/const typedBefore = slug \? '' : peekFind\(\)/.test(acct) && /dropFind\(\); search\.value = typedBefore; find\(\)/.test(acct), 'the search there already holds the name and has run, and the name is used once');
+
+// ---- the plans: no dark band behind the cards, and who gets an enquiry by email
+ok(/\.tiers\{ padding:10px 0 6px; margin:8px 0 46px; \}/.test(ff) && !/\.tiers\{[^}]*background/.test(ff) && /\.tiers h2\{ color:#2a2a2a; \}/.test(ff), 'there is no black band behind the plans on For Law Firms: the heading and the line under it are dark text on the page');
+const cards = (page) => { const t = (page.match(/<div class="pp" id="plan-compare"[\s\S]*?<\/div>\n/) || [''])[0]; const [b, f] = t.split('id="planFeatured"'); return { basic: b || '', feat: f || '' }; };
+for (const [name, page] of [['For Law Firms', ff], ['List Your Firm', ly]]) {
+  const { basic, feat } = cards(page);
+  ok(!/Every enquiry emailed/.test(basic) && /A heads-up when someone sends an enquiry/.test(basic) && /Every enquiry emailed to you in full/.test(feat) && !/Every enquiry emailed/.test(basic + ' ' + (page.match(/<details class="faq-item"><summary>Is the Basic listing free/) ? page.match(/<details class="faq-item"><summary>Is the Basic listing free[\s\S]*?<\/details>/)[0] : '')), `${name}: on the free card an enquiry is a heads-up, and the full enquiry by email is on the Featured card`);
+}
+ok(BASIC_GETS_ENQUIRY_EMAILS === false, 'one switch in plans.js says a Basic firm does not get the words of an enquiry by email');
+const lead = { name: 'Pat Lee', email: 'pat@example.com', phone: '613 555 0142', message: 'I need help with a lease' };
+const full = leadEmail('https://lawdb.ca', 'Sample Law', lead), teaser = leadTeaserEmail('https://lawdb.ca', 'Sample Law', { days: TRIAL_DAYS });
+ok(['Pat Lee', 'pat@example.com', '613 555 0142', 'I need help with a lease'].every((v) => full.text.includes(v) && full.html.includes(v.replace('@', '@'))), 'a Featured firm is sent the name, email, phone and message');
+ok(['Pat', 'pat@', '613', 'lease'].every((v) => !teaser.text.includes(v) && !teaser.html.includes(v)) && /Sample Law/.test(teaser.text) && new RegExp(`free ${TRIAL_DAYS} days`).test(teaser.text) && /\/account\/#leads/.test(teaser.html), 'a Basic firm is only told that an enquiry arrived, and how to read it, with nothing about the person');
+const pub = read('src/routes/public.js');
+ok(/firm\.featured \|\| BASIC_GETS_ENQUIRY_EMAILS \? leadEmail\(/.test(pub) && /leadTeaserEmail\(origin, firm\.name/.test(pub), 'the enquiry handler sends the full email to Featured firms (paid or in the free week) and the notice to the others');
+ok(/A firm with a free Basic listing is only told that an inquiry arrived/.test(read('privacy-policy.html')), 'the privacy policy says so');
+const firmPages = readdirSync('firms').filter((f) => f.endsWith('.html'));
+ok(firmPages.length > 300 && firmPages.every((f) => { const t = read(join('firms', f)); return /has been notified\./.test(t) && !/will be in touch soon/.test(t); }), `what a person sees after sending an enquiry says the firm has been notified, not that it will be in touch (${firmPages.length} firm pages)`);
+ok(!/enquiry emails carry on as before|Your enquiry emails keep coming either way/.test(read('src/lib/email.js')), 'no email still tells a Basic firm its enquiry emails carry on');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

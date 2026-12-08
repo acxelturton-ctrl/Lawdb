@@ -240,8 +240,8 @@ function viewFirms() {
         h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))),
       h('div', { class: 'card' }, h('h2', null, 'What you get once it is yours'),
         h('div', { class: 'fx-two' },
-          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'Every enquiry emailed to you', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
-          h('div', null, h('b', null, 'Featured, with a free first week'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Enquiries to a second email address', 'The analytics dashboard: views, clicks, where visitors come from', 'The enquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
+          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'A heads-up when someone sends an enquiry', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
+          h('div', null, h('b', null, 'Featured, with a free first week'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Every enquiry emailed to you in full, and to a second address if you like', 'The analytics dashboard: views, clicks, where visitors come from', 'The enquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
         h('p', { class: 'muted' }, 'Curious? Open ', h('a', { href: '#stats' }, 'Analytics'), ' to see the dashboard with sample numbers.')));
   }
   return h('div', null, h('h1', null, 'Listings'), memberships.map((m) => {
@@ -453,7 +453,7 @@ async function viewLeads(slug) {
   if (!mine.length) {
     return h('div', null, h('h1', null, 'Enquiries'), h('div', { class: 'card lx-locked' },
       h('div', { class: 'row spread' }, h('h2', null, 'Your enquiries inbox'), h('span', { class: 'ed-pill big' }, lockIcon(), 'Featured')),
-      h('p', { class: 'muted' }, 'When someone writes to your firm through your LawDB page, the enquiry is emailed to you. Featured firms also get them here, in one inbox.'),
+      h('p', { class: 'muted' }, 'When someone writes to your firm through your LawDB page, Featured firms get the enquiry in full by email and read it here, in one inbox. A Basic listing is told that one arrived.'),
       h('ul', { class: 'lx-perks' }, ['Every enquiry in one inbox, newest first', 'Reply by email or call in one tap', 'Status and private notes on each enquiry', 'Filters, search and a spreadsheet export', 'A weekly summary email'].map((t) => h('li', null, t))),
       h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
   }
@@ -472,8 +472,8 @@ async function viewLeads(slug) {
       h('div', { class: 'card lx-locked' },
         h('h2', null, s.total ? `${s.total} ${s.total === 1 ? 'enquiry' : 'enquiries'} so far` : 'No enquiries yet'),
         h('p', { class: 'muted' }, s.total
-          ? `${s.new} still new, ${s.week} in the last 7 days. We email you every enquiry as it arrives, so none are lost. Featured members also read and manage them here.`
-          : 'When someone contacts you through your LawDB page, we email it to you. Featured members also read and manage enquiries here.'),
+          ? `${s.total === 1 ? 'It is' : 'They are'} saved and waiting for you: ${s.new} still new, ${s.week} in the last 7 days. On a Basic listing we tell you an enquiry arrived but not what it says. Start your free week, or upgrade, and you can read ${s.total === 1 ? 'it' : 'them'} here, with every new one emailed to you in full.`
+          : 'When someone contacts you through your LawDB page, a Basic listing is told that an enquiry arrived. Featured firms get the person\'s name, email, phone and message by email, and read and manage them here.'),
         h('ul', { class: 'lx-perks' }, ['Every enquiry in one inbox, newest first', 'Reply by email or call in one tap', 'Status and private notes on each enquiry', 'Filters, search and a spreadsheet export', 'A weekly summary email'].map((t) => h('li', null, t))),
         first.upgradeUrl ? h('a', { href: first.upgradeUrl }, h('button', { class: 'primary', type: 'button' }, `Upgrade to Featured, ${first.price}`)) : h('a', { href: `#edit/${slug}` }, h('button', { class: 'primary', type: 'button' }, 'See my plan'))));
   }

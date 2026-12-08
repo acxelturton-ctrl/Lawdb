@@ -158,12 +158,23 @@ export function leadEmail(origin, firmName, lead) {
   };
 }
 
+// A Basic firm is told that an enquiry arrived, and nothing about the person (BASIC_GETS_ENQUIRY_EMAILS in plans.js). The enquiry is saved and waits in the dashboard, where a Featured
+// firm (a paid one, or one in its free week) reads it, so starting the free week is how this firm reads it.
+export function leadTeaserEmail(origin, firmName, { days = 7 } = {}) {
+  const link = `${origin}/account/#leads`;
+  return {
+    subject: `You have a new enquiry on LawDB for ${firmName}`,
+    text: `Someone contacted ${firmName} through LawDB.\n\nOn a Basic listing we tell you an enquiry arrived, but the person's name, email, phone and message are for Featured firms. Start your free ${days} days and they are waiting for you, with every enquiry sent to your inbox from then on.\n\nRead the enquiry: ${link}`,
+    html: `<p>Someone contacted <b>${esc(firmName)}</b> through LawDB.</p><p>On a Basic listing we tell you an enquiry arrived, but the person&rsquo;s name, email, phone and message are for Featured firms. Start your free ${esc(String(days))} days and they are waiting for you, with every enquiry sent to your inbox from then on.</p>${button(link, 'Read the enquiry')}`,
+  };
+}
+
 export function leadDigestEmail(origin, { firmName, week, fresh, featured }) {
   const link = `${origin}/account/#leads`;
   const n = (c, w) => `${c} ${c === 1 ? w : w + 's'}`;
   const pitch = featured
     ? `${fresh} ${fresh === 1 ? 'is' : 'are'} still marked new. Open your dashboard to reply, add notes or export them.`
-    : `Featured firms are listed above Basic firms in their city and case type, and read and manage enquiries in a dashboard, with notes, filters and a spreadsheet export. Your enquiry emails keep coming either way.`;
+    : `Featured firms are listed above Basic firms in their city and case type, and get every enquiry in full by email, then read and manage them in a dashboard, with notes, filters and a spreadsheet export. On a Basic listing you are told when an enquiry arrives, and Featured is how you read it.`;
   return {
     subject: `${firmName}: ${n(week, 'enquiry').replace('enquirys', 'enquiries')} on LawDB this week`,
     text: `${firmName} received ${n(week, 'enquiry').replace('enquirys', 'enquiries')} through LawDB in the last 7 days.\n\n${pitch}\n\n${featured ? 'Open your enquiries' : 'See your plan'}: ${link}`,
@@ -275,7 +286,7 @@ const FEATURED_GETS = [
   'Listed first among nearby firms on other firms\' profiles and story pages',
   'A page for every office: each office gets its own page, in its own city and on the map, and the one plan covers them all',
   'An analytics dashboard: page views, visitors, which buttons were clicked, where visitors came from, their devices and regions, with trends and a spreadsheet export',
-  'An enquiries dashboard with filters, private notes, one-tap reply and a spreadsheet export',
+  'Every enquiry emailed to you in full (name, email, phone and message), and an enquiries dashboard with filters, private notes, one-tap reply and a spreadsheet export',
   'A Featured badge on your stories in LawDB News, a LawDB page search engines can find for each article, an Articles page on your profile that search engines can find too (once you have three articles), and higher placement in the home page news strip',
 ];
 
@@ -346,8 +357,8 @@ export function trialEndedEmail(origin, { firmName, slug, price, numbers }) {
   const line = `During your free week: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
   return {
     subject: `${firmName}: your free week has ended`,
-    text: `Your free week of Featured for ${firmName} has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.\n\n${line}\n\nYou can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time): ${link}`,
-    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. Your page and your enquiry emails carry on as before.</p><p>${esc(line)}</p><p>You can come back to Featured, with the full analytics and enquiries dashboard, any time (${esc(price)}, cancel any time).</p>${button(link, 'See my plan')}`,
+    text: `Your free week of Featured for ${firmName} has ended, so the listing is back to Basic. Your page carries on as before. From now on you are told when an enquiry arrives, and Featured is how you read it.\n\n${line}\n\nYou can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time): ${link}`,
+    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. Your page carries on as before. From now on you are told when an enquiry arrives, and Featured is how you read it.</p><p>${esc(line)}</p><p>You can come back to Featured, with the full analytics and enquiries dashboard, any time (${esc(price)}, cancel any time).</p>${button(link, 'See my plan')}`,
   };
 }
 

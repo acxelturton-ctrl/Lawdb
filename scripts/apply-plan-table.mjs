@@ -23,7 +23,7 @@ export const FREE = {
     ['Get verified by LawDB', 'We check your law society registration and show a Verified badge, with what we checked and a link to the directory'],
     ['Listed by case type and city', 'Your firm has its own page in the directory'],
     ['Your lawyers listed', 'Every lawyer you list shows their name, role and years in practice, and can claim their listing'],
-    ['Every enquiry emailed to you', 'Straight to your inbox'],
+    ['A heads-up when someone sends an enquiry', 'You are told it arrived. Reading it is a Featured benefit'],
     ['Your numbers for the last 30 days', 'Page views, visitors, clicks and enquiries as totals, with a weekly email'],
     ['Your blog posts on an Articles tab', 'Once you have three, all on a page of their own that links to your own site'],
     ['Your articles on LawDB News', 'Shown as cards'],
@@ -55,6 +55,7 @@ export const FEATURED = {
       ['A page for every office', 'Each office gets its own page, in its own city and on the map. One plan covers every page'],
     ]],
     ['Enquiries', [
+      ['Every enquiry emailed to you in full', 'The name, email, phone and message, the moment someone writes'],
       ['Enquiries dashboard', 'Filters, private notes, one-tap reply, spreadsheet export'],
       ['Enquiries also sent to a second email address', 'For example your intake desk'],
     ]],

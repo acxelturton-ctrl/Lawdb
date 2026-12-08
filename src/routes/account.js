@@ -228,7 +228,7 @@ export async function listLeads({ request, env, params, url }) {
   await requireOwner(env, user, params.slug);
   const summary = await leadSummary(env, params.slug);
   if (!(await isFeatured(env, params.slug))) {
-    // Basic firms still get every enquiry by email; reading and managing them here is a Featured benefit.
+    // A Basic firm is told that an enquiry arrived (plans.js BASIC_GETS_ENQUIRY_EMAILS), but reading it, here or by email, is a Featured benefit; it waits here, saved, until the firm is Featured.
     const plan = await planInfo(env, user, params.slug);
     return reply({ locked: true, summary: { total: summary.total, new: summary.new, week: summary.week, month: summary.month }, upgradeUrl: plan.upgradeUrl, price: plan.price, leads: [], next: null });
   }

@@ -247,7 +247,7 @@ export function feedPanel(base) {
 // Shows Basic or Featured, and the right button: upgrade (opens the Stripe checkout with the firm and email attached)
 // or manage billing (Stripe's own page, where the card can be changed or the subscription cancelled).
 // What Featured really changes on LawDB: every line is something the site does today. A Basic listing keeps its facts up to date
-// (name, phone, address, website, hours, practice areas), writes its own description and tagline, gets every enquiry by email, and has its blog posts shown as cards.
+// (name, phone, address, website, hours, practice areas), writes its own description and tagline, is told when an enquiry arrives, and has its blog posts shown as cards.
 export const FEATURED_PERKS = [
   ['A page that is yours to customize.', 'Add a book-a-call button with your own booking link, and your logo, cover and photos.'],
   ['Listed above Basic firms.', 'In search results for your city and case type, with a large Featured Partner card at the top of the Find results.'],
@@ -256,6 +256,7 @@ export const FEATURED_PERKS = [
   ['Listed first among nearby firms.', 'On other firms\' profiles and story pages, your firm comes first in the nearby firms row.'],
   ['A page for every office.', 'A firm with offices in several cities gets a page for each, in its own city and on the map. One Featured plan covers every page.'],
   ['An analytics dashboard.', 'Page views, visitors, every button clicked, where visitors came from, their devices and regions, with trends and a spreadsheet export.'],
+  ['Every enquiry emailed to you.', 'The person\'s name, email, phone and message arrive in your inbox the moment they write. A Basic listing is only told that one arrived.'],
   ['An enquiries dashboard.', 'Read, filter, add private notes, reply with one tap and export your enquiries to a spreadsheet.'],
   ['Articles that work harder.', 'A Featured badge on each story on LawDB News, a LawDB page for every article that search engines can find, an Articles page on your profile that search engines can find too (once you have three articles), and higher placement in the home page news strip.'],
 ];
@@ -306,7 +307,7 @@ export function planPanel(base) {
         perks()),
       !featured && h('div', null,
         h('p', null, h('b', null, `Why get Featured, ${p.price}`)),
-        h('p', { class: 'muted' }, 'Your Basic listing keeps your facts up to date (name, phone, address, website, hours and practice areas), has every enquiry emailed to you, and shows your blog posts as cards. Featured adds:'),
+        h('p', { class: 'muted' }, 'Your Basic listing keeps your facts up to date (name, phone, address, website, hours and practice areas), is told when someone sends an enquiry (reading it is a Featured benefit), and shows your blog posts as cards. Featured adds:'),
         perks(),
         h('p', { class: 'muted' }, 'Featured changes where and how your firm is shown on LawDB. It does not guarantee calls, clients or search-engine rankings, and you can cancel any time.'),
         p.trialAvailable && h('div', { class: 'fa-offer' },

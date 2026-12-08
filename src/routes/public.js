@@ -1,5 +1,6 @@
 import { json, cached, clampInt, HttpError, isEmail } from '../lib/http.js';
-import { mailInBackground, leadEmail, reportEmail, lawyerClaimEmail } from '../lib/email.js';
+import { mailInBackground, leadEmail, leadTeaserEmail, reportEmail, lawyerClaimEmail } from '../lib/email.js';
+import { BASIC_GETS_ENQUIRY_EMAILS, TRIAL_DAYS } from '../lib/plans.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { adminEmails } from '../lib/auth.js';
 import { PRACTICE } from '../lib/practice.js';
@@ -159,7 +160,9 @@ export async function createLead({ request, env, url, exec }) {
     // The people who manage the listing, plus (a Featured benefit) the one address the firm chose for its enquiries, each only once.
     const to = [...new Set([...owners.results.map((o) => o.email), ...(firm.featured && firm.enquiry_email ? [firm.enquiry_email] : [])].map((e) => e.toLowerCase()))];
     if (to.length && sent.n <= MAX_LEAD_EMAILS_PER_FIRM_HOUR) {
-      mailInBackground(env, exec, { to, ...leadEmail(env.SITE_ORIGIN || url.origin, firm.name, { name, email, phone, message }) });
+      // A Featured firm (paid, or in its free week) gets the person's words. A Basic firm is only told that one arrived: the enquiry is saved and waits in its dashboard (plans.js, BASIC_GETS_ENQUIRY_EMAILS).
+      const origin = env.SITE_ORIGIN || url.origin;
+      mailInBackground(env, exec, { to, ...(firm.featured || BASIC_GETS_ENQUIRY_EMAILS ? leadEmail(origin, firm.name, { name, email, phone, message }) : leadTeaserEmail(origin, firm.name, { days: TRIAL_DAYS })) });
     }
   }
 

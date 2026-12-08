@@ -129,7 +129,7 @@ for (const path of ['/ontario/ottawa/', '/manitoba/', '/quebec/quebec-city/']) {
   const live = JSON.parse((await getRaw('/firms_data.json')).text);
   const num = (v) => v.toLocaleString('en-CA');
   const cityCount = new Set(live.map((f) => f.province + '|' + f.city)).size;
-  for (const path of ['/', '/for-firms']) {
+  for (const path of ['/', '/for-firms', '/list-your-firm']) {
     const r = await getRaw(path);
     ok(r.status === 200 && r.headers.get('x-lawdb-source') === 'database', `${path} is rendered from the database`);
     ok(r.text.includes(`data-live="firms">${num(live.length)}<`) && r.text.includes(`data-live="cities">${num(cityCount)}<`), `${path} shows today's firm and city totals`);

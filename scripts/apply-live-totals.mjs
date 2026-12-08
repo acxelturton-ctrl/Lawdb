@@ -27,10 +27,19 @@ const files = [];
 })('.');
 
 const RE = /(data-live="(firms|cities|provinces)">)([\d,]+)(<)/g;
+
+// A page whose totals are swapped in by the Worker has to reach the Worker: static files are served directly unless their address is in run_worker_first (wrangler.jsonc). This is how
+// List Your Firm showed a stuck 1,092 for a day: its totals were typed in but its address was not in the list.
+const wrangler = readFileSync('wrangler.jsonc', 'utf8');
+const listText = (wrangler.match(/"run_worker_first":\s*\[([\s\S]*?)\]/) || [])[1] || '';
+const patterns = [...listText.replace(/^\s*\/\/.*$/gm, '').matchAll(/"([^"]+)"/g)].map((m) => new RegExp('^' + m[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'));
+const addressOf = (file) => '/' + file.replace(/^\.\//, '').replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
+let unreachable = 0;
 let stale = 0, found = 0, written = 0;
 for (const f of files) {
   const text = readFileSync(f, 'utf8');
   if (!text.includes('data-live="')) continue;
+  if (/data-live="(firms|cities|provinces)">/.test(text) && !patterns.some((re) => re.test(addressOf(f)))) { console.error(`FAIL  ${f} has live totals, but ${addressOf(f)} is not in run_worker_first in wrangler.jsonc, so the Worker never swaps them in`); unreachable++; }
   let changed = false;
   const next = text.replace(RE, (m, open, key, num, close) => {
     found++;
@@ -41,6 +50,7 @@ for (const f of files) {
   });
   if (changed && !CHECK) { writeFileSync(f, next); written++; }
 }
+if (unreachable) process.exit(1);
 const line = `${fmt(total.firms)} firms, ${fmt(total.cities)} cities, ${fmt(total.provinces)} provinces`;
 if (CHECK) {
   if (stale) { console.error(`FAIL  ${stale} of ${found} totals typed into pages are out of date (the repository has ${line}); run: node scripts/apply-live-totals.mjs`); process.exit(1); }

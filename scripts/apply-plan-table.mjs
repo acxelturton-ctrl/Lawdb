@@ -11,7 +11,7 @@
 // Every plan cell is an icon only (a tick or a lock), so nothing in the two plan columns can fall out of line; the wording lives in the
 // left-hand column, a title and one line under it.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES } from '../src/lib/plans.js';
+import { FIRM_PRICE, FIRM_LAWYER_PAGES } from '../src/lib/plans.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -53,7 +53,7 @@ export const FEATURED = {
       ['Book a call button with your own booking link', 'Clients book you straight from your page'],
     ]],
     ['Your lawyers', [
-      ['A page of their own for up to ' + FIRM_LAWYER_PAGES + ' of your lawyers', 'A profile page, a direct phone number, awards and their own pin on the map for each, included. A lawyer beyond that, or at a firm that is not Featured, can have their own for $' + LAWYER_PRICE + ' a month, paid by the lawyer'],
+      ['A page of their own for up to ' + FIRM_LAWYER_PAGES + ' of your lawyers', 'A profile page, a direct phone number, awards and their own pin on the map for each, included'],
     ]],
     ['More than one office', [
       ['A page for every office', 'Each office gets its own page, in its own city and on the map. One plan covers every page'],

@@ -78,5 +78,9 @@ const drawerLinks = [];
 ok(drawerLinks.length > 700 && drawerLinks.every(([, d]) => d.includes('<a href="/list-your-firm">List Your Firm</a>') && !d.includes('Grow Leads to Your Law Firm</a>') && !d.includes('<a href="/for-firms">')), `the hamburger menu on all ${drawerLinks.length} pages has "List Your Firm" (to the List Your Firm page) where it used to say "Grow Leads to Your Law Firm"`);
 ok(/@media \(max-width:680px\)\{\s*\.hx \.promo-links\{ flex-direction:column; align-items:stretch;/.test(ff), 'on a phone the four buttons and links on For Law Firms stack in one column');
 
+// ---- the totals typed into pages stay current
+const typed = [...(ff.matchAll(/data-live="(firms|cities|provinces)">([\d,]+)</g))].map((m) => m[1] + ':' + m[2]);
+ok(['firms', 'cities', 'provinces'].every((k) => typed.some((t) => t.startsWith(k + ':'))) && !typed.some((t) => /1,092/.test(t)) && !/across Ontario, Quebec, British Columbia, Alberta and Manitoba/.test(ff), 'For Law Firms shows firm, city and province totals (filled in live, and kept current in the file), with no hand-typed list of provinces');
+
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

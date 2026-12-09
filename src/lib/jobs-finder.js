@@ -105,6 +105,30 @@ function linksOf(html, base) {
   return out;
 }
 
+// ---------------------------------------------------------------- a picture for the posting
+// The firm's own picture for a posting, if the posting's page has one that is about the posting: its schema.org image, its share picture (og:image) when that is not the picture the firm's
+// whole site shares, or a large picture in the body of the page. Never a logo, an icon, a badge or a seal, never the site-wide share picture (that is usually a logo card), never an address that
+// is not https. The picture stays on the firm's website (LawDB shows it from there, with a credit, and a firm or an admin can switch it off).
+const IMG_SKIP = /logo|icon|favicon|sprite|avatar|badge|seal|anniversar|award|spinner|pixel|tracking|blank|placeholder|arrow|button|facebook|twitter|instagram|google|star|rating|payment|\.svg(\?|$)|\.gif(\?|$)|data:image/i;
+const metaOf = (html, re) => { const m = html.match(re); return m ? m[1] : ''; };
+const absUrl = (u, base) => { if (!u) return ''; try { return new URL(decode(u), base).toString(); } catch { return ''; } }; // (an empty address is no address: new URL('', base) is the page itself)
+export const ogOf = (html, base) => absUrl(metaOf(html, /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) || metaOf(html, /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) || metaOf(html, /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i), base);
+export const usableImage = (u, siteWide = '') => !!u && /^https:\/\/[^\s"'<>]+$/.test(u) && u.length <= 500 && !IMG_SKIP.test(u) && u !== siteWide;
+export function pickImage(html, base, siteWide = '') {
+  const og = ogOf(html, base);
+  if (usableImage(og, siteWide)) return og;
+  const main = (html.match(/<(main|article)[\s\S]*?<\/\1>/i) || [html])[0].replace(/<(nav|footer|header|aside)[\s\S]*?<\/\1>/gi, ' ');
+  for (const m of main.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0];
+    const src = absUrl(metaOf(tag, /\bdata-src=["']([^"']+)["']/i) || metaOf(tag, /\bsrc=["']([^"']+)["']/i), base);
+    const w = Number(metaOf(tag, /\bwidth=["']?(\d+)/i)) || 0;
+    const wide = Math.max(0, ...[...metaOf(tag, /\bsrcset=["']([^"']+)["']/i).matchAll(/(\d{3,4})w/g)].map((x) => Number(x[1])));
+    if ((w >= 500 || wide >= 800) && usableImage(src, siteWide) && !IMG_SKIP.test(metaOf(tag, /\balt=["']([^"']*)["']/i) + ' ' + metaOf(tag, /\bclass=["']([^"']*)["']/i))) return src;
+  }
+  return '';
+}
+const imgOf = (v) => { const x = Array.isArray(v) ? v[0] : v; const u = x && typeof x === 'object' ? x.url || x.contentUrl : x; return typeof u === 'string' ? u : ''; };
+
 function jsonLdPostings(html) {
   const found = [];
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -122,12 +146,21 @@ function jsonLdPostings(html) {
   return found.map((o) => ({
     title: String(o.title || '').replace(/\s+/g, ' ').trim(), url: typeof o.url === 'string' ? o.url : '', description: strip(String(o.description || '')).slice(0, 4000),
     datePosted: o.datePosted || '', validThrough: o.validThrough || '', employmentType: [].concat(o.employmentType || []).join(','), source: 'jsonld',
-    salary: o.baseSalary && o.baseSalary.value ? o.baseSalary.value : null,
+    salary: o.baseSalary && o.baseSalary.value ? o.baseSalary.value : null, image: imgOf(o.image),
   })).filter((p) => p.title);
 }
 
+// The date a page says it was posted ("Date Posted: November 22, 2024", "Posted on 2024-11-22"), or ''. A posting the firm dated long ago is probably filled (src/lib/jobs-found.js leaves it out).
+const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
+export function postedDateOf(text) {
+  const m = new RegExp(`(?:date posted|posted(?: on)?|published(?: on)?)\\s*:?\\s*((?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})`, 'i').exec(String(text || '').slice(0, 6000));
+  if (!m) return '';
+  const t = new Date(m[1].replace(/(\d)(st|nd|rd|th)/i, '$1') + ' 12:00:00 UTC');
+  return Number.isNaN(t.getTime()) ? '' : t.toISOString().slice(0, 10);
+}
+
 // a page that is one job: its title (the h1), what it says, and whether it says how to apply
-function jobPage(html) {
+export function jobPage(html) {
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
   const title = h1 ? strip(h1).replace(/\s+/g, ' ') : '';
   const main = (html.match(/<(main|article)[\s\S]*?<\/\1>/i) || [html])[0];
@@ -136,11 +169,12 @@ function jobPage(html) {
 }
 
 // firm: { website, city }. limits: how many careers pages and posting pages to open (the Worker keeps these small: it may make 50 requests a run).
-export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6 } = {}) {
+export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6, maxImagePages = 3 } = {}) {
   const site = new URL(firm.website);
   const home = await page(site.origin + '/');
   if (!home.html) return { status: 'no home: ' + (home.skipped || home.status) };
   const base = home.url || site.origin + '/';
+  const siteWide = ogOf(home.html, base); // the picture the whole site shares: not a picture of one job
   const sameSite = (host) => host === new URL(base).hostname.replace(/^www\./, '');
   const homeLinks = linksOf(home.html, base);
   const cand = [];
@@ -173,14 +207,24 @@ export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6 }
       const r = await page(l.url);
       if (!r.html) continue;
       const jp = jsonLdPostings(r.html);
-      if (jp.length) { for (const p of jp) { const k = p.title.toLowerCase(); if (!seen.has(k) && !GENERIC.test(p.title)) { seen.add(k); postings.push({ ...p, url: p.url || r.url || l.url }); } } continue; }
+      if (jp.length) { for (const p of jp) { const k = p.title.toLowerCase(); if (!seen.has(k) && !GENERIC.test(p.title)) { seen.add(k); postings.push({ ...p, url: p.url || r.url || l.url, image: usableImage(p.image, siteWide) ? p.image : pickImage(r.html, r.url || l.url, siteWide) }); } } continue; }
       const j = jobPage(r.html);
       const title = TITLE.test(j.title) && j.title.length <= 100 ? j.title : l.text;
       const jobWords = JOBWORDS.filter((re) => re.test(j.text)).length;
       // a practice-area page for a city ("Immigration Lawyer Mississauga") reads like a job to a program: its title ends in the city, or says lawyer then a place
       const cityTitle = (firm.city && title.toLowerCase().includes(String(firm.city).toLowerCase())) || /\b(lawyers?|attorneys?)\s+(in\s+)?[A-Z][A-Za-z.' -]+(,\s*[A-Z]{2})?$/.test(title);
-      if (!cityTitle && looksLikeJob(title, r.url || l.url) && j.text.length >= 200 && j.apply && jobWords >= 2 && !GENERIC.test(title) && r.url !== new URL(base).origin + '/' && !seen.has(title.toLowerCase())) { seen.add(title.toLowerCase()); postings.push({ title, url: r.url || l.url, description: j.text.slice(0, 4000), source: 'page' }); }
+      if (!cityTitle && looksLikeJob(title, r.url || l.url) && j.text.length >= 200 && j.apply && jobWords >= 2 && !GENERIC.test(title) && r.url !== new URL(base).origin + '/' && !seen.has(title.toLowerCase())) { seen.add(title.toLowerCase()); postings.push({ title, url: r.url || l.url, description: j.text.slice(0, 4000), source: 'page', datePosted: postedDateOf(j.text), image: pickImage(r.html, r.url || l.url, siteWide) }); }
     }
+  }
+  // a posting the firm marked up on its list page, with a page of its own: that page may carry the picture (a few are opened, so a run stays within what a Worker may ask)
+  let imagePages = maxImagePages;
+  for (const p of postings) {
+    if (usableImage(p.image, siteWide)) continue;
+    p.image = '';
+    if (imagePages <= 0 || !p.url || careers.some((c) => c.url === p.url)) continue;
+    imagePages--;
+    const r = await page(p.url);
+    if (r.html) p.image = pickImage(r.html, r.url || p.url, siteWide);
   }
   return { status: 'ok', careersUrl, noOpenings, postings };
 }

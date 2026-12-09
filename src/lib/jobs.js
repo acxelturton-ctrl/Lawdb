@@ -100,7 +100,7 @@ export function cleanJob(input, { partial = false } = {}) {
 // ---------------------------------------------------------------- reading
 export const LIVE = "j.status = 'live' AND j.expires_at > datetime('now')";
 const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.workplace, j.practice, j.description, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_unit AS salaryUnit,
-  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
+  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.image_url AS imageUrl, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
 const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
@@ -155,6 +155,16 @@ export async function liveJobsOfFirm(env, firmSlug) {
   return results.map(shape);
 }
 export const jobsTabOn = (jobs) => Array.isArray(jobs) && jobs.length >= 1;
+
+// Jobs that have the firm's own picture, one per firm, newest first: the "Hiring now" strip at the top of the board.
+export async function reelJobs(env, limit = 8) {
+  const { results } = await env.DB.prepare(
+    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.image_url IS NOT NULL AND j.image_url != '' ORDER BY j.posted_at DESC, j.id DESC LIMIT 80`
+  ).all();
+  const seen = new Set(), out = [];
+  for (const r of results) { if (!seen.has(r.firmSlug)) { seen.add(r.firmSlug); out.push(shape(r)); } if (out.length >= limit) break; }
+  return out;
+}
 
 // One job for its public page: only while the firm is live. Returns the row even when it has expired or closed (the page says so, and is kept out of search), or null.
 export async function publicJob(env, id) {
@@ -239,13 +249,18 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
   const f = await firmOf(env, slug);
   const sets = [], bind = [];
   const body = input && typeof input === 'object' ? input : {};
-  const fields = Object.keys(body).filter((k) => k !== 'status');
+  const fields = Object.keys(body).filter((k) => k !== 'status' && k !== 'image');
   if (fields.length) {
     const data = cleanJob(body, { partial: true });
     const col = { title: 'title', role: 'role', employment: 'employment', workplace: 'workplace', practice: 'practice', description: 'description', salaryMin: 'salary_min', salaryMax: 'salary_max', salaryUnit: 'salary_unit', applyUrl: 'apply_url', applyEmail: 'apply_email' };
     for (const [k, v] of Object.entries(data)) { sets.push(`${col[k]} = ?`); bind.push(v); }
   }
   let action = fields.length ? 'job.edit' : '';
+  // { image: '' } switches the picture off (the firm's own picture a found job shows, src/lib/jobs-found.js). '' and not NULL, so the finder does not put it back.
+  if (body.image !== undefined) {
+    if (body.image !== '') throw new HttpError(422, 'image: send an empty value to switch the picture off');
+    sets.push("image_url = ''"); if (!action) action = 'job.picture';
+  }
   if (body.status !== undefined) {
     if (body.status === 'closed') { sets.push("status = 'closed'", "closed_at = datetime('now')"); action = 'job.close'; }
     else if (body.status === 'live') {
@@ -286,10 +301,10 @@ export async function adminJobs(env, { status = '', limit = 200 } = {}) {
   const { results } = await env.DB.prepare(`SELECT ${COLS}, f.name AS firmName, f.handle AS firmHandle, f.featured AS featured FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${where.join(' AND ')} ORDER BY j.posted_at DESC, j.id DESC LIMIT ${Math.min(Math.max(limit | 0, 1), 500)}`).all();
   return results.map((j) => ({ ...shape(j), state: stateOf(j), path: jobPath(j.id, j.title) }));
 }
-export async function adminSetJob(env, user, id, status) {
+export async function adminSetJob(env, user, id, status, extra = {}) {
   const j = await env.DB.prepare('SELECT id, firm_slug AS firmSlug, status FROM firm_jobs WHERE id = ?').bind(Number(id) || 0).first();
   if (!j) throw new HttpError(404, 'Job not found');
-  return updateJob(env, user, j.firmSlug, j.id, { status }, { admin: true });
+  return updateJob(env, user, j.firmSlug, j.id, { ...(status ? { status } : {}), ...extra }, { admin: true });
 }
 
 // ---------------------------------------------------------------- how a job reads to people and to Google
@@ -316,6 +331,7 @@ export function jobPostingLd(j, { origin, firmUrl }) {
     url: `${origin}${jobPath(j.id, j.title)}`,
     directApply: false,
     identifier: { '@type': 'PropertyValue', name: 'LawDB', value: String(j.id) },
+    ...(j.imageUrl ? { image: j.imageUrl } : {}),
   };
   if (j.workplace === 'remote') { ld.jobLocationType = 'TELECOMMUTE'; ld.applicantLocationRequirements = { '@type': 'Country', name: 'CA' }; }
   if (j.salaryMin != null) {

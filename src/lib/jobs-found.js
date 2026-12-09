@@ -8,14 +8,16 @@
 //     on the firm's own website and that LawDB is not the employer. Nothing is copied beyond an excerpt.
 //   - It stays up FOUND_DAYS after the last time the firm's site still showed it; every look that finds it again renews that. A posting the firm removes from its site fades out by itself.
 //   - A firm that posts the same job itself (same title) is left to do so: the found copy is skipped.
-import { findJobs } from './jobs-finder.js';
+import { findJobs, usableImage } from './jobs-finder.js';
 import { audit } from './audit.js';
 
 export const FOUND_DAYS = 21;          // a found job stays up this long after the last look that still found it
 export const RESCAN_DAYS = 7;          // a firm's site is looked at again after this long
 export const RESCAN_NONE_DAYS = 30;    // a firm with no careers page is looked at again after this long
+export const MIN_TEXT = 150;           // characters of real description a found job needs
+export const STALE_DAYS = 365;         // a posting the firm dated longer ago than this is probably filled
 export const TICK_FIRMS = 2;           // firms looked at in one run (a Worker run may make about 50 requests; one firm takes up to about 12)
-export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4 };
+export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4, maxImagePages: 2 };
 
 // ---------------------------------------------------------------- reading what was found
 const strip = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -64,10 +66,14 @@ export function practiceOf(title) {
 }
 
 // A short plain-text excerpt of the posting: no emails, links or phone numbers (the apply link is the posting itself), cut at the end of a sentence. '' when there is not enough to say.
+const BOILER = /^(share( this)?|categories?|tags?|date posted|posted( on)?|published|back to\b.*|print|apply( now| here)?|related( posts)?|previous|next|current (job )?opportunities|job (id|type|category)|location|department|reference( number)?|home|careers|menu|skip to content)\s*:?\s*$/i;
 export function excerptOf(text, max = 900) {
   let t = String(text || '').replace(/\r/g, '').replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' ')
     .replace(/(\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g, ' ').replace(/[<>]/g, ' ');
-  const lines = t.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l.length > 2);
+  let lines = t.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l.length > 2 && !BOILER.test(l) && !/^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\d{4}-\d{2}-\d{2})$/i.test(l));
+  // the lines before the first real paragraph are the page's furniture (the title again, a label, a date): drop them when there is a paragraph to start from
+  const firstLong = lines.findIndex((l) => l.length >= 60);
+  if (firstLong > 0 && firstLong < 8) lines = lines.slice(firstLong);
   t = lines.join('\n').replace(/\n{2,}/g, '\n').trim();
   if (t.length > max) {
     const cut = t.slice(0, max);
@@ -96,12 +102,16 @@ export function foundRow(p, firm, now = new Date()) {
   if (/^http:\/\//i.test(url)) url = 'https://' + url.slice(7); // the firm's site answers on https (the finder followed its redirects), so an http address is the same page
   if (!/^https:\/\/[^\s"'<>]+$/.test(url) || url.length > 300) return null;
   const description = excerptOf(p.description);
-  if (!description) return null;
+  if (description.length < MIN_TEXT) return null; // a one-line listing ("we are recruiting for: Legal Assistant") is not a job page worth showing
   const role = roleOf(title);
+  // the firm's own dates: a posting it says has ended, or dated more than STALE_DAYS ago, is probably filled: it is left out. A date in the future or that cannot be read means "now".
+  const ends = isoDay(p.validThrough);
+  if (ends && ends < now) return null;
   const posted = isoDay(p.datePosted);
-  const postedAt = posted && posted <= now && now - posted < 120 * 86400000 ? posted.toISOString().slice(0, 10) + ' 00:00:00' : null; // else: now
+  if (posted && posted <= now && now - posted > STALE_DAYS * 86400000) return null;
+  const postedAt = posted && posted <= now ? posted.toISOString().slice(0, 10) + ' 00:00:00' : null; // else: now
   const sal = salaryOf(p);
-  return { title, role, employment: employmentOf(title, p.description, role), workplace: workplaceOf(p.description), practice: practiceOf(title), description, applyUrl: url, postedAt, salaryMin: sal.min, salaryMax: sal.max, salaryUnit: sal.unit };
+  return { title, role, employment: employmentOf(title, p.description, role), workplace: workplaceOf(p.description), practice: practiceOf(title), description, applyUrl: url, postedAt, salaryMin: sal.min, salaryMax: sal.max, salaryUnit: sal.unit, imageUrl: usableImage(p.image) ? p.image : null };
 }
 
 // ---------------------------------------------------------------- saving
@@ -115,7 +125,8 @@ export async function saveFound(env, firm, postings, now = new Date()) {
     const same = await env.DB.prepare('SELECT id, firm_slug AS firmSlug, status, source FROM firm_jobs WHERE apply_url = ? AND lower(title) = lower(?) LIMIT 1').bind(row.applyUrl, row.title).first();
     if (same) {
       if (same.firmSlug === firm.slug && same.source === 'found' && same.status === 'live') {
-        await env.DB.prepare(`UPDATE firm_jobs SET expires_at = datetime('now', '+${FOUND_DAYS} days'), updated_at = datetime('now') WHERE id = ?`).bind(same.id).run();
+        // renewing also gives a job that had no picture the one the finder has found since; a picture that was switched off ('') stays off
+        await env.DB.prepare(`UPDATE firm_jobs SET expires_at = datetime('now', '+${FOUND_DAYS} days'), updated_at = datetime('now'), image_url = COALESCE(image_url, ?) WHERE id = ?`).bind(row.imageUrl, same.id).run();
         out.renewed++;
       } else out.skipped++; // closed or hidden (the firm or an admin took it down: it stays down), or another firm's copy
       continue;
@@ -124,9 +135,9 @@ export async function saveFound(env, firm, postings, now = new Date()) {
     const own = await env.DB.prepare("SELECT 1 FROM firm_jobs WHERE firm_slug = ? AND source = 'firm' AND status = 'live' AND lower(title) = lower(?) LIMIT 1").bind(firm.slug, row.title).first();
     if (own) { out.skipped++; continue; }
     await env.DB.prepare(
-      `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, salary_min, salary_max, salary_unit, apply_url, apply_email, status, source, created_by, posted_at, expires_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,'live','found',NULL, COALESCE(?, datetime('now')), datetime('now', '+${FOUND_DAYS} days'))`
-    ).bind(firm.slug, row.title, row.role, row.employment, row.workplace, row.practice, row.description, row.salaryMin, row.salaryMax, row.salaryUnit, row.applyUrl, row.postedAt).run();
+      `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, salary_min, salary_max, salary_unit, apply_url, apply_email, image_url, status, source, created_by, posted_at, expires_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,'live','found',NULL, COALESCE(?, datetime('now')), datetime('now', '+${FOUND_DAYS} days'))`
+    ).bind(firm.slug, row.title, row.role, row.employment, row.workplace, row.practice, row.description, row.salaryMin, row.salaryMax, row.salaryUnit, row.applyUrl, row.imageUrl, row.postedAt).run();
     out.added++;
   }
   return out;

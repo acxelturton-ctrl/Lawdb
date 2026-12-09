@@ -80,6 +80,7 @@ export async function viewJobs(firm, upgradeHref) {
       h('div', { class: 'row' },
         live || j.state === 'expired' || j.state === 'closed' ? h('a', { href: j.path, target: '_blank', rel: 'noopener' }, 'View') : null,
         j.state !== 'hidden' ? h('button', { type: 'button', onclick: () => openForm(j) }, 'Edit') : null,
+        j.imageUrl && j.state !== 'hidden' ? h('button', { type: 'button', title: 'This job shows a picture from your website. This switches it off, and it stays off.', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { image: '' })) }, 'Remove picture') : null,
         live ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'closed' })) }, 'Close') : null,
         j.state === 'expired' || j.state === 'closed' ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'live' })) }, live ? 'Renew' : 'Post again') : null,
         live ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'live' })) }, 'Renew') : null,

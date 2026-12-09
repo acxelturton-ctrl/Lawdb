@@ -28,7 +28,7 @@ ok(ld['@type'] === 'AboutPage' && ld.mainEntity?.['@type'] === 'Person' && ld.ma
 ok(ld.mainEntity.address?.addressLocality === 'Toronto' && !('telephone' in ld.mainEntity) && !ld.mainEntity.address.streetAddress, 'structured data gives the city only: no phone, no street address');
 
 // ---- the photo
-const IMG = 'images/acxel-turton.jpg';
+const IMG = 'images/acxel-turton-2.jpg';
 ok(existsSync(IMG), 'the photo file is there');
 const buf = existsSync(IMG) ? readFileSync(IMG) : Buffer.alloc(0);
 ok(buf[0] === 0xff && buf[1] === 0xd8, 'it is a JPEG');
@@ -44,7 +44,7 @@ for (let i = 2; i + 4 < buf.length;) {
 }
 ok(!hasExif && !buf.includes(Buffer.from('http://ns.adobe.com/xap')), 'it carries no hidden camera, time or location data');
 const tag = (page.match(/<img class="ab-photo"[^>]*>/) || [''])[0];
-ok(/src="\/images\/acxel-turton\.jpg"/.test(tag) && new RegExp(`width="${w}" height="${h}"`).test(tag), "the page's size attributes match the file (no jump while it loads)");
+ok(/src="\/images\/acxel-turton-2\.jpg"/.test(tag) && new RegExp(`width="${w}" height="${h}"`).test(tag), "the page's size attributes match the file (no jump while it loads)");
 ok(/alt="Acxel Turton[^"]{5,}"/.test(tag), 'it has a real description for screen readers');
 
 // ---- what the page says

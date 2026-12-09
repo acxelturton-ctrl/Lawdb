@@ -69,7 +69,7 @@ async function page(url) {
 }
 
 // ---------------------------------------------------------------- reading a page
-const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#8217;|&rsquo;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#(\d+);/g, (m, n) => (n < 65536 ? String.fromCharCode(n) : m));
+const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#8217;|&rsquo;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#x([0-9a-f]+);/gi, (m, h) => (parseInt(h, 16) < 65536 ? String.fromCharCode(parseInt(h, 16)) : m)).replace(/&#(\d+);/g, (m, n) => (n < 65536 ? String.fromCharCode(n) : m));
 const strip = (h) => decode(String(h).replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const CAREER = /career|\bjobs?\b|join[\s-]*(our|the|us)|work(ing)?[\s-]*(with|at|for)[\s-]*us|employment[\s-]*opportunit|current[\s-]*opportunit|recruit|hiring|articl(ing|eship)|openings|vacanc/i;
 const PRACTICE_PAGE = /employment[\s-]*(law|lawyer)|labour|wrongful|immigration[\s-]*lawyer|criminal[\s-]*(law|lawyer)|family[\s-]*(law|lawyer)|real[\s-]*estate[\s-]*lawyer/i;
@@ -153,8 +153,10 @@ function jsonLdPostings(html) {
 // The date a page says it was posted ("Date Posted: November 22, 2024", "Posted on 2024-11-22"), or ''. A posting the firm dated long ago is probably filled (src/lib/jobs-found.js leaves it out).
 const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
 export function postedDateOf(text) {
+  // a page that shows a bare timestamp near its top ("Ritika Nanda 2024-04-22T14:58:39+00:00": the way many blog themes print the day an entry was published) is dated by it
+  const stamp = /\b(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}/.exec(String(text || '').slice(0, 1500));
   const m = new RegExp(`(?:date posted|posted(?: on)?|published(?: on)?)\\s*:?\\s*((?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})`, 'i').exec(String(text || '').slice(0, 6000));
-  if (!m) return '';
+  if (!m) return stamp ? stamp[1] : '';
   const t = new Date(m[1].replace(/(\d)(st|nd|rd|th)/i, '$1') + ' 12:00:00 UTC');
   return Number.isNaN(t.getTime()) ? '' : t.toISOString().slice(0, 10);
 }

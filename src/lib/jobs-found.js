@@ -53,7 +53,9 @@ export function employmentOf(title, text, role) {
 export function workplaceOf(text) {
   const t = String(text || '').slice(0, 2500).toLowerCase();
   if (/\bhybrid\b/.test(t)) return 'hybrid';
-  if (/fully remote|100% remote|remote position|work(ing)? remotely|work from home/.test(t)) return 'remote';
+  const no = /\b(no|not|without|cannot|can't|unable)\b[^.]{0,40}(remote|from home)/.test(t); // "no option to work remotely", "this is not a remote role"
+  if (!no && /fully remote|100% remote|remote position|remote role|remote[- ]first/.test(t)) return 'remote';
+  if (!no && /work(ing)? remotely|work from home|remote work/.test(t)) return 'hybrid'; // a posting that mentions working from home usually means some days, not all
   return 'onsite';
 }
 // Only from the title, which is the firm's own short statement (the body of a posting says "employment", "litigation" and the like about everything).
@@ -71,9 +73,18 @@ export function excerptOf(text, max = 900) {
   let t = String(text || '').replace(/\r/g, '').replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' ')
     .replace(/(\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g, ' ').replace(/[<>]/g, ' ');
   let lines = t.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l.length > 2 && !BOILER.test(l) && !/^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\d{4}-\d{2}-\d{2})$/i.test(l));
+  // a menu is a run of short lines with no sentence in them ("About", "Practice Areas", "Lawyers", "News" ...): four or more in a row are not part of a job
+  { const keep = []; let run = [];
+    const flush = () => { if (run.length < 4) keep.push(...run); run = []; };
+    for (const l of lines) { if (l.length < 30 && !/[.!?:,;]$/.test(l)) run.push(l); else { flush(); keep.push(l); } }
+    flush(); lines = keep; }
+  lines = lines.filter((l) => !(l.length < 100 && /^(business )?(address|phone|fax|tel|telephone|email|e-mail|website)\b/i.test(l)));
   // the lines before the first real paragraph are the page's furniture (the title again, a label, a date): drop them when there is a paragraph to start from
-  const firstLong = lines.findIndex((l) => l.length >= 60);
-  if (firstLong > 0 && firstLong < 8) lines = lines.slice(firstLong);
+  // and lines that are the page's own chrome (newsletter, client login, "designed by"), wherever they fall
+  lines = lines.filter((l) => !(l.length < 160 && /\b(subscribe|newsletter|client login|pay online|privacy policy|terms of service|cookies?|all rights reserved|designed (in|by)|skip to)\b/i.test(l)));
+  // start at the first real sentence: a line of 60 characters or more with a full stop, question or exclamation mark inside it
+  const firstSentence = lines.findIndex((l) => l.length >= 60 && /[.!?](\s|$)/.test(l));
+  if (firstSentence > 0 && firstSentence < 15) lines = lines.slice(firstSentence);
   t = lines.join('\n').replace(/\n{2,}/g, '\n').trim();
   if (t.length > max) {
     const cut = t.slice(0, max);

@@ -180,9 +180,11 @@ export function renderJobPage({ job, related = [], origin = 'https://lawdb.ca', 
   const desc = `${job.title} at ${job.firmName} in ${place}. ${String(job.description).replace(/\s+/g, ' ').slice(0, 110).replace(/\s+\S*$/, '')}`.slice(0, 158);
   const paras = String(job.description).split(/\n{2,}/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
   const mailHref = job.applyEmail ? `mailto:${encodeURIComponent(job.applyEmail).replace(/%40/g, '@')}?subject=${encodeURIComponent('Application: ' + job.title)}` : '';
+  const found = job.source === 'found'; // read by LawDB on the firm's own website, not posted by the firm here: the excerpt is short and the full posting is the firm's
   const apply = open
-    ? `<div class="jb-apply">${job.applyUrl ? `<a class="go" href="${esc(job.applyUrl)}" target="_blank" rel="noopener nofollow">Apply on ${esc(job.firmName)}'s site</a>` : ''}${mailHref ? `<a class="${job.applyUrl ? 'mail' : 'go'}" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : ''}</div>` +
-      '<p class="jb-note">Applications go straight to the firm. LawDB does not collect them, does not check employers, and will never ask you to pay to apply.</p>'
+    ? `<div class="jb-apply">${job.applyUrl ? `<a class="go" href="${esc(job.applyUrl)}" target="_blank" rel="noopener nofollow">${found ? `See the full posting on ${esc(job.firmName)}'s site` : `Apply on ${esc(job.firmName)}'s site`}</a>` : ''}${mailHref ? `<a class="${job.applyUrl ? 'mail' : 'go'}" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : ''}</div>` +
+      (found ? `<p class="jb-note">This job was found on ${esc(job.firmName)}'s own website. It is the firm's posting, not LawDB's: read the full description and apply on the firm's site. LawDB does not collect applications, is not the employer, and will never ask you to pay to apply.</p>`
+        : '<p class="jb-note">Applications go straight to the firm. LawDB does not collect them, does not check employers, and will never ask you to pay to apply.</p>')
     : '';
   const closed = open ? '' : `<p class="jb-closed">This job is no longer open. <a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}/jobs">See ${esc(job.firmName)}'s other openings</a> or <a href="/jobs">browse every open job</a>.</p>`;
   const ld = [];

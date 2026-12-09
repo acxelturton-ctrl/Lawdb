@@ -24,7 +24,7 @@ import { imageCacheKey } from './images.js';
 // column is in neither list, so a table added later cannot be forgotten.
 export const MERGE_MOVED = ['firm_members', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites', 'firm_stats_daily', 'leads', 'outreach',
   'marketplace_firms', 'marketplace_leads', 'marketplace_ledger', 'marketplace_reports', 'marketplace_alerts', 'marketplace_consults', 'firm_jobs'];
-export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos', 'lawyer_subscriptions', 'lawyer_pay_links', 'marketplace_consult_times'];
+export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos', 'lawyer_subscriptions', 'lawyer_pay_links', 'marketplace_consult_times', 'job_scans']; // (job_scans: when a firm's website was last looked at for jobs; the kept listing keeps its own)
 
 export const MAX_OFFICES = 8; // what a profile can list (FIRM_FIELDS.offices)
 

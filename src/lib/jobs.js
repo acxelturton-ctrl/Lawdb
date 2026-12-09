@@ -100,7 +100,7 @@ export function cleanJob(input, { partial = false } = {}) {
 // ---------------------------------------------------------------- reading
 export const LIVE = "j.status = 'live' AND j.expires_at > datetime('now')";
 const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.workplace, j.practice, j.description, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_unit AS salaryUnit,
-  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
+  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
 const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
@@ -195,7 +195,8 @@ async function firmOf(env, slug) {
   if (!f) throw new HttpError(404, 'Firm not found');
   return f;
 }
-const openCount = async (env, slug) => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j WHERE j.firm_slug = ? AND ${LIVE}`).bind(slug).first())?.n || 0;
+// The firm's limit counts what the firm posted itself; jobs the finder found on its website (source = 'found', src/lib/jobs-found.js) do not use it up.
+const openCount = async (env, slug) => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j WHERE j.firm_slug = ? AND j.source = 'firm' AND ${LIVE}`).bind(slug).first())?.n || 0;
 const dayFrom = (days) => `datetime('now', '+${Number(days) | 0} days')`;
 
 // Everything a firm has posted (a hidden one is listed so the owner sees it was taken down), and what the plan allows.
@@ -203,7 +204,7 @@ export async function ownerJobs(env, slug) {
   const f = await firmOf(env, slug);
   const { results } = await env.DB.prepare(`SELECT ${COLS} FROM firm_jobs j WHERE j.firm_slug = ? ORDER BY j.posted_at DESC, j.id DESC LIMIT 200`).bind(slug).all();
   const jobs = results.map((j) => ({ ...j, state: stateOf(j), path: jobPath(j.id, j.title) }));
-  return { jobs, plan: { featured: !!f.featured, ...limitsFor(!!f.featured), openNow: jobs.filter((j) => j.state === 'live').length } };
+  return { jobs, plan: { featured: !!f.featured, ...limitsFor(!!f.featured), openNow: jobs.filter((j) => j.state === 'live' && j.source === 'firm').length } };
 }
 
 export async function createJob(env, user, slug, input, { admin = false } = {}) {
@@ -213,7 +214,7 @@ export async function createJob(env, user, slug, input, { admin = false } = {}) 
   const lim = limitsFor(!!f.featured);
   if (!admin) {
     if ((await openCount(env, slug)) >= lim.open) throw new HttpError(409, f.featured ? `You have ${lim.open} open jobs, the most one firm can have. Close one first.` : `A free listing can have ${lim.open} open jobs. Close one, or try Featured for up to ${JOBS_OPEN_FEATURED}.`);
-    const recent = (await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_jobs WHERE firm_slug = ? AND posted_at > datetime('now', '-1 day')").bind(slug).first())?.n || 0;
+    const recent = (await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_jobs WHERE firm_slug = ? AND source = 'firm' AND posted_at > datetime('now', '-1 day')").bind(slug).first())?.n || 0;
     if (recent >= NEW_PER_DAY) throw new HttpError(429, 'That is a lot of new jobs for one day. Try again tomorrow.');
   }
   const r = await env.DB.prepare(
@@ -249,7 +250,7 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
     if (body.status === 'closed') { sets.push("status = 'closed'", "closed_at = datetime('now')"); action = 'job.close'; }
     else if (body.status === 'live') {
       const wasOpen = stateOf(j) === 'live';
-      if (!admin && !wasOpen && (await openCount(env, slug)) >= limitsFor(!!f.featured).open) throw new HttpError(409, 'You already have the most open jobs your plan allows. Close one first.');
+      if (!admin && !wasOpen && j.source === 'firm' && (await openCount(env, slug)) >= limitsFor(!!f.featured).open) throw new HttpError(409, 'You already have the most open jobs your plan allows. Close one first.');
       sets.push("status = 'live'", 'closed_at = NULL', `expires_at = ${dayFrom(limitsFor(!!f.featured).days)}`); action = 'job.renew';
     } else if (body.status === 'hidden' && admin) { sets.push("status = 'hidden'", "closed_at = datetime('now')"); action = 'job.hide'; }
     else throw new HttpError(422, 'status: closed or live');
@@ -265,8 +266,10 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
 export async function removeJob(env, user, slug, id) {
   const j = await ownedJob(env, slug, id);
   if (j.status === 'hidden') throw new HttpError(403, 'LawDB took this job down, so it stays on record. Email info@lawdb.ca if you think that was a mistake.');
-  await env.DB.prepare('DELETE FROM firm_jobs WHERE id = ? AND firm_slug = ?').bind(j.id, slug).run();
-  await audit(env, user, 'job.remove', 'firm_job', j.id, { firm: slug, title: j.title });
+  // a job the finder read on the firm's own website is never deleted (the finder would put it back on its next look): taking it down closes it, and it stays closed
+  if (j.source === 'found') await env.DB.prepare("UPDATE firm_jobs SET status = 'closed', closed_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND firm_slug = ?").bind(j.id, slug).run();
+  else await env.DB.prepare('DELETE FROM firm_jobs WHERE id = ? AND firm_slug = ?').bind(j.id, slug).run();
+  await audit(env, user, 'job.remove', 'firm_job', j.id, { firm: slug, title: j.title, ...(j.source === 'found' ? { closed: true } : {}) });
   return { ok: true };
 }
 
@@ -274,6 +277,7 @@ export async function removeJob(env, user, slug, id) {
 // A posting that has been closed, or past its days, for JOB_KEEP_DAYS is deleted by the nightly housekeeping (src/lib/backup.js), so the table stays the size of what is open. Until then its page
 // says it is no longer open (better for someone with the link than a 404). A posting an admin hid is kept: it is the record of what was taken down.
 export const JOB_KEEP_DAYS = 180;
+// (The retention clock for a found job runs from the last look that still found it: its expires_at.)
 export const PRUNE_JOBS_SQL = `DELETE FROM firm_jobs WHERE (status = 'live' AND expires_at < datetime('now', '-${JOB_KEEP_DAYS} days')) OR (status = 'closed' AND COALESCE(closed_at, updated_at) < datetime('now', '-${JOB_KEEP_DAYS} days'))`;
 
 // ---------------------------------------------------------------- the admin's list

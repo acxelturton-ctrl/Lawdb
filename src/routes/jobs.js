@@ -3,7 +3,7 @@
 import { json, readJson, NO_STORE, HttpError } from '../lib/http.js';
 import { requireUser, requireAdmin } from '../lib/auth.js';
 import { renderJobsBoard, renderJobPage } from '../render/jobs-page.js';
-import { boardPage, boardFacets, publicJob, relatedJobs, sitemapJobs, sitemapTabs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
+import { boardPage, boardFacets, reelJobs, publicJob, relatedJobs, sitemapJobs, sitemapTabs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { isIndexable } from '../lib/indexing.js';
 
@@ -38,8 +38,9 @@ async function board({ env, ctx, url }) {
   const key = new Request(`${url.origin}/jobs?role=${filters.role}&province=${filters.province}&page=${page}`, { method: 'GET' });
   if (ttl > 0) { const hit = await caches.default.match(key); if (hit) return hit; }
   try {
-    const [paged, facets] = await Promise.all([boardPage(env, filters, page), boardFacets(env)]);
-    const res = new Response(renderJobsBoard({ jobs: paged.jobs, facets, filters, paging: paged, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
+    const plain = !filters.role && !filters.province && !filters.q && page === 1; // the "Hiring now" strip is on the first, unfiltered page only
+    const [paged, facets, reel] = await Promise.all([boardPage(env, filters, page), boardFacets(env), plain ? reelJobs(env) : []]);
+    const res = new Response(renderJobsBoard({ jobs: paged.jobs, facets, filters, paging: paged, reel, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
     return res;
   } catch (err) {
@@ -108,6 +109,7 @@ export async function adminList({ request, env, url }) {
 export async function adminSet({ request, env, params }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request, 500);
+  if (body.image === '' && body.status === undefined) return reply(await adminSetJob(env, admin, params.id, null, { image: '' })); // switch a found job's picture off
   if (!['hidden', 'live', 'closed'].includes(body.status)) throw new HttpError(422, 'status: hidden, live or closed');
   return reply(await adminSetJob(env, admin, params.id, body.status));
 }

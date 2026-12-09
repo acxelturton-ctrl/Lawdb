@@ -1,0 +1,289 @@
+// Jobs found on firms' own websites (src/lib/jobs-finder.js, src/lib/jobs-found.js, the finder's schedule):  node --no-warnings scripts/test-jobs-found.mjs
+// The finder runs against a pretend internet (every address answers with a page made here); what it saves runs against a real in-memory SQLite database (the same SQL as the Worker's D1).
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { findJobs, tune, UA, looksLikeJob, pickImage, usableImage, postedDateOf } from '../src/lib/jobs-finder.js';
+import * as F from '../src/lib/jobs-found.js';
+import { ownerJobs, createJob, removeJob, updateJob, boardJobs, publicJob, reelJobs, jobPostingLd, JOB_KEEP_DAYS } from '../src/lib/jobs.js';
+import { renderJobPage, renderJobsBoard, jobCard } from '../src/render/jobs-page.js';
+import { SLUG_TABLES } from '../src/lib/firm-slug.js';
+import { MERGE_DROPPED } from '../src/lib/firm-merge.js';
+
+let bad = 0;
+const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+tune.pause = 0;
+
+// ---- a pretend internet
+const seenBy = []; // every request: [url, user agent]
+const SITES = new Map();
+const put = (url, body, { status = 200, type = 'text/html' } = {}) => SITES.set(url, { body, status, type });
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url);
+  seenBy.push([url, (init.headers || {})['user-agent']]);
+  const hit = SITES.get(url);
+  if (!hit) return new Response('not found', { status: 404, headers: { 'content-type': 'text/html' } });
+  return new Response(hit.body, { status: hit.status, headers: { 'content-type': hit.type } });
+};
+const JOBTEXT = 'Responsibilities: you will run your own files with support from a clerk and a partner who is easy to reach. Qualifications: called to the bar in the last five years, with real experience in the area. We offer a collaborative team and a modern office. To apply, send your resume and a cover letter. ';
+const jobHtml = (h1, head = '') => `<html><head>${head}</head><body><nav><a href="/">Home</a></nav><main><h1>${h1}</h1><p>${JOBTEXT}</p><p>${JOBTEXT}</p></main><footer>Footer text</footer></body></html>`;
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+
+put('https://firm.example/', '<html><head><meta property="og:image" content="https://firm.example/uploads/share-card.jpg"></head><body><a href="/about">About</a><a href="/careers">Careers</a><a href="/immigration-lawyers-calgary">Immigration</a><a href="/employment-law">Employment Law</a></body></html>');
+put('https://firm.example/careers', `<html><head>${ld({ '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Real Estate Law Clerk', description: `<p>${JOBTEXT}</p>`, datePosted: '2026-12-01', employmentType: 'FULL_TIME', url: 'https://firm.example/job/real-estate-law-clerk', baseSalary: { '@type': 'MonetaryAmount', currency: 'CAD', value: { '@type': 'QuantitativeValue', minValue: 55000, maxValue: 65000, unitText: 'YEAR' } } })}${ld({ '@type': 'JobPosting', title: 'Careers - Firm LLP', description: 'x '.repeat(100) })}</head><body>
+  <a href="/careers/associate-lawyer-litigation">Associate Lawyer, Litigation</a>
+  <a href="/immigration-lawyer-calgary">Immigration Lawyer Calgary</a>
+  <a href="/careers/lawyer-opportunities">Lawyer Opportunities</a>
+  <a href="/lawyer-as-executor">Lawyer as Executor</a>
+  <a href="/associate-lawyer-tax">Associate Lawyer, Tax</a>
+  <a href="/our-lawyers">Lawyer profiles</a>
+  <a href="mailto:hr@firm.example">Email us</a><a href="/files/posting.pdf">Associate Lawyer posting (PDF)</a></body></html>`);
+put('https://firm.example/careers/associate-lawyer-litigation', jobHtml('Associate Lawyer, Litigation', '<meta property="og:image" content="https://firm.example/uploads/team-photo.jpg">'));                // its own share picture
+put('https://firm.example/immigration-lawyer-calgary', jobHtml('Immigration Lawyer Calgary'));   // a practice page that happens to use the words of a job
+put('https://firm.example/careers/lawyer-opportunities', jobHtml('Lawyer Opportunities'));        // a page about hiring in general
+put('https://firm.example/lawyer-as-executor', jobHtml('Lawyer as Executor'));                      // a service page that says "we are looking" and "apply"
+put('https://firm.example/associate-lawyer-tax', jobHtml('Associate Lawyer, Tax', '<meta property="og:image" content="https://firm.example/uploads/share-card.jpg">').replace('<main>', '<main><img src="/uploads/logo.png" width="900"><img src="/uploads/tiny.jpg" width="120"><img src="/uploads/office-big.jpg" width="900" alt="The office">'));                 // a real posting at an ordinary address: its title says which job it is
+put('https://firm.example/job/real-estate-law-clerk', jobHtml('Real Estate Law Clerk', '<meta property="og:image" content="https://firm.example/uploads/clerk.jpg">'));
+const FIRM = { slug: 'firm-llp', name: 'Firm LLP', city: 'Calgary', province: 'AB', website: 'https://firm.example' };
+
+{
+  const r = await findJobs(FIRM);
+  ok(r.status === 'ok' && r.careersUrl === 'https://firm.example/careers', 'it finds the careers page from a link on the home page');
+  const titles = r.postings.map((p) => p.title).sort();
+  ok(titles.join('|') === 'Associate Lawyer, Litigation|Associate Lawyer, Tax|Real Estate Law Clerk', `it finds the three real postings and nothing else: ${titles.join(' | ')}`);
+  const ldp = r.postings.find((p) => p.source === 'jsonld');
+  ok(ldp.url === 'https://firm.example/job/real-estate-law-clerk' && ldp.datePosted === '2026-12-01' && ldp.salary.minValue === 55000 && !/<p>/.test(ldp.description) && ldp.description.length > 200, 'a posting the firm marked up itself keeps its address, date, pay and a plain-text description');
+  const pg = r.postings.find((p) => p.source === 'page');
+  ok(pg.url === 'https://firm.example/careers/associate-lawyer-litigation' && /Responsibilities/.test(pg.description) && !/Footer text/.test(pg.description), 'a posting read from its own page has the page\'s address and the job text, without the page furniture');
+  ok(!r.postings.some((p) => /Immigration/.test(p.title)) && !r.postings.some((p) => /Opportunities|Careers/.test(p.title)), 'a practice page named after the city, a page about hiring in general and a "Careers" page are not postings');
+  ok(seenBy.length > 0 && seenBy.every(([, ua]) => ua === UA) && /LawDB-JobsFinder/.test(UA), 'it names itself on every request');
+  ok(!seenBy.some(([u]) => /mailto|\.pdf/.test(u)), 'it does not open mail links or PDFs');
+  const img = Object.fromEntries(r.postings.map((p) => [p.title, p.image]));
+  ok(img['Associate Lawyer, Litigation'] === 'https://firm.example/uploads/team-photo.jpg', 'a posting\'s own share picture is its picture');
+  ok(img['Associate Lawyer, Tax'] === 'https://firm.example/uploads/office-big.jpg', 'the picture the whole site shares is not a picture of one job; a large picture in the page is, and a logo or a small one is not');
+  ok(img['Real Estate Law Clerk'] === 'https://firm.example/uploads/clerk.jpg', 'a posting the firm marked up on its list page gets its picture from its own page');
+  ok(!seenBy.some(([u]) => /employment-law|our-lawyers/.test(u)), 'it does not mistake the employment-law practice page, or a page of lawyer profiles, for a careers page');
+}
+ok(postedDateOf('Date Posted: November 22, 2024\nShare') === '2024-11-22' && postedDateOf('Posted on 2026-12-03') === '2026-12-03' && postedDateOf('Posted Dec. 3rd, 2026') === '2026-12-03' && postedDateOf('We posted nothing') === '' && postedDateOf('') === '', 'the date a page says it was posted is read');
+ok(looksLikeJob('Associate Lawyer', 'https://x.example/associate-lawyer/') && looksLikeJob('Lawyer', 'https://x.example/careers/lawyer') && looksLikeJob('Family Lawyer', 'https://boards.greenhouse.io/x/jobs/1') && !looksLikeJob('Employment Lawyer', 'https://x.example/employment-law-edmonton') && !looksLikeJob('Wills Lawyer Surrey', 'https://x.example/locations/wills-lawyer-surrey/') && !looksLikeJob('Lawyer as Executor', 'https://x.example/lawyer-as-executor/'), 'a service page is told from a posting by its title and its address');
+// no link on the home page: the usual addresses are tried
+put('https://plain.example/', '<html><body><a href="/about">About</a></body></html>');
+put('https://plain.example/join-us', `<html><head>${ld({ '@type': 'JobPosting', title: 'Conveyancer', description: JOBTEXT + JOBTEXT })}</head><body>Join us</body></html>`);
+{
+  const r = await findJobs({ slug: 'plain', name: 'Plain', city: 'Hamilton', website: 'https://plain.example' });
+  ok(r.status === 'ok' && r.careersUrl === 'https://plain.example/join-us' && r.postings.length === 1 && r.postings[0].title === 'Conveyancer', 'with no link on the home page it tries /careers, /join-us and /jobs');
+  const none = await findJobs({ slug: 'nothing', name: 'Nothing', city: 'X', website: 'https://nothing.example' });
+  ok(none.status === 'no home: 404', 'a site that does not answer has nothing to read');
+}
+// robots.txt
+put('https://closed.example/', '<html><body><a href="/careers">Careers</a></body></html>');
+put('https://closed.example/careers', jobHtml('Paralegal'));
+put('https://closed.example/robots.txt', 'User-agent: *\nDisallow: /careers\n', { type: 'text/plain' });
+put('https://shut.example/', '<html><body>x</body></html>');
+put('https://shut.example/robots.txt', 'User-agent: *\nDisallow: /\n', { type: 'text/plain' });
+put('https://open.example/', '<html><body><a href="/careers/">Careers</a></body></html>');
+put('https://open.example/careers/', `<html><head>${ld({ '@type': 'JobPosting', title: 'Law Clerk', description: JOBTEXT + JOBTEXT })}</head><body></body></html>`);
+put('https://open.example/robots.txt', 'User-agent: googlebot\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /careers\n', { type: 'text/plain' });
+{
+  const c = await findJobs({ slug: 'c', name: 'C', city: 'X', website: 'https://closed.example' });
+  ok(c.status === 'no careers page' && !seenBy.some(([u]) => u === 'https://closed.example/careers'), 'a page the site\'s robots.txt forbids is never opened');
+  const s = await findJobs({ slug: 's', name: 'S', city: 'X', website: 'https://shut.example' });
+  ok(/^no home: robots/.test(s.status), 'a site that forbids everyone is left alone entirely');
+  const o = await findJobs({ slug: 'o', name: 'O', city: 'X', website: 'https://open.example' });
+  ok(o.status === 'ok' && o.postings.length === 1, 'rules for other robots do not stop LawDB, and an Allow beats a shorter Disallow');
+}
+
+// ---- which picture
+{
+  const base = 'https://x.example/job/1';
+  const pg = (head, body = '') => `<html><head>${head}</head><body><main>${body}</main></body></html>`;
+  ok(pickImage(pg('<meta property="og:image" content="/img/a.jpg">'), base) === 'https://x.example/img/a.jpg', 'a share picture is made into a full address');
+  ok(pickImage(pg('<meta property="og:image" content="https://x.example/img/a.jpg">'), base, 'https://x.example/img/a.jpg') === '', 'the site-wide share picture is not used');
+  ok(pickImage(pg('<meta property="og:image" content="https://x.example/img/site-logo.png">'), base) === '' && pickImage(pg('<meta property="og:image" content="https://x.example/img/36-anniversary-seal.png">'), base) === '' && pickImage(pg('<meta property="og:image" content="https://x.example/img/a.svg">'), base) === '', 'a logo, a seal and a vector drawing are not pictures of a job');
+  ok(pickImage(pg('<meta property="og:image" content="http://x.example/img/a.jpg">'), base) === '' && pickImage(pg('<meta property="og:image" content="javascript:alert(1)">'), base) === '', 'only https');
+  ok(pickImage(pg('', '<img src="/a.jpg" width="300"><img src="/b.jpg" width="640" srcset="/b-300.jpg 300w, /b-1200.jpg 1200w">'), base) === 'https://x.example/b.jpg' && pickImage(pg('', '<img src="/a.jpg" width="300">'), base) === '', 'a picture in the body counts only when it is large');
+  ok(!usableImage('https://x.example/a"onerror="x') && !usableImage('https://x.example/' + 'a'.repeat(600)) && usableImage('https://x.example/a.jpg') && !usableImage('') && !usableImage(null), 'an address that could break out of a page, or is too long, is never used');
+  const ldHtml = `<html><head><script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Paralegal', description: 'x', image: { '@type': 'ImageObject', url: 'https://x.example/ld.jpg' } })}</script></head></html>`;
+  ok(pickImage(ldHtml, base) === '', 'a page with only markup and no picture has none');
+}
+
+// ---- turning a finding into a row
+const NOW = new Date('2026-12-10T12:00:00Z');
+{
+  const row = (p, firm = { name: 'Firm LLP' }) => F.foundRow({ url: 'https://firm.example/job/1', description: JOBTEXT, ...p }, firm, NOW);
+  ok(F.tidyTitle('Associate Lawyer - Firm LLP', 'Firm LLP') === 'Associate Lawyer' && F.tidyTitle('Legal Assistant at Firm LLP', 'Firm LLP') === 'Legal Assistant' && F.tidyTitle('Paralegal | Careers', 'X') === 'Paralegal' && F.tidyTitle('<b>Law   Clerk</b>') === 'Law Clerk', 'the firm\'s name and "Careers" are taken off a title, and markup and spacing are cleaned');
+  ok(F.roleOf('Articling Student 2027') === 'articling' && F.roleOf('Summer Law Student') === 'student' && F.roleOf('Licensed Paralegal') === 'paralegal' && F.roleOf('Real Estate Law Clerk') === 'clerk' && F.roleOf('Legal Assistant, Tax') === 'assistant' && F.roleOf('Senior Associate, Corporate') === 'lawyer' && F.roleOf('Receptionist') === 'assistant' && F.roleOf('Janitor') === 'other', 'the role is read from the title');
+  ok(F.employmentOf('Law Clerk', 'part-time role', 'clerk') === 'part_time' && F.employmentOf('Legal Assistant (temporary contract)', '', 'assistant') === 'contract' && F.employmentOf('Articling Student', '', 'articling') === 'internship' && F.employmentOf('Associate', '', 'lawyer') === 'full_time', 'part-time, contract and internship are recognised, full-time is the default');
+  ok(F.workplaceOf('This is a hybrid position') === 'hybrid' && F.workplaceOf('You will work from home') === 'remote' && F.workplaceOf('Our office is remote-friendly downtown') === 'onsite', 'hybrid and remote are recognised only when the posting says so');
+  ok(F.practiceOf('Associate, Labour & Employment') === 'employment' && F.practiceOf('Immigration Lawyer') === 'immigration' && F.practiceOf('Real Estate Law Clerk') === 'realestate' && F.practiceOf('Corporate Associate') === 'business' && F.practiceOf('Lawyer') === null, 'the area of law is read from the title only');
+  const r = row({ title: 'Associate Lawyer - Firm LLP', description: `Write to hr@firm.example or call 403-555-0142, see https://firm.example/apply or www.firm.example/x.\n\n${JOBTEXT}`, datePosted: '2026-12-01', salary: { minValue: 90000, maxValue: 110000, unitText: 'YEAR' } });
+  ok(r.title === 'Associate Lawyer' && r.role === 'lawyer' && r.applyUrl === 'https://firm.example/job/1' && r.postedAt === '2026-12-01 00:00:00' && r.salaryMin === 90000 && r.salaryMax === 110000 && r.salaryUnit === 'year', 'a finding becomes a row: tidy title, role, the firm\'s own posting as the apply link, its date and pay');
+  ok(!/@|https?:|www\.|403-555/.test(r.description) && r.description.length >= 80 && r.description.length <= 1000, 'the excerpt has no email, link or phone number and is short');
+  ok(row({ title: 'Clerk', description: 'Too short.' }) === null && row({ title: 'Hi' }) === null && row({ title: 'Paralegal', url: 'javascript:alert(1)' }) === null && row({ title: 'Paralegal', url: '/relative' }) === null, 'a posting with no real text, no title or no https address is not shown');
+  ok(row({ title: 'Paralegal', url: 'http://firm.example/job/2' }).applyUrl === 'https://firm.example/job/2', 'an http address is the same page on https');
+  ok(row({ title: 'Paralegal', datePosted: '2027-06-01' }).postedAt === null && row({ title: 'Paralegal', salary: { value: 5, unitText: 'YEAR' } }).salaryMin === null && row({ title: 'Paralegal', datePosted: '2026-09-15' }).postedAt === '2026-09-15 00:00:00', 'a date in the future and an unbelievable pay are ignored; the firm\'s own recent date is kept');
+  ok(F.STALE_DAYS === 365 && row({ title: 'Paralegal', datePosted: '2024-11-22' }) === null && row({ title: 'Paralegal', datePosted: '2026-03-01' }) !== null && row({ title: 'Paralegal', validThrough: '2026-11-30' }) === null && row({ title: 'Paralegal', validThrough: '2027-03-01' }) !== null, 'a posting the firm dated more than a year ago, or says has ended, is probably filled and is left out');
+  ok(F.MIN_TEXT === 150 && row({ title: 'Paralegal', description: 'We are currently recruiting for the following role in our Calgary office: Paralegal. Apply on our site.' }) === null, 'a one-line listing with no description is not shown');
+  const messy = F.excerptOf('Articling Student\nCategories:\nCurrent Job Opportunities\nDate Posted:\nNovember 22, 2024\nShare This:\nWe are looking for an articling student to join our busy litigation group, working with partners on real files from the first week. You will research, draft and attend court.\nBack to Careers');
+  ok(/^We are looking for an articling student/.test(messy) && !/Categories|Date Posted|Share This|Back to|November 22/.test(messy), 'the page\'s furniture (labels, dates, "Share this") is not part of the excerpt');
+  ok(row({ title: 'Paralegal', image: 'https://firm.example/uploads/a.jpg' }).imageUrl === 'https://firm.example/uploads/a.jpg' && row({ title: 'Paralegal', image: 'http://firm.example/a.jpg' }).imageUrl === null && row({ title: 'Paralegal', image: 'https://firm.example/uploads/logo.png' }).imageUrl === null && row({ title: 'Paralegal' }).imageUrl === null, 'the picture goes on the row only when it is a usable https address');
+  const long = F.excerptOf('First sentence of the job is here. '.repeat(60));
+  ok(long.length <= 905 && /\.$/.test(long), 'a long posting is cut at the end of a sentence');
+}
+
+// ---- saving, on a real database
+const db = new DatabaseSync(':memory:');
+db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
+db.exec("CREATE TABLE firms (slug TEXT PRIMARY KEY, name TEXT, handle TEXT, city TEXT, province TEXT, featured INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'live', about TEXT, data TEXT)");
+db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, actor_email TEXT, action TEXT, entity TEXT, entity_id TEXT, detail TEXT)');
+db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql'));
+db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
+const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: Number(r.changes) } }; } }; return o; } };
+const env = { DB: d1 };
+const firm = (slug, name, site, o = {}) => db.prepare('INSERT OR REPLACE INTO firms (slug, name, handle, city, province, featured, status, about, data) VALUES (?,?,?,?,?,?,?,?,?)').run(slug, name, slug.replace(/-/g, ''), o.city ?? 'Calgary', 'AB', o.featured ? 1 : 0, o.status ?? 'live', 'We act for people. '.repeat(20), JSON.stringify({ website: site }));
+firm('firm-llp', 'Firm LLP', 'https://firm.example');
+firm('firm-llp-edmonton', 'Firm LLP (Edmonton)', 'https://firm.example', { city: 'Edmonton' });
+const owner = { id: 1, email: 'owner@firm.example' };
+const jobsOf = (slug) => db.prepare('SELECT * FROM firm_jobs WHERE firm_slug = ? ORDER BY id').all(slug);
+const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${title.toLowerCase().replace(/\W+/g, '-')}`, description: JOBTEXT + title, source: 'page', ...o });
+{
+  const a = await F.saveFound(env, FIRM, [finding('Associate Lawyer'), finding('Law Clerk'), { title: 'X', url: 'https://x.example/a', description: 'short' }], NOW);
+  const rows = jobsOf('firm-llp');
+  ok(a.added === 2 && a.skipped === 1 && rows.length === 2 && rows.every((r) => r.source === 'found' && r.status === 'live' && r.created_by === null && r.apply_email === null), 'new postings are added as found jobs; one that is not good enough is skipped');
+  const days = Math.round((new Date(rows[0].expires_at.replace(' ', 'T') + 'Z') - Date.now()) / 86400000);
+  ok(days === F.FOUND_DAYS, `a found job stays up ${F.FOUND_DAYS} days`);
+  db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '+2 days')").run();
+  const b = await F.saveFound(env, FIRM, [finding('Associate Lawyer')], NOW);
+  const d2 = Math.round((new Date(jobsOf('firm-llp')[0].expires_at.replace(' ', 'T') + 'Z') - Date.now()) / 86400000);
+  ok(b.renewed === 1 && b.added === 0 && jobsOf('firm-llp').length === 2 && d2 === F.FOUND_DAYS, 'a look that finds the same posting again renews it and adds nothing');
+  // a posting the firm's site stops showing fades out by itself
+  db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '-1 hour') WHERE title = 'Law Clerk'").run();
+  ok((await boardJobs(env)).map((j) => j.title).join() === 'Associate Lawyer', 'a posting the site stops showing is off the board once its days run out');
+  const other = await F.saveFound(env, { slug: 'firm-llp-edmonton', name: 'Firm LLP (Edmonton)' }, [finding('Associate Lawyer')], NOW);
+  ok(other.added === 0 && other.skipped === 1 && jobsOf('firm-llp-edmonton').length === 0, 'two offices that share a website do not both get the same job');
+  const mine = await createJob(env, owner, 'firm-llp', { title: 'Paralegal wanted', role: 'paralegal', employment: 'full_time', workplace: 'onsite', description: 'Our own words about the job, long enough to pass every rule we have about the length of a description.', applyUrl: 'https://firm.example/apply' });
+  const dup = await F.saveFound(env, FIRM, [finding('Paralegal Wanted')], NOW);
+  ok(mine.ok && dup.added === 0 && dup.skipped === 1, 'a job the firm posted itself is not posted a second time from its website');
+}
+{
+  // found jobs do not use up the firm's own limits
+  const lim = (await ownerJobs(env, 'firm-llp')).plan;
+  ok(lim.openNow === 1 && lim.open === 3, 'what the finder found does not count toward the firm\'s open-job limit');
+  await createJob(env, owner, 'firm-llp', { title: 'Second own job', role: 'clerk', description: 'Our own words about the second job, long enough to pass every rule we have about the length of a description.', applyEmail: 'a@firm.example' });
+  await createJob(env, owner, 'firm-llp', { title: 'Third own job', role: 'clerk', description: 'Our own words about the third job, long enough to pass every rule we have about the length of a description.', applyEmail: 'a@firm.example' });
+  let blocked = false; try { await createJob(env, owner, 'firm-llp', { title: 'Fourth own job', role: 'clerk', description: 'Our own words about the fourth job, long enough to pass every rule we have about the length of a description.', applyEmail: 'a@firm.example' }); } catch (e) { blocked = e.status === 409; }
+  ok(blocked, 'and the firm\'s own limit still holds');
+  // taking a found job down closes it, and it stays closed
+  const foundId = jobsOf('firm-llp').find((r) => r.source === 'found' && r.status === 'live').id;
+  await removeJob(env, owner, 'firm-llp', foundId);
+  const gone = db.prepare('SELECT status FROM firm_jobs WHERE id = ?').get(foundId);
+  ok(gone && gone.status === 'closed', 'a firm that takes a found job down closes it (it is not deleted)');
+  const again = await F.saveFound(env, FIRM, [finding('Associate Lawyer')], NOW);
+  ok(again.added === 0 && again.renewed === 0 && db.prepare('SELECT status FROM firm_jobs WHERE id = ?').get(foundId).status === 'closed', 'and the next look does not put it back');
+  db.prepare("UPDATE firm_jobs SET status = 'hidden' WHERE title = 'Law Clerk'").run();
+  const hid = await F.saveFound(env, FIRM, [finding('Law Clerk')], NOW);
+  ok(hid.added === 0 && db.prepare("SELECT status FROM firm_jobs WHERE title = 'Law Clerk'").get().status === 'hidden', 'nor one an admin hid');
+  const own = (await ownerJobs(env, 'firm-llp')).jobs.find((j) => j.id === foundId);
+  ok(own.source === 'found', 'the owner\'s list says which jobs were found on the firm\'s website');
+}
+{
+  // the page of a found job says whose posting it is
+  db.prepare("UPDATE firm_jobs SET status = 'live', expires_at = datetime('now', '+10 days') WHERE title = 'Law Clerk'").run();
+  const j = await publicJob(env, db.prepare("SELECT id FROM firm_jobs WHERE title = 'Law Clerk'").get().id);
+  const html = renderJobPage({ job: j, related: [] });
+  ok(j.source === 'found' && /See the full posting on Firm LLP's site/.test(html) && /found on Firm LLP's own website/.test(html) && /not the employer/.test(html) && /href="https:\/\/firm\.example\/job\/law-clerk"/.test(html), 'a found job\'s page links to the firm\'s own posting and says it is not LawDB\'s');
+  const mineHtml = renderJobPage({ job: { ...j, source: 'firm' }, related: [] });
+  ok(/Apply on Firm LLP/.test(mineHtml) && !/found on Firm LLP/.test(mineHtml), 'a job the firm posted itself reads as before');
+}
+
+// ---- the firm's own picture on a found job
+{
+  db.exec('DELETE FROM firm_jobs');
+  firm('firm-llp-edmonton', 'Firm LLP (Edmonton)', 'https://edmonton.example', { city: 'Edmonton' });
+  const PIC = 'https://firm.example/uploads/team-photo.jpg';
+  await F.saveFound(env, FIRM, [finding('Associate Lawyer', { image: PIC }), finding('Law Clerk', { image: '' }), finding('Paralegal', { image: 'https://firm.example/uploads/logo.png' })], NOW);
+  const img = () => Object.fromEntries(db.prepare('SELECT title, image_url FROM firm_jobs ORDER BY id').all().map((r) => [r.title, r.image_url]));
+  ok(img()['Associate Lawyer'] === PIC && img()['Law Clerk'] === null && img().Paralegal === null, 'a found job keeps its picture; a posting with no usable picture has none');
+  await F.saveFound(env, FIRM, [finding('Law Clerk', { image: 'https://firm.example/uploads/clerk.jpg' })], NOW);
+  ok(img()['Law Clerk'] === 'https://firm.example/uploads/clerk.jpg', 'a later look gives a job that had no picture the one it has found since');
+  const jobId = db.prepare("SELECT id FROM firm_jobs WHERE title = 'Associate Lawyer'").get().id;
+  ok((await ownerJobs(env, 'firm-llp')).jobs.find((j) => j.id === jobId).imageUrl === PIC, 'the owner\'s list knows which jobs have a picture');
+  const off = await updateJob(env, owner, 'firm-llp', jobId, { image: '' });
+  ok(off.ok && off.job.imageUrl === '' && db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'job.picture'").get().n === 1, 'a firm can switch a picture off, and it is logged');
+  await F.saveFound(env, FIRM, [finding('Associate Lawyer', { image: PIC })], NOW);
+  ok(img()['Associate Lawyer'] === '', 'a picture that was switched off is never put back by the finder');
+  let refused422 = false; try { await updateJob(env, owner, 'firm-llp', jobId, { image: 'https://evil.example/x.jpg' }); } catch (e) { refused422 = e.status === 422; }
+  ok(refused422, 'a firm cannot set a picture of its own address through this: it can only switch one off');
+  // the strip: one job per firm that has a picture, newest first, never an expired or switched-off one
+  await F.saveFound(env, { slug: 'firm-llp-edmonton', name: 'Firm LLP (Edmonton)' }, [finding('Litigation Associate', { url: 'https://edmonton.example/job/1', image: 'https://edmonton.example/p/1.jpg' }), finding('Real Estate Clerk', { url: 'https://edmonton.example/job/2', image: 'https://edmonton.example/p/2.jpg' })], NOW);
+  db.prepare("UPDATE firm_jobs SET image_url = ? WHERE title = 'Associate Lawyer'").run(PIC);
+  const reel = await reelJobs(env);
+  ok(reel.length === 2 && new Set(reel.map((j) => j.firmSlug)).size === 2 && reel.every((j) => j.imageUrl), 'the "Hiring now" strip has one job with a picture for each firm');
+  db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '-1 day') WHERE firm_slug = 'firm-llp-edmonton'").run();
+  ok((await reelJobs(env)).length === 1, 'and no ended job');
+  db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '+9 days') WHERE firm_slug = 'firm-llp-edmonton'").run();
+  // how it looks
+  const jobs = await boardJobs(env);
+  const withPic = jobs.find((j) => j.imageUrl), noPic = jobs.find((j) => !j.imageUrl);
+  const card = jobCard(withPic), plain = jobCard(noPic);
+  ok(/class="jb-card has-pic"/.test(card) && new RegExp(`<img src="${withPic.imageUrl.replace(/[.]/g, '\\.')}"`).test(card) && /referrerpolicy="no-referrer"/.test(card) && /onerror=/.test(card) && !/has-pic|<img/.test(plain), 'a card with a picture shows it (from the firm\'s site, with a way out if it does not load); one without is as before');
+  const evil = jobCard({ ...withPic, imageUrl: 'https://x.example/a" onerror="alert(1)' });
+  ok(!/<img/.test(evil) && !/alert\(1\)/.test(evil), 'a picture address that could break out of the page is never drawn');
+  const facets = { roles: { lawyer: 3 }, provinces: { AB: 3 }, total: 3, firms: 2 };
+  const board = (o = {}) => renderJobsBoard({ jobs, facets, filters: o.filters || {}, paging: o.paging, reel: o.reel ?? reel });
+  const html = board();
+  ok(/class="jb-reel"/.test(html) && (html.match(/class="jb-tile"/g) || []).length === 2 && /Hiring now/.test(html) && /<small>Firm LLP &middot; Calgary<\/small>/.test(html), 'the board opens with a "Hiring now" strip of photo tiles, one per firm');
+  ok(!/jb-reel"/.test(board({ reel: reel.slice(0, 1) })) && !/jb-reel"/.test(board({ filters: { role: 'lawyer' } })) && !/jb-reel"/.test(board({ paging: { page: 2, pages: 3, total: 90 } })), 'the strip is only on the first, unfiltered page, and only when there are at least two pictures to show');
+  const job = await publicJob(env, withPic.id);
+  const page = renderJobPage({ job, related: [] });
+  ok(/class="jb-coverwrap"/.test(page) && /Picture from [^<]+'s website/.test(page) && /<meta property="og:image" content="https:\/\/[^"]+\.jpg">/.test(page) && !/og-lawdb\.jpg/.test(page), 'a job page has the firm\'s picture as a cover with a credit, and as its share picture');
+  const noImgJob = await publicJob(env, noPic.id);
+  const plainPage = renderJobPage({ job: noImgJob, related: [] });
+  ok(!/jb-coverwrap">/.test(plainPage) && /og-lawdb\.jpg/.test(plainPage), 'a job with no picture is as before, with the site\'s share picture');
+  ok(jobPostingLd(job, { origin: 'https://lawdb.ca' }).image === job.imageUrl && !('image' in jobPostingLd(noImgJob, { origin: 'https://lawdb.ca' })), 'Google\'s markup carries the picture when there is one');
+  ok(!/jb-coverwrap">/.test(renderJobPage({ job: { ...job, imageUrl: '' }, related: [] })), 'a switched-off picture is not drawn');
+}
+
+// ---- the schedule
+{
+  db.exec("DELETE FROM firm_jobs; DELETE FROM job_scans; DELETE FROM firms WHERE slug LIKE 'firm-llp%';");
+  for (let i = 1; i <= 5; i++) firm(`sched-${i}`, `Sched ${i}`, `https://sched${i}.example`);
+  firm('no-site', 'No Site', '');
+  firm('hidden-firm', 'Hidden', 'https://h.example', { status: 'hidden' });
+  const asked = [];
+  const stub = async (f) => { asked.push(f.slug); return f.slug === 'sched-1' ? { status: 'ok', careersUrl: 'https://sched1.example/careers', postings: [finding('Associate Lawyer', { url: 'https://sched1.example/job/a' })] } : f.slug === 'sched-2' ? { status: 'no careers page' } : { status: 'no home: 500' }; };
+  const t1 = await F.jobsFinderTick(env, stub);
+  ok(F.TICK_FIRMS === 2 && t1.scanned === 2 && asked.length === 2, 'a run looks at two firms, so it stays within what a Worker run may ask of the internet');
+  const scans = db.prepare('SELECT firm_slug, status, found FROM job_scans ORDER BY firm_slug').all().map((r) => `${r.firm_slug}:${r.status}:${r.found}`);
+  ok(scans.length === 2 && scans.some((s) => /:ok:1$/.test(s)) && scans.some((s) => /:none:0$/.test(s)), 'what each look found is recorded: a careers page read, or none');
+  ok(t1.added === 1 && db.prepare("SELECT COUNT(*) n FROM firm_jobs WHERE source = 'found'").get().n === 1 && db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'jobs.found'").get().n === 1, 'a found job is added and the run is logged');
+  const t2 = await F.jobsFinderTick(env, stub), t3 = await F.jobsFinderTick(env, stub);
+  ok(new Set(asked).size === 5 && asked.length === 5 && t3.scanned === 1, 'each firm is looked at once, in turn, never the same one twice in a cycle');
+  ok(!asked.includes('no-site') && !asked.includes('hidden-firm'), 'a firm with no website, or one that is switched off, is never looked at');
+  const t4 = await F.jobsFinderTick(env, stub);
+  ok(t4.scanned === 0, 'when every firm has been looked at lately, a run does nothing');
+  db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-8 days') WHERE firm_slug = 'sched-1'").run();
+  db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-9 days') WHERE status = 'none'").run();
+  asked.length = 0;
+  const t5 = await F.jobsFinderTick(env, stub);
+  ok(t5.scanned === 1 && asked[0] === 'sched-1', 'a firm is looked at again after a week; one with no careers page waits a month');
+  db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-31 days') WHERE status = 'none'").run();
+  asked.length = 0;
+  ok((await F.jobsFinderTick(env, stub)).scanned >= 1, 'and after a month those are looked at again too');
+  ok((await F.jobsFinderTick({ ...env, DEV_ECHO_LINK: '1' }, stub)).skipped === 'local development', 'it does nothing on a development machine (no real internet to read)');
+  const crash = await F.scanFirm(env, { slug: 'sched-3', name: 'S', city: 'X', website: 'https://sched3.example' }, async () => { throw new Error('boom'); });
+  ok(crash.status === 'error' && db.prepare("SELECT status FROM job_scans WHERE firm_slug = 'sched-3'").get().status === 'error', 'a site that breaks the finder is recorded as an error, and the run goes on');
+}
+
+// ---- everything it touches is registered
+{
+  ok(/"2-59\/5 \* \* \* \*"/.test(read('wrangler.jsonc')) && /event\.cron === '2-59\/5 \* \* \* \*' \? jobsFinderTick/.test(read('src/worker.js')), 'the finder has its own schedule, every five minutes, two past the blog finder, so its requests are its own');
+  ok(SLUG_TABLES.includes('job_scans') && MERGE_DROPPED.includes('job_scans'), 'job_scans follows a firm\'s rename and is dropped in a merge');
+  ok(JOB_KEEP_DAYS === 180 && /expires_at/.test(read('src/lib/jobs.js')), 'a found job that ended is cleaned up with the rest');
+  ok(!/indeed|linkedin|glassdoor/i.test(read('src/lib/jobs-finder.js').replace(/\/\/.*$/gm, '')), 'the finder reads no job board: only firms\' own websites and the hosted job pages they link to');
+  const fnd = read('src/lib/jobs-finder.js');
+  ok(/robots\.txt/.test(fnd) && /AbortSignal\.timeout/.test(fnd) && /MAX_BYTES/.test(fnd) && /tune\.pause/.test(fnd), 'it obeys robots.txt, times out, caps what it reads and pauses between requests to one site');
+}
+
+console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
+process.exit(bad ? 1 : 0);

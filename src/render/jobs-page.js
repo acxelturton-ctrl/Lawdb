@@ -46,6 +46,30 @@ export const JOBS_CSS = `<style>
 .jb-when{font:500 12.5px/1.3 'Inter',sans-serif;color:#8c8c8c}
 .jb-pages{display:flex;align-items:center;justify-content:center;gap:16px;margin:20px 0 4px;font:600 14px 'Inter',sans-serif;color:#5f5f5f}
 .jb-pages a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #e6d4a4;border-radius:10px;background:#fff;color:#2a2a2a;text-decoration:none}
+.jb-card.has-pic{padding:0;overflow:hidden;gap:0}
+.jb-txt{display:grid;gap:8px;padding:clamp(14px,2vw,20px)}
+.jb-pic{display:block;position:relative;aspect-ratio:16/7;background:#f4ecd8;overflow:hidden}
+.jb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.jb-card:hover .jb-pic img{transform:scale(1.045)}
+@media(min-width:720px){.jb-card.has-pic{grid-template-columns:1fr 250px}.jb-card.has-pic .jb-pic{grid-column:2;grid-row:1;aspect-ratio:auto;min-height:100%}.jb-card.has-pic .jb-txt{grid-column:1;grid-row:1}}
+.jb-reel{max-width:1100px;margin:0 auto;box-sizing:border-box;padding:0 clamp(16px,4vw,48px)}
+.jb-reel h2{margin:0 0 10px;font:700 12px/1 'Inter',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c9a050}
+.jb-reel-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.jb-tile{position:relative;flex:0 0 min(78vw,290px);height:190px;border-radius:16px;overflow:hidden;scroll-snap-align:start;display:block;background:#2a2a2a;color:#fff;text-decoration:none}
+.jb-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.jb-tile:hover img{transform:scale(1.06)}
+.jb-tile::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,42,42,0) 30%,rgba(42,42,42,.9))}
+.jb-tile span{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;display:block}
+.jb-tile small{display:block;margin-bottom:3px;font:600 11px/1.3 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e6d4a4}
+.jb-tile b{display:block;font:700 17px/1.25 'Source Serif 4',serif;color:#fff}
+.jb-coverwrap{position:relative;margin:0 0 38px}
+.jb-cover{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#f4ecd8}
+@media(min-width:640px){.jb-cover{aspect-ratio:16/6}}
+.jb-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jb-cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,42,42,0) 55%,rgba(42,42,42,.35))}
+.jb-credit{position:absolute;right:10px;bottom:10px;z-index:1;padding:3px 10px;border-radius:999px;background:rgba(42,42,42,.6);color:#fff;font:500 11px/1.4 'Inter',sans-serif}
+.jb-coverwrap .jb-av{position:absolute;left:16px;bottom:-30px;z-index:2;width:60px;height:60px;border:3px solid #fff;font-size:16px}
+.jb-firm.cover{padding-left:76px;min-height:36px;margin-top:-6px}
 .jb-empty{padding:clamp(20px,4vw,40px);text-align:center;background:#fff;border:1px dashed #e6d4a4;border-radius:14px;color:#5f5f5f;line-height:1.55}
 .jb-empty b{display:block;font:700 20px 'Source Serif 4',serif;color:#2a2a2a;margin-bottom:6px}
 .jb-cta{max-width:1100px;margin:clamp(14px,3vw,34px) auto;box-sizing:border-box;padding:0 clamp(16px,4vw,48px)}
@@ -93,22 +117,28 @@ const chips = (j) => '<ul class="jb-chips">' +
   (payText(j) ? `<li class="pay">${esc(payText(j))}</li>` : '') + '</ul>';
 
 // One job as a card. `withFirm` is false on the firm's own Jobs tab (the firm is already the page).
+// The firm's own picture for a found job (src/lib/jobs-found.js): only an https address, shown from the firm's own website. If it does not load, the picture goes and the page is as it was.
+const picOf = (j) => (j.imageUrl && /^https:\/\/[^\s"'<>]+$/.test(j.imageUrl) ? j.imageUrl : '');
+const imgTag = (u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"`;
+
 export function jobCard(j, { withFirm = true, now = new Date() } = {}) {
-  return `<li class="jb-card${j.featured && withFirm ? ' ft' : ''}">` +
-    `<h${withFirm ? 2 : 3}><a href="${esc(jobPath(j.id, j.title))}">${esc(j.title)}</a></h${withFirm ? 2 : 3}>` +
+  const pic = picOf(j);
+  const text = `<h${withFirm ? 2 : 3}><a href="${esc(jobPath(j.id, j.title))}">${esc(j.title)}</a></h${withFirm ? 2 : 3}>` +
     (withFirm ? `<div class="jb-firm">${avatar(j)}<span><a href="${esc(firmPath({ slug: j.firmSlug, handle: j.firmHandle }))}">${esc(j.firmName)}</a>${j.featured ? '<span class="jb-ft">Featured</span>' : ''}<br>${esc(where(j))}</span></div>` : '') +
-    chips(j) + `<span class="jb-when">${esc(postedText(j.postedAt, now))}</span></li>`;
+    chips(j) + `<span class="jb-when">${esc(postedText(j.postedAt, now))}</span>`;
+  if (!pic) return `<li class="jb-card${j.featured && withFirm ? ' ft' : ''}">${text}</li>`;
+  return `<li class="jb-card has-pic${j.featured && withFirm ? ' ft' : ''}"><a class="jb-pic" href="${esc(jobPath(j.id, j.title))}" tabindex="-1" aria-hidden="true">${imgTag(pic)} onerror="var c=this.closest('.jb-card');c.classList.remove('has-pic');this.parentNode.remove()"></a><div class="jb-txt">${text}</div></li>`;
 }
 
 // What the Jobs tab on a firm's page holds.
 export const jobsTabHtml = (jobs, now = new Date()) => `<ul class="jb-list jb-tab">${jobs.map((j) => jobCard(j, { withFirm: false, now })).join('')}</ul>`;
 
-const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', body }) => [
+const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', image = '', body }) => [
   '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + (robots ? '' : '\n' + ADSENSE_HEAD) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
   `<title>${esc(title)}</title>`,
   `<meta name="description" content="${esc(desc)}">`,
   `<link rel="canonical" href="${esc(canonical)}">` + (robots ? `<meta name="robots" content="${robots}">` : ''),
-  `<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${og}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="https://lawdb.ca/images/og-lawdb.jpg"><meta name="twitter:card" content="summary_large_image">`,
+  `<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${og}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(image || 'https://lawdb.ca/images/og-lawdb.jpg')}"><meta name="twitter:card" content="summary_large_image">`,
   ...ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`),
   C.STYLE + JOBS_CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
   '<body>\n  ' + C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, ''),
@@ -133,7 +163,7 @@ export function boardUrl(filters = {}, page = 1) {
 }
 
 // paging: { page, pages, total } from boardPage (omit it to show one page of whatever jobs are given)
-export function renderJobsBoard({ jobs, facets, filters = {}, paging = null, origin = 'https://lawdb.ca', now = new Date() }) {
+export function renderJobsBoard({ jobs, facets, filters = {}, paging = null, reel = [], origin = 'https://lawdb.ca', now = new Date() }) {
   const { role = '', province = '', q = '' } = filters;
   const filtered = !!(role || province || q);
   const pg = paging || { page: 1, pages: 1, total: jobs.length };
@@ -163,9 +193,14 @@ export function renderJobsBoard({ jobs, facets, filters = {}, paging = null, ori
   const stats = facets.total
     ? `<ul class="jb-stats"><li><b>${facets.total}</b>open ${facets.total === 1 ? 'job' : 'jobs'}</li><li><b>${facets.firms}</b>${facets.firms === 1 ? 'firm' : 'firms'} hiring</li><li><b>${Object.keys(facets.provinces).length}</b>${Object.keys(facets.provinces).length === 1 ? 'province' : 'provinces'}</li></ul>`
     : '';
+  // "Hiring now": the jobs that have the firm's own picture, one per firm, as photo tiles you can swipe. Only on the first, unfiltered page, and only when there are enough to look like a strip.
+  const tiles = (!filtered && pg.page === 1 ? reel : []).filter((j) => picOf(j));
+  const strip = tiles.length >= 2
+    ? `<section class="jb-reel" aria-label="Firms hiring now"><h2>Hiring now</h2><div class="jb-reel-track">${tiles.map((j) => `<a class="jb-tile" href="${esc(jobPath(j.id, j.title))}">${imgTag(picOf(j))} onerror="this.parentNode.remove()"><span><small>${esc(j.firmName)} &middot; ${esc(j.city)}</small><b>${esc(j.title)}</b></span></a>`).join('')}</div></section>\n`
+    : '';
   const body = `  <header class="jb-band"><p class="jb-eyebrow">Careers in law</p><h1>Law firm jobs in Canada</h1>` +
     `<p class="jb-lede">Openings for lawyers, articling students, paralegals, law clerks and legal assistants, posted by the firms themselves. Apply on the firm's own site or by email: LawDB never takes your application.</p>${stats}</header>\n` +
-    `  <main class="jb-main">${form}${list}</main>\n` +
+    strip + `  <main class="jb-main">${form}${list}</main>\n` +
     `  <div class="jb-cta"><div><span><b>Hiring? Post a job free.</b>Every firm listed on LawDB can post openings at no cost. Featured firms' jobs show first and stay up for ${JOB_DAYS_FEATURED} days instead of ${JOB_DAYS_BASIC}, with room for ${JOBS_OPEN_FEATURED} open at once.</span></div><a href="/account/#jobs">Post a job</a></div>\n` +
     `  <p class="jb-foot">Jobs are posted by the firms and are not checked or endorsed by LawDB. Apply on the firm's own website or by email, and never pay to apply for a job. LawDB is an independent directory.</p>`;
   return shell({ title: `Law Firm Jobs in Canada | Lawyer, Articling, Paralegal | LawDB${pg.page > 1 ? ` (page ${pg.page})` : ''}`, desc, canonical, robots: filtered || pg.page > 1 ? 'noindex,follow' : '', ld, body });
@@ -180,17 +215,23 @@ export function renderJobPage({ job, related = [], origin = 'https://lawdb.ca', 
   const desc = `${job.title} at ${job.firmName} in ${place}. ${String(job.description).replace(/\s+/g, ' ').slice(0, 110).replace(/\s+\S*$/, '')}`.slice(0, 158);
   const paras = String(job.description).split(/\n{2,}/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
   const mailHref = job.applyEmail ? `mailto:${encodeURIComponent(job.applyEmail).replace(/%40/g, '@')}?subject=${encodeURIComponent('Application: ' + job.title)}` : '';
+  const found = job.source === 'found'; // read by LawDB on the firm's own website, not posted by the firm here: the excerpt is short and the full posting is the firm's
   const apply = open
-    ? `<div class="jb-apply">${job.applyUrl ? `<a class="go" href="${esc(job.applyUrl)}" target="_blank" rel="noopener nofollow">Apply on ${esc(job.firmName)}'s site</a>` : ''}${mailHref ? `<a class="${job.applyUrl ? 'mail' : 'go'}" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : ''}</div>` +
-      '<p class="jb-note">Applications go straight to the firm. LawDB does not collect them, does not check employers, and will never ask you to pay to apply.</p>'
+    ? `<div class="jb-apply">${job.applyUrl ? `<a class="go" href="${esc(job.applyUrl)}" target="_blank" rel="noopener nofollow">${found ? `See the full posting on ${esc(job.firmName)}'s site` : `Apply on ${esc(job.firmName)}'s site`}</a>` : ''}${mailHref ? `<a class="${job.applyUrl ? 'mail' : 'go'}" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : ''}</div>` +
+      (found ? `<p class="jb-note">This job was found on ${esc(job.firmName)}'s own website. It is the firm's posting, not LawDB's: read the full description and apply on the firm's site. LawDB does not collect applications, is not the employer, and will never ask you to pay to apply.</p>`
+        : '<p class="jb-note">Applications go straight to the firm. LawDB does not collect them, does not check employers, and will never ask you to pay to apply.</p>')
     : '';
   const closed = open ? '' : `<p class="jb-closed">This job is no longer open. <a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}/jobs">See ${esc(job.firmName)}'s other openings</a> or <a href="/jobs">browse every open job</a>.</p>`;
   const ld = [];
   if (open) ld.push(jobPostingLd(job, { origin, firmUrl }));
   ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Jobs', item: `${origin}/jobs` }, { '@type': 'ListItem', position: 2, name: job.firmName, item: firmUrl }, { '@type': 'ListItem', position: 3, name: job.title, item: canonical }] });
-  const body = `  <main class="jb-wrap"><p class="jb-crumb"><a href="/jobs">Jobs</a> &rsaquo; ${esc(job.firmName)}</p>${closed}` +
-    `<div class="jb-firm">${avatar(job)}<span><a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}">${esc(job.firmName)}</a>${job.featured ? '<span class="jb-ft">Featured</span>' : ''}<br>${esc(place)}</span></div>` +
+  const pic = picOf(job);
+  const cover = pic
+    ? `<div class="jb-coverwrap"><div class="jb-cover">${imgTag(pic)} onerror="this.closest('.jb-coverwrap').classList.add('gone');this.parentNode.remove()"><span class="jb-credit">Picture from ${esc(job.firmName)}'s website</span></div>${avatar(job)}</div>`
+    : '';
+  const body = `  <main class="jb-wrap"><p class="jb-crumb"><a href="/jobs">Jobs</a> &rsaquo; ${esc(job.firmName)}</p>${closed}${cover}` +
+    `<div class="jb-firm${pic ? ' cover' : ''}">${pic ? '' : avatar(job)}<span><a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}">${esc(job.firmName)}</a>${job.featured ? '<span class="jb-ft">Featured</span>' : ''}<br>${esc(place)}</span></div>` +
     `<h1>${esc(job.title)}</h1>${chips(job)}` +
     `<div class="jb-body">${paras}</div>${apply}<span class="jb-when">${esc(postedText(job.postedAt, now))}</span>` +
     `<div class="jb-box"><h2>About ${esc(job.firmName)}</h2><p><a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}">See ${esc(job.firmName)} on LawDB</a> for its practice areas, lawyers and contact details.</p></div>` +
@@ -200,5 +241,5 @@ export function renderJobPage({ job, related = [], origin = 'https://lawdb.ca', 
   const noCity = `${job.title} at ${job.firmName} | LawDB Jobs`;
   const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '\u2026' : t);
   const title = full.length <= 66 ? full : noCity.length <= 66 ? noCity : `${cut(job.title, 53)} | LawDB Jobs`;
-  return shell({ title, desc, canonical, robots: open ? '' : 'noindex,follow', ld, og: 'article', body });
+  return shell({ title, desc, canonical, robots: open ? '' : 'noindex,follow', ld, og: 'article', image: open ? pic : '', body });
 }

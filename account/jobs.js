@@ -74,16 +74,17 @@ export async function viewJobs(firm, upgradeHref) {
     const when = live ? `Open until ${day(j.expiresAt)}` : j.state === 'expired' ? `Ended ${day(j.expiresAt)}` : j.state === 'hidden' ? 'LawDB took this down' : `Closed`;
     return h('div', { class: 'card jb-row' },
       h('div', { class: 'row spread' },
-        h('div', null, h('b', null, j.title), h('div', { class: 'muted' }, [ROLES[j.role], EMPLOYMENT[j.employment], WORKPLACE[j.workplace]].filter(Boolean).join(' · '))),
+        h('div', null, h('b', null, j.title), h('div', { class: 'muted' }, [ROLES[j.role], EMPLOYMENT[j.employment], WORKPLACE[j.workplace]].filter(Boolean).join(' · ')), j.source === 'found' ? h('div', { class: 'muted' }, 'Found on your website. It stays up while your site shows it. Take it down here if it should not be on LawDB.') : null),
         h('span', { class: 'ed-pill' + (live ? ' on' : '') }, STATE[j.state] || j.state)),
       h('p', { class: 'muted' }, when),
       h('div', { class: 'row' },
         live || j.state === 'expired' || j.state === 'closed' ? h('a', { href: j.path, target: '_blank', rel: 'noopener' }, 'View') : null,
         j.state !== 'hidden' ? h('button', { type: 'button', onclick: () => openForm(j) }, 'Edit') : null,
+        j.imageUrl && j.state !== 'hidden' ? h('button', { type: 'button', title: 'This job shows a picture from your website. This switches it off, and it stays off.', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { image: '' })) }, 'Remove picture') : null,
         live ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'closed' })) }, 'Close') : null,
         j.state === 'expired' || j.state === 'closed' ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'live' })) }, live ? 'Renew' : 'Post again') : null,
         live ? h('button', { type: 'button', onclick: () => act(() => api('PATCH', `${base}/${j.id}`, { status: 'live' })) }, 'Renew') : null,
-        j.state !== 'hidden' ? h('button', { type: 'button', onclick: () => { if (confirm('Remove this job for good?')) act(() => api('DELETE', `${base}/${j.id}`)); } }, 'Remove') : null));
+        j.state !== 'hidden' ? h('button', { type: 'button', onclick: () => { if (confirm(j.source === 'found' ? 'Take this job down from LawDB? It was found on your website; it will not come back.' : 'Remove this job for good?')) act(() => api('DELETE', `${base}/${j.id}`)); } }, j.source === 'found' ? 'Take down' : 'Remove') : null));
   };
 
   async function load() {

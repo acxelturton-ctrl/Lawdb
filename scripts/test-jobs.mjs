@@ -23,7 +23,7 @@ const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
 db.exec("CREATE TABLE firms (slug TEXT PRIMARY KEY, name TEXT, handle TEXT, city TEXT, province TEXT, featured INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'live', about TEXT, data TEXT)");
 db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, actor_email TEXT, action TEXT, entity TEXT, entity_id TEXT, detail TEXT)');
-db.exec(read('migrations/0057_jobs.sql'));
+db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql'));
 db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
 const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid) } }; } }; return o; } };
 const cache = new Map();

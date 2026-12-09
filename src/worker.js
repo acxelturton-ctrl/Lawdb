@@ -25,6 +25,7 @@ import { feedBatch } from './lib/feeds.js';
 import { legacyRedirect, httpsRedirect, withHsts } from './lib/redirects.js';
 import { storyPage, storySitemap } from './routes/story-page.js';
 import * as jobs from './routes/jobs.js';
+import { jobsFinderTick } from './lib/jobs-found.js';
 import { firmSitemap } from './routes/firm-sitemap.js';
 import * as social from './routes/social.js';
 import * as ratings from './routes/ratings.js';
@@ -306,6 +307,8 @@ async function handle(request, env, ctx) {
   }
 }
 
+// The jobs finder has a cron of its own, '2-59/5 * * * *' (every five minutes, two past the blog finder), so the pages it reads count against its own limit on outgoing requests, not the blog finder's.
+
 export default {
   // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder;
   // at 7 past every hour the free trials (ending and warning) and the weekly owner reports.
@@ -313,6 +316,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(event.cron === '37 7 * * *' ? searchNightly(env).catch((err) => console.error('search console run failed', err))
       : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), marketplaceTick(env)])
+      : event.cron === '2-59/5 * * * *' ? jobsFinderTick(env).catch((err) => console.error('jobs finder run failed', err))
       : event.cron === '7 * * * *' ? hourly(env).catch((err) => console.error('hourly run failed', err))
       : nightly(env));
   },

@@ -100,7 +100,7 @@ export function cleanJob(input, { partial = false } = {}) {
 // ---------------------------------------------------------------- reading
 export const LIVE = "j.status = 'live' AND j.expires_at > datetime('now')";
 const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.workplace, j.practice, j.description, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_unit AS salaryUnit,
-  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
+  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.image_url AS imageUrl, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
 const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
@@ -156,6 +156,16 @@ export async function liveJobsOfFirm(env, firmSlug) {
 }
 export const jobsTabOn = (jobs) => Array.isArray(jobs) && jobs.length >= 1;
 
+// Jobs that have the firm's own picture, one per firm, newest first: the "Hiring now" strip at the top of the board.
+export async function reelJobs(env, limit = 8) {
+  const { results } = await env.DB.prepare(
+    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.image_url IS NOT NULL AND j.image_url != '' ORDER BY j.posted_at DESC, j.id DESC LIMIT 80`
+  ).all();
+  const seen = new Set(), out = [];
+  for (const r of results) { if (!seen.has(r.firmSlug)) { seen.add(r.firmSlug); out.push(shape(r)); } if (out.length >= limit) break; }
+  return out;
+}
+
 // One job for its public page: only while the firm is live. Returns the row even when it has expired or closed (the page says so, and is kept out of search), or null.
 export async function publicJob(env, id) {
   const r = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS}, f.status AS firmStatus FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE j.id = ?`).bind(id).first();
@@ -195,7 +205,8 @@ async function firmOf(env, slug) {
   if (!f) throw new HttpError(404, 'Firm not found');
   return f;
 }
-const openCount = async (env, slug) => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j WHERE j.firm_slug = ? AND ${LIVE}`).bind(slug).first())?.n || 0;
+// The firm's limit counts what the firm posted itself; jobs the finder found on its website (source = 'found', src/lib/jobs-found.js) do not use it up.
+const openCount = async (env, slug) => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j WHERE j.firm_slug = ? AND j.source = 'firm' AND ${LIVE}`).bind(slug).first())?.n || 0;
 const dayFrom = (days) => `datetime('now', '+${Number(days) | 0} days')`;
 
 // Everything a firm has posted (a hidden one is listed so the owner sees it was taken down), and what the plan allows.
@@ -203,7 +214,7 @@ export async function ownerJobs(env, slug) {
   const f = await firmOf(env, slug);
   const { results } = await env.DB.prepare(`SELECT ${COLS} FROM firm_jobs j WHERE j.firm_slug = ? ORDER BY j.posted_at DESC, j.id DESC LIMIT 200`).bind(slug).all();
   const jobs = results.map((j) => ({ ...j, state: stateOf(j), path: jobPath(j.id, j.title) }));
-  return { jobs, plan: { featured: !!f.featured, ...limitsFor(!!f.featured), openNow: jobs.filter((j) => j.state === 'live').length } };
+  return { jobs, plan: { featured: !!f.featured, ...limitsFor(!!f.featured), openNow: jobs.filter((j) => j.state === 'live' && j.source === 'firm').length } };
 }
 
 export async function createJob(env, user, slug, input, { admin = false } = {}) {
@@ -213,7 +224,7 @@ export async function createJob(env, user, slug, input, { admin = false } = {}) 
   const lim = limitsFor(!!f.featured);
   if (!admin) {
     if ((await openCount(env, slug)) >= lim.open) throw new HttpError(409, f.featured ? `You have ${lim.open} open jobs, the most one firm can have. Close one first.` : `A free listing can have ${lim.open} open jobs. Close one, or try Featured for up to ${JOBS_OPEN_FEATURED}.`);
-    const recent = (await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_jobs WHERE firm_slug = ? AND posted_at > datetime('now', '-1 day')").bind(slug).first())?.n || 0;
+    const recent = (await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_jobs WHERE firm_slug = ? AND source = 'firm' AND posted_at > datetime('now', '-1 day')").bind(slug).first())?.n || 0;
     if (recent >= NEW_PER_DAY) throw new HttpError(429, 'That is a lot of new jobs for one day. Try again tomorrow.');
   }
   const r = await env.DB.prepare(
@@ -238,18 +249,23 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
   const f = await firmOf(env, slug);
   const sets = [], bind = [];
   const body = input && typeof input === 'object' ? input : {};
-  const fields = Object.keys(body).filter((k) => k !== 'status');
+  const fields = Object.keys(body).filter((k) => k !== 'status' && k !== 'image');
   if (fields.length) {
     const data = cleanJob(body, { partial: true });
     const col = { title: 'title', role: 'role', employment: 'employment', workplace: 'workplace', practice: 'practice', description: 'description', salaryMin: 'salary_min', salaryMax: 'salary_max', salaryUnit: 'salary_unit', applyUrl: 'apply_url', applyEmail: 'apply_email' };
     for (const [k, v] of Object.entries(data)) { sets.push(`${col[k]} = ?`); bind.push(v); }
   }
   let action = fields.length ? 'job.edit' : '';
+  // { image: '' } switches the picture off (the firm's own picture a found job shows, src/lib/jobs-found.js). '' and not NULL, so the finder does not put it back.
+  if (body.image !== undefined) {
+    if (body.image !== '') throw new HttpError(422, 'image: send an empty value to switch the picture off');
+    sets.push("image_url = ''"); if (!action) action = 'job.picture';
+  }
   if (body.status !== undefined) {
     if (body.status === 'closed') { sets.push("status = 'closed'", "closed_at = datetime('now')"); action = 'job.close'; }
     else if (body.status === 'live') {
       const wasOpen = stateOf(j) === 'live';
-      if (!admin && !wasOpen && (await openCount(env, slug)) >= limitsFor(!!f.featured).open) throw new HttpError(409, 'You already have the most open jobs your plan allows. Close one first.');
+      if (!admin && !wasOpen && j.source === 'firm' && (await openCount(env, slug)) >= limitsFor(!!f.featured).open) throw new HttpError(409, 'You already have the most open jobs your plan allows. Close one first.');
       sets.push("status = 'live'", 'closed_at = NULL', `expires_at = ${dayFrom(limitsFor(!!f.featured).days)}`); action = 'job.renew';
     } else if (body.status === 'hidden' && admin) { sets.push("status = 'hidden'", "closed_at = datetime('now')"); action = 'job.hide'; }
     else throw new HttpError(422, 'status: closed or live');
@@ -265,8 +281,10 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
 export async function removeJob(env, user, slug, id) {
   const j = await ownedJob(env, slug, id);
   if (j.status === 'hidden') throw new HttpError(403, 'LawDB took this job down, so it stays on record. Email info@lawdb.ca if you think that was a mistake.');
-  await env.DB.prepare('DELETE FROM firm_jobs WHERE id = ? AND firm_slug = ?').bind(j.id, slug).run();
-  await audit(env, user, 'job.remove', 'firm_job', j.id, { firm: slug, title: j.title });
+  // a job the finder read on the firm's own website is never deleted (the finder would put it back on its next look): taking it down closes it, and it stays closed
+  if (j.source === 'found') await env.DB.prepare("UPDATE firm_jobs SET status = 'closed', closed_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND firm_slug = ?").bind(j.id, slug).run();
+  else await env.DB.prepare('DELETE FROM firm_jobs WHERE id = ? AND firm_slug = ?').bind(j.id, slug).run();
+  await audit(env, user, 'job.remove', 'firm_job', j.id, { firm: slug, title: j.title, ...(j.source === 'found' ? { closed: true } : {}) });
   return { ok: true };
 }
 
@@ -274,6 +292,7 @@ export async function removeJob(env, user, slug, id) {
 // A posting that has been closed, or past its days, for JOB_KEEP_DAYS is deleted by the nightly housekeeping (src/lib/backup.js), so the table stays the size of what is open. Until then its page
 // says it is no longer open (better for someone with the link than a 404). A posting an admin hid is kept: it is the record of what was taken down.
 export const JOB_KEEP_DAYS = 180;
+// (The retention clock for a found job runs from the last look that still found it: its expires_at.)
 export const PRUNE_JOBS_SQL = `DELETE FROM firm_jobs WHERE (status = 'live' AND expires_at < datetime('now', '-${JOB_KEEP_DAYS} days')) OR (status = 'closed' AND COALESCE(closed_at, updated_at) < datetime('now', '-${JOB_KEEP_DAYS} days'))`;
 
 // ---------------------------------------------------------------- the admin's list
@@ -282,10 +301,10 @@ export async function adminJobs(env, { status = '', limit = 200 } = {}) {
   const { results } = await env.DB.prepare(`SELECT ${COLS}, f.name AS firmName, f.handle AS firmHandle, f.featured AS featured FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${where.join(' AND ')} ORDER BY j.posted_at DESC, j.id DESC LIMIT ${Math.min(Math.max(limit | 0, 1), 500)}`).all();
   return results.map((j) => ({ ...shape(j), state: stateOf(j), path: jobPath(j.id, j.title) }));
 }
-export async function adminSetJob(env, user, id, status) {
+export async function adminSetJob(env, user, id, status, extra = {}) {
   const j = await env.DB.prepare('SELECT id, firm_slug AS firmSlug, status FROM firm_jobs WHERE id = ?').bind(Number(id) || 0).first();
   if (!j) throw new HttpError(404, 'Job not found');
-  return updateJob(env, user, j.firmSlug, j.id, { status }, { admin: true });
+  return updateJob(env, user, j.firmSlug, j.id, { ...(status ? { status } : {}), ...extra }, { admin: true });
 }
 
 // ---------------------------------------------------------------- how a job reads to people and to Google
@@ -312,6 +331,7 @@ export function jobPostingLd(j, { origin, firmUrl }) {
     url: `${origin}${jobPath(j.id, j.title)}`,
     directApply: false,
     identifier: { '@type': 'PropertyValue', name: 'LawDB', value: String(j.id) },
+    ...(j.imageUrl ? { image: j.imageUrl } : {}),
   };
   if (j.workplace === 'remote') { ld.jobLocationType = 'TELECOMMUTE'; ld.applicantLocationRequirements = { '@type': 'Country', name: 'CA' }; }
   if (j.salaryMin != null) {

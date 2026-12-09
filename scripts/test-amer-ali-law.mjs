@@ -57,7 +57,10 @@ clash.exec(mig);
 ok(clash.prepare('SELECT name FROM firms WHERE slug = ?').get(NEW).name === 'Someone else' && clash.prepare('SELECT COUNT(*) AS n FROM firms WHERE slug = ?').get(OLD).n === 1 && clash.prepare('SELECT COUNT(*) AS n FROM firm_redirects').get().n === 0, 'where another firm already has the new address, nothing is moved or overwritten');
 
 // ---- the migration names every table that keeps a firm's slug
-ok(SLUG_TABLES.every((t) => mig.includes(`UPDATE ${t} SET firm_slug = '${NEW}'`)), `it moves all ${SLUG_TABLES.length} tables that keep a firm's slug (the same list as the admin's "change the page address")`);
+// (a table created by a later migration, such as firm_jobs in 0057, had no rows when this one ran, so it is not named here)
+const before = files.filter((x) => x < '0056').map((f) => read(`migrations/${f}`)).join('\n');
+const existed = SLUG_TABLES.filter((t) => new RegExp(`CREATE TABLE (IF NOT EXISTS )?${t}\\b`).test(before));
+ok(existed.length >= 23 && existed.every((t) => mig.includes(`UPDATE ${t} SET firm_slug = '${NEW}'`)), `it moves all ${existed.length} tables that kept a firm's slug when it ran (the same list as the admin's "change the page address")`);
 
 // ---- the repository agrees
 const renames = JSON.parse(read('data/firm-renames.json')), handles = JSON.parse(read('data/firm-handles.json'));

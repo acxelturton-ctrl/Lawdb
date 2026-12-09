@@ -123,6 +123,7 @@ export async function submitSitemap(env) {
   await put(sm);
   try { await put(`${origin(env)}/sitemap-news.xml`); } catch { /* the story sitemap is a bonus: never fail the main one over it */ }
   try { await put(`${origin(env)}/sitemap-firms.xml`); } catch { /* so is the new-firms sitemap */ }
+  try { await put(`${origin(env)}/sitemap-jobs.xml`); } catch { /* and the jobs sitemap */ }
   const at = stamp(Date.now());
   let status = null;
   try {

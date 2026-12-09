@@ -16,6 +16,13 @@ export const TRIAL_DAYS = 7;          // the free week of Featured (src/lib/tria
 // in its inbox the moment they write; a Basic firm is only told that an enquiry arrived (src/lib/email.js leadTeaserEmail) and reads it in the dashboard once it is Featured. Every enquiry
 // is saved either way and kept for 12 months. true puts it back to "every firm gets every enquiry by email".
 export const BASIC_GETS_ENQUIRY_EMAILS = false;
+// Job postings (src/lib/jobs.js). Any listed firm may post, free: the Jobs board and the Jobs tab on a firm's page are a reason to list, not a paywall. Featured (a paid firm, or one in its free
+// week) is what makes a job easier to find: its jobs show above everyone else's on the board, it may have more open at once, and each stays up longer. The owner decided nothing about this yet
+// (the question was skipped), so these are the starting numbers; change them here and nowhere else.
+export const JOBS_OPEN_BASIC = 3;       // open jobs a Basic firm may have at once
+export const JOBS_OPEN_FEATURED = 25;
+export const JOB_DAYS_BASIC = 30;       // days a posting stays up before it closes by itself (the firm can renew it)
+export const JOB_DAYS_FEATURED = 60;
 export const FIRM_PRICE_LABEL = '$' + FIRM_PRICE + ' / month';
 export const LAWYER_PRICE_LABEL = '$' + LAWYER_PRICE + ' / month';
 export const priceText = (n) => '$' + n + ' a month';

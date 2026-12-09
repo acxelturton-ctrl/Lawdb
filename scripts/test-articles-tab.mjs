@@ -178,7 +178,7 @@ const withLawyers = { ...featured, lawyers: lawyersData[slug] };
 
 // ---- the wiring and the product copy
 const route = readFileSync('src/routes/firm-page.js', 'utf8');
-ok(/\(lawyers\|articles\)/.test(route) && /await listArticles\(env, slug\)/.test(route) && !/row\.featured \? await listArticles/.test(route) && !/feedPosts/.test(route), 'the route knows the address and asks for every firm\'s articles (no separate list for the Overview)');
+ok(/\(lawyers\|articles\|jobs\)/.test(route) && /await listArticles\(env, slug\)/.test(route) && !/row\.featured \? await listArticles/.test(route) && !/feedPosts/.test(route), 'the route knows the address and asks for every firm\'s articles (no separate list for the Overview)');
 ok(/view\?\.tab === 'articles' && !articlesIndexable\(row\)/.test(route), 'a Basic firm\'s Articles page gets the noindex tag and header');
 ok(/CACHE_GENERATION = (?:[89]|\d\d)\b/.test(route), 'pages drawn with articles on the Overview are not served from the cache');
 {

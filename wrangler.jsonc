@@ -17,7 +17,7 @@
       "/", "/for-firms", "/list-your-firm",
       "/firms/*",
       "/report-listing",
-      "/news", "/news/*", "/sitemap-news.xml", "/sitemap-firms.xml", "/*.html",
+      "/news", "/news/*", "/sitemap-news.xml", "/jobs", "/jobs/*", "/sitemap-jobs.xml", "/sitemap-firms.xml", "/*.html",
       "/img/*",
       "/alberta/", "/manitoba/",
       "/ontario/*/", "/quebec/*/", "/british-columbia/*/", "/alberta/*/", "/manitoba/*/"

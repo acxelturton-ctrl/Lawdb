@@ -5,6 +5,7 @@ import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, pict
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewMarket } from '/account/marketplace.js';
+import { viewJobs } from '/account/jobs.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
 
 const app = document.getElementById('app');
@@ -194,8 +195,10 @@ function shell(active, content, { wide = false, full = false } = {}) {
     link('leads', 'Enquiries', 'mail', { lock: !unlocked, count: fresh }),
     marketOpen && mine.length ? link('market', 'Lead Marketplace', 'tag') : null,
     link('firms', mine.length > 1 ? 'Listings' : 'My listing', 'building'),
+    mine.length ? link('jobs', 'Jobs', 'briefcase') : null, // a firm posts here
     mine.length ? link('billing', 'Credits & Billing', 'card') : null,
     h('div', { class: 'dx-label' }, 'More'),
+    mine.length ? null : link('jobs', 'Jobs', 'briefcase'), // everyone else: the way to the open jobs
     link('feed', 'Feed', 'megaphone'),
     link('network', 'My network', 'people'),
     link('saved', 'Saved', 'bookmark'),
@@ -434,6 +437,24 @@ async function viewMarketTab(slug) {
   const m = mine.find((x) => x.slug === slug);
   if (!m) return note('msg-err', 'You do not manage that firm.');
   return viewMarket(slug, m.name);
+}
+
+// Jobs: post, edit, close and renew the firm's openings (account/jobs.js), for one firm at a time.
+async function viewJobsTab(slug) {
+  const mine = approved();
+  const title = h('h1', null, 'Jobs');
+  if (!mine.length) { // not managing a firm: the way to the open jobs, and what a firm that is hiring has to do first
+    const waiting = memberships.some((m) => m.status === 'pending');
+    return h('div', null, title,
+      h('div', { class: 'card' }, h('h2', null, 'Looking for a job in law?'), h('p', { class: 'muted' }, 'Browse open jobs at law firms across Canada: lawyers, articling students, paralegals, clerks and other staff. You apply on the firm\'s own site or by email.'),
+        h('a', { href: '/jobs' }, h('button', { class: 'primary', type: 'button' }, 'Browse open jobs'))),
+      h('div', { class: 'card' }, h('h2', null, 'Is your firm hiring?'),
+        h('p', { class: 'muted' }, waiting ? 'Your request to manage a firm is waiting for approval. As soon as it is approved you can post a job here, free.' : 'Posting a job is free. First find your firm, or add it (we check each one before you can manage it). Then post your job here.'),
+        waiting ? null : h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  }
+  const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
+  const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#jobs/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, pick, await viewJobs({ slug: m.slug, name: m.name }, `#billing/${m.slug}`));
 }
 
 // Credits & Billing: the plan, then the credits (balance, adding some, and every credit that came or went), for one firm at a time.
@@ -780,7 +801,9 @@ async function finishPending() {
 // Four short screens, like a signup wizard: your name, where you are, your current role, and what brings you to LawDB.
 const GOALS = [
   ['find', 'I am looking for a lawyer', 'Find a firm near me'],
+  ['jobs', 'I am looking for a job in law', 'Lawyer, articling student, paralegal or staff roles'],
   ['clients', 'I am a lawyer who wants more clients', 'List or claim my firm'],
+  ['hiring', 'My firm is hiring', 'Post a job, free'],
   ['staff', 'I work at a law firm', 'Help manage our listing'],
   ['follow', 'I follow the legal profession', 'Follow firms and read their news'],
   ['study', 'I am a student or researcher', 'Learn about firms and the law'],
@@ -812,7 +835,9 @@ function renderWizard() {
       Object.assign(user, r.profile);
       if (skipped) { location.hash = '#feed'; return render(); }
       if (d.goal === 'find') return location.assign('/find-lawyers');
-      location.hash = d.goal === 'clients' || d.goal === 'staff' ? '#find' : '#feed';
+      if (d.goal === 'jobs') return location.assign('/jobs'); // straight to the open jobs
+      location.hash = d.goal === 'clients' || d.goal === 'staff' ? '#find' : d.goal === 'hiring' ? '#jobs' : '#feed'; // a firm that is hiring lands on Jobs, which says what to do first when it has no listing yet
+
       return render();
     } catch (err) { go.disabled = false; msgBox.replaceChildren(note('msg-err', err.message)); }
   }
@@ -890,7 +915,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -903,6 +928,7 @@ async function render() {
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'market') view = await viewMarketTab(arg);
     else if (name === 'billing') view = await viewBilling(arg);
+    else if (name === 'jobs') view = await viewJobsTab(arg);
     else if (name === 'stats') view = viewStats(arg);
     else if (tab === 'firms') { await loadMe(); view = viewFirms(); }
     else { // the dashboard's home screen

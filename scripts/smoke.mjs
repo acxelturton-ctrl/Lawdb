@@ -1160,14 +1160,14 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // a city case-type page carries the sign-in page's top bar: the links, a divider, and one outlined Sign in button (no consultation button, no Join now)
     const cityPage = f === 'ontario/toronto/family-lawyers.html';
     const navWant = home ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms'] : cityPage ? ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in'] : ['Find Your Lawyer', 'LawDB News', 'For Law Firms', 'Sign in', 'Request a Consultation'];
-    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'New listed firms', 'List Your Firm', 'Contact Us', 'About Us', 'Sign in', 'Get Featured', 'List your firm free'];
+    const drawerWant = ['Find Your Lawyer', 'LawDB News', 'Jobs', 'New listed firms', 'List Your Firm', 'Contact Us', 'About Us', 'Sign in', 'Get Featured', 'List your firm free'];
     const topBar = home ? /<div class="hdr-auth"><a class="hdr-signin" href="\/account\/">Sign in<\/a><\/div>/.test(h) : true;
     ok(isDeepStrictEqual(labels(navOf(h)), navWant) && isDeepStrictEqual(labels(drawerOf(h)), drawerWant) && topBar, `${f}: the menu has three items and Sign in; the hamburger menu ends its links with Contact Us, About Us and one Sign in button, once${home ? '; the home page top bar has one Sign in button' : ''}`);
     ok(/<a class="menu-cta" href="\/account\/">Sign in<\/a>/.test(drawerOf(h)) && !/book-a-call/.test(drawerOf(h)) && (drawerOf(h).match(/>Sign in</g) || []).length === 1, `${f}: the drawer's gold button is Sign in (to the account page), and Sign in is there once`);
     const firmsCol = (h.match(/<h4>For Law Firms<\/h4>\s*<ul>(.*?)<\/ul>/s) || [])[1] || '';
     ok(isDeepStrictEqual(labels(firmsCol), ['For Law Firms', 'List Your Firm (Free)', 'Get Featured', 'Lead Marketplace', 'Manage Your Listing', 'Grow Your Practice']), `${f}: the footer's firms column has no repeats (the Lead Marketplace link included)`);
     const clientsCol = (h.match(/<h4>For Clients<\/h4>\s*<ul>(.*?)<\/ul>/s) || [])[1] || '';
-    ok(isDeepStrictEqual(labels(clientsCol), ['Find Your Lawyer', 'Browse by Case Type', 'LawDB News', 'Blog', 'How LawDB Works', 'Request a Consultation']), `${f}: the footer's clients column is complete`);
+    ok(isDeepStrictEqual(labels(clientsCol), ['Find Your Lawyer', 'Browse by Case Type', 'LawDB News', 'Jobs', 'Blog', 'How LawDB Works', 'Request a Consultation']), `${f}: the footer's clients column is complete`);
     ok(['https://x.com/lawdbca', 'https://www.facebook.com/profile.php?id=61595212632512', 'https://www.linkedin.com/in/lawdb'].every((u) => h.includes(`<a href="${u}" target="_blank" rel="noopener me"`)), `${f}: the footer links LawDB's own X, Facebook and LinkedIn pages`);
   }
   const hub = pageFile('for-firms.html');
@@ -2086,7 +2086,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const run1 = await call('POST', '/api/admin/search/run', { part: 'all' });
     ok(run1.status === 200 && run1.data.ok === true && run1.data.inspect.checked === 40 && run1.data.inspect.failed === 0, 'a run sends the sitemap and checks 40 pages');
     ok(g.jwtOk === true && g.tokens === 1, 'the sign-in request to Google is a correctly signed token request');
-    ok(g.sitemapPuts.length === 3 && g.sitemapPuts[1][1] === 'https://lawdb.ca/sitemap-news.xml' && g.sitemapPuts[2][1] === 'https://lawdb.ca/sitemap-firms.xml' && g.sitemapPuts[0][0] === 'sc-domain:lawdb.ca' && g.sitemapPuts[0][1] === 'https://lawdb.ca/sitemap.xml', 'the sitemap is submitted for the right property (found automatically)');
+    ok(g.sitemapPuts.length === 4 && g.sitemapPuts[1][1] === 'https://lawdb.ca/sitemap-news.xml' && g.sitemapPuts[2][1] === 'https://lawdb.ca/sitemap-firms.xml' && g.sitemapPuts[3][1] === 'https://lawdb.ca/sitemap-jobs.xml' && g.sitemapPuts[0][0] === 'sc-domain:lawdb.ca' && g.sitemapPuts[0][1] === 'https://lawdb.ca/sitemap.xml', 'the sitemap is submitted for the right property (found automatically)');
     ok(g.auth.every((a) => a === 'Bearer tok-123') && g.inspected.every((b) => b.siteUrl === 'sc-domain:lawdb.ca' && /^https:\/\/lawdb\.ca\//.test(b.inspectionUrl)), 'every call carries the token and names lawdb.ca pages');
     const first = g.inspected.map((b) => b.inspectionUrl);
     ok(['/', '/find-lawyers', '/news', '/for-firms'].every((p) => first.includes('https://lawdb.ca' + p)) && new Set(first).size === 40, 'the key pages are always checked, with no repeats');
@@ -2096,7 +2096,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const run2 = await call('POST', '/api/admin/search/run', { part: 'inspect' });
     const second = g.inspected.map((b) => b.inspectionUrl).filter((u) => !['/', '/find-lawyers', '/news', '/for-firms'].includes(new URL(u).pathname));
     ok(run2.data.ok && second.length === 36 && !second.some((u) => first.includes(u)), 'the next run moves on to different pages');
-    ok(run2.data.summary.pagesChecked === 76 && g.sitemapPuts.length === 3, 'pages build up over runs; an inspect-only run does not resend the sitemap');
+    ok(run2.data.summary.pagesChecked === 76 && g.sitemapPuts.length === 4, 'pages build up over runs; an inspect-only run does not resend the sitemap');
     ok((await call('POST', '/api/admin/search/run', { part: 'nonsense' })).status === 422, 'an unknown part is refused');
 
     const one = await call('POST', '/api/admin/search/inspect', { url: '/find-lawyers' });
@@ -2120,7 +2120,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
       searchDone = (await call('GET', '/api/admin/audit?limit=10')).data.entries.some((e) => e.action === 'search.ok');
       if (!searchDone) await new Promise((r) => setTimeout(r, 500));
     }
-    ok(searchDone && g.sitemapPuts.length === 6, 'the nightly run sent the sitemap and recorded success');
+    ok(searchDone && g.sitemapPuts.length === 8, 'the nightly run sent the sitemap and recorded success');
     google.close();
   }
 

@@ -9,6 +9,18 @@ import { JOBS_OPEN_FEATURED, JOB_DAYS_FEATURED, JOB_DAYS_BASIC } from '../lib/pl
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;'); // the same rule as firm-page.js (kept here so the two pages do not import each other)
 const PROVINCE = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island' };
 
+// The banner slides by itself every four seconds, stops while a finger or the pointer is on it, has a dot for each slide, skips a slide whose picture did not load, and does not move at all for
+// someone who has asked their device for less motion. Without scripts it is the first slide, still.
+export const HERO_JS = `(function(){var el=document.getElementById('jb-hero');if(!el)return;var slides=[].slice.call(el.querySelectorAll('.jb-slide')),dots=el.querySelector('.jb-dots'),cur=0,timer=0,paused=false;if(slides.length<2)return;
+function bad(s){return s.getAttribute('data-bad')}
+slides.forEach(function(s,n){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Show opening '+(n+1));b.onclick=function(){go(n);restart()};dots.appendChild(b);var im=s.querySelector('img.jb-img');
+if(im){if(im.complete&&!im.naturalWidth)s.setAttribute('data-bad','1');im.onerror=function(){s.setAttribute('data-bad','1');b.hidden=true;if(slides[cur]===s)go(cur+1)}}});
+function go(n){var k=slides.length,t=0;for(;t<k;t++){n=(n+k)%k;if(!bad(slides[n]))break;n++}if(t===k){el.hidden=true;return}
+slides.forEach(function(s,m){s.classList.toggle('on',m===n);s.setAttribute('aria-hidden',m===n?'false':'true');s.tabIndex=m===n?0:-1;dots.children[m].classList.toggle('on',m===n);dots.children[m].hidden=!!bad(s)});cur=n}
+function restart(){clearInterval(timer);if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;timer=setInterval(function(){if(!paused&&!document.hidden)go(cur+1)},4000)}
+['mouseenter','touchstart','focusin'].forEach(function(e){el.addEventListener(e,function(){paused=true})});['mouseleave','touchend','focusout'].forEach(function(e){el.addEventListener(e,function(){paused=false})});
+go(0);restart()})();`;
+
 export const JOBS_CSS = `<style>
 /* Jobs: a cream page with a serif headline, the filter, then one card per job. Featured firms' jobs carry a small gold tag. */
 .jb-band{max-width:1100px;margin:0 auto;box-sizing:border-box;color:#2a2a2a;padding:clamp(16px,5vw,56px) clamp(16px,4vw,48px) clamp(6px,1.5vw,18px)}
@@ -46,22 +58,21 @@ export const JOBS_CSS = `<style>
 .jb-when{font:500 12.5px/1.3 'Inter',sans-serif;color:#8c8c8c}
 .jb-pages{display:flex;align-items:center;justify-content:center;gap:16px;margin:20px 0 4px;font:600 14px 'Inter',sans-serif;color:#5f5f5f}
 .jb-pages a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #e6d4a4;border-radius:10px;background:#fff;color:#2a2a2a;text-decoration:none}
-.jb-card.has-pic{padding:0;overflow:hidden;gap:0}
-.jb-txt{display:grid;gap:8px;padding:clamp(14px,2vw,20px)}
-.jb-pic{display:block;position:relative;aspect-ratio:16/7;background:#f4ecd8;overflow:hidden}
-.jb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
-.jb-card:hover .jb-pic img{transform:scale(1.045)}
-@media(min-width:720px){.jb-card.has-pic{grid-template-columns:1fr 250px}.jb-card.has-pic .jb-pic{grid-column:2;grid-row:1;aspect-ratio:auto;min-height:100%}.jb-card.has-pic .jb-txt{grid-column:1;grid-row:1}}
-.jb-reel{max-width:1100px;margin:0 auto;box-sizing:border-box;padding:0 clamp(16px,4vw,48px)}
-.jb-reel h2{margin:0 0 10px;font:700 12px/1 'Inter',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c9a050}
-.jb-reel-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch}
-.jb-tile{position:relative;flex:0 0 min(78vw,290px);height:190px;border-radius:16px;overflow:hidden;scroll-snap-align:start;display:block;background:#2a2a2a;color:#fff;text-decoration:none}
-.jb-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
-.jb-tile:hover img{transform:scale(1.06)}
-.jb-tile::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,42,42,0) 30%,rgba(42,42,42,.9))}
-.jb-tile span{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;display:block}
-.jb-tile small{display:block;margin-bottom:3px;font:600 11px/1.3 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e6d4a4}
-.jb-tile b{display:block;font:700 17px/1.25 'Source Serif 4',serif;color:#fff}
+.jb-herowrap{max-width:1100px;margin:0 auto;box-sizing:border-box;padding:0 clamp(16px,4vw,48px) clamp(14px,2vw,22px)}
+.jb-hero{position:relative;display:block;border-radius:18px;overflow:hidden;height:clamp(230px,34vw,400px);background:#2a2a2a;color:#fff;isolation:isolate}
+.jb-slide{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;pointer-events:none;color:inherit;text-decoration:none;display:block}
+.jb-slide.on{opacity:1;pointer-events:auto}
+.jb-slide img.jb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.jb-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(6px,1vw,10px);padding:clamp(16px,3vw,36px) clamp(16px,3.4vw,44px) clamp(34px,4vw,46px);background:linear-gradient(0deg,rgba(42,42,42,.95) 0%,rgba(42,42,42,.7) 45%,rgba(42,42,42,.1) 100%);z-index:-1}
+.jb-tag{align-self:flex-start;background:#e2bd6a;color:#2a2a2a;border-radius:999px;padding:5px 11px;font:700 clamp(9.5px,1vw,11px)/1 'Inter',sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.jb-t{margin:0;max-width:760px;font:700 clamp(21px,3.2vw,38px)/1.15 'Source Serif 4',serif}
+.jb-by{display:flex;align-items:center;gap:10px;font:600 clamp(12px,1.1vw,14px)/1.3 'Inter',sans-serif}
+.jb-by small{display:block;font-weight:400;color:#ece6d3}
+.jb-sav{flex:none;width:clamp(30px,3vw,40px);height:clamp(30px,3vw,40px);border-radius:50%;background:#fff;border:1px solid #ece6d3;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5f5f5f;font:700 14px 'Inter',sans-serif}
+.jb-sav img{width:100%;height:100%;object-fit:contain}
+.jb-dots{position:absolute;right:clamp(14px,2vw,26px);bottom:clamp(12px,1.6vw,20px);display:flex;gap:7px;z-index:2}
+.jb-dots button{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.45);cursor:pointer}
+.jb-dots button.on{background:#e2bd6a;width:22px;border-radius:6px}
 .jb-coverwrap{position:relative;margin:0 0 38px}
 .jb-cover{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#f4ecd8}
 @media(min-width:640px){.jb-cover{aspect-ratio:16/6}}
@@ -122,18 +133,17 @@ const picOf = (j) => (j.imageUrl && /^https:\/\/[^\s"'<>]+$/.test(j.imageUrl) ? 
 const imgTag = (u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"`;
 
 export function jobCard(j, { withFirm = true, now = new Date() } = {}) {
-  const pic = picOf(j);
-  const text = `<h${withFirm ? 2 : 3}><a href="${esc(jobPath(j.id, j.title))}">${esc(j.title)}</a></h${withFirm ? 2 : 3}>` +
+  // A card never carries a picture: the firm's picture is on the "Hiring now" banner at the top of the board and on the job's own page, never twice on one page.
+  return `<li class="jb-card${j.featured && withFirm ? ' ft' : ''}">` +
+    `<h${withFirm ? 2 : 3}><a href="${esc(jobPath(j.id, j.title))}">${esc(j.title)}</a></h${withFirm ? 2 : 3}>` +
     (withFirm ? `<div class="jb-firm">${avatar(j)}<span><a href="${esc(firmPath({ slug: j.firmSlug, handle: j.firmHandle }))}">${esc(j.firmName)}</a>${j.featured ? '<span class="jb-ft">Featured</span>' : ''}<br>${esc(where(j))}</span></div>` : '') +
-    chips(j) + `<span class="jb-when">${esc(postedText(j.postedAt, now))}</span>`;
-  if (!pic) return `<li class="jb-card${j.featured && withFirm ? ' ft' : ''}">${text}</li>`;
-  return `<li class="jb-card has-pic${j.featured && withFirm ? ' ft' : ''}"><a class="jb-pic" href="${esc(jobPath(j.id, j.title))}" tabindex="-1" aria-hidden="true">${imgTag(pic)} onerror="var c=this.closest('.jb-card');c.classList.remove('has-pic');this.parentNode.remove()"></a><div class="jb-txt">${text}</div></li>`;
+    chips(j) + `<span class="jb-when">${esc(postedText(j.postedAt, now))}</span></li>`;
 }
 
 // What the Jobs tab on a firm's page holds.
 export const jobsTabHtml = (jobs, now = new Date()) => `<ul class="jb-list jb-tab">${jobs.map((j) => jobCard(j, { withFirm: false, now })).join('')}</ul>`;
 
-const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', image = '', body }) => [
+const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', image = '', script = '', body }) => [
   '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + (robots ? '' : '\n' + ADSENSE_HEAD) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
   `<title>${esc(title)}</title>`,
   `<meta name="description" content="${esc(desc)}">`,
@@ -145,6 +155,7 @@ const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', i
   body,
   '  ' + C.FOOTER, // the footer loads site.js
   '<script src="/follow.js" defer></script>',
+  ...(script ? [`<script>${script}</script>`] : []),
   '</body>\n</html>\n',
 ].join('\n');
 
@@ -193,17 +204,18 @@ export function renderJobsBoard({ jobs, facets, filters = {}, paging = null, ree
   const stats = facets.total
     ? `<ul class="jb-stats"><li><b>${facets.total}</b>open ${facets.total === 1 ? 'job' : 'jobs'}</li><li><b>${facets.firms}</b>${facets.firms === 1 ? 'firm' : 'firms'} hiring</li><li><b>${Object.keys(facets.provinces).length}</b>${Object.keys(facets.provinces).length === 1 ? 'province' : 'provinces'}</li></ul>`
     : '';
-  // "Hiring now": the jobs that have the firm's own picture, one per firm, as photo tiles you can swipe. Only on the first, unfiltered page, and only when there are enough to look like a strip.
-  const tiles = (!filtered && pg.page === 1 ? reel : []).filter((j) => picOf(j));
-  const strip = tiles.length >= 2
-    ? `<section class="jb-reel" aria-label="Firms hiring now"><h2>Hiring now</h2><div class="jb-reel-track">${tiles.map((j) => `<a class="jb-tile" href="${esc(jobPath(j.id, j.title))}">${imgTag(picOf(j))} onerror="this.parentNode.remove()"><span><small>${esc(j.firmName)} &middot; ${esc(j.city)}</small><b>${esc(j.title)}</b></span></a>`).join('')}</div></section>\n`
+  // "Hiring now": a sliding banner like LawDB News's, one slide for each different picture (jobs at one firm that share a picture are one slide, with "and N more"), the newest job's title on it.
+  // Only on the first, unfiltered page, and only when there are at least two pictures to slide through.
+  const slides = (!filtered && pg.page === 1 ? reel : []).filter((j) => picOf(j));
+  const hero = slides.length >= 2
+    ? `<div class="jb-herowrap"><section class="jb-hero" id="jb-hero" aria-label="Firms hiring now"><div class="jb-slides">${slides.map((j, n) => `<a class="jb-slide${n === 0 ? ' on' : ''}" href="${esc(jobPath(j.id, j.title))}">${imgTag(picOf(j)).replace('loading="lazy"', n === 0 ? 'fetchpriority="high"' : 'loading="lazy"').replace('<img', '<img class="jb-img"')} onerror="this.closest('.jb-slide').setAttribute('data-bad','1')"><div class="jb-ov"><span class="jb-tag">Hiring now</span><h2 class="jb-t">${esc(j.title)}</h2><div class="jb-by"><span class="jb-sav">${(() => { const s = logoSrc(j.logo); return s ? `<img src="${esc(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : esc(initials(j.firmName)); })()}</span><span>${esc(j.firmName)}<small>${esc(where(j))}${j.more ? ` &middot; and ${j.more} more ${j.more === 1 ? 'opening' : 'openings'} here` : ''}</small></span></div></div></a>`).join('')}</div><div class="jb-dots"></div></section></div>\n`
     : '';
   const body = `  <header class="jb-band"><p class="jb-eyebrow">Careers in law</p><h1>Law firm jobs in Canada</h1>` +
     `<p class="jb-lede">Openings for lawyers, articling students, paralegals, law clerks and legal assistants, posted by the firms themselves. Apply on the firm's own site or by email: LawDB never takes your application.</p>${stats}</header>\n` +
-    strip + `  <main class="jb-main">${form}${list}</main>\n` +
+    hero + `  <main class="jb-main">${form}${list}</main>\n` +
     `  <div class="jb-cta"><div><span><b>Hiring? Post a job free.</b>Every firm listed on LawDB can post openings at no cost. Featured firms' jobs show first and stay up for ${JOB_DAYS_FEATURED} days instead of ${JOB_DAYS_BASIC}, with room for ${JOBS_OPEN_FEATURED} open at once.</span></div><a href="/account/#jobs">Post a job</a></div>\n` +
     `  <p class="jb-foot">Jobs are posted by the firms and are not checked or endorsed by LawDB. Apply on the firm's own website or by email, and never pay to apply for a job. LawDB is an independent directory.</p>`;
-  return shell({ title: `Law Firm Jobs in Canada | Lawyer, Articling, Paralegal | LawDB${pg.page > 1 ? ` (page ${pg.page})` : ''}`, desc, canonical, robots: filtered || pg.page > 1 ? 'noindex,follow' : '', ld, body });
+  return shell({ title: `Law Firm Jobs in Canada | Lawyer, Articling, Paralegal | LawDB${pg.page > 1 ? ` (page ${pg.page})` : ''}`, desc, canonical, robots: filtered || pg.page > 1 ? 'noindex,follow' : '', ld, script: hero ? HERO_JS : '', body });
 }
 
 // job: publicJob row; related: relatedJobs rows

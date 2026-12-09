@@ -156,14 +156,18 @@ export async function liveJobsOfFirm(env, firmSlug) {
 }
 export const jobsTabOn = (jobs) => Array.isArray(jobs) && jobs.length >= 1;
 
-// Jobs that have the firm's own picture, one per firm, newest first: the "Hiring now" strip at the top of the board.
+// The slides of the "Hiring now" banner: the newest job for each different picture (jobs at one firm that share a picture are one slide; `more` counts the others), at most `limit`.
 export async function reelJobs(env, limit = 8) {
   const { results } = await env.DB.prepare(
-    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.image_url IS NOT NULL AND j.image_url != '' ORDER BY j.posted_at DESC, j.id DESC LIMIT 80`
+    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.image_url IS NOT NULL AND j.image_url != '' ORDER BY j.posted_at DESC, j.id DESC LIMIT 120`
   ).all();
-  const seen = new Set(), out = [];
-  for (const r of results) { if (!seen.has(r.firmSlug)) { seen.add(r.firmSlug); out.push(shape(r)); } if (out.length >= limit) break; }
-  return out;
+  const by = new Map();
+  for (const r of results) {
+    const j = shape(r), at = by.get(j.imageUrl);
+    if (!at) by.set(j.imageUrl, { ...j, more: 0 });
+    else if (at.firmSlug === j.firmSlug) at.more++;
+  }
+  return [...by.values()].slice(0, limit);
 }
 
 // One job for its public page: only while the firm is live. Returns the row even when it has expired or closed (the page says so, and is kept out of search), or null.

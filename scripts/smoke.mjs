@@ -504,7 +504,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const rowA = (o1made.data.rows || []).find((r) => r.id === o1made.data.id);
     ok(o1made.status === 201 && rowA && rowA.stage === 'messaged' && rowA.firmSlug === 'torys-llp' && rowA.firmName === 'Torys LLP' && rowA.firmState === 'listed' && rowA.link === 'https://www.linkedin.com/in/smoke-person' && rowA.lastContact === o1made.data.today, 'a contact is added, linked to the listed firm, with the LinkedIn address tidied and today as the last contact');
     ok(rowA.due === true && o1made.data.due >= 1 && o1made.data.rows[0].id === rowA.id, 'a follow-up date that has come makes the contact due, and due contacts come first');
-    ok(rowA.post.startsWith('Welcome to LawDB, Torys LLP!') && rowA.post.includes('Toronto, Ontario') && rowA.post.endsWith(`/firms/torys-llp`), 'a listed firm comes with the LinkedIn welcome post');
+    ok(rowA.post.startsWith('Welcome to LawDB, Torys LLP!') && rowA.post.includes('Toronto, Ontario') && /\/torys-?llp$/.test(rowA.post) && !rowA.post.includes('/firms/'), 'a listed firm comes with the LinkedIn welcome post, linking its handle address (not /firms/<slug>)');
     const o2made = await call('POST', '/api/admin/outreach', { person: `Smoke Other ${run}`, firmName: 'Not Listed Law', channel: 'phone' });
     const rowB = (o2made.data.rows || []).find((r) => r.id === o2made.data.id);
     ok(o2made.status === 201 && rowB.firmSlug === null && rowB.firmName === 'Not Listed Law' && rowB.firmState === '' && rowB.post === '' && rowB.stage === 'connected' && rowB.due === false, 'a firm that is not listed is kept as plain text, with no post');

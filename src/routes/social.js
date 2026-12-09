@@ -82,7 +82,7 @@ export async function unfollow({ request, env, params }) {
 export async function following({ request, env }) {
   const user = await requireUser(env, request);
   const { results } = await env.DB.prepare(
-    `SELECT f.slug, f.name, f.city, f.province, f.featured, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
+    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
      FROM follows w JOIN firms f ON f.slug = w.firm_slug AND f.status = 'live' WHERE w.user_id = ? ORDER BY w.created_at DESC, f.name`
   ).bind(user.id).all();
   return reply({ firms: results.map((r) => ({ ...r, featured: !!r.featured })) });
@@ -139,12 +139,12 @@ export async function unsave({ request, env, params }) {
 
 // ---- My network: who you follow, who you might follow next, and whether the firms you follow have posted anything new.
 const LOGO = "json_extract(f.data, '$.src')";
-const cardOf = (r, extra = {}) => ({ slug: r.slug, name: r.name, city: r.city, province: r.province, featured: !!r.featured, followers: r.followers, rating: r.rating, reviews: r.reviews, logo: r.logo || '', ...extra });
+const cardOf = (r, extra = {}) => ({ slug: r.slug, handle: r.handle || '', name: r.name, city: r.city, province: r.province, featured: !!r.featured, followers: r.followers, rating: r.rating, reviews: r.reviews, logo: r.logo || '', ...extra });
 
 export async function network({ request, env }) {
   const user = await requireUser(env, request);
   const mine = (await env.DB.prepare(
-    `SELECT f.slug, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
+    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
      FROM follows w JOIN firms f ON f.slug = w.firm_slug AND f.status = 'live' WHERE w.user_id = ? ORDER BY w.created_at DESC, f.name LIMIT 200`
   ).bind(user.id).all()).results;
   const profile = await env.DB.prepare('SELECT city, province FROM users WHERE id = ?').bind(user.id).first();
@@ -154,7 +154,7 @@ export async function network({ request, env }) {
   const pm = provinces.length ? marks(provinces.length) : "''";
   // Nearer firms first (same city as something you follow or your own city, then same province), then the best rated. Paid placement does not change the order.
   const { results } = await env.DB.prepare(
-    `SELECT f.slug, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo,
+    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo,
        (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers,
        (CASE WHEN f.city IN (${cm}) THEN 2 ELSE 0 END + CASE WHEN f.province IN (${pm}) THEN 1 ELSE 0 END) AS near
      FROM firms f WHERE f.status = 'live' AND f.slug NOT IN (SELECT firm_slug FROM follows WHERE user_id = ?)

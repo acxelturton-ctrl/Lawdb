@@ -258,7 +258,7 @@ function viewFirms() {
         h('a', { href: `#stats/${m.slug}` }, h('button', { type: 'button' }, !m.featured && m.firmStatus === 'live' ? 'Analytics and free week' : 'Analytics')),
         !m.featured && m.firmStatus === 'live' && h('a', { href: `#edit/${m.slug}` }, h('button', { type: 'button' }, 'Upgrade to Featured')),
         h('a', { href: `#leads/${m.slug}` }, h('button', { type: 'button' }, 'Enquiries')),
-        m.firmStatus === 'live' && h('a', { href: `/firms/${m.slug}`, target: '_blank', rel: 'noopener' }, 'View public page')));
+        m.firmStatus === 'live' && h('a', { href: `/${m.handle || m.slug}`, target: '_blank', rel: 'noopener' }, 'View public page')));
   }));
 }
 
@@ -637,8 +637,8 @@ function firmRow(f, onChange) {
   const place = `${f.city}, ${PROVINCES[f.province] || f.province}`;
   const facts = [f.why, f.followers ? `${f.followers.toLocaleString('en-CA')} follower${f.followers === 1 ? '' : 's'}` : '', f.rating ? `★ ${Number(f.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ');
   return h('div', { class: 'nw-row' },
-    h('a', { class: 'nw-ava', href: `/firms/${f.slug}`, 'aria-hidden': 'true', tabindex: '-1' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : initialsOf(f.name)),
-    h('div', { class: 'nw-info' }, h('a', { href: `/firms/${f.slug}` }, h('b', null, f.name)), f.featured && h('span', { class: 'badge featured' }, 'Featured'), h('span', { class: 'muted' }, place), facts && h('span', { class: 'muted' }, facts)),
+    h('a', { class: 'nw-ava', href: `/${f.handle || f.slug}`, 'aria-hidden': 'true', tabindex: '-1' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : initialsOf(f.name)),
+    h('div', { class: 'nw-info' }, h('a', { href: `/${f.handle || f.slug}` }, h('b', null, f.name)), f.featured && h('span', { class: 'badge featured' }, 'Featured'), h('span', { class: 'muted' }, place), facts && h('span', { class: 'muted' }, facts)),
     followPill(f, onChange));
 }
 

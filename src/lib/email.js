@@ -301,8 +301,8 @@ export function verificationRequestEmail(origin, { firmName, slug, society, regi
 }
 
 // To the firm's owners when the admin has verified it.
-export function verifiedEmail(origin, { firmName, slug }) {
-  const link = `${origin}/firms/${slug}`;
+export function verifiedEmail(origin, { firmName, slug, handle }) {
+  const link = `${origin}/${handle || slug}`; // the public address is the handle (src/lib/firm-handle.js)
   return {
     subject: `${firmName} is now Verified by LawDB`,
     text: `We checked ${firmName} and it is now Verified by LawDB. Your page shows a Verified badge, the date, what we checked and a link to the law society's own directory. It is not an endorsement, and it does not say anything about your work.\n\nSee your page (it can take a few hours to update): ${link}`,

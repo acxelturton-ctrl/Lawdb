@@ -259,7 +259,7 @@ async function viewFirms() {
             h('td', { class: 'n' }, f.rating ? `${Number(f.rating).toFixed(1)} (${f.review_count})` : ''),
             h('td', { class: 'n', title: 'Profile strength: how complete the profile is, out of 100' }, f.strength == null ? '' : String(f.strength)),
             h('td', { class: 'n' }, f.updated_at ? f.updated_at.slice(0, 10) : ''),
-            h('td', { class: 'act' }, h('a', { href: `#firms/edit/${f.slug}` }, 'Edit'), f.status === 'live' && h('a', { href: `/firms/${f.slug}`, target: '_blank', rel: 'noopener' }, 'View')))) : [h('tr', null, h('td', { colspan: 10 }, h('p', { class: 'muted' }, 'No firms match.')))]))),
+            h('td', { class: 'act' }, h('a', { href: `#firms/edit/${f.slug}` }, 'Edit'), f.status === 'live' && h('a', { href: `/${f.handle || f.slug}`, target: '_blank', rel: 'noopener' }, 'View')))) : [h('tr', null, h('td', { colspan: 10 }, h('p', { class: 'muted' }, 'No firms match.')))]))),
         h('div', { class: 'pager' }, h('span', null, `${from.toLocaleString('en-CA')}–${to.toLocaleString('en-CA')} of ${total.toLocaleString('en-CA')}`),
           h('div', { class: 'row' }, h('button', { type: 'button', disabled: state.page === 0, onclick: () => { state.page--; load(); } }, '‹ Previous'),
             h('button', { type: 'button', disabled: to >= total, onclick: () => { state.page++; load(); } }, 'Next ›'))));
@@ -689,7 +689,7 @@ async function viewApprovals() {
         h('p', { class: 'muted' }, 'The address could not be found exactly. You can approve as is: LawDB puts the pin in the middle of the city and hides the map on the firm page. Or enter the exact position (optional):'),
         h('a', { href: `https://www.google.com/maps/search/${mapQuery}`, target: '_blank', rel: 'noopener' }, 'Find on Google Maps'),
         h('div', { class: 'row' }, lat, lng)),
-      h('div', { class: 'row' }, approve, reject, h('a', { href: `/firms/${m.slug}`, target: '_blank', rel: 'noopener' }, 'View page')), out);
+      h('div', { class: 'row' }, approve, reject, h('a', { href: `/${m.handle || m.slug}`, target: '_blank', rel: 'noopener' }, 'View page')), out);
   }
 
   function decidedRow(m) {

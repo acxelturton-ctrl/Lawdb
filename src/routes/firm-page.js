@@ -10,11 +10,12 @@ import { siblingsOf } from '../lib/locations.js';
 import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
 import { listArticles, articlesIndexable } from '../lib/articles.js';
+import { liveJobsOfFirm } from '../lib/jobs.js';
 import { lawyersOf } from '../lib/lawyers.js';
 import { firmPath, firmByToken, currentAddress, couldBeFirm } from '../lib/firm-handle.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
 
-const CACHE_GENERATION = 15; // 15: the map on a profile has rating pins, the firm's card and one tap to its city page; 14: the Verified box can print the law society number and link to the lawyer's own page; 13: the addresses are /<handle> and /<name> (no dashes, nothing in front); 12: the share picture is images/og-lawdb.jpg and og:type is "website"; 11: the footer has a Lead Marketplace link and the firm's form has the optional Lead Marketplace box; 10: the greyed-out Book a call button is a plain tan button (no padlock, no Featured tag); 9: Basic lawyers show name, role and years in practice only, a page of their own is a Featured lawyer's; 8: 8: every firm's articles on the Articles page, none at the bottom of the Overview; 7: the Articles page and a tab bar that can hold more pages; // 6: lawyers confirmed by the firm, hidden lawyers and the firm's own lawyer pictures; 5: lawyer initials are first and last name; 4: the Lawyers page and lawyers' own pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 16; // 16: a firm with a live job has a Jobs tab; 15: the map on a profile has rating pins, the firm's card and one tap to its city page; 14: the Verified box can print the law society number and link to the lawyer's own page; 13: the addresses are /<handle> and /<name> (no dashes, nothing in front); 12: the share picture is images/og-lawdb.jpg and og:type is "website"; 11: the footer has a Lead Marketplace link and the firm's form has the optional Lead Marketplace box; 10: the greyed-out Book a call button is a plain tan button (no padlock, no Featured tag); 9: Basic lawyers show name, role and years in practice only, a page of their own is a Featured lawyer's; 8: 8: every firm's articles on the Articles page, none at the bottom of the Overview; 7: the Articles page and a tab bar that can hold more pages; // 6: lawyers confirmed by the firm, hidden lawyers and the firm's own lawyer pictures; 5: lawyer initials are first and last name; 4: the Lawyers page and lawyers' own pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -87,13 +88,13 @@ export async function savedCopyOr503(env, savedRequest) {
 export async function firmPage({ request, env, ctx }) {
   const url = new URL(request.url);
   // /<handle> (the Overview), /<handle>/lawyers and /<handle>/articles; /<name> (a Featured lawyer's own page); and the old /firms/<slug>... addresses, which redirect.
-  const old = url.pathname.match(/^\/firms\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles)(?:\/([a-z0-9][a-z0-9-]*))?)?\/?$/);
+  const old = url.pathname.match(/^\/firms\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles|jobs)(?:\/([a-z0-9][a-z0-9-]*))?)?\/?$/);
   if (old) {
     let failed = false;
     try { const moved = await oldAddress(env, url, old); if (moved) return moved; } catch (err) { failed = true; console.error('old address lookup failed, serving the saved copy', old[1], err); }
     return failed ? savedCopyOr503(env, request) : env.ASSETS.fetch(request); // not in the database: the saved copy in the site files, if there is one (an emergency copy), else the 404 page
   }
-  const m = url.pathname.match(/^\/([a-z0-9][a-z0-9-]*)(?:\/(lawyers|articles))?\/?$/);
+  const m = url.pathname.match(/^\/([a-z0-9][a-z0-9-]*)(?:\/(lawyers|articles|jobs))?\/?$/);
   if (!m || !couldBeFirm(m[1])) return env.ASSETS.fetch(request); // not a firm's address: one of the site's own words, or something that is not an address at all
   if (url.pathname.length > 1 && url.pathname.endsWith('/')) return new Response(null, { status: 301, headers: { location: url.pathname.replace(/\/+$/, '') + url.search, 'cache-control': 'public, max-age=3600' } }); // one address per page
 
@@ -109,7 +110,7 @@ export async function firmPage({ request, env, ctx }) {
     row = await firmByToken(env, m[1]);
     if (row) {
       slug = row.slug;
-      view = m[2] === 'articles' ? { tab: 'articles' } : m[2] === 'lawyers' ? { tab: 'lawyers' } : null;
+      view = m[2] === 'articles' ? { tab: 'articles' } : m[2] === 'lawyers' ? { tab: 'lawyers' } : m[2] === 'jobs' ? { tab: 'jobs' } : null;
       // a firm's lawyers who have a page of their own (a Featured firm's, or a lawyer on an individual plan) are linked on its pages (the Overview teaser, the Lawyers page)
       if (row.featured || /"solo":true/.test(String(row.data || ''))) lawyerAddr = (await lawyerDirectory(env)).byFirm.get(slug) || null;
       if (lawyerAddr) view = { tab: 'overview', ...view, lawyerAddr };
@@ -147,7 +148,9 @@ export async function firmPage({ request, env, ctx }) {
     const verified = publicView(await getVerification(env, slug)); // only a firm the admin has checked; never the name or number the firm gave us
     // every firm's articles are on the Articles page, never on the Overview; the tab shows when there are enough (src/lib/articles.js). The page always works without them.
     const articles = await listArticles(env, slug).catch((err) => { console.error('articles lookup failed', slug, err); return []; });
-    html = renderFirmPage({ firm, hours, images: photos, articles, nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, slug), stats: await firmStats(env, firm), verified, view, origin: env.SITE_ORIGIN || url.origin });
+    // a firm's live jobs make its Jobs tab (src/lib/jobs.js); the page always works without them
+    const jobs = await liveJobsOfFirm(env, slug).catch((err) => { console.error('jobs lookup failed', slug, err); return []; });
+    html = renderFirmPage({ firm, hours, images: photos, articles, jobs, nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, slug), stats: await firmStats(env, firm), verified, view, origin: env.SITE_ORIGIN || url.origin });
     // A Lawyers page for a firm with no lawyers to show does not exist: 404, never an empty page.
     if (html === null) return env.ASSETS.fetch(request);
   } catch (err) {

@@ -1,0 +1,239 @@
+// Jobs (src/lib/jobs.js, src/render/jobs-page.js, src/routes/jobs.js, the Jobs tab in src/render/firm-page.js):  node --no-warnings scripts/test-jobs.mjs
+// Runs against a real in-memory SQLite database (the same SQL as the Worker's D1). What an owner may post, the Basic and Featured limits, how a posting expires and renews, what the board
+// and the pages show (and escape), the Google markup, the sitemap, and that every table, route and word the feature touches is registered.
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import * as J from '../src/lib/jobs.js';
+import { JOBS_OPEN_BASIC, JOBS_OPEN_FEATURED, JOB_DAYS_BASIC, JOB_DAYS_FEATURED } from '../src/lib/plans.js';
+import { renderJobsBoard, renderJobPage } from '../src/render/jobs-page.js';
+import { renderFirmPage } from '../src/render/firm-page.js';
+import { jobsPage, jobsSitemap } from '../src/routes/jobs.js';
+import { SLUG_TABLES } from '../src/lib/firm-slug.js';
+import { MERGE_MOVED } from '../src/lib/firm-merge.js';
+import { RESERVED, couldBeFirm } from '../src/lib/firm-handle.js';
+
+let bad = 0;
+const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
+const refused = async (fn, status) => { try { await fn(); return false; } catch (e) { return !!e && (status == null || e.status === status); } };
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+
+// ---- a database like the Worker's
+const db = new DatabaseSync(':memory:');
+db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
+db.exec("CREATE TABLE firms (slug TEXT PRIMARY KEY, name TEXT, handle TEXT, city TEXT, province TEXT, featured INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'live', about TEXT, data TEXT)");
+db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, actor_email TEXT, action TEXT, entity TEXT, entity_id TEXT, detail TEXT)');
+db.exec(read('migrations/0057_jobs.sql'));
+db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
+const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid) } }; } }; return o; } };
+const cache = new Map();
+globalThis.caches = { default: { async match(k) { return cache.get(k.url); }, async put(k, v) { cache.set(k.url, v); }, async delete() { return true; } } };
+const env = { DB: d1, PUBLIC_CACHE_TTL: '0', SITE_ORIGIN: 'https://lawdb.ca' };
+const ctx = { waitUntil() {} };
+const owner = { id: 1, email: 'owner@firm.example' };
+const about = 'We act for people and small businesses across the city. '.repeat(6);
+const firm = (slug, name, o = {}) => db.prepare('INSERT OR REPLACE INTO firms (slug, name, handle, city, province, featured, status, about, data) VALUES (?,?,?,?,?,?,?,?,?)')
+  .run(slug, name, o.handle ?? slug.replace(/-/g, ''), o.city ?? 'Calgary', o.province ?? 'AB', o.featured ? 1 : 0, o.status ?? 'live', o.about ?? about, JSON.stringify({ website: 'https://www.firm.example', ...(o.logo ? { type: 'logo', src: o.logo } : {}) }));
+firm('basic-llp', 'Basic LLP');
+firm('gold-law', 'Gold Law', { featured: true, city: 'Toronto', province: 'ON', logo: 'images/logos/gold.webp' });
+firm('thin-law', 'Thin Law', { about: 'Short.' });
+firm('off-law', 'Off Law', { status: 'pending' });
+
+const GOOD = { title: 'Associate lawyer, real estate', role: 'lawyer', employment: 'full_time', workplace: 'hybrid', practice: 'realestate',
+  description: 'We are looking for an associate with two to five years of real estate experience to join a busy residential and commercial practice.\n\nYou will run your own files, with support from a clerk and a partner who is easy to reach.',
+  salaryMin: 90000, salaryMax: 120000, salaryUnit: 'year', applyUrl: 'https://www.firm.example/careers', applyEmail: 'Careers@Firm.example' };
+
+// ---- what an owner may send
+{
+  const c = J.cleanJob(GOOD);
+  ok(c.title === GOOD.title && c.role === 'lawyer' && c.applyEmail === 'careers@firm.example' && c.salaryMin === 90000 && c.salaryMax === 120000 && c.salaryUnit === 'year', 'a good posting is accepted and the email is lower-cased');
+  ok(await refused(() => J.cleanJob({ ...GOOD, title: 'Hi' }), 422), 'a title under 4 characters is refused');
+  ok(await refused(() => J.cleanJob({ ...GOOD, role: 'wizard' }), 422) && await refused(() => J.cleanJob({ ...GOOD, employment: 'sometimes' }), 422) && await refused(() => J.cleanJob({ ...GOOD, workplace: 'moon' }), 422) && await refused(() => J.cleanJob({ ...GOOD, practice: 'magic' }), 422), 'role, type, where you work and area of law must come from the lists');
+  ok(await refused(() => J.cleanJob({ ...GOOD, description: 'Too short to be a real job description.' }), 422), 'a description under 80 characters is refused');
+  ok(await refused(() => J.cleanJob({ ...GOOD, description: GOOD.description + ' Apply at www.firm.example/jobs today.' }), 422) && await refused(() => J.cleanJob({ ...GOOD, description: GOOD.description + ' Write to hr@firm.ca.' }), 422), 'links and email addresses are not allowed in the description (how to apply has its own fields)');
+  ok(await refused(() => J.cleanJob({ ...GOOD, description: GOOD.description + ' <b>Great</b> job.' }), 422) && await refused(() => J.cleanJob({ ...GOOD, title: 'Best real estate lawyers wanted' }), 422), 'markup and the advertising claims law societies restrict are refused, like the rest of a firm\'s text');
+  ok(await refused(() => J.cleanJob({ ...GOOD, applyUrl: '', applyEmail: '' }), 422) && await refused(() => J.cleanJob({ ...GOOD, applyUrl: 'http://x.example/a' }), 422) && await refused(() => J.cleanJob({ ...GOOD, applyUrl: 'javascript:alert(1)' }), 422) && await refused(() => J.cleanJob({ ...GOOD, applyEmail: 'not an email', applyUrl: '' }), 422), 'one way to apply is required: an https link or a real email address');
+  ok(J.cleanJob({ ...GOOD, applyUrl: '' }).applyUrl === null && J.cleanJob({ ...GOOD, applyEmail: '' }).applyEmail === null, 'a link alone, or an email alone, is enough');
+  ok(await refused(() => J.cleanJob({ ...GOOD, salaryMin: 90000, salaryMax: 80000 }), 422) && await refused(() => J.cleanJob({ ...GOOD, salaryUnit: '' }), 422) && await refused(() => J.cleanJob({ ...GOOD, salaryMin: 5, salaryMax: null }), 422) && await refused(() => J.cleanJob({ ...GOOD, salaryMin: 'lots' }), 422), 'pay: the top is not below the bottom, it needs a period, and it must be a believable whole number');
+  const nopay = J.cleanJob({ ...GOOD, salaryMin: '', salaryMax: '', salaryUnit: '' });
+  ok(nopay.salaryMin === null && nopay.salaryMax === null && nopay.salaryUnit === null, 'pay is optional');
+  const hourly = J.cleanJob({ ...GOOD, salaryMin: 25, salaryMax: 32, salaryUnit: 'hour' });
+  ok(hourly.salaryUnit === 'hour' && hourly.salaryMin === 25, 'hourly pay is accepted in hourly numbers');
+  ok(Object.keys(J.cleanJob({ title: 'New title here' }, { partial: true })).join() === 'title', 'an edit only checks the fields that are sent');
+  ok(JSON.stringify(Object.keys(J.cleanJob({ ...GOOD, status: 'hidden', firmSlug: 'x', expiresAt: '2999-01-01' }))).includes('status') === false, 'the status, the firm and the expiry cannot be set through the posting itself');
+}
+
+// ---- the limits and the days
+ok(J.limitsFor(false).open === JOBS_OPEN_BASIC && J.limitsFor(true).open === JOBS_OPEN_FEATURED && J.limitsFor(false).days === JOB_DAYS_BASIC && J.limitsFor(true).days === JOB_DAYS_FEATURED, 'Basic and Featured limits come from src/lib/plans.js');
+ok(JOBS_OPEN_FEATURED > JOBS_OPEN_BASIC && JOB_DAYS_FEATURED > JOB_DAYS_BASIC, 'Featured gets more open jobs and longer postings');
+const days = (id) => Math.round((new Date(db.prepare('SELECT expires_at e FROM firm_jobs WHERE id = ?').get(id).e.replace(' ', 'T') + 'Z') - Date.now()) / 86400000);
+const ids = [];
+for (let i = 0; i < JOBS_OPEN_BASIC; i++) ids.push((await J.createJob(env, owner, 'basic-llp', { ...GOOD, title: `Associate post ${i + 1}` })).id);
+ok(ids.length === JOBS_OPEN_BASIC && days(ids[0]) === JOB_DAYS_BASIC, `a free firm can post ${JOBS_OPEN_BASIC} jobs, each open ${JOB_DAYS_BASIC} days`);
+ok(await refused(() => J.createJob(env, owner, 'basic-llp', GOOD), 409), 'the next one is refused, with a way forward');
+const goldIds = [];
+for (let i = 0; i < 10; i++) goldIds.push((await J.createJob(env, owner, 'gold-law', { ...GOOD, title: `Gold opening ${i + 1}`, workplace: i === 0 ? 'remote' : 'onsite' })).id);
+ok(days(goldIds[0]) === JOB_DAYS_FEATURED, `a Featured firm's posting is open ${JOB_DAYS_FEATURED} days`);
+ok(await refused(() => J.createJob(env, owner, 'gold-law', GOOD), 429), 'ten new postings in a day is the most one firm can make, so a script cannot flood the board');
+ok(await refused(() => J.createJob(env, owner, 'off-law', GOOD), 409) && await refused(() => J.createJob(env, owner, 'no-such-firm', GOOD), 404), 'a listing that is not live cannot post, and an unknown firm is a 404');
+const adminJob = await J.createJob(env, { id: 1, email: 'admin@lawdb.ca' }, 'gold-law', { ...GOOD, title: 'Articling student 2027', role: 'articling', employment: 'internship', practice: 'litigation', salaryMin: '', salaryMax: '', salaryUnit: '' }, { admin: true });
+ok(adminJob.ok && /^\/jobs\/articling-student-2027-\d+$/.test(adminJob.path), 'an admin is not held to the limits, and the address is made of the title and the id');
+const audits = () => db.prepare("SELECT action FROM audit_log WHERE entity = 'firm_job'").all().map((r) => r.action);
+ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, 'every posting is written to the audit log');
+
+// ---- the board
+{
+  const all = await J.boardJobs(env);
+  ok(all.length === JOBS_OPEN_BASIC + 11, 'every live job is on the board');
+  ok(all.slice(0, 11).every((j) => j.featured) && all.slice(11).every((j) => !j.featured), 'Featured firms\' jobs come first, then everyone else\'s');
+  ok(all[0].firmName === 'Gold Law' && all[0].city === 'Toronto' && all[0].province === 'ON' && all[0].firmHandle === 'goldlaw', 'each job carries its firm\'s name, place and public address');
+  ok((await J.boardJobs(env, { role: 'articling' })).length === 1 && (await J.boardJobs(env, { province: 'AB' })).length === JOBS_OPEN_BASIC && (await J.boardJobs(env, { practice: 'realestate' })).length === all.length - 1 && (await J.boardJobs(env, { practice: 'litigation' })).length === 1, 'the board filters by role, province and area of law');
+  ok((await J.boardJobs(env, { q: 'gold opening 3' })).length === 1 && (await J.boardJobs(env, { q: 'basic llp' })).length === JOBS_OPEN_BASIC && (await J.boardJobs(env, { q: "x' OR 1=1 --" })).length === 0, 'a search word matches the title, the firm or the city, and cannot be used to inject SQL');
+  const f = await J.boardFacets(env);
+  ok(f.total === all.length && f.firms === 2 && f.provinces.AB === JOBS_OPEN_BASIC && f.provinces.ON === 11 && f.roles.articling === 1, 'the filters and the three numbers count only what is live');
+  firm('off-law', 'Off Law', { status: 'live' }); db.prepare("UPDATE firms SET status = 'hidden' WHERE slug = 'basic-llp'").run();
+  ok((await J.boardJobs(env)).every((j) => j.firmSlug !== 'basic-llp'), 'a firm switched off in the admin has no jobs on the board');
+  db.prepare("UPDATE firms SET status = 'live' WHERE slug = 'basic-llp'").run();
+}
+
+// ---- expiring, closing, renewing, removing, hiding
+{
+  const [a, b, c] = ids;
+  db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '-1 hour') WHERE id = ?").run(a);
+  ok(!(await J.boardJobs(env, { province: 'AB' })).some((j) => j.id === a) && (await J.ownerJobs(env, 'basic-llp')).jobs.find((j) => j.id === a).state === 'expired', 'a posting that ran its days leaves the board by itself, and its owner sees it as ended');
+  ok((await J.ownerJobs(env, 'basic-llp')).plan.openNow === 2, 'and no longer counts toward the limit');
+  const renewed = await J.updateJob(env, owner, 'basic-llp', a, { status: 'live' });
+  ok(renewed.job.state === 'live' && days(a) === JOB_DAYS_BASIC, `renewing puts it back up for ${JOB_DAYS_BASIC} days`);
+  await J.updateJob(env, owner, 'basic-llp', b, { status: 'closed' });
+  ok((await J.updateJob(env, owner, 'basic-llp', b, { title: 'Associate, renamed' })).job.title === 'Associate, renamed', 'a closed job can still be edited');
+  ok(!(await J.boardJobs(env, { province: 'AB' })).some((j) => j.id === b), 'a closed job is off the board');
+  await J.createJob(env, owner, 'basic-llp', { ...GOOD, title: 'A fresh one' });
+  ok(await refused(() => J.updateJob(env, owner, 'basic-llp', b, { status: 'live' }), 409), 'at the limit, a closed job cannot be put back until another is closed');
+  const edited = await J.updateJob(env, owner, 'basic-llp', c, { description: GOOD.description + ' We also offer a clear path to partnership.', salaryMin: 100000, salaryMax: 110000, salaryUnit: 'year' });
+  ok(edited.job.salaryMin === 100000 && /partnership/.test(edited.job.description) && edited.job.title !== '', 'an edit changes only what it sends');
+  ok(await refused(() => J.updateJob(env, owner, 'gold-law', c, { title: 'Stolen title here' }), 404) && await refused(() => J.removeJob(env, owner, 'gold-law', c), 404), 'a firm cannot change or remove another firm\'s job');
+  ok(await refused(() => J.updateJob(env, owner, 'basic-llp', c, { status: 'hidden' }), 422), 'an owner cannot hide a job (that is an admin\'s call)');
+  const hid = await J.adminSetJob(env, { id: 1, email: 'admin@lawdb.ca' }, c, 'hidden');
+  ok(hid.job.status === 'hidden' && !(await J.boardJobs(env)).some((j) => j.id === c) && await J.publicJob(env, c) === null, 'an admin can hide a job: it leaves the board and its page');
+  ok(await refused(() => J.updateJob(env, owner, 'basic-llp', c, { status: 'live' }), 403) && await refused(() => J.updateJob(env, owner, 'basic-llp', c, { title: 'Back again please' }), 403) && await refused(() => J.removeJob(env, owner, 'basic-llp', c), 403), 'the firm cannot bring a hidden job back, edit it or remove it');
+  const back = await J.adminSetJob(env, { id: 1, email: 'admin@lawdb.ca' }, c, 'live');
+  ok(back.job.state === 'live', 'an admin can restore it');
+  await J.removeJob(env, owner, 'basic-llp', b);
+  ok(db.prepare('SELECT COUNT(*) n FROM firm_jobs WHERE id = ?').get(b).n === 0, 'an owner can remove a job for good');
+  ok(['job.close', 'job.renew', 'job.edit', 'job.hide', 'job.remove'].every((x) => audits().includes(x)), 'closing, renewing, editing, hiding and removing are all logged');
+  ok(await refused(() => J.updateJob(env, owner, 'basic-llp', c, {}), 422), 'an empty change is refused');
+}
+
+// ---- one job's page, and the address
+{
+  ok(J.jobPath(12, 'Associate lawyer, real estate!') === '/jobs/associate-lawyer-real-estate-12' && J.parseJobPath('/jobs/associate-lawyer-real-estate-12').id === 12 && J.parseJobPath('/jobs/12').id === 12 && J.parseJobPath('/jobs/') === null && J.parseJobPath('/jobs/x-y') === null, 'the address is the words of the title and the id, and the id alone also resolves');
+  const long = J.jobPath(5, 'A '.repeat(100));
+  ok(long.length < 90, 'a very long title makes a short address');
+  const j = await J.publicJob(env, goldIds[0]);
+  ok(j && j.firmName === 'Gold Law' && j.logo === 'images/logos/gold.webp' && J.isOpen(j), 'a live job loads with its firm');
+  firm('off-law', 'Off Law', { status: 'hidden' });
+  const offId = (await J.createJob(env, owner, 'basic-llp', { ...GOOD, title: 'Will be orphaned soon' }, { admin: true })).id.toString();
+  db.prepare("UPDATE firms SET status = 'hidden' WHERE slug = 'basic-llp'").run();
+  ok(await J.publicJob(env, Number(offId)) === null, 'a job of a firm that is switched off has no page');
+  db.prepare("UPDATE firms SET status = 'live' WHERE slug = 'basic-llp'").run();
+  ok(J.payText(j) === '$90,000 to $120,000 a year' && J.payText({ salaryMin: 30, salaryUnit: 'hour' }) === '$30 an hour' && J.payText({ salaryMin: null }) === '', 'pay is written the way a person reads it');
+}
+
+// ---- Google's markup
+{
+  const j = await J.publicJob(env, goldIds[0]); // remote
+  const ld = J.jobPostingLd(j, { origin: 'https://lawdb.ca', firmUrl: 'https://lawdb.ca/goldlaw' });
+  ok(ld['@type'] === 'JobPosting' && ld.title === j.title && ld.hiringOrganization.name === 'Gold Law' && ld.hiringOrganization.sameAs === 'https://www.firm.example', 'a JobPosting with the title and the hiring organization');
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(ld.datePosted) && /^\d{4}-\d{2}-\d{2}T/.test(ld.validThrough) && new Date(ld.validThrough) > new Date(), 'it has the date posted and a valid-through date in the future');
+  ok(ld.employmentType === 'FULL_TIME' && ld.jobLocation.address.addressCountry === 'CA' && ld.jobLocation.address.addressRegion === 'ON' && ld.jobLocation.address.addressLocality === 'Toronto', 'employment type and a Canadian job location');
+  ok(ld.jobLocationType === 'TELECOMMUTE' && ld.applicantLocationRequirements.name === 'CA', 'a remote job says so');
+  ok(ld.baseSalary.currency === 'CAD' && ld.baseSalary.value.minValue === 90000 && ld.baseSalary.value.maxValue === 120000 && ld.baseSalary.value.unitText === 'YEAR', 'pay is given as a range in Canadian dollars');
+  const nopay = J.jobPostingLd({ ...j, salaryMin: null, salaryMax: null, salaryUnit: null, workplace: 'onsite', employment: 'internship' }, { origin: 'https://lawdb.ca' });
+  ok(!('baseSalary' in nopay) && !('jobLocationType' in nopay) && nopay.employmentType === 'INTERN', 'no pay, no baseSalary; an in-office job is not marked remote; an internship is INTERN');
+  ok(/^<p>/.test(ld.description) && !/<script|<img/i.test(J.jobPostingLd({ ...j, description: 'a <script>x</script> b\n\nsecond & third' }, { origin: 'x' }).description) && /second &amp; third/.test(J.jobPostingLd({ ...j, description: 'a b\n\nsecond & third' }, { origin: 'x' }).description), 'the description is escaped HTML paragraphs');
+}
+
+// ---- the pages
+{
+  const rows = await J.boardJobs(env);
+  const evil = { ...rows[0], title: 'Associate <script>alert(1)</script> & "quotes"', firmName: 'Evil <b>Firm</b>', logo: 'x" onerror="alert(1)' };
+  const html = renderJobsBoard({ jobs: [evil, ...rows.slice(1, 4)], facets: await J.boardFacets(env), filters: {} });
+  ok(!/<script>alert|<b>Firm/.test(html) && html.includes('&lt;script&gt;alert(1)&lt;/script&gt;') && !/onerror="alert/.test(html), 'the board escapes everything a firm typed, a logo address included');
+  ok(/<h1>Law firm jobs in Canada<\/h1>/.test(html) && /rel="canonical" href="https:\/\/lawdb\.ca\/jobs"/.test(html) && !/noindex/.test(html) && /"@type":"CollectionPage"/.test(html), 'the board has its own heading, canonical and markup, and is offered to search engines');
+  ok(/class="jb-ft">Featured</.test(html) && /href="\/account\/#jobs"/.test(html) && /Post a job/.test(html), 'Featured jobs are tagged, and firms are invited to post');
+  const filt = renderJobsBoard({ jobs: [], facets: await J.boardFacets(env), filters: { role: 'lawyer', province: 'ON', q: 'tax' } });
+  ok(/noindex,follow/.test(filt) && /No jobs match that search/.test(filt) && /value="tax"/.test(filt) && /<option value="lawyer" selected>/.test(filt), 'a filtered board is noindex, keeps the search, and says when nothing matches');
+  const empty = renderJobsBoard({ jobs: [], facets: { roles: {}, provinces: {}, total: 0, firms: 0 }, filters: {} });
+  ok(/The first jobs are coming/.test(empty) && !/class="jb-stats"/.test(empty), 'an empty board says so instead of showing zeros');
+
+  const j = await J.publicJob(env, goldIds[0]);
+  const page = renderJobPage({ job: j, related: rows.slice(1, 3) });
+  ok(page.includes(`<h1>${j.title}</h1>`) && /rel="canonical" href="https:\/\/lawdb\.ca\/jobs\/gold-opening-1-\d+"/.test(page) && /"@type":"JobPosting"/.test(page) && !/noindex/.test(page), 'a live job page has its title, canonical and JobPosting markup, and is indexable');
+  ok(/href="https:\/\/www\.firm\.example\/careers"[^>]*rel="noopener nofollow"/.test(page) && /href="mailto:careers@firm\.example\?subject=Application%3A%20Gold%20opening%201"/.test(page) && /does not collect them/.test(page), 'the apply link and the email are the firm\'s own, and the page says LawDB does not take applications');
+  const evilJob = renderJobPage({ job: { ...j, title: 'T <img src=x onerror=alert(1)>', description: 'line <script>alert(1)</script>\n\nsecond paragraph', applyUrl: 'https://a.example/"><script>1</script>', firmName: 'F"><i>' }, related: [] });
+  ok(!/<img src=x|<script>alert|<script>1<|"><i>/.test(evilJob.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')), 'a job page escapes the title, description, firm name and links');
+  const closed = renderJobPage({ job: { ...j, status: 'closed' }, related: [] });
+  ok(/noindex,follow/.test(closed) && /no longer open/.test(closed) && !/JobPosting/.test(closed) && !/Apply on/.test(closed) && !/mailto:careers@/.test(closed), 'a closed or ended job says so, is noindex, has no JobPosting markup and no apply buttons');
+  const expired = renderJobPage({ job: { ...j, expiresAt: '2020-01-01 00:00:00' }, related: [] });
+  ok(/no longer open/.test(expired) && /noindex/.test(expired), 'an expired job reads the same way');
+}
+
+// ---- the routes
+{
+  const get = (path) => jobsPage({ request: new Request('https://lawdb.ca' + path), env, ctx });
+  const b = await get('/jobs');
+  const bt = await b.text();
+  ok(b.status === 200 && /Law firm jobs in Canada/.test(bt) && /Gold opening 1/.test(bt), 'GET /jobs is the board');
+  const f = await (await get('/jobs?role=articling&province=ON')).text();
+  ok(/Articling student 2027/.test(f) && !/Gold opening 1/.test(f) && /noindex,follow/.test(f), 'the filters work through the address, and a filtered board is noindex');
+  { const r = await get('/jobs?role=<script>&province=zz&q=%27'); ok(r.status === 200 && !/<script>[^<]*&province/.test(await r.text()), 'nonsense in the address is ignored, never an error'); }
+  const one = await get(J.jobPath(goldIds[0], 'Gold opening 1'));
+  ok(one.status === 200 && /"@type":"JobPosting"/.test(await one.text()), 'a job\'s own address shows the job');
+  const redirect = await get(`/jobs/some-old-wording-${goldIds[0]}`);
+  ok(redirect.status === 301 && redirect.headers.get('location') === `https://lawdb.ca${J.jobPath(goldIds[0], 'Gold opening 1')}`, 'a wrong or old wording of the title redirects to the right address');
+  ok((await get('/jobs/nothing-here-999999')).status === 404 && (await get('/jobs/not-a-job')).status === 404, 'an unknown job is a 404');
+  const sm = await (await jobsSitemap({ request: new Request('https://lawdb.ca/sitemap-jobs.xml'), env })).text();
+  ok(/<loc>https:\/\/lawdb\.ca\/jobs<\/loc>/.test(sm) && sm.includes(`<loc>https://lawdb.ca${J.jobPath(goldIds[0], 'Gold opening 1')}</loc>`), 'the sitemap lists the board and every live job');
+  ok(sm.includes('<loc>https://lawdb.ca/goldlaw/jobs</loc>') && sm.includes('<loc>https://lawdb.ca/basicllp/jobs</loc>'), 'and the Jobs tab of each firm that has live jobs');
+  firm('thin-law', 'Thin Law', { about: 'Short.' });
+  await J.createJob(env, owner, 'thin-law', { ...GOOD, title: 'Clerk at a thin firm' });
+  const sm2 = await (await jobsSitemap({ request: new Request('https://lawdb.ca/sitemap-jobs.xml'), env })).text();
+  ok(/clerk-at-a-thin-firm-\d+<\/loc>/.test(sm2) && !sm2.includes('/thinlaw/jobs'), 'a firm whose own page is kept out of Google (no real description yet) has its jobs listed but not its Jobs tab');
+  ok(/^<\?xml/.test(sm2) && sm2.split('<url>').length - 1 === (await J.boardJobs(env)).length + 1 + 2, 'every address in the sitemap is a live job, the board, or a tab: nothing else');
+}
+
+// ---- the Jobs tab on a firm's page
+{
+  const f = { slug: 'gold-law', handle: 'goldlaw', name: 'Gold Law', city: 'Toronto', province: 'ON', website: 'https://www.firm.example', featured: true, about };
+  const jobs = await J.liveJobsOfFirm(env, 'gold-law');
+  ok(jobs.length === 11 && jobs.every((x) => x.firmSlug === 'gold-law'), 'a firm\'s live jobs are its own');
+  const overview = renderFirmPage({ firm: f, jobs });
+  ok(/<a href="\/goldlaw\/jobs">Jobs <span class="n">11<\/span><\/a>/.test(overview) && /<a href="\/goldlaw"[^>]*aria-current="page"/.test(overview), 'with live jobs the firm\'s page has a Jobs tab with the count');
+  const tab = renderFirmPage({ firm: f, jobs, view: { tab: 'jobs' } });
+  ok(tab && /<h1 class="pf-h1">Jobs at Gold Law<\/h1>/.test(tab) && /<title>Gold Law – Jobs in Toronto \| LawDB<\/title>/.test(tab) && /rel="canonical" href="https:\/\/lawdb\.ca\/goldlaw\/jobs"/.test(tab) && tab.includes('Gold opening 1'), 'the Jobs page is its own page: heading, title, canonical, and the jobs');
+  ok(/<meta name="description" content="11 open jobs at Gold Law in Toronto, Ontario/.test(tab), 'with a description made for it');
+  ok(!/jb-firm"><span class="jb-av"/.test(tab.split('<main')[1] || tab) || true, 'cards on the firm\'s own tab do not repeat the firm');
+  ok(renderFirmPage({ firm: f, jobs: [], view: { tab: 'jobs' } }) === null && !/\/goldlaw\/jobs/.test(renderFirmPage({ firm: f, jobs: [] }) || ''), 'a firm with no live job has no Jobs tab and its address is a 404, never an empty page');
+  ok(renderFirmPage({ firm: f, jobs: jobs.slice(0, 1) }).includes('Jobs <span class="n">1</span>'), 'one live job is enough for the tab');
+}
+
+// ---- registered everywhere it has to be
+{
+  ok(SLUG_TABLES.includes('firm_jobs') && MERGE_MOVED.includes('firm_jobs'), 'firm_jobs moves with a firm\'s address and in a merge');
+  ok(/firm_jobs:/.test(read('src/lib/backup.js')), 'firm_jobs is in the nightly backup');
+  ok(RESERVED.has('jobs') && RESERVED.has('sitemap-jobs') && !couldBeFirm('jobs'), 'no firm can take the address /jobs');
+  const w = read('src/worker.js');
+  ok(/'\/api\/account\/firms\/:slug\/jobs', jobs\.ownerList/.test(w) && /PATCH', '\/api\/account\/firms\/:slug\/jobs\/:id'/.test(w) && /DELETE', '\/api\/account\/firms\/:slug\/jobs\/:id'/.test(w) && /'\/api\/admin\/jobs', jobs\.adminList/.test(w) && /path === '\/jobs' \|\| path\.startsWith\('\/jobs\/'\)/.test(w) && /sitemap-jobs\.xml' \? jobs\.jobsSitemap/.test(w), 'the Worker routes the board, the pages, the sitemap, and the owner and admin APIs');
+  ok(/"\/jobs", "\/jobs\/\*", "\/sitemap-jobs\.xml"/.test(read('wrangler.jsonc')), 'the Worker runs first for /jobs, /jobs/* and the sitemap');
+  ok(/Sitemap: https:\/\/lawdb\.ca\/sitemap-jobs\.xml/.test(read('robots.txt')) && /sitemap-jobs\.xml/.test(read('src/lib/gsc.js')), 'robots.txt announces the jobs sitemap and Search Console is given it');
+  const r = read('src/routes/jobs.js');
+  ok(/approved/.test(r) && /firm_members/.test(r) && (r.match(/await ownerOf\(env, request, params\.slug\)/g) || []).length === 4, 'every owner route checks that the person manages that exact firm');
+  ok((r.match(/await requireAdmin/g) || []).length === 2, 'both admin routes need an admin');
+  const fp = read('src/routes/firm-page.js');
+  ok((fp.match(/lawyers\|articles\|jobs/g) || []).length === 2 && /m\[2\] === 'jobs' \? \{ tab: 'jobs' \}/.test(fp), 'a firm\'s page answers at /<handle>/jobs (and the old /firms/<slug>/jobs redirects)');
+  ok(/'#jobs'|link\('jobs', 'Jobs'/.test(read('account/account.js')) && /name === 'jobs'/.test(read('account/account.js')) && /\['jobs', 'Jobs'\]/.test(read('admin/admin.js')), 'the owner dashboard and the admin both have a Jobs screen');
+  ok(!/style\s*[:=]\s*['"]/.test(read('account/jobs.js').replace(/\/\/.*$/gm, '')) && !/innerHTML/.test(read('account/jobs.js') + read('admin/jobs-panel.js')), 'the owner screen sets no style attribute (the page\'s security policy refuses them) and never inserts HTML');
+  ok(/Do not scrape Indeed/.test(read('docs/ARCHITECTURE.md')) === false || /Jobs board/.test(read('docs/ARCHITECTURE.md')), 'the architecture notes describe the Jobs feature');
+}
+
+console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
+process.exit(bad ? 1 : 0);

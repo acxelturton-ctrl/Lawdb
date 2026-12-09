@@ -566,6 +566,43 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(o1.jar);
   const mine = await call('GET', '/api/account/firms/achkar-law');
   ok(mine.status === 200 && mine.data.firm.name === 'Achkar Law', 'an approved owner can open their firm');
+
+  // Jobs (src/lib/jobs.js, src/routes/jobs.js): an owner posts, the board, the job's page, the sitemap and the firm's Jobs tab show it, an admin can hide it, and the owner can close it
+  {
+    const JOBS = '/api/account/firms/achkar-law/jobs';
+    const posting = { title: 'Associate lawyer, real estate', role: 'lawyer', employment: 'full_time', workplace: 'hybrid', practice: 'realestate', applyUrl: 'https://achkar.example/careers', applyEmail: '',
+      description: 'We are looking for an associate with two to five years of real estate experience to join a busy residential and commercial practice. You will run your own files, with support from a clerk.' };
+    ok((await call('POST', JOBS, { ...posting, title: 'x' })).status === 422 && (await call('POST', JOBS, { ...posting, description: posting.description + ' See www.example.com' })).status === 422 && (await call('POST', JOBS, { ...posting, applyUrl: '' })).status === 422, 'a job needs a real title, no links in the description, and a way to apply');
+    const made = await call('POST', JOBS, posting);
+    ok(made.status === 201 && /^\/jobs\/associate-lawyer-real-estate-\d+$/.test(made.data.path), 'an approved owner posts a job');
+    const jobPath = made.data.path;
+    const board = await getRaw('/jobs');
+    ok(board.status === 200 && board.text.includes('Associate lawyer, real estate') && board.text.includes('Achkar Law'), 'it is on the Jobs board');
+    const jp = await getRaw(jobPath);
+    ok(jp.status === 200 && /"@type":"JobPosting"/.test(jp.text) && /Apply on Achkar Law/.test(jp.text) && !/noindex/.test(jp.text), 'its own page has the JobPosting markup and the firm\'s way to apply');
+    ok((await getRaw('/sitemap-jobs.xml')).text.includes(jobPath) && /Sitemap: https:\/\/lawdb\.ca\/sitemap-jobs\.xml/.test(readFileSync(new URL('../robots.txt', import.meta.url), 'utf8')), 'the jobs sitemap lists it and robots.txt announces the sitemap');
+    const tab = await getRaw((await firmAt('achkar-law')) + '/jobs');
+    ok(tab.status === 200 && /Jobs at Achkar Law/.test(tab.text) && tab.text.includes('Associate lawyer, real estate'), 'the firm\'s page has a Jobs tab with the job');
+    const mineJobs = await call('GET', JOBS);
+    ok(mineJobs.status === 200 && mineJobs.data.jobs.length === 1 && mineJobs.data.jobs[0].state === 'live' && mineJobs.data.plan.open === 3 && mineJobs.data.plan.featured === false, 'the owner sees the job and what a free listing allows');
+    ok((await getRaw('/jobs?role=paralegal')).text.includes('No jobs match') && (await getRaw('/jobs?role=lawyer&province=ON')).text.includes('Associate lawyer, real estate'), 'the board filters by role and province');
+    as(adminJar);
+    ok((await call('POST', JOBS, posting)).status === 403 && (await call('GET', JOBS)).status === 403, 'someone who does not manage the firm cannot post or list its jobs, an admin included');
+    const hid = await call('PATCH', `/api/admin/jobs/${made.data.id}`, { status: 'hidden' });
+    ok(hid.status === 200 && (await getRaw(jobPath)).status === 404 && !(await getRaw('/jobs')).text.includes('Associate lawyer, real estate'), 'an admin can hide a job: its page is a 404 and it leaves the board');
+    ok((await call('GET', '/api/admin/jobs')).data.jobs.some((j) => j.id === made.data.id && j.status === 'hidden'), 'the admin\'s Jobs list shows it as hidden');
+    as(o1.jar);
+    ok((await call('PATCH', `${JOBS}/${made.data.id}`, { status: 'live' })).status === 403 && (await call('DELETE', `${JOBS}/${made.data.id}`)).status === 403, 'the owner cannot bring a hidden job back or remove it');
+    as(adminJar);
+    ok((await call('PATCH', `/api/admin/jobs/${made.data.id}`, { status: 'live' })).status === 200 && (await getRaw(jobPath)).status === 200, 'an admin can restore it');
+    as(o1.jar);
+    const closed = await call('PATCH', `${JOBS}/${made.data.id}`, { status: 'closed' });
+    const cp = await getRaw(jobPath);
+    ok(closed.status === 200 && closed.data.job.state === 'closed' && cp.status === 200 && /no longer open/.test(cp.text) && /noindex/.test(cp.text) && !/JobPosting/.test(cp.text), 'closing a job leaves a page that says it is no longer open, kept out of search');
+    ok(!(await getRaw('/jobs')).text.includes('Associate lawyer, real estate') && !(await getRaw('/sitemap-jobs.xml')).text.includes(jobPath), 'and it is off the board and out of the sitemap');
+    ok((await call('DELETE', `${JOBS}/${made.data.id}`)).status === 200 && (await getRaw(jobPath)).status === 404, 'an owner can remove a job for good');
+    ok((await getRaw('/jobs/not-a-job')).status === 404 && (await getRaw('/jobs')).headers.get('cache-control') !== null, 'an unknown job is a 404');
+  }
   ok((await call('PATCH', '/api/account/firms/achkar-law', { featured: true })).status === 422, 'an owner cannot make themselves featured');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { pageMode: 'static' })).status === 422, 'an owner cannot change the page style');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { rating: 5 })).status === 422, 'an owner cannot change the rating');

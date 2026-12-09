@@ -5,6 +5,7 @@ import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, pict
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewMarket } from '/account/marketplace.js';
+import { viewJobs } from '/account/jobs.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
 
 const app = document.getElementById('app');
@@ -194,6 +195,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
     link('leads', 'Enquiries', 'mail', { lock: !unlocked, count: fresh }),
     marketOpen && mine.length ? link('market', 'Lead Marketplace', 'tag') : null,
     link('firms', mine.length > 1 ? 'Listings' : 'My listing', 'building'),
+    mine.length ? link('jobs', 'Jobs', 'briefcase') : null,
     mine.length ? link('billing', 'Credits & Billing', 'card') : null,
     h('div', { class: 'dx-label' }, 'More'),
     link('feed', 'Feed', 'megaphone'),
@@ -434,6 +436,16 @@ async function viewMarketTab(slug) {
   const m = mine.find((x) => x.slug === slug);
   if (!m) return note('msg-err', 'You do not manage that firm.');
   return viewMarket(slug, m.name);
+}
+
+// Jobs: post, edit, close and renew the firm's openings (account/jobs.js), for one firm at a time.
+async function viewJobsTab(slug) {
+  const mine = approved();
+  const title = h('h1', null, 'Jobs');
+  if (!mine.length) return h('div', null, title, h('div', { class: 'card' }, h('p', null, 'You can post jobs once you manage a firm.'), h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
+  const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#jobs/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, pick, await viewJobs({ slug: m.slug, name: m.name }, `#billing/${m.slug}`));
 }
 
 // Credits & Billing: the plan, then the credits (balance, adding some, and every credit that came or went), for one firm at a time.
@@ -890,7 +902,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -903,6 +915,7 @@ async function render() {
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'market') view = await viewMarketTab(arg);
     else if (name === 'billing') view = await viewBilling(arg);
+    else if (name === 'jobs') view = await viewJobsTab(arg);
     else if (name === 'stats') view = viewStats(arg);
     else if (tab === 'firms') { await loadMe(); view = viewFirms(); }
     else { // the dashboard's home screen

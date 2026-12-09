@@ -25,7 +25,7 @@ ok(/'aria-current': id === active \? 'page' : false/.test(shell), 'the open page
 ok(/href: '\/contact'/.test(shell), 'Help & Support goes to the Contact page');
 
 // ---- the routes
-ok(/\['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing'\]\.includes\(name\)/.test(acc), 'billing is a page of its own');
+ok(/\['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'\]\.includes\(name\)/.test(acc), 'billing is a page of its own, and so is Jobs');
 ok(/name === 'firms' \|\| name === 'edit' \? 'firms' : 'dashboard'/.test(acc), 'an empty or unknown address opens the dashboard; Listings and the editor keep the Listings item lit');
 ok(/else if \(name === 'billing'\) view = await viewBilling\(arg\)/.test(acc) && /async function viewBilling\(/.test(acc), 'the Credits & Billing page exists and is routed');
 ok(/viewMarket\(m\.slug, m\.name, \{ section: 'ledger', title: false \}\)/.test(acc) && /opts\.section \|\| 'board'/.test(market) && /opts\.title === false/.test(market), 'Credits & Billing reuses the marketplace credits list (balance, top-ups, every credit that came or went)');

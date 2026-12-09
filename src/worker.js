@@ -24,6 +24,7 @@ import { searchNightly } from './lib/gsc.js';
 import { feedBatch } from './lib/feeds.js';
 import { legacyRedirect, httpsRedirect, withHsts } from './lib/redirects.js';
 import { storyPage, storySitemap } from './routes/story-page.js';
+import * as jobs from './routes/jobs.js';
 import { firmSitemap } from './routes/firm-sitemap.js';
 import * as social from './routes/social.js';
 import * as ratings from './routes/ratings.js';
@@ -115,6 +116,8 @@ const ROUTES = [
   route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/photo', admin.lawyerPhotoDecide),
   route('GET', '/api/admin/leads', admin.listLeads),
   route('PATCH', '/api/admin/leads/:id', admin.updateLead),
+  route('GET', '/api/admin/jobs', jobs.adminList),
+  route('PATCH', '/api/admin/jobs/:id', jobs.adminSet),
   route('GET', '/api/admin/firms', admin.listFirms),
   route('GET', '/api/admin/firms/:slug', admin.getFirm),
   route('GET', '/api/admin/firms/:slug/analytics', admin.firmAnalyticsReport),
@@ -212,6 +215,10 @@ const ROUTES = [
   route('GET', '/api/account/firms/:slug/images', account.imagesList),
   route('POST', '/api/account/firms/:slug/images', account.imagesAdd),
   route('DELETE', '/api/account/firms/:slug/images/:id', account.imagesRemove),
+  route('GET', '/api/account/firms/:slug/jobs', jobs.ownerList),
+  route('POST', '/api/account/firms/:slug/jobs', jobs.ownerCreate),
+  route('PATCH', '/api/account/firms/:slug/jobs/:id', jobs.ownerUpdate),
+  route('DELETE', '/api/account/firms/:slug/jobs/:id', jobs.ownerRemove),
   route('GET', '/api/account/firms/:slug/lawyers', account.lawyersGet),
   route('POST', '/api/account/firms/:slug/lawyers', account.lawyersAdd),
   route('PATCH', '/api/account/firms/:slug/lawyers', account.lawyersSwitch),
@@ -277,7 +284,7 @@ async function handle(request, env, ctx) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
       const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
       if (moved) return moved;
-      const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && path.split('/').length <= 3 ? firmPage : dyn.page);
+      const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && path.split('/').length <= 3 ? firmPage : dyn.page);
       return await handler({ request, env, ctx });
     }
     const method = request.method === 'HEAD' ? 'GET' : request.method;

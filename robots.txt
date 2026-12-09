@@ -8,3 +8,4 @@ Disallow: /email-previews/
 Sitemap: https://lawdb.ca/sitemap.xml
 Sitemap: https://lawdb.ca/sitemap-news.xml
 Sitemap: https://lawdb.ca/sitemap-firms.xml
+Sitemap: https://lawdb.ca/sitemap-jobs.xml

@@ -18,6 +18,9 @@ export const MIN_TEXT = 150;           // characters of real description a found
 export const STALE_DAYS = 365;         // a posting the firm dated longer ago than this is probably filled
 export const TICK_FIRMS = 2;           // firms looked at in one run (a Worker run may make about 50 requests; one firm takes up to about 12)
 export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4, maxImagePages: 2 };
+// Pictures are curated, not scraped: a firm's own website pictures are mostly stock photos, banners and city views, so the finder only attaches
+// one when JOBS_AUTO_PICTURES is '1'. A picture someone chose (it is in image_url already) stays; the finder never adds or changes one otherwise.
+export const autoPictures = (env) => env && env.JOBS_AUTO_PICTURES === '1';
 
 // ---------------------------------------------------------------- reading what was found
 const strip = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -132,6 +135,7 @@ export async function saveFound(env, firm, postings, now = new Date()) {
   for (const p of postings || []) {
     const row = foundRow(p, firm, now);
     if (!row) { out.skipped++; continue; }
+    if (!autoPictures(env)) row.imageUrl = null;
     // already on the board? (the same posting address and title, at any firm: a firm with several offices shares one website)
     const same = await env.DB.prepare('SELECT id, firm_slug AS firmSlug, status, source FROM firm_jobs WHERE apply_url = ? AND lower(title) = lower(?) LIMIT 1').bind(row.applyUrl, row.title).first();
     if (same) {
@@ -157,7 +161,7 @@ export async function saveFound(env, firm, postings, now = new Date()) {
 // ---------------------------------------------------------------- the schedule
 export async function scanFirm(env, firm, find = findJobs, now = new Date()) {
   let r;
-  try { r = await find(firm, TICK_LIMITS); } catch (err) { r = { status: 'error ' + (err && err.message) }; }
+  try { r = await find(firm, autoPictures(env) ? TICK_LIMITS : { ...TICK_LIMITS, maxImagePages: 0 }); } catch (err) { r = { status: 'error ' + (err && err.message) }; }
   const status = r.status === 'ok' ? 'ok' : /robots/.test(r.status || '') ? 'blocked' : /no careers page/.test(r.status || '') ? 'none' : 'error';
   let saved = { added: 0, renewed: 0, skipped: 0 };
   if (status === 'ok' && r.postings && r.postings.length) saved = await saveFound(env, firm, r.postings, now);

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { findJobs, tune, UA, looksLikeJob, pickImage, usableImage, postedDateOf } from '../src/lib/jobs-finder.js';
 import * as F from '../src/lib/jobs-found.js';
 import { ownerJobs, createJob, removeJob, updateJob, boardJobs, publicJob, reelJobs, jobPostingLd, JOB_KEEP_DAYS } from '../src/lib/jobs.js';
-import { renderJobPage, renderJobsBoard, jobCard } from '../src/render/jobs-page.js';
+import { renderJobPage, renderJobsBoard, jobCard, JOBS_CSS } from '../src/render/jobs-page.js';
 import { SLUG_TABLES } from '../src/lib/firm-slug.js';
 import { MERGE_DROPPED } from '../src/lib/firm-merge.js';
 
@@ -141,7 +141,7 @@ db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, 
 db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql'));
 db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
 const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: Number(r.changes) } }; } }; return o; } };
-const env = { DB: d1 };
+const env = { DB: d1, JOBS_AUTO_PICTURES: '1' }; // pictures on, to test them; the default (off) is tested at the end
 const firm = (slug, name, site, o = {}) => db.prepare('INSERT OR REPLACE INTO firms (slug, name, handle, city, province, featured, status, about, data) VALUES (?,?,?,?,?,?,?,?,?)').run(slug, name, slug.replace(/-/g, ''), o.city ?? 'Calgary', 'AB', o.featured ? 1 : 0, o.status ?? 'live', 'We act for people. '.repeat(20), JSON.stringify({ website: site }));
 firm('firm-llp', 'Firm LLP', 'https://firm.example');
 firm('firm-llp-edmonton', 'Firm LLP (Edmonton)', 'https://firm.example', { city: 'Edmonton' });
@@ -216,15 +216,18 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   ok(img()['Associate Lawyer'] === '', 'a picture that was switched off is never put back by the finder');
   let refused422 = false; try { await updateJob(env, owner, 'firm-llp', jobId, { image: 'https://evil.example/x.jpg' }); } catch (e) { refused422 = e.status === 422; }
   ok(refused422, 'a firm cannot set a picture of its own address through this: it can only switch one off');
-  // the banner: one slide for each different picture (jobs at a firm that share one picture are one slide), newest first, never an expired or switched-off one
+  // the banner: one slide for each firm that is hiring (its newest job, "and N more" for the rest), never an ended one; a picture is shown only if one was chosen
   const E = { slug: 'firm-llp-edmonton', name: 'Firm LLP (Edmonton)' };
   await F.saveFound(env, E, [finding('Litigation Associate', { url: 'https://edmonton.example/job/1', image: 'https://edmonton.example/p/1.jpg' }), finding('Real Estate Clerk', { url: 'https://edmonton.example/job/2', image: 'https://edmonton.example/p/1.jpg' }), finding('Law Clerk Trainee', { url: 'https://edmonton.example/job/3', image: 'https://edmonton.example/p/2.jpg' })], NOW);
   db.prepare("UPDATE firm_jobs SET image_url = ? WHERE title = 'Associate Lawyer'").run(PIC);
   const reel = await reelJobs(env);
-  ok(reel.length === 4 && new Set(reel.map((j) => j.imageUrl)).size === 4 && reel.every((j) => j.imageUrl), 'the "Hiring now" banner has one slide for each different picture, not one for each job');
-  ok(reel.find((j) => j.imageUrl.endsWith('/p/1.jpg')).more === 1 && reel.find((j) => j.imageUrl === PIC).more === 0, 'a picture two jobs at one firm share is one slide that says there is one more opening');
+  const openBy = Object.fromEntries(db.prepare("SELECT firm_slug s, COUNT(*) n FROM firm_jobs WHERE status = 'live' AND expires_at > datetime('now') GROUP BY firm_slug").all().map((r) => [r.s, r.n]));
+  ok(reel.length === Object.keys(openBy).length && new Set(reel.map((j) => j.firmSlug)).size === reel.length, 'the "Hiring now" banner has one slide for each firm that is hiring, not one for each job');
+  ok(reel.every((j) => j.more === openBy[j.firmSlug] - 1) && reel.find((j) => j.firmSlug === 'firm-llp-edmonton').more === 2, 'a slide says how many more openings the firm has');
+  ok(reel.find((j) => j.firmSlug === 'firm-llp-edmonton').imageUrl.endsWith('/p/2.jpg'), 'a slide shows the picture of the firm\'s newest job');
   db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '-1 day') WHERE firm_slug = 'firm-llp-edmonton'").run();
-  ok((await reelJobs(env)).length === 2, 'and no ended job');
+  const afterEnd = await reelJobs(env);
+  ok(afterEnd.length === reel.length - 1 && !afterEnd.some((j) => j.firmSlug === 'firm-llp-edmonton'), 'and no ended job');
   db.prepare("UPDATE firm_jobs SET expires_at = datetime('now', '+9 days') WHERE firm_slug = 'firm-llp-edmonton'").run();
   // how it looks
   const jobs = await boardJobs(env);
@@ -233,16 +236,19 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   const facets = { roles: { lawyer: 3 }, provinces: { AB: 3 }, total: 3, firms: 2 };
   const board = (o = {}) => renderJobsBoard({ jobs, facets, filters: o.filters || {}, paging: o.paging, reel: o.reel ?? reel });
   const html = board();
-  const countSlides = (h) => (h.match(/class="jb-slide(?: on)?"/g) || []).length;
+  const countSlides = (h) => (h.match(/class="jb-slide(?: on)?(?: nopic)?"/g) || []).length;
   const slides = countSlides(html);
-  ok(/id="jb-hero"/.test(html) && slides === 4 && /class="jb-slide on"/.test(html) && (html.match(/class="jb-slide on"/g) || []).length === 1 && /<span class="jb-tag">Hiring now<\/span>/.test(html), 'the board opens with a sliding banner, one slide for each picture, the first showing');
-  ok(/<small>Calgary, Alberta<\/small>/.test(html) && /and 1 more opening here/.test(html), 'each slide names the firm and the place, and says when the firm has more openings');
-  ok(/<img class="jb-img"[^>]*fetchpriority="high"[^>]*referrerpolicy="no-referrer"/.test(html) && (html.match(/class="jb-img"[^>]*loading="lazy"/g) || []).length === 3, 'the first picture loads at once, the others when needed, all from the firm\'s own site');
+  ok(/id="jb-hero"/.test(html) && slides === reel.length && /class="jb-slide on"/.test(html) && (html.match(/class="jb-slide on"/g) || []).length === 1 && /<span class="jb-tag">Hiring now<\/span>/.test(html), 'the board opens with a sliding banner, one slide for each firm hiring, the first showing');
+  ok(/<small>Calgary, Alberta[^<]*<\/small>/.test(html) && /and \d+ more openings? here/.test(html), 'each slide names the firm and the place, and says when the firm has more openings');
+  const pictured = reel.filter((j) => j.imageUrl).length;
+  ok(pictured >= 1 && (html.match(/<img class="jb-img"[^>]*referrerpolicy="no-referrer"/g) || []).length === pictured && (html.match(/class="jb-img"[^>]*fetchpriority="high"/g) || []).length <= 1, 'a slide has a picture only when one was chosen, loaded from the firm\'s own site, only the first at once');
+  ok((html.match(/class="jb-slide(?: on)? nopic"/g) || []).length === reel.length - pictured && (html.match(/<span class="jb-big">/g) || []).length === reel.length - pictured, 'a slide without a picture is a clean panel with the firm\'s logo (or its initials)');
+  ok(/\.jb-hero\{[^}]*background:#fff/.test(JOBS_CSS) && !/\.jb-hero\{[^}]*background:#2a2a2a/.test(JOBS_CSS) && /\.jb-cta>div\{[^}]*background:#fff/.test(JOBS_CSS), 'the banner and the Post a job box are white and gold, not black');
   ok(/getElementById\('jb-hero'\)/.test(html) && /prefers-reduced-motion/.test(html) && /class="jb-dots"/.test(html), 'it slides by itself, stops for people who ask for less motion, and has a dot for each slide');
   const evilHtml = board({ reel: [...reel, { ...reel[0], id: 999, imageUrl: 'https://x.example/a" onerror="alert(1)' }] });
-  ok(!/alert\(1\)/.test(evilHtml) && countSlides(evilHtml) === 4, 'a picture address that could break out of the page is left out of the banner');
+  ok(!/alert\(1\)/.test(evilHtml) && countSlides(evilHtml) === reel.length + 1, 'a picture address that could break out of the page is never written into it: that slide shows the logo panel instead');
   const noHero = (h) => !/id="jb-hero"/.test(h) && !/getElementById\('jb-hero'\)/.test(h);
-  ok(noHero(board({ reel: reel.slice(0, 1) })) && noHero(board({ filters: { role: 'lawyer' } })) && noHero(board({ paging: { page: 2, pages: 3, total: 90 } })) && noHero(board({ reel: [] })), 'the banner is only on the first, unfiltered page, and only when there are at least two pictures to slide through');
+  ok(noHero(board({ reel: reel.slice(0, 1) })) && noHero(board({ filters: { role: 'lawyer' } })) && noHero(board({ paging: { page: 2, pages: 3, total: 90 } })) && noHero(board({ reel: [] })), 'the banner is only on the first, unfiltered page, and only when there are at least two firms to slide through');
   const job = await publicJob(env, withPic.id);
   const page = renderJobPage({ job, related: [] });
   ok(/class="jb-coverwrap"/.test(page) && /Picture from [^<]+'s website/.test(page) && /<meta property="og:image" content="https:\/\/[^"]+\.jpg">/.test(page) && !/og-lawdb\.jpg/.test(page), 'a job page has the firm\'s picture as a cover with a credit, and as its share picture');
@@ -292,6 +298,21 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   ok(!/indeed|linkedin|glassdoor/i.test(read('src/lib/jobs-finder.js').replace(/\/\/.*$/gm, '')), 'the finder reads no job board: only firms\' own websites and the hosted job pages they link to');
   const fnd = read('src/lib/jobs-finder.js');
   ok(/robots\.txt/.test(fnd) && /AbortSignal\.timeout/.test(fnd) && /MAX_BYTES/.test(fnd) && /tune\.pause/.test(fnd), 'it obeys robots.txt, times out, caps what it reads and pauses between requests to one site');
+}
+
+
+// ---- pictures are curated: with the switch off (the default) the finder never adds one, and never asks for the extra picture pages
+{
+  const off = { DB: d1 };
+  firm('pic-off', 'Pic Off LLP', 'https://picoff.example');
+  await F.saveFound(off, { slug: 'pic-off', name: 'Pic Off LLP', city: 'X', website: 'https://picoff.example' }, [finding('Legal Assistant', { url: 'https://picoff.example/job/la', image: 'https://picoff.example/uploads/team.jpg' })], NOW);
+  ok(db.prepare("SELECT image_url FROM firm_jobs WHERE firm_slug = 'pic-off'").get().image_url === null, 'by default a found job gets no picture from the finder');
+  db.prepare("UPDATE firm_jobs SET image_url = 'https://picoff.example/chosen.jpg' WHERE firm_slug = 'pic-off'").run();
+  await F.saveFound(off, { slug: 'pic-off', name: 'Pic Off LLP', city: 'X', website: 'https://picoff.example' }, [finding('Legal Assistant', { url: 'https://picoff.example/job/la', image: 'https://picoff.example/other.jpg' })], NOW);
+  ok(db.prepare("SELECT image_url FROM firm_jobs WHERE firm_slug = 'pic-off'").get().image_url === 'https://picoff.example/chosen.jpg', 'a picture someone chose stays when the job is renewed');
+  let asked = null;
+  await F.scanFirm(off, { slug: 'pic-off', name: 'Pic Off LLP', city: 'X', website: 'https://picoff.example' }, async (f, lim) => { asked = lim; return { status: 'ok', postings: [] }; });
+  ok(asked && asked.maxImagePages === 0, 'with pictures off the finder is told not to fetch picture pages');
 }
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');

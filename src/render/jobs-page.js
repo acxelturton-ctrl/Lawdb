@@ -94,8 +94,9 @@ export const JOBS_CSS = `<style>
 .jb-slide{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;pointer-events:none;color:inherit;text-decoration:none;display:block}
 .jb-slide.on{opacity:1;pointer-events:auto}
 .jb-slide img.jb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.jb-slide.nopic::before{content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 82% 28%,rgba(226,189,106,.4),rgba(226,189,106,0) 62%),linear-gradient(135deg,#fff 0%,#f4ecd8 100%)}
-.jb-big{position:absolute;right:clamp(18px,5vw,70px);top:clamp(18px,4vw,46px);width:clamp(68px,13vw,148px);height:clamp(68px,13vw,148px);border-radius:clamp(14px,2.4vw,26px);background:#fff;border:1px solid #e6d4a4;box-sizing:border-box;box-shadow:0 8px 24px rgba(42,42,42,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 clamp(22px,4vw,44px)/1 'Inter',sans-serif;color:#c9a050;z-index:0}
+.jb-slide.nopic::before{content:'';position:absolute;inset:0;z-index:-2;background:#f4ecd8}
+.jb-slide.nopic .jb-ov{background:none}
+.jb-big{position:absolute;right:clamp(18px,5vw,70px);top:clamp(18px,4vw,46px);width:clamp(68px,13vw,148px);height:clamp(68px,13vw,148px);border-radius:clamp(14px,2.4vw,26px);background:#fff;border:1px solid #e6d4a4;box-sizing:border-box;box-shadow:0 2px 8px rgba(42,42,42,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 clamp(22px,4vw,44px)/1 'Inter',sans-serif;color:#c9a050;z-index:0}
 .jb-big img{width:100%;height:100%;object-fit:contain;padding:10%;box-sizing:border-box;background:#fff}
 .jb-slide.nopic .jb-sav{display:none}
 .jb-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(6px,1vw,10px);padding:clamp(16px,3vw,36px) clamp(16px,3.4vw,44px) clamp(34px,4vw,46px);background:linear-gradient(0deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.88) 42%,rgba(255,255,255,0) 100%);z-index:-1}

@@ -580,6 +580,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(board.status === 200 && board.text.includes('Associate lawyer, real estate') && board.text.includes('Achkar Law'), 'it is on the Jobs board');
     const jp = await getRaw(jobPath);
     ok(jp.status === 200 && /"@type":"JobPosting"/.test(jp.text) && /Apply on Achkar Law/.test(jp.text) && !/noindex/.test(jp.text), 'its own page has the JobPosting markup and the firm\'s way to apply');
+    const sheet = await getRaw(jobPath + '?partial=1');
+    ok(sheet.status === 200 && /class="jb-sheet"/.test(sheet.text) && !/<html/i.test(sheet.text) && sheet.headers.get('x-robots-tag') === 'noindex' && /id="job-dlg"/.test(board.text) && /data-job href="\/jobs\//.test(board.text), 'tapping a job opens it over the board: the sheet is just the job, kept out of search, and the board has the sheet and links to open it');
     ok((await getRaw('/sitemap-jobs.xml')).text.includes(jobPath) && /Sitemap: https:\/\/lawdb\.ca\/sitemap-jobs\.xml/.test(readFileSync(new URL('../robots.txt', import.meta.url), 'utf8')), 'the jobs sitemap lists it and robots.txt announces the sitemap');
     const tab = await getRaw((await firmAt('achkar-law')) + '/jobs');
     ok(tab.status === 200 && /Jobs at Achkar Law/.test(tab.text) && tab.text.includes('Associate lawyer, real estate'), 'the firm\'s page has a Jobs tab with the job');

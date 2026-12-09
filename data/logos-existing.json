@@ -406,5 +406,13 @@
  "resolutions-law-corporation": {
   "src": "images/logos/resolutions-law-corporation.png",
   "site": "https://www.resolutionslawcorp.com/"
+ },
+ "duncan-craig-llp": {
+  "src": "images/logos/duncan-craig-llp.png",
+  "site": "https://dcllp.com"
+ },
+ "pathway-legal-family-lawyers": {
+  "src": "images/logos/pathway-legal-family-lawyers.png",
+  "site": "https://www.pathwaylegal.ca"
  }
 }

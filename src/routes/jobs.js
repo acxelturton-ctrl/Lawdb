@@ -2,8 +2,8 @@
 // /api/account/firms/:slug/jobs and PATCH/DELETE .../jobs/:id. Admins: GET /api/admin/jobs and PATCH /api/admin/jobs/:id (hide or restore). The rules are in src/lib/jobs.js.
 import { json, readJson, NO_STORE, HttpError } from '../lib/http.js';
 import { requireUser, requireAdmin } from '../lib/auth.js';
-import { renderJobsBoard, renderJobPage } from '../render/jobs-page.js';
-import { boardPage, boardFacets, reelJobs, publicJob, relatedJobs, sitemapJobs, sitemapTabs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
+import { renderJobsBoard, renderJobPage, renderJobPartial } from '../render/jobs-page.js';
+import { boardPage, boardFacets, reelJobs, publicJob, relatedJobs, sitemapJobs, sitemapTabs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, EMPLOYMENT, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { isIndexable } from '../lib/indexing.js';
 
@@ -30,15 +30,16 @@ export async function jobsPage({ request, env, ctx }) {
 
 async function board({ env, ctx, url }) {
   const pick = (k, re) => { const v = (url.searchParams.get(k) || '').trim(); return re.test(v) ? v : ''; };
-  const filters = { role: pick('role', /^[a-z]{3,12}$/), province: pick('province', /^[A-Z]{2}$/), q: (url.searchParams.get('q') || '').trim().slice(0, 60) };
+  const filters = { role: pick('role', /^[a-z]{3,12}$/), province: pick('province', /^[A-Z]{2}$/), employment: pick('employment', /^[a-z_]{4,12}$/), q: (url.searchParams.get('q') || '').trim().slice(0, 60), sort: url.searchParams.get('sort') === 'new' ? 'new' : '' };
   if (filters.role && !ROLES[filters.role]) filters.role = '';
+  if (filters.employment && !EMPLOYMENT[filters.employment]) filters.employment = '';
   const page = Math.min(Math.max(Number.parseInt(url.searchParams.get('page') || '1', 10) || 1, 1), 1000);
   // a typed search word is never cached (every word would be its own cache entry, and anyone could fill the cache with them); the role, province and page views are
   const ttl = filters.q ? 0 : ttlOf(env);
-  const key = new Request(`${url.origin}/jobs?role=${filters.role}&province=${filters.province}&page=${page}`, { method: 'GET' });
+  const key = new Request(`${url.origin}/jobs?role=${filters.role}&province=${filters.province}&employment=${filters.employment}&sort=${filters.sort}&page=${page}`, { method: 'GET' });
   if (ttl > 0) { const hit = await caches.default.match(key); if (hit) return hit; }
   try {
-    const plain = !filters.role && !filters.province && !filters.q && page === 1; // the "Hiring now" strip is on the first, unfiltered page only
+    const plain = !filters.role && !filters.province && !filters.employment && !filters.q && !filters.sort && page === 1; // the "Hiring now" strip is on the first, unfiltered page only
     const [paged, facets, reel] = await Promise.all([boardPage(env, filters, page), boardFacets(env), plain ? reelJobs(env) : []]);
     const res = new Response(renderJobsBoard({ jobs: paged.jobs, facets, filters, paging: paged, reel, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
@@ -53,15 +54,18 @@ async function one({ env, ctx, url, path }) {
   const ref = parseJobPath(path);
   if (!ref) return notFound();
   const ttl = ttlOf(env);
-  const key = new Request(`${url.origin}${path}?g=1`, { method: 'GET' });
+  const partial = url.searchParams.get('partial') === '1'; // the sheet that opens over the board: just the job, kept out of search
+  const key = new Request(`${url.origin}${path}?g=1&partial=${partial ? 1 : 0}`, { method: 'GET' });
   if (ttl > 0) { const hit = await caches.default.match(key); if (hit) return hit; }
   try {
     const job = await publicJob(env, ref.id);
     if (!job) return notFound();
     const right = jobPath(job.id, job.title);
     if (path !== right) return Response.redirect(url.origin + right + url.search, 301); // a wrong or old wording of the title
-    const related = await relatedJobs(env, job);
-    const res = new Response(renderJobPage({ job, related, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
+    const headers = { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache', ...(partial ? { 'x-robots-tag': 'noindex' } : {}) };
+    const res = partial
+      ? new Response(renderJobPartial({ job, origin: origin(env, url) }), { headers })
+      : new Response(renderJobPage({ job, related: await relatedJobs(env, job), origin: origin(env, url) }), { headers });
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
     return res;
   } catch (err) {

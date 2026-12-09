@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import * as J from '../src/lib/jobs.js';
 import { JOBS_OPEN_BASIC, JOBS_OPEN_FEATURED, JOB_DAYS_BASIC, JOB_DAYS_FEATURED } from '../src/lib/plans.js';
-import { renderJobsBoard, renderJobPage } from '../src/render/jobs-page.js';
+import { renderJobsBoard, renderJobPage, jobsTabHtml, JOBS_CSS } from '../src/render/jobs-page.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
 import { jobsPage, jobsSitemap } from '../src/routes/jobs.js';
 import { renderJobsBoard as _board } from '../src/render/jobs-page.js';
@@ -261,6 +261,60 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   db.prepare(J.PRUNE_JOBS_SQL).run();
   ok(left().join('|') === ['Closed last month', 'Ended last month', 'Hidden long ago'].sort().join('|'), 'postings ended or closed for over 180 days are deleted; recent ones, and one an admin hid, stay');
   ok(/PRUNE_JOBS_SQL/.test(read('src/lib/backup.js')) && /jobsDeleted/.test(read('src/lib/backup.js')), 'the nightly housekeeping runs it');
+}
+
+// ---- the board in the style of MSPdatabase: how many were found, the order, the type, Previous and Next, and each job opening in a sheet over the list
+{
+  const fill = db.prepare("INSERT INTO firm_jobs (firm_slug, title, role, description, apply_url, expires_at, posted_at) VALUES ('gold-law', ?, 'lawyer', ?, 'https://a.example/x', datetime('now', '+30 days'), datetime('now', ?))");
+  for (let i = 0; i < 40; i++) fill.run(`Pager filler ${i}`, 'A real description of the job, long enough to pass every rule about length, for the pager test. '.repeat(2), `-${i + 5} minutes`);
+  const facets = await J.boardFacets(env);
+  const page1 = await J.boardPage(env, {}, 1), pageN = await J.boardPage(env, {}, 99);
+  const html = renderJobsBoard({ jobs: page1.jobs, facets, filters: {}, paging: page1 });
+  ok(new RegExp(`<b>${page1.total}</b> jobs found`).test(html) && /Sort by <a class="on" href="\/jobs">Featured first<\/a><a href="\/jobs\?sort=new">Newest<\/a>/.test(html), 'the list opens with "N jobs found" and a choice of order: Featured first or Newest');
+  // the order
+  db.prepare("UPDATE firm_jobs SET posted_at = datetime('now', '+1 hour') WHERE title = 'A fresh one'").run();
+  const byFeatured = await J.boardPage(env, {}, 1), byNew = await J.boardPage(env, { sort: 'new' }, 1);
+  ok(byFeatured.jobs[0].featured && byNew.jobs[0].title === 'A fresh one' && !byNew.jobs[0].featured && byNew.jobs.every((j, i) => i === 0 || j.postedAt <= byNew.jobs[i - 1].postedAt), 'Newest puts the most recent job first, Featured or not; the default still puts Featured firms first');
+  const sorted = renderJobsBoard({ jobs: byNew.jobs, facets, filters: { sort: 'new' }, paging: byNew });
+  ok(/<a class="on" href="\/jobs\?sort=new">Newest<\/a>/.test(sorted) && /noindex,follow/.test(sorted) && /rel="canonical" href="https:\/\/lawdb\.ca\/jobs"/.test(sorted), 'a re-sorted board is the same list in another order: noindex, canonical /jobs');
+  // the type
+  db.prepare("UPDATE firm_jobs SET employment = 'part_time' WHERE title = 'A fresh one'").run();
+  const partTime = await J.boardPage(env, { employment: 'part_time' }, 1);
+  ok(partTime.total === 1 && partTime.jobs[0].title === 'A fresh one' && (await J.boardPage(env, { employment: 'rubbish' }, 1)).total === page1.total, 'the Type filter shows only that kind of job (and ignores a made-up one)');
+  const typed = renderJobsBoard({ jobs: partTime.jobs, facets, filters: { employment: 'part_time' }, paging: partTime });
+  ok(/<select name="employment"><option value="">All types<\/option>[^]*<option value="part_time" selected>Part-time<\/option>/.test(typed) && /noindex,follow/.test(typed), 'the form has a Type choice and keeps what was picked');
+  // Previous and Next are buttons; the one that goes nowhere is shown but off
+  ok(/<span class="btn off" aria-disabled="true">Previous<\/span><span class="jb-pgno">Page 1 of \d+<\/span><a class="btn" rel="next" href="\/jobs\?page=2">Next<\/a>/.test(html), 'Previous is off on the first page and Next is a button');
+  const last = renderJobsBoard({ jobs: pageN.jobs, facets, filters: {}, paging: pageN });
+  ok(/<a class="btn" rel="prev" href="[^"]*">Previous<\/a><span class="jb-pgno">Page \d+ of \d+<\/span><span class="btn off" aria-disabled="true">Next<\/span>/.test(last), 'and Next is off on the last');
+  // the Post a job button sits inside its box, with space around it (it used to sit under the box, touching it)
+  ok(/<div class="jb-cta"><div><span><b>Hiring\? Post a job free\.<\/b>[^<]*<\/span><a href="\/account\/#jobs">Post a job<\/a><\/div><\/div>/.test(html) && /\.jb-cta>div\{[^}]*gap:14px/.test(html), 'the Post a job button is inside the "Hiring?" box, with a gap, not touching it');
+  // the cards: the logo on the left, the meta line with its drawings
+  ok(/<li class="jb-card[^"]*"><span class="jb-av">/.test(html) && /<ul class="jb-meta"><li><svg[^>]*>[^]*?<\/svg>[^<]+<\/li><li><svg/.test(html) && !/jb-chips"><li>(In the office|Hybrid|Remote)/.test(html), 'each card has the firm\'s logo on the left, and a line with the place, where you work and the type');
+  ok(!/<span class="jb-av">/.test(jobsTabHtml(page1.jobs)) && /class="jb-card nolgo"/.test(jobsTabHtml(page1.jobs)), 'on a firm\'s own Jobs tab a card has no logo (the firm is the page)');
+  // the sheet
+  ok(/<dialog id="job-dlg" class="jb-dlg"[^>]*>[^]*?<button class="jb-x"[^>]*>/.test(html) && (html.match(/<a data-job href="\/jobs\//g) || []).length >= page1.jobs.length && /partial=1/.test(html) && /pushState/.test(html), 'tapping a job opens it over the list: a sheet with a close button, each title a link that works without scripts');
+  const get = (path) => jobsPage({ request: new Request('https://lawdb.ca' + path), env, ctx });
+  const sample = page1.jobs.find((j) => j.source !== 'found') || page1.jobs[0];
+  const part = await get(J.jobPath(sample.id, sample.title) + '?partial=1');
+  const partText = await part.text();
+  ok(part.status === 200 && part.headers.get('x-robots-tag') === 'noindex' && /class="jb-sheet"/.test(partText) && !/<html|<!DOCTYPE|rel="canonical"/.test(partText), 'the sheet is just the job, with no page around it, and is kept out of search');
+  ok(new RegExp('class="go" href="[^"]+"').test(partText) && new RegExp(`data-share="https://lawdb\\.ca${J.jobPath(sample.id, sample.title)}"`).test(partText) && /Open the full page/.test(partText) && /class="jb-h"/.test(partText) && !/<h1/.test(partText), 'it has the Apply button, a Share button with the job\'s address, a link to the full page, and no second main heading');
+  const fullPage = await (await get(J.jobPath(sample.id, sample.title))).text();
+  ok(/class="jb-share"/.test(fullPage) && /navigator\.share/.test(fullPage) && !/id="job-dlg"/.test(fullPage) && /<h1>/.test(fullPage), 'the full page has the same Share button and its own heading, and no sheet');
+  ok((await get('/jobs/nothing-here-999999?partial=1')).status === 404 && (await get('/jobs/some-old-wording-' + sample.id + '?partial=1')).headers.get('location')?.endsWith('?partial=1'), 'a missing job is a 404 for the sheet too, and an old wording redirects with the sheet kept');
+  db.prepare("DELETE FROM firm_jobs WHERE title LIKE 'Pager filler%'").run();
+}
+
+// ---- the page's styles: every rule the pages use is there, and the block is well formed (a stylesheet that loses a rule shows a bare page)
+{
+  const css = JOBS_CSS.replace(/<\/?style>/g, '');
+  let depth = 0, never = true;
+  for (const ch of css) { if (ch === '{') depth++; if (ch === '}') { depth--; if (depth < 0) never = false; } }
+  ok(depth === 0 && never, 'the styles open and close every brace');
+  const used = ['jb-band', 'jb-filter', 'jb-bar', 'jb-sort', 'jb-list', 'jb-card', 'jb-av', 'jb-meta', 'jb-chips', 'jb-pages', 'jb-herowrap', 'jb-hero', 'jb-slide', 'jb-ov', 'jb-dots', 'jb-cta', 'jb-wrap', 'jb-coverwrap', 'jb-cover', 'jb-credit', 'jb-actions', 'jb-share', 'jb-sheet', 'jb-dlg', 'jb-dlg-top', 'jb-x'];
+  const missing = used.filter((c) => !new RegExp(`\\.${c}[{,:.\\s>\\[]`).test(css));
+  ok(!missing.length, `every class the pages use has a style${missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''}`);
 }
 
 // ---- search engines: titles and descriptions of the right length, one heading, absolute canonicals, markup that parses and has what Google asks for

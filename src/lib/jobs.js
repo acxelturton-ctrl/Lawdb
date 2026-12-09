@@ -109,17 +109,19 @@ const shape = (r) => ({ ...r, featured: !!r.featured });
 export const stateOf = (j, now = new Date()) => (j.status === 'live' ? (new Date(String(j.expiresAt).replace(' ', 'T') + 'Z') > now ? 'live' : 'expired') : j.status);
 
 // The WHERE of the board for these filters: role, province (a code like ON), practice, and a word of the title, firm name or city. Always parameters, never the person's text in the SQL.
-function boardWhere({ role = '', province = '', practice = '', q = '' } = {}) {
+function boardWhere({ role = '', province = '', employment = '', practice = '', q = '' } = {}) {
   const where = [LIVE, "f.status = 'live'"];
   const bind = [];
   if (role && ROLES[role]) { where.push('j.role = ?'); bind.push(role); }
   if (province && /^[A-Z]{2}$/.test(province)) { where.push('f.province = ?'); bind.push(province); }
+  if (employment && EMPLOYMENT[employment]) { where.push('j.employment = ?'); bind.push(employment); }
   if (practice && PRACTICE[practice]) { where.push('j.practice = ?'); bind.push(practice); }
   const word = String(q || '').trim().slice(0, 60).replace(/[%_\\]/g, ' ');
   if (word.length >= 2) { where.push("(j.title LIKE ? OR f.name LIKE ? OR f.city LIKE ?)"); bind.push(`%${word}%`, `%${word}%`, `%${word}%`); }
   return { sql: where.join(' AND '), bind };
 }
 const BOARD_ORDER = 'ORDER BY f.featured DESC, j.posted_at DESC, j.id DESC';
+const NEWEST_ORDER = 'ORDER BY j.posted_at DESC, j.id DESC'; // sort=new: Featured firms are not put first
 
 // Jobs on the board, Featured firms first, then newest (the first `limit`, 100 by default; the board itself pages with boardPage).
 export async function boardJobs(env, filters = {}) {
@@ -135,7 +137,7 @@ export async function boardPage(env, filters = {}, page = 1) {
   const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql}`).bind(...bind).first())?.n || 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const at = Math.min(Math.max(Number(page) | 0 || 1, 1), pages);
-  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${BOARD_ORDER} LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`).bind(...bind).all();
+  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${filters.sort === 'new' ? NEWEST_ORDER : BOARD_ORDER} LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`).bind(...bind).all();
   return { jobs: results.map(shape), total, page: at, pages };
 }
 
@@ -156,14 +158,19 @@ export async function liveJobsOfFirm(env, firmSlug) {
 }
 export const jobsTabOn = (jobs) => Array.isArray(jobs) && jobs.length >= 1;
 
-// Jobs that have the firm's own picture, one per firm, newest first: the "Hiring now" strip at the top of the board.
+// The slides of the "Hiring now" banner: the newest job for each different picture (jobs at one firm that share a picture are one slide; `more` counts the others), at most `limit`.
 export async function reelJobs(env, limit = 8) {
+  // one slide for each firm that is hiring (its newest job, with "and N more" for the others), so no firm and no picture comes up twice
   const { results } = await env.DB.prepare(
-    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.image_url IS NOT NULL AND j.image_url != '' ORDER BY j.posted_at DESC, j.id DESC LIMIT 80`
+    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' ORDER BY j.posted_at DESC, j.id DESC LIMIT 150`
   ).all();
-  const seen = new Set(), out = [];
-  for (const r of results) { if (!seen.has(r.firmSlug)) { seen.add(r.firmSlug); out.push(shape(r)); } if (out.length >= limit) break; }
-  return out;
+  const by = new Map();
+  for (const r of results) {
+    const j = shape(r), at = by.get(j.firmSlug);
+    if (!at) by.set(j.firmSlug, { ...j, more: 0 });
+    else { at.more++; if (!at.imageUrl && j.imageUrl) at.imageUrl = j.imageUrl; } // a chosen picture at any of the firm's jobs dresses the slide
+  }
+  return [...by.values()].slice(0, limit);
 }
 
 // One job for its public page: only while the firm is live. Returns the row even when it has expired or closed (the page says so, and is kept out of search), or null.

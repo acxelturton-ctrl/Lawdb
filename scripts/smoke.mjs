@@ -2284,6 +2284,11 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(done.status === 200 && prof.onboarded === true && prof.city === city0.city && prof.province === city0.province && prof.jobTitle === 'Associate Lawyer' && prof.employer === 'Test LLP' && prof.goal === 'clients' && prof.kind === 'lawyer', 'finishing the welcome steps saves everything and marks the member as set up');
     ok((await call('PATCH', '/api/account/profile', { goal: 'rich' })).status === 422 && (await call('PATCH', '/api/account/profile', { province: 'ZZ' })).status === 422 && (await call('PATCH', '/api/account/profile', { jobTitle: '<script>' })).status === 422, 'odd answers in the welcome steps are refused');
     ok((await call('PATCH', '/api/account/profile', { jobTitle: '', employer: '' })).status === 200 && (await call('GET', '/api/account/me')).data.user.onboarded === true, 'optional answers can be cleared and the member stays set up');
+    // the Jobs answers (migration 0058 lets the database hold them)
+    const seeker = await call('PATCH', '/api/account/profile', { goal: 'jobs' });
+    const hirer = await call('PATCH', '/api/account/profile', { goal: 'hiring' });
+    ok(seeker.status === 200 && seeker.data.profile.goal === 'jobs' && seeker.data.profile.kind === 'other' && hirer.status === 200 && hirer.data.profile.goal === 'hiring' && hirer.data.profile.kind === 'lawyer', 'the welcome step accepts "looking for a job in law" and "my firm is hiring"');
+    await call('PATCH', '/api/account/profile', { goal: 'clients' });
     // profile photo
     const face = makePng(120, 120, 90);
     ok((await call('GET', '/api/account/me')).data.user.avatar === '' && (await fetch(BASE + '/api/account/avatar', { headers: { cookie } })).status === 404, 'a new member has no profile photo');

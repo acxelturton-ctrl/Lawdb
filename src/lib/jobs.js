@@ -101,15 +101,15 @@ export function cleanJob(input, { partial = false } = {}) {
 export const LIVE = "j.status = 'live' AND j.expires_at > datetime('now')";
 const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.workplace, j.practice, j.description, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_unit AS salaryUnit,
   j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
-const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website, f.about AS about,
+const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
 const shape = (r) => ({ ...r, featured: !!r.featured });
 // The state an owner sees: live, expired (it ran its days), closed (the firm took it down) or hidden (an admin did).
 export const stateOf = (j, now = new Date()) => (j.status === 'live' ? (new Date(String(j.expiresAt).replace(' ', 'T') + 'Z') > now ? 'live' : 'expired') : j.status);
 
-// Every live job on the board, Featured firms first, then newest. Filters: role, province (a code like ON), practice, and a word of the title or firm name.
-export async function boardJobs(env, { role = '', province = '', practice = '', q = '', limit = 100 } = {}) {
+// The WHERE of the board for these filters: role, province (a code like ON), practice, and a word of the title, firm name or city. Always parameters, never the person's text in the SQL.
+function boardWhere({ role = '', province = '', practice = '', q = '' } = {}) {
   const where = [LIVE, "f.status = 'live'"];
   const bind = [];
   if (role && ROLES[role]) { where.push('j.role = ?'); bind.push(role); }
@@ -117,10 +117,26 @@ export async function boardJobs(env, { role = '', province = '', practice = '', 
   if (practice && PRACTICE[practice]) { where.push('j.practice = ?'); bind.push(practice); }
   const word = String(q || '').trim().slice(0, 60).replace(/[%_\\]/g, ' ');
   if (word.length >= 2) { where.push("(j.title LIKE ? OR f.name LIKE ? OR f.city LIKE ?)"); bind.push(`%${word}%`, `%${word}%`, `%${word}%`); }
-  const { results } = await env.DB.prepare(
-    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${where.join(' AND ')} ORDER BY f.featured DESC, j.posted_at DESC, j.id DESC LIMIT ${Math.min(Math.max(limit | 0, 1), 300)}`
-  ).bind(...bind).all();
+  return { sql: where.join(' AND '), bind };
+}
+const BOARD_ORDER = 'ORDER BY f.featured DESC, j.posted_at DESC, j.id DESC';
+
+// Jobs on the board, Featured firms first, then newest (the first `limit`, 100 by default; the board itself pages with boardPage).
+export async function boardJobs(env, filters = {}) {
+  const { sql, bind } = boardWhere(filters);
+  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${BOARD_ORDER} LIMIT ${Math.min(Math.max((filters.limit ?? 100) | 0, 1), 300)}`).bind(...bind).all();
   return results.map(shape);
+}
+
+// One page of the board: PAGE_SIZE jobs, and how many there are in all, so the board stays quick and readable at any size. A page past the end is the last page.
+export const PAGE_SIZE = 30;
+export async function boardPage(env, filters = {}, page = 1) {
+  const { sql, bind } = boardWhere(filters);
+  const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql}`).bind(...bind).first())?.n || 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const at = Math.min(Math.max(Number(page) | 0 || 1, 1), pages);
+  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${BOARD_ORDER} LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`).bind(...bind).all();
+  return { jobs: results.map(shape), total, page: at, pages };
 }
 
 // What the board's filters can offer: only roles and provinces that have a live job.
@@ -161,7 +177,14 @@ export async function relatedJobs(env, job, limit = 4) {
 export const JOB_SITEMAP_LIMIT = 20000;
 export async function sitemapJobs(env) {
   const { results } = await env.DB.prepare(
-    `SELECT j.id, j.title, j.updated_at AS updatedAt, j.firm_slug AS firmSlug, f.handle AS firmHandle, f.about AS about FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' ORDER BY j.posted_at DESC, j.id DESC LIMIT ${JOB_SITEMAP_LIMIT}`
+    `SELECT j.id, j.title, j.updated_at AS updatedAt, j.firm_slug AS firmSlug, f.handle AS firmHandle FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' ORDER BY j.posted_at DESC, j.id DESC LIMIT ${JOB_SITEMAP_LIMIT}`
+  ).all();
+  return results;
+}
+// The firms that have a Jobs tab, one row each (the firm's description is read once per firm, not once per job): the sitemap lists a tab only for a firm whose own page is offered to search engines.
+export async function sitemapTabs(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT f.slug AS firmSlug, f.handle AS firmHandle, f.about AS about, MAX(j.updated_at) AS updatedAt FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' GROUP BY f.slug`
   ).all();
   return results;
 }
@@ -246,6 +269,12 @@ export async function removeJob(env, user, slug, id) {
   await audit(env, user, 'job.remove', 'firm_job', j.id, { firm: slug, title: j.title });
   return { ok: true };
 }
+
+// ---------------------------------------------------------------- housekeeping
+// A posting that has been closed, or past its days, for JOB_KEEP_DAYS is deleted by the nightly housekeeping (src/lib/backup.js), so the table stays the size of what is open. Until then its page
+// says it is no longer open (better for someone with the link than a 404). A posting an admin hid is kept: it is the record of what was taken down.
+export const JOB_KEEP_DAYS = 180;
+export const PRUNE_JOBS_SQL = `DELETE FROM firm_jobs WHERE (status = 'live' AND expires_at < datetime('now', '-${JOB_KEEP_DAYS} days')) OR (status = 'closed' AND COALESCE(closed_at, updated_at) < datetime('now', '-${JOB_KEEP_DAYS} days'))`;
 
 // ---------------------------------------------------------------- the admin's list
 export async function adminJobs(env, { status = '', limit = 200 } = {}) {

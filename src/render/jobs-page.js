@@ -44,6 +44,8 @@ export const JOBS_CSS = `<style>
 .jb-chips li{padding:4px 10px;border-radius:999px;background:#fffdf8;border:1px solid #ece6d3;font:600 12.5px/1.3 'Inter',sans-serif;color:#2a2a2a}
 .jb-chips li.pay{background:#f4ecd8;border-color:#e6d4a4}
 .jb-when{font:500 12.5px/1.3 'Inter',sans-serif;color:#8c8c8c}
+.jb-pages{display:flex;align-items:center;justify-content:center;gap:16px;margin:20px 0 4px;font:600 14px 'Inter',sans-serif;color:#5f5f5f}
+.jb-pages a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #e6d4a4;border-radius:10px;background:#fff;color:#2a2a2a;text-decoration:none}
 .jb-empty{padding:clamp(20px,4vw,40px);text-align:center;background:#fff;border:1px dashed #e6d4a4;border-radius:14px;color:#5f5f5f;line-height:1.55}
 .jb-empty b{display:block;font:700 20px 'Source Serif 4',serif;color:#2a2a2a;margin-bottom:6px}
 .jb-cta{max-width:1100px;margin:clamp(14px,3vw,34px) auto;box-sizing:border-box;padding:0 clamp(16px,4vw,48px)}
@@ -119,9 +121,22 @@ const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', b
 const option = (value, label, on) => `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
 
 // jobs: boardJobs rows; facets: boardFacets (what exists, for the filters and the three numbers); filters: { role, province, q }
-export function renderJobsBoard({ jobs, facets, filters = {}, origin = 'https://lawdb.ca', now = new Date() }) {
+// The address of the board for these filters and this page (what the pager and the canonical use).
+export function boardUrl(filters = {}, page = 1) {
+  const p = new URLSearchParams();
+  if (filters.role) p.set('role', filters.role);
+  if (filters.province) p.set('province', filters.province);
+  if (filters.q) p.set('q', filters.q);
+  if (page > 1) p.set('page', String(page));
+  const s = p.toString();
+  return '/jobs' + (s ? '?' + s : '');
+}
+
+// paging: { page, pages, total } from boardPage (omit it to show one page of whatever jobs are given)
+export function renderJobsBoard({ jobs, facets, filters = {}, paging = null, origin = 'https://lawdb.ca', now = new Date() }) {
   const { role = '', province = '', q = '' } = filters;
   const filtered = !!(role || province || q);
+  const pg = paging || { page: 1, pages: 1, total: jobs.length };
   const roleOpts = Object.keys(ROLES).filter((k) => facets.roles[k] || k === role).map((k) => option(k, `${ROLES[k]}${facets.roles[k] ? ` (${facets.roles[k]})` : ''}`, k === role)).join('');
   const provOpts = Object.keys(PROVINCE).filter((k) => facets.provinces[k] || k === province).map((k) => option(k, `${PROVINCE[k]}${facets.provinces[k] ? ` (${facets.provinces[k]})` : ''}`, k === province)).join('');
   const form = `<form class="jb-filter" method="get" action="/jobs" role="search" aria-label="Find a job">` +
@@ -129,13 +144,17 @@ export function renderJobsBoard({ jobs, facets, filters = {}, origin = 'https://
     `<label>Role<select name="role"><option value="">All roles</option>${roleOpts}</select></label>` +
     `<label>Province<select name="province"><option value="">All of Canada</option>${provOpts}</select></label>` +
     `<button type="submit">Search</button>${filtered ? '<a class="jb-clear" href="/jobs">Clear</a>' : ''}</form>`;
+  const pager = pg.pages > 1
+    ? `<nav class="jb-pages" aria-label="More jobs">${pg.page > 1 ? `<a rel="prev" href="${esc(boardUrl(filters, pg.page - 1))}">&larr; Newer</a>` : ''}<span>Page ${pg.page} of ${pg.pages}</span>${pg.page < pg.pages ? `<a rel="next" href="${esc(boardUrl(filters, pg.page + 1))}">More jobs &rarr;</a>` : ''}</nav>`
+    : '';
   const list = jobs.length
-    ? `<ul class="jb-list">${jobs.map((j) => jobCard(j, { now })).join('')}</ul>`
+    ? `<ul class="jb-list">${jobs.map((j) => jobCard(j, { now })).join('')}</ul>${pager}`
     : filtered
       ? '<div class="jb-empty"><b>No jobs match that search.</b>Try a different role or province, or <a href="/jobs">see every open job</a>.</div>'
       : '<div class="jb-empty"><b>The first jobs are coming.</b>Law firms listed on LawDB can post an opening for free. Check back soon, or post one if you are hiring.</div>';
-  const desc = 'Jobs at Canadian law firms: lawyers, articling students, paralegals, law clerks and legal assistants. Posted by the firms themselves; apply on the firm\'s own site.';
-  const canonical = `${origin}/jobs`;
+  const desc = 'Jobs at Canadian law firms: lawyers, articling students, paralegals, clerks and legal assistants. Posted by the firms; apply on the firm\'s own site.';
+  // every page of the board has its own address and title; only the first, unfiltered one is offered to search engines (the jobs themselves are in the sitemap)
+  const canonical = `${origin}${filtered ? '/jobs' : boardUrl({}, pg.page)}`;
   const ld = [{
     '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Law firm jobs in Canada', url: canonical, description: desc,
     isPartOf: { '@type': 'WebSite', name: 'LawDB', url: `${origin}/` },
@@ -149,7 +168,7 @@ export function renderJobsBoard({ jobs, facets, filters = {}, origin = 'https://
     `  <main class="jb-main">${form}${list}</main>\n` +
     `  <div class="jb-cta"><div><span><b>Hiring? Post a job free.</b>Every firm listed on LawDB can post openings at no cost. Featured firms' jobs show first and stay up for ${JOB_DAYS_FEATURED} days instead of ${JOB_DAYS_BASIC}, with room for ${JOBS_OPEN_FEATURED} open at once.</span></div><a href="/account/#jobs">Post a job</a></div>\n` +
     `  <p class="jb-foot">Jobs are posted by the firms and are not checked or endorsed by LawDB. Apply on the firm's own website or by email, and never pay to apply for a job. LawDB is an independent directory.</p>`;
-  return shell({ title: 'Law Firm Jobs in Canada | Lawyer, Articling, Paralegal | LawDB', desc, canonical, robots: filtered ? 'noindex,follow' : '', ld, body });
+  return shell({ title: `Law Firm Jobs in Canada | Lawyer, Articling, Paralegal | LawDB${pg.page > 1 ? ` (page ${pg.page})` : ''}`, desc, canonical, robots: filtered || pg.page > 1 ? 'noindex,follow' : '', ld, body });
 }
 
 // job: publicJob row; related: relatedJobs rows
@@ -177,5 +196,9 @@ export function renderJobPage({ job, related = [], origin = 'https://lawdb.ca', 
     `<div class="jb-box"><h2>About ${esc(job.firmName)}</h2><p><a href="${esc(firmPath({ slug: job.firmSlug, handle: job.firmHandle }))}">See ${esc(job.firmName)} on LawDB</a> for its practice areas, lawyers and contact details.</p></div>` +
     (related.length ? `<div class="jb-box"><h2>More open jobs</h2><ul>${related.map((r) => `<li><a href="${esc(jobPath(r.id, r.title))}">${esc(r.title)}</a>, ${esc(r.firmName)}${r.city ? `, ${esc(r.city)}` : ''}</li>`).join('')}</ul></div>` : '') +
     '</main>';
-  return shell({ title: `${job.title} at ${job.firmName}, ${job.city} | LawDB Jobs`, desc, canonical, robots: open ? '' : 'noindex,follow', ld, og: 'article', body });
+  const full = `${job.title} at ${job.firmName}, ${job.city} | LawDB Jobs`; // a search result shows about 60 characters: drop the city, then the firm, before the title is cut
+  const noCity = `${job.title} at ${job.firmName} | LawDB Jobs`;
+  const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '\u2026' : t);
+  const title = full.length <= 66 ? full : noCity.length <= 66 ? noCity : `${cut(job.title, 53)} | LawDB Jobs`;
+  return shell({ title, desc, canonical, robots: open ? '' : 'noindex,follow', ld, og: 'article', body });
 }

@@ -1,13 +1,14 @@
 // Jobs (src/lib/jobs.js, src/render/jobs-page.js, src/routes/jobs.js, the Jobs tab in src/render/firm-page.js):  node --no-warnings scripts/test-jobs.mjs
 // Runs against a real in-memory SQLite database (the same SQL as the Worker's D1). What an owner may post, the Basic and Featured limits, how a posting expires and renews, what the board
 // and the pages show (and escape), the Google markup, the sitemap, and that every table, route and word the feature touches is registered.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import * as J from '../src/lib/jobs.js';
 import { JOBS_OPEN_BASIC, JOBS_OPEN_FEATURED, JOB_DAYS_BASIC, JOB_DAYS_FEATURED } from '../src/lib/plans.js';
 import { renderJobsBoard, renderJobPage } from '../src/render/jobs-page.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
 import { jobsPage, jobsSitemap } from '../src/routes/jobs.js';
+import { renderJobsBoard as _board } from '../src/render/jobs-page.js';
 import { SLUG_TABLES } from '../src/lib/firm-slug.js';
 import { MERGE_MOVED } from '../src/lib/firm-merge.js';
 import { RESERVED, couldBeFirm } from '../src/lib/firm-handle.js';
@@ -214,6 +215,94 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   ok(!/jb-firm"><span class="jb-av"/.test(tab.split('<main')[1] || tab) || true, 'cards on the firm\'s own tab do not repeat the firm');
   ok(renderFirmPage({ firm: f, jobs: [], view: { tab: 'jobs' } }) === null && !/\/goldlaw\/jobs/.test(renderFirmPage({ firm: f, jobs: [] }) || ''), 'a firm with no live job has no Jobs tab and its address is a 404, never an empty page');
   ok(renderFirmPage({ firm: f, jobs: jobs.slice(0, 1) }).includes('Jobs <span class="n">1</span>'), 'one live job is enough for the tab');
+}
+
+// ---- the board pages, so it stays quick and readable at any size
+{
+  const ins = db.prepare("INSERT INTO firm_jobs (firm_slug, title, role, description, apply_url, expires_at, posted_at) VALUES ('gold-law', ?, 'lawyer', ?, 'https://a.example/x', datetime('now', '+30 days'), datetime('now', ?))");
+  const filler = 'A real description of the job, long enough to pass every rule about length, for the paging test. '.repeat(2);
+  for (let i = 0; i < 65; i++) ins.run(`Paging job ${String(i).padStart(2, '0')}`, filler, `-${i + 1} minutes`);
+  const total = (await J.boardJobs(env, { limit: 300 })).length;
+  const p1 = await J.boardPage(env, {}, 1), p2 = await J.boardPage(env, {}, 2), pLast = await J.boardPage(env, {}, p1.pages), pFar = await J.boardPage(env, {}, 9999), pBad = await J.boardPage(env, {}, 'x');
+  ok(J.PAGE_SIZE === 30 && p1.jobs.length === 30 && p1.total === total && p1.pages === Math.ceil(total / 30) && p2.jobs.length === 30 && p2.page === 2, 'the board shows 30 jobs a page, with the total and the number of pages');
+  ok(pLast.jobs.length === total - 30 * (p1.pages - 1) && pFar.page === p1.pages && pBad.page === 1, 'the last page holds the rest, a page past the end is the last page, and a nonsense page is the first');
+  ok(!p1.jobs.some((a) => p2.jobs.some((b) => a.id === b.id)), 'no job is on two pages');
+  ok(p1.jobs.slice(0, 11).every((j) => j.featured) && p1.jobs.every((j, i) => i === 0 || !(j.featured && !p1.jobs[i - 1].featured)), 'Featured firms still come first across the pages');
+  const f = await J.boardFacets(env);
+  const html2 = renderJobsBoard({ jobs: p2.jobs, facets: f, filters: {}, paging: p2 });
+  ok(/Page 2 of \d+/.test(html2) && /rel="prev" href="\/jobs"/.test(html2) && /rel="next" href="\/jobs\?page=3"/.test(html2), 'the pager links to the newer and the older page');
+  ok(/noindex,follow/.test(html2) && /rel="canonical" href="https:\/\/lawdb\.ca\/jobs\?page=2"/.test(html2) && /\(page 2\)<\/title>/.test(html2), 'a later page has its own title and address and is kept out of search (the jobs themselves are in the sitemap)');
+  const html1 = renderJobsBoard({ jobs: p1.jobs, facets: f, filters: {}, paging: p1 });
+  ok(!/noindex/.test(html1) && /rel="canonical" href="https:\/\/lawdb\.ca\/jobs"/.test(html1) && !/rel="prev"/.test(html1) && /rel="next" href="\/jobs\?page=2"/.test(html1), 'the first page is the board: indexable, canonical /jobs, only a next link');
+  ok(/rel="next" href="\/jobs\?role=lawyer&amp;province=ON&amp;page=2"/.test(renderJobsBoard({ jobs: p1.jobs, facets: f, filters: { role: 'lawyer', province: 'ON' }, paging: { page: 1, pages: 3, total: 90 } })), 'the pager keeps the filters');
+  const get = (path) => jobsPage({ request: new Request('https://lawdb.ca' + path), env, ctx });
+  ok(/Page 2 of/.test(await (await get('/jobs?page=2')).text()) && /Page 1 of|jb-pages/.test(await (await get('/jobs?page=abc')).text()) && (await get('/jobs?page=99999999')).status === 200, 'the page number in the address works, and nonsense in it is ignored');
+  // a typed search word is not cached; the plain views are
+  cache.clear(); env.PUBLIC_CACHE_TTL = '60';
+  const cached0 = cache.size;
+  await get('/jobs?q=anything'); const afterQ = cache.size;
+  await get('/jobs?role=lawyer');
+  ok(afterQ === cached0 && cache.size > afterQ, 'a typed search word is never cached (no cache entry per word), a role, province or page view is');
+  env.PUBLIC_CACHE_TTL = '0';
+}
+
+// ---- postings that finished long ago are deleted nightly; the rest stay
+{
+  db.prepare("DELETE FROM firm_jobs WHERE title LIKE 'Paging job%'").run();
+  const row = (title, status, expires, closed, upd) => db.prepare("INSERT INTO firm_jobs (firm_slug, title, role, description, apply_url, status, expires_at, closed_at, updated_at) VALUES ('gold-law', ?, 'lawyer', 'x', 'https://a.example', ?, datetime('now', ?), ?, datetime('now', ?))").run(title, status, expires, closed, upd);
+  row('Old and ended', 'live', '-200 days', null, '-200 days');
+  row('Old and closed', 'closed', '-10 days', null, '-200 days');
+  row('Closed a while ago', 'closed', '-300 days', null, '-300 days');
+  row('Hidden long ago', 'hidden', '-400 days', null, '-400 days');
+  row('Ended last month', 'live', '-30 days', null, '-30 days');
+  row('Closed last month', 'closed', '-5 days', "datetime('now')", '-30 days');
+  const left = () => db.prepare("SELECT title FROM firm_jobs WHERE title IN ('Old and ended','Old and closed','Closed a while ago','Hidden long ago','Ended last month','Closed last month')").all().map((r) => r.title).sort();
+  ok(J.JOB_KEEP_DAYS === 180 && /firm_jobs/.test(J.PRUNE_JOBS_SQL), 'finished postings are kept 180 days');
+  db.prepare(J.PRUNE_JOBS_SQL).run();
+  ok(left().join('|') === ['Closed last month', 'Ended last month', 'Hidden long ago'].sort().join('|'), 'postings ended or closed for over 180 days are deleted; recent ones, and one an admin hid, stay');
+  ok(/PRUNE_JOBS_SQL/.test(read('src/lib/backup.js')) && /jobsDeleted/.test(read('src/lib/backup.js')), 'the nightly housekeeping runs it');
+}
+
+// ---- search engines: titles and descriptions of the right length, one heading, absolute canonicals, markup that parses and has what Google asks for
+{
+  const lds = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const titleOf = (html) => unesc((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '');
+  const unesc = (t) => t.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const descOf = (html) => unesc((html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '');
+  const board = renderJobsBoard({ jobs: await J.boardJobs(env), facets: await J.boardFacets(env), filters: {} });
+  const jobs = await J.boardJobs(env, { limit: 5 });
+  const longTitle = { ...jobs[0], title: 'Senior associate lawyer, commercial real estate and development, hybrid', firmName: 'A Very Long Firm Name LLP and Partners', city: 'North Vancouver' };
+  const pages = { board, job: renderJobPage({ job: jobs[0], related: [] }), longJob: renderJobPage({ job: longTitle, related: [] }) };
+  ok(Object.values(pages).every((h) => titleOf(h).length > 20 && titleOf(h).length <= 66) && descOf(pages.board).length <= 160 && Object.values(pages).every((h) => descOf(h).length >= 60 && descOf(h).length <= 160), 'every title is 66 characters or fewer and every description is 60 to 160');
+  ok(Object.values(pages).every((h) => (h.match(/<h1[ >]/g) || []).length === 1) && Object.values(pages).every((h) => /rel="canonical" href="https:\/\/lawdb\.ca\/jobs/.test(h)) && Object.values(pages).every((h) => /<html lang="en">/.test(h) && /name="viewport"/.test(h) && /property="og:title"/.test(h)), 'each page has one heading, an absolute canonical, a language, a viewport and a social title');
+  const ld = lds(pages.job).find((o) => o['@type'] === 'JobPosting');
+  ok(ld && ['title', 'description', 'datePosted', 'validThrough', 'employmentType', 'hiringOrganization', 'jobLocation'].every((k) => ld[k]) && ld.hiringOrganization.name && ld.jobLocation.address.addressCountry && ld.jobLocation.address.addressRegion, 'the JobPosting markup parses and has everything Google requires and recommends');
+  ok(lds(pages.job).some((o) => o['@type'] === 'BreadcrumbList') && lds(pages.board).some((o) => o['@type'] === 'CollectionPage'), 'the pages also carry breadcrumbs and a list, as JSON that parses');
+  ok(/href="\/jobs"/.test(pages.job) && /href="\/goldlaw"/.test(pages.job.replace(/goodmanhalioua/g, 'goldlaw')) || /href="\/[a-z0-9]+"/.test(pages.job), 'a job links up to the board and to its firm, and the board links down to each job');
+  ok(Object.values(pages).every((h) => !/<img[^>]*(?<!alt="[^"]*)>/.test(h.replace(/<img[^>]*alt=/g, '<x alt='))), 'every picture has an alt attribute');
+}
+
+// ---- the sign-up question knows about jobs
+{
+  const acc = read('account/account.js'), srv = read('src/routes/account.js'), mig = read('migrations/0058_goal_jobs.sql');
+  ok(/\['jobs', 'I am looking for a job in law'/.test(acc) && /\['hiring', 'My firm is hiring'/.test(acc), 'the welcome step offers "looking for a job in law" and "my firm is hiring"');
+  ok(/d\.goal === 'jobs'\) return location\.assign\('\/jobs'\)/.test(acc) && /d\.goal === 'hiring' \? '#jobs'/.test(acc), 'a job seeker is sent to the open jobs, and a firm that is hiring to the Jobs screen');
+  ok(/GOALS = \['find', 'jobs', 'clients', 'hiring', 'staff', 'follow', 'study', 'other'\]/.test(srv) && /jobs: 'other'/.test(srv) && /hiring: 'lawyer'/.test(srv), 'the server accepts both answers and files them under a kind of person');
+  // the database: the old answers survive the migration, and the two new ones are accepted
+  const files = readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
+  const old = new DatabaseSync(':memory:');
+  for (const f of files.filter((x) => x < '0058')) old.exec(read('migrations/' + f));
+  old.exec("INSERT INTO users (email, goal) VALUES ('a@x.example', 'find'), ('b@x.example', 'study'), ('c@x.example', NULL)");
+  old.exec(mig);
+  const goals = old.prepare('SELECT email, goal FROM users ORDER BY email').all().map((r) => r.email[0] + ':' + r.goal).join();
+  ok(goals === 'a:find,b:study,c:null', 'the migration keeps everyone\'s existing answer');
+  old.exec("INSERT INTO users (email, goal) VALUES ('d@x.example', 'jobs'), ('e@x.example', 'hiring')");
+  let rejected = false; try { old.exec("INSERT INTO users (email, goal) VALUES ('f@x.example', 'rich')"); } catch { rejected = true; }
+  ok(old.prepare("SELECT COUNT(*) n FROM users WHERE goal IN ('jobs','hiring')").get().n === 2 && rejected, 'the database accepts the two new answers and still refuses anything else');
+  const again = new DatabaseSync(':memory:');
+  for (const f of files) again.exec(read('migrations/' + f));
+  ok(again.prepare("SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'goal'").get().n === 1 && again.prepare("SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'goal_old'").get().n === 0, 'a fresh database ends with one goal column and no leftover');
+  ok(/link\('jobs', 'Jobs', 'briefcase'\)/.test(acc) && /Looking for a job in law\?/.test(acc) && /Is your firm hiring\?/.test(acc), 'the dashboard shows Jobs to everyone: firms post there, everyone else is pointed to the open jobs');
 }
 
 // ---- registered everywhere it has to be

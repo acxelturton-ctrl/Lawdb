@@ -3,8 +3,9 @@
 import { json, readJson, NO_STORE, HttpError } from '../lib/http.js';
 import { requireUser, requireAdmin } from '../lib/auth.js';
 import { renderJobsBoard, renderJobPage } from '../render/jobs-page.js';
-import { boardJobs, boardFacets, publicJob, relatedJobs, sitemapJobs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
+import { boardPage, boardFacets, publicJob, relatedJobs, sitemapJobs, sitemapTabs, parseJobPath, jobPath, ownerJobs, createJob, updateJob, removeJob, adminJobs, adminSetJob, ROLES, JOB_SITEMAP_LIMIT } from '../lib/jobs.js';
 import { firmPath } from '../lib/firm-handle.js';
+import { isIndexable } from '../lib/indexing.js';
 
 // The board and the job pages are cached for at most five minutes, whatever the site-wide time is (4 hours in production): a firm that posts, closes or renews a job opens the board to see it.
 const ttlOf = (env) => {
@@ -31,12 +32,14 @@ async function board({ env, ctx, url }) {
   const pick = (k, re) => { const v = (url.searchParams.get(k) || '').trim(); return re.test(v) ? v : ''; };
   const filters = { role: pick('role', /^[a-z]{3,12}$/), province: pick('province', /^[A-Z]{2}$/), q: (url.searchParams.get('q') || '').trim().slice(0, 60) };
   if (filters.role && !ROLES[filters.role]) filters.role = '';
-  const ttl = ttlOf(env);
-  const key = new Request(`${url.origin}/jobs?role=${filters.role}&province=${filters.province}&q=${encodeURIComponent(filters.q)}`, { method: 'GET' });
+  const page = Math.min(Math.max(Number.parseInt(url.searchParams.get('page') || '1', 10) || 1, 1), 1000);
+  // a typed search word is never cached (every word would be its own cache entry, and anyone could fill the cache with them); the role, province and page views are
+  const ttl = filters.q ? 0 : ttlOf(env);
+  const key = new Request(`${url.origin}/jobs?role=${filters.role}&province=${filters.province}&page=${page}`, { method: 'GET' });
   if (ttl > 0) { const hit = await caches.default.match(key); if (hit) return hit; }
   try {
-    const [jobs, facets] = await Promise.all([boardJobs(env, filters), boardFacets(env)]);
-    const res = new Response(renderJobsBoard({ jobs, facets, filters, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
+    const [paged, facets] = await Promise.all([boardPage(env, filters, page), boardFacets(env)]);
+    const res = new Response(renderJobsBoard({ jobs: paged.jobs, facets, filters, paging: paged, origin: origin(env, url) }), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache' } });
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
     return res;
   } catch (err) {
@@ -70,15 +73,13 @@ async function one({ env, ctx, url, path }) {
 export async function jobsSitemap({ request, env }) {
   const o = origin(env, new URL(request.url));
   try {
-    const rows = await sitemapJobs(env);
+    const [rows, tabs] = await Promise.all([sitemapJobs(env), sitemapTabs(env)]);
     if (rows.length >= JOB_SITEMAP_LIMIT) console.error(`job sitemap reached its limit of ${JOB_SITEMAP_LIMIT} jobs: some are missing from it`);
     const lm = (d) => (day(d) ? `<lastmod>${day(d)}</lastmod>` : '');
-    const firms = new Map();
-    for (const r of rows) if (!firms.has(r.firmSlug)) firms.set(r.firmSlug, r);
     const urls = [`  <url><loc>${o}/jobs</loc>${lm(rows[0]?.updatedAt)}</url>`,
       ...rows.map((r) => `  <url><loc>${o}${jobPath(r.id, r.title)}</loc>${lm(r.updatedAt)}</url>`),
-      // a firm's Jobs tab is offered only when the firm's own page is (a real description: the same rule as its other tabs)
-      ...[...firms.values()].filter((r) => String(r.about || '').trim().split(/\s+/).filter(Boolean).length >= 40).map((r) => `  <url><loc>${o}${firmPath({ slug: r.firmSlug, handle: r.firmHandle }, 'jobs')}</loc>${lm(r.updatedAt)}</url>`)];
+      // a firm's Jobs tab is offered only when the firm's own page is (a real description: the same rule as its other tabs, src/lib/indexing.js)
+      ...tabs.filter((r) => isIndexable(r.about)).map((r) => `  <url><loc>${o}${firmPath({ slug: r.firmSlug, handle: r.firmHandle }, 'jobs')}</loc>${lm(r.updatedAt)}</url>`)];
     return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' } });
   } catch (err) {
     console.error('job sitemap failed', err);

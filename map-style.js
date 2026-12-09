@@ -1,6 +1,6 @@
 /* LawDB map look: pale mint land, green parks and woods, blue water, soft white roads with warm yellow highways, grey labels (a Google Maps feel).
    LawdbMapStyle.load(name) fetches an OpenFreeMap style ("bright" or "liberty"), recolours it and resolves with the style object to give to MapLibre.
-   If the style cannot be fetched it resolves with the plain style address, so a map still draws. */
+   If the style cannot be fetched it resolves with the plain style address, so a map still draws. The credit shown under the map is just the two the data licences require (see credit()). */
 (function(){
   var BASE = 'https://tiles.openfreemap.org/styles/';
   var C = {
@@ -44,12 +44,19 @@
     });
     return style;
   }
+  // The credit under the map. OpenStreetMap's licence and OpenMapTiles require "© OpenMapTiles, Data from OpenStreetMap" and it stays. OpenFreeMap, which serves the tiles, says its own
+  // name is optional ("You do not need to display the OpenFreeMap part, but it is nice if you do"), so the style carries just the two required credits, which MapLibre then shows.
+  var CREDIT = '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  function credit(style){
+    Object.keys(style.sources || {}).forEach(function(k){ if(style.sources[k] && style.sources[k].type === 'vector') style.sources[k].attribution = CREDIT; });
+    return style;
+  }
   var cache = {};
   window.LawdbMapStyle = {
     colors: C,
     load: function(name){
       name = name || 'bright';
-      if(!cache[name]) cache[name] = fetch(BASE + name).then(function(r){ if(!r.ok) throw new Error('style ' + r.status); return r.json(); }).then(recolor).catch(function(){ return BASE + name; });
+      if(!cache[name]) cache[name] = fetch(BASE + name).then(function(r){ if(!r.ok) throw new Error('style ' + r.status); return r.json(); }).then(recolor).then(credit).catch(function(){ return BASE + name; });
       return cache[name];
     }
   };

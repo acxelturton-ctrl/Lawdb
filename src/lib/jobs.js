@@ -11,6 +11,7 @@
 //     its own two fields), none of the advertising claims law societies restrict. A job posting is an advertisement for a position, never a promise of pay or a result.
 //   - Applications go to the firm's own website or inbox. LawDB never collects them.
 //   - Nothing about a person is stored: a posting is about a position at a firm.
+import { jobHtml, experienceOf } from './job-facts.js';
 import { HttpError } from './http.js';
 import { checkOwnerText } from './content-rules.js';
 import { audit } from './audit.js';
@@ -100,7 +101,10 @@ export function cleanJob(input, { partial = false } = {}) {
 // ---------------------------------------------------------------- reading
 export const LIVE = "j.status = 'live' AND j.expires_at > datetime('now')";
 const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.workplace, j.practice, j.description, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_unit AS salaryUnit,
-  j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.image_url AS imageUrl, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
+  j.experience AS experience, j.apply_url AS applyUrl, j.apply_email AS applyEmail, j.source AS source, j.image_url AS imageUrl, j.status, j.posted_at AS postedAt, j.updated_at AS updatedAt, j.expires_at AS expiresAt`;
+// a list of jobs (the board, the banner, the related jobs) does not need each job's whole text: it can be 12,000 characters, and a page lists thirty
+const CARD_COLS = COLS.replace('j.description', "'' AS description");
+export const experienceLabel = (text) => { const e = experienceOf(text); return e ? e.label : null; };
 const FIRM_COLS = `f.name AS firmName, f.handle AS firmHandle, f.city, f.province, f.featured AS featured, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
@@ -126,7 +130,7 @@ const NEWEST_ORDER = 'ORDER BY j.posted_at DESC, j.id DESC'; // sort=new: Featur
 // Jobs on the board, Featured firms first, then newest (the first `limit`, 100 by default; the board itself pages with boardPage).
 export async function boardJobs(env, filters = {}) {
   const { sql, bind } = boardWhere(filters);
-  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${BOARD_ORDER} LIMIT ${Math.min(Math.max((filters.limit ?? 100) | 0, 1), 300)}`).bind(...bind).all();
+  const { results } = await env.DB.prepare(`SELECT ${CARD_COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${BOARD_ORDER} LIMIT ${Math.min(Math.max((filters.limit ?? 100) | 0, 1), 300)}`).bind(...bind).all();
   return results.map(shape);
 }
 
@@ -137,7 +141,7 @@ export async function boardPage(env, filters = {}, page = 1) {
   const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql}`).bind(...bind).first())?.n || 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const at = Math.min(Math.max(Number(page) | 0 || 1, 1), pages);
-  const { results } = await env.DB.prepare(`SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${filters.sort === 'new' ? NEWEST_ORDER : BOARD_ORDER} LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`).bind(...bind).all();
+  const { results } = await env.DB.prepare(`SELECT ${CARD_COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${sql} ${filters.sort === 'new' ? NEWEST_ORDER : BOARD_ORDER} LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`).bind(...bind).all();
   return { jobs: results.map(shape), total, page: at, pages };
 }
 
@@ -162,7 +166,7 @@ export const jobsTabOn = (jobs) => Array.isArray(jobs) && jobs.length >= 1;
 export async function reelJobs(env, limit = 8) {
   // one slide for each firm that is hiring (its newest job, with "and N more" for the others), so no firm and no picture comes up twice
   const { results } = await env.DB.prepare(
-    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' ORDER BY j.posted_at DESC, j.id DESC LIMIT 150`
+    `SELECT ${CARD_COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' ORDER BY j.posted_at DESC, j.id DESC LIMIT 150`
   ).all();
   const by = new Map();
   for (const r of results) {
@@ -184,7 +188,7 @@ export const isOpen = (j, now = new Date()) => stateOf(j, now) === 'live';
 // A few more open jobs at the same firm, then in the same city, for the foot of a job page.
 export async function relatedJobs(env, job, limit = 4) {
   const { results } = await env.DB.prepare(
-    `SELECT ${COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.id != ? AND (j.firm_slug = ? OR (f.city = ? AND f.province = ?))
+    `SELECT ${CARD_COLS}, ${FIRM_COLS} FROM firm_jobs j JOIN firms f ON f.slug = j.firm_slug WHERE ${LIVE} AND f.status = 'live' AND j.id != ? AND (j.firm_slug = ? OR (f.city = ? AND f.province = ?))
      ORDER BY (j.firm_slug = ?) DESC, f.featured DESC, j.posted_at DESC LIMIT ${limit}`
   ).bind(job.id, job.firmSlug, job.city, job.province, job.firmSlug).all();
   return results.map(shape);
@@ -235,9 +239,9 @@ export async function createJob(env, user, slug, input, { admin = false } = {}) 
     if (recent >= NEW_PER_DAY) throw new HttpError(429, 'That is a lot of new jobs for one day. Try again tomorrow.');
   }
   const r = await env.DB.prepare(
-    `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, salary_min, salary_max, salary_unit, apply_url, apply_email, created_by, expires_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, ${dayFrom(lim.days)})`
-  ).bind(slug, data.title, data.role, data.employment, data.workplace, data.practice, data.description, data.salaryMin, data.salaryMax, data.salaryUnit, data.applyUrl, data.applyEmail, user?.id ?? null).run();
+    `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, experience, salary_min, salary_max, salary_unit, apply_url, apply_email, created_by, expires_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, ${dayFrom(lim.days)})`
+  ).bind(slug, data.title, data.role, data.employment, data.workplace, data.practice, data.description, experienceLabel(data.description), data.salaryMin, data.salaryMax, data.salaryUnit, data.applyUrl, data.applyEmail, user?.id ?? null).run();
   const id = r.meta?.last_row_id;
   await audit(env, user, 'job.create', 'firm_job', id, { firm: slug, title: data.title });
   return { ok: true, id, path: jobPath(id, data.title) };
@@ -261,6 +265,7 @@ export async function updateJob(env, user, slug, id, input, { admin = false } = 
     const data = cleanJob(body, { partial: true });
     const col = { title: 'title', role: 'role', employment: 'employment', workplace: 'workplace', practice: 'practice', description: 'description', salaryMin: 'salary_min', salaryMax: 'salary_max', salaryUnit: 'salary_unit', applyUrl: 'apply_url', applyEmail: 'apply_email' };
     for (const [k, v] of Object.entries(data)) { sets.push(`${col[k]} = ?`); bind.push(v); }
+    if ('description' in data) { sets.push('experience = ?'); bind.push(experienceLabel(data.description)); }
   }
   let action = fields.length ? 'job.edit' : '';
   // { image: '' } switches the picture off (the firm's own picture a found job shows, src/lib/jobs-found.js). '' and not NULL, so the finder does not put it back.
@@ -315,21 +320,20 @@ export async function adminSetJob(env, user, id, status, extra = {}) {
 }
 
 // ---------------------------------------------------------------- how a job reads to people and to Google
-export const money$ = (n) => '$' + Number(n).toLocaleString('en-CA');
+export const money$ = (n) => '$' + (Number.isInteger(Number(n)) ? Number(n).toLocaleString('en-CA') : Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 export function payText(j) {
   if (j.salaryMin == null) return '';
   const per = j.salaryUnit === 'hour' ? ' an hour' : ' a year';
   return j.salaryMax != null && j.salaryMax !== j.salaryMin ? `${money$(j.salaryMin)} to ${money$(j.salaryMax)}${per}` : `${money$(j.salaryMin)}${per}`;
 }
 const isoDay = (d) => { const t = d ? new Date(String(d).replace(' ', 'T') + 'Z') : null; return t && !Number.isNaN(t.getTime()) ? t.toISOString().slice(0, 10) : ''; };
-const htmlText = (s) => String(s || '').split(/\n{2,}/).map((p) => '<p>' + p.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</p>').join('');
 
 // schema.org JobPosting (Google for Jobs). `origin` is https://lawdb.ca; `firmUrl` is the firm's LawDB page.
 export function jobPostingLd(j, { origin, firmUrl }) {
   const ld = {
     '@context': 'https://schema.org', '@type': 'JobPosting',
     title: j.title,
-    description: htmlText(j.description),
+    description: jobHtml(j.description),
     datePosted: isoDay(j.postedAt),
     validThrough: new Date(String(j.expiresAt).replace(' ', 'T') + 'Z').toISOString(),
     employmentType: LD_EMPLOYMENT[j.employment] || 'FULL_TIME',
@@ -340,6 +344,8 @@ export function jobPostingLd(j, { origin, firmUrl }) {
     identifier: { '@type': 'PropertyValue', name: 'LawDB', value: String(j.id) },
     ...(j.imageUrl ? { image: j.imageUrl } : {}),
   };
+  const exp = j.experience !== undefined ? (j.experience ? { years: Number((/^\d+/.exec(j.experience) || [0])[0]) } : null) : experienceOf(j.description);
+  if (exp) ld.experienceRequirements = { '@type': 'OccupationalExperienceRequirements', monthsOfExperience: exp.years * 12 };
   if (j.workplace === 'remote') { ld.jobLocationType = 'TELECOMMUTE'; ld.applicantLocationRequirements = { '@type': 'Country', name: 'CA' }; }
   if (j.salaryMin != null) {
     ld.baseSalary = { '@type': 'MonetaryAmount', currency: 'CAD', value: { '@type': 'QuantitativeValue', ...(j.salaryMax != null && j.salaryMax !== j.salaryMin ? { minValue: j.salaryMin, maxValue: j.salaryMax } : { value: j.salaryMin }), unitText: j.salaryUnit === 'hour' ? 'HOUR' : 'YEAR' } };

@@ -71,6 +71,8 @@ async function page(url) {
 // ---------------------------------------------------------------- reading a page
 const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#8217;|&rsquo;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#x([0-9a-f]+);/gi, (m, h) => (parseInt(h, 16) < 65536 ? String.fromCharCode(parseInt(h, 16)) : m)).replace(/&#(\d+);/g, (m, n) => (n < 65536 ? String.fromCharCode(n) : m));
 const strip = (h) => decode(String(h).replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+// the same, but a posting keeps its shape: each list item on its own line after a bullet, a heading on a line of its own (the saver lays it out again)
+const richStrip = (h) => decode(String(h).replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, ' ').replace(/<li[^>]*>/gi, '\n• ').replace(/<\/?(ul|ol)[^>]*>/gi, '\n').replace(/<h[1-6][^>]*>/gi, '\n\n').replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr|section|article)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const CAREER = /career|\bjobs?\b|join[\s-]*(our|the|us)|work(ing)?[\s-]*(with|at|for)[\s-]*us|employment[\s-]*opportunit|current[\s-]*opportunit|recruit|hiring|articl(ing|eship)|openings|vacanc/i;
 const PRACTICE_PAGE = /employment[\s-]*(law|lawyer)|labour|wrongful|immigration[\s-]*lawyer|criminal[\s-]*(law|lawyer)|family[\s-]*(law|lawyer)|real[\s-]*estate[\s-]*lawyer/i;
 // a title that names a page about hiring in general, not one job
@@ -129,7 +131,7 @@ export function pickImage(html, base, siteWide = '') {
 }
 const imgOf = (v) => { const x = Array.isArray(v) ? v[0] : v; const u = x && typeof x === 'object' ? x.url || x.contentUrl : x; return typeof u === 'string' ? u : ''; };
 
-function jsonLdPostings(html) {
+export function jsonLdPostings(html) {
   const found = [];
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     let data; try { data = JSON.parse(decode(m[1]).trim()); } catch { continue; }
@@ -144,7 +146,7 @@ function jsonLdPostings(html) {
     walk(data);
   }
   return found.map((o) => ({
-    title: String(o.title || '').replace(/\s+/g, ' ').trim(), url: typeof o.url === 'string' ? o.url : '', description: strip(String(o.description || '')).slice(0, 4000),
+    title: String(o.title || '').replace(/\s+/g, ' ').trim(), url: typeof o.url === 'string' ? o.url : '', description: richStrip(/&lt;\/?[a-z]/i.test(String(o.description || '')) ? decode(String(o.description)) : String(o.description || '')).slice(0, 20000),
     datePosted: o.datePosted || '', validThrough: o.validThrough || '', employmentType: [].concat(o.employmentType || []).join(','), source: 'jsonld',
     salary: o.baseSalary && o.baseSalary.value ? o.baseSalary.value : null, image: imgOf(o.image),
   })).filter((p) => p.title);
@@ -166,12 +168,15 @@ export function jobPage(html) {
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
   const title = h1 ? strip(h1).replace(/\s+/g, ' ') : '';
   const main = (html.match(/<(main|article)[\s\S]*?<\/\1>/i) || [html])[0];
-  const text = strip(main);
+  const text = richStrip(main);
   return { title, text, apply: APPLY.test(text) };
 }
 
 // firm: { website, city }. limits: how many careers pages and posting pages to open (the Worker keeps these small: it may make 50 requests a run).
-export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6, maxImagePages = 3 } = {}) {
+// A posting's markup often carries only a short summary while its page has the whole thing (duties, requirements, benefits, pay). When the page says clearly more, the page's text is the posting.
+const oneTitle = (jp) => new Set(jp.map((p) => p.title.toLowerCase())).size <= 1; // a page about one job (some mark it up twice)
+const fuller = (short, full) => (full.length >= 1500 && full.length > String(short).length * 1.4 + 300 ? full.slice(0, 20000) : short);
+export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6, maxImagePages = 3, maxDetailPages = 3 } = {}) {
   const site = new URL(firm.website);
   const home = await page(site.origin + '/');
   if (!home.html) return { status: 'no home: ' + (home.skipped || home.status) };
@@ -209,14 +214,22 @@ export async function findJobs(firm, { maxCareerPages = 3, maxPostingPages = 6, 
       const r = await page(l.url);
       if (!r.html) continue;
       const jp = jsonLdPostings(r.html);
-      if (jp.length) { for (const p of jp) { const k = p.title.toLowerCase(); if (!seen.has(k) && !GENERIC.test(p.title)) { seen.add(k); postings.push({ ...p, url: p.url || r.url || l.url, image: usableImage(p.image, siteWide) ? p.image : pickImage(r.html, r.url || l.url, siteWide) }); } } continue; }
+      if (jp.length) { const full = oneTitle(jp) ? jobPage(r.html).text : ''; for (const p of jp) { const k = p.title.toLowerCase(); if (!seen.has(k) && !GENERIC.test(p.title)) { seen.add(k); postings.push({ ...p, description: fuller(p.description, full), detailed: true, url: p.url || r.url || l.url, image: usableImage(p.image, siteWide) ? p.image : pickImage(r.html, r.url || l.url, siteWide) }); } } continue; }
       const j = jobPage(r.html);
       const title = TITLE.test(j.title) && j.title.length <= 100 ? j.title : l.text;
       const jobWords = JOBWORDS.filter((re) => re.test(j.text)).length;
       // a practice-area page for a city ("Immigration Lawyer Mississauga") reads like a job to a program: its title ends in the city, or says lawyer then a place
       const cityTitle = (firm.city && title.toLowerCase().includes(String(firm.city).toLowerCase())) || /\b(lawyers?|attorneys?)\s+(in\s+)?[A-Z][A-Za-z.' -]+(,\s*[A-Z]{2})?$/.test(title);
-      if (!cityTitle && looksLikeJob(title, r.url || l.url) && j.text.length >= 200 && j.apply && jobWords >= 2 && !GENERIC.test(title) && r.url !== new URL(base).origin + '/' && !seen.has(title.toLowerCase())) { seen.add(title.toLowerCase()); postings.push({ title, url: r.url || l.url, description: j.text.slice(0, 4000), source: 'page', datePosted: postedDateOf(j.text), image: pickImage(r.html, r.url || l.url, siteWide) }); }
+      if (!cityTitle && looksLikeJob(title, r.url || l.url) && j.text.length >= 200 && j.apply && jobWords >= 2 && !GENERIC.test(title) && r.url !== new URL(base).origin + '/' && !seen.has(title.toLowerCase())) { seen.add(title.toLowerCase()); postings.push({ title, url: r.url || l.url, description: j.text.slice(0, 20000), source: 'page', datePosted: postedDateOf(j.text), image: pickImage(r.html, r.url || l.url, siteWide) }); }
     }
+  }
+  // a posting marked up on the careers page itself, with a page of its own that was not opened yet: that page may hold the whole text
+  let detailPages = maxDetailPages;
+  for (const p of postings) {
+    if (p.source !== 'jsonld' || p.detailed || detailPages <= 0 || !p.url || careers.some((c) => c.url === p.url) || String(p.description).length >= 1500) continue;
+    detailPages--;
+    const r = await page(p.url);
+    if (r.html && oneTitle(jsonLdPostings(r.html))) p.description = fuller(p.description, jobPage(r.html).text);
   }
   // a posting the firm marked up on its list page, with a page of its own: that page may carry the picture (a few are opened, so a run stays within what a Worker may ask)
   let imagePages = maxImagePages;

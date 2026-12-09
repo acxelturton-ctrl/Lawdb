@@ -68,8 +68,7 @@ export const JOBS_CSS = `<style>
 .jb-card h2 a,.jb-card h3 a{color:#2a2a2a;text-decoration:none}
 .jb-card h2 a:hover,.jb-card h3 a:hover{color:#c9a050;text-decoration:underline}
 .jb-firm{display:flex;align-items:center;gap:10px;min-width:0;color:#5f5f5f;font:500 14px/1.3 'Inter',sans-serif}
-.jb-av{flex:none;display:inline-flex;width:34px;height:34px;border-radius:10px;background:#f4ecd8;color:#c9a050;font:700 13px 'Inter',sans-serif;align-items:center;justify-content:center;overflow:hidden;border:1px solid #ece6d3;box-sizing:border-box}
-.jb-av:has(img){background:#fff}
+.jb-av{flex:none;display:inline-flex;width:34px;height:34px;border-radius:10px;background:#fff;color:#c9a050;font:700 13px 'Inter',sans-serif;align-items:center;justify-content:center;overflow:hidden;border:1px solid #ece6d3;box-sizing:border-box}
 .jb-av img{width:100%;height:100%;object-fit:contain;background:#fff;padding:4px;box-sizing:border-box}
 .jb-firm a{color:#2a2a2a;font-weight:600;text-decoration:none}
 .jb-firm a:hover{text-decoration:underline}
@@ -94,7 +93,7 @@ export const JOBS_CSS = `<style>
 .jb-slide{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;pointer-events:none;color:inherit;text-decoration:none;display:block}
 .jb-slide.on{opacity:1;pointer-events:auto}
 .jb-slide img.jb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.jb-slide.nopic::before{content:'';position:absolute;inset:0;z-index:-2;background:#f4ecd8}
+.jb-slide.nopic::before{content:'';position:absolute;inset:0;z-index:-2;background:#fff}
 .jb-slide.nopic .jb-ov{background:none}
 .jb-big{position:absolute;right:clamp(18px,5vw,70px);top:clamp(18px,4vw,46px);width:clamp(68px,13vw,148px);height:clamp(68px,13vw,148px);border-radius:clamp(14px,2.4vw,26px);background:#fff;border:1px solid #e6d4a4;box-sizing:border-box;box-shadow:0 2px 8px rgba(42,42,42,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 clamp(22px,4vw,44px)/1 'Inter',sans-serif;color:#c9a050;z-index:0}
 .jb-big img{width:100%;height:100%;object-fit:contain;padding:10%;box-sizing:border-box;background:#fff}

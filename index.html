@@ -660,7 +660,7 @@ section.top-c .fh{ padding:0 20px; }
   <div class="fh"><h2 id="topH">Featured law firms</h2><a href="/find-lawyers">See all</a></div>
   <div class="top-track"><!--featured-firms--><!--/featured-firms--></div>
 </section>
-<script>(function(){var t=document.querySelector('#firms .top-track');if(!t)return;var c=[].slice.call(t.children).filter(function(e){return e.className==='lc'});for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=c[i];c[i]=c[j];c[j]=x}c.forEach(function(e,n){if(n>=12)e.parentNode.removeChild(e);else t.appendChild(e)});t.scrollLeft=0})();</script>
+<script>(function(){var t=document.querySelector('#firms .top-track');if(!t)return;var c=[].slice.call(t.children).filter(function(e){return e.className==='lc'});for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=c[i];c[i]=c[j];c[j]=x}c=c.filter(function(e){return e.hasAttribute('data-first')}).concat(c.filter(function(e){return!e.hasAttribute('data-first')}));c.forEach(function(e,n){if(n>=12)e.parentNode.removeChild(e);else t.appendChild(e)});t.scrollLeft=0})();</script>
 
 <section class="h4-cases" id="cases" aria-labelledby="h4CasesH"><div class="h4-wrap">
   <div class="h4-cases-card">

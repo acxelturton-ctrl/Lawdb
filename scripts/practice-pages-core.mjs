@@ -24,7 +24,7 @@ export const BY_SLUG = new Map(TYPES.map((t) => [t[2], t]));
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 export const fmt = (n) => n.toLocaleString('en-CA');
-export const ranked = (list) => [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.rating - a.rating || b.count - a.count || a.name.localeCompare(b.name));
+export const ranked = (list) => [...list].sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.rating - a.rating || b.count - a.count || a.name.localeCompare(b.name));
 const phone = (p) => { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : ''; };
 const firmsPhrase = (sent) => (/ law$/.test(sent) ? `${sent} firms` : `${sent} law firms`); // "family law firms", "real estate law firms"
 export const plural = (n, a, b) => (n === 1 ? a : b);

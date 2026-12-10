@@ -57,7 +57,7 @@ ok(fullView(null, 'BC').status === 'none' && fullView(null, 'BC').lawSociety.cod
 // the page
 const firm = { name: 'Achkar Law', slug: 'achkar-law', city: 'Ottawa', province: 'ON', address: '1 Main St, Ottawa, ON', phone: '+16135550100', tags: ['Family Law'], caseTypes: ['family'], about: 'We act for families in Ottawa.' };
 const html = renderFirmPage({ firm, verified: pub });
-ok(html.includes('class="li-badge" href="#verified"') && html.includes('Verified by LawDB: a lawyer of the firm was checked') && !html.includes('pf-chip') && html.includes('id="verified"'), 'a verified page has the gold LawDB badge (linking to the box) and the box, and no chip');
+ok(/<details class="li-badge">[^]*?<a href="#verified"[^>]*>Verified by LawDB<\/a>/.test(html) && html.includes('A lawyer of the firm was checked against the law society') && !html.includes('pf-chip') && html.includes('id="verified"'), 'a verified page has the gold LawDB badge (linking to the box) and the box, and no chip');
 ok(html.includes('Checked in November 2026') && html.includes('The person who manages this profile is who they say they are') && html.includes('public directory') && !html.includes('The office address and phone number match'), 'the box says when and lists only what was checked');
 ok(html.includes(LAW_SOCIETIES.ON.directory) && html.includes('rel="noopener nofollow"') && html.includes('It is not an endorsement'), 'the box links to the law society\'s directory and says it is not an endorsement');
 ok(!html.includes('Marie Achkar') && !html.includes('P12345'), 'the page never has the name or number the firm gave');

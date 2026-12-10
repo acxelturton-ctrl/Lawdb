@@ -16,7 +16,7 @@ ok(batchFeatured.length === 0, 'no firm from the added batches is Featured');
 // the profile pages
 for (const slug of KEEP) {
   const t = readFileSync(`firms/${slug}.html`, 'utf8');
-  ok(t.includes('Featured on LawDB') && t.includes('li-tick" title="Verified LawDB Featured firm"'), `${slug}: the page still says Featured`);
+  ok(t.includes('li-tick" title="Verified LawDB Featured firm"'), `${slug}: the saved page still carries the Featured tick (the live page says Featured when the LawDB logo on the cover is tapped: scripts/smoke.mjs)`);
 }
 for (const slug of [...DROPPED, 'gupta-law-firm']) {
   const t = readFileSync(`firms/${slug}.html`, 'utf8');
@@ -45,7 +45,7 @@ ok(JSON.stringify(named) === JSON.stringify([...DROPPED].sort()) && /featured = 
 const read = (p) => readFileSync(p, 'utf8');
 const has = (p, re) => re.test(read(p));
 ok(has('lawdb-map.js', /f\.featured \? 0 : 10/) && has('suggest.js', /\(b\.featured\?1:0\)-\(a\.featured\?1:0\)/) && has('find-lawyers.html', /Featured Partners for this case type/), 'Featured firms really are ranked first in results and in the search box, with a Featured Partners strip on the Find page');
-ok(has('src/routes/firm-page.js', /ORDER BY featured DESC/) && has('src/routes/story-page.js', /ORDER BY featured DESC/), 'Featured firms really are listed first among nearby firms');
+ok(has('src/routes/firm-page.js', /\(featured = 1 AND \$\{FIRST_SQL\}\) DESC, featured DESC/) && has('src/routes/story-page.js', /ORDER BY featured DESC/), 'Featured firms really are listed first among nearby firms');
 ok(has('src/lib/firm-edit.js', /customizing = admin \|\| !!firm\.featured/) && has('src/lib/images.js', /!admin && !setup && !firm\.featured/) && has('src/lib/images.js', /setup && kind === 'photo'/), 'customizing the page (booking link, second enquiry email, logo, cover, photos) really is Featured-only for owners (the one exception: the logo and cover given while adding a new firm)');
 ok(!/about: '|blurb: '/.test(read('src/lib/firm-edit.js').match(/const CUSTOMIZING = \{[^}]*\}/)[0]), 'writing the description and tagline is open to a Basic owner (not in the Featured-only list)');
 ok(has('src/lib/leads.js', /export async function isFeatured/) && has('src/routes/account.js', /Exporting enquiries is a Featured benefit/), 'the enquiries dashboard and export really are Featured-only');

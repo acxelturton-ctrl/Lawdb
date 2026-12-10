@@ -6,6 +6,7 @@
 //   node scripts/build-case-pages.mjs          rewrites the pages and the cards
 //   node scripts/build-case-pages.mjs --check  fails if anything is out of date
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { loadSiteFirms } from './lib/site-firms.mjs';
 
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(readFileSync('data/case-types.json', 'utf8'));
@@ -15,6 +16,7 @@ const SITE = 'https://lawdb.ca';
 const PROVINCES = [['ontario', 'Ontario'], ['quebec', 'Quebec'], ['british-columbia', 'British Columbia'], ['alberta', 'Alberta'], ['manitoba', 'Manitoba']];
 const CODE = { ontario: 'ON', quebec: 'QC', 'british-columbia': 'BC', alberta: 'AB', manitoba: 'MB' };
 const FIRMS = JSON.parse(readFileSync('firms_data.json', 'utf8'));
+const SITE_FIRMS = loadSiteFirms(); // the firm a guide features (`spotlight`) is read from the same data the city pages use, so its rating can never differ from them
 // a province block lists at most this many cities (the cities that have a page of their own for this kind of case always count, the rest fill what is left)
 const MAX_CITIES = 24;
 
@@ -119,12 +121,39 @@ const EXTRA_CSS = `<style>
   .cg-pills a, .cg-chips a{ display:inline-block; padding:7px 13px; border:1px solid #ece6d3; border-radius:999px; background:#fffdf8; color:#2a2a2a; font:600 13.5px/1.3 Inter,sans-serif; text-decoration:none; }
   .cg-chips a{ background:#fff; }
   .cg-pills a:hover, .cg-chips a:hover{ background:#f4ecd8; border-color:#c9a050; }
+  /* the optional blocks (only a guide whose data has them): the featured firm, the market figures, the numbered steps of a closing */
+  .cg-spot{ margin:6px 0 8px; padding:22px; background:#fff; border:1px solid #e6d4a4; border-top:4px solid #c9a050; border-radius:20px; }
+  .cg-spot-tag{ display:inline-block; margin:0 0 12px; padding:5px 12px; border-radius:999px; background:#c9a050; color:#2a2a2a; font:700 11.5px/1.3 Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+  .cg-spot-head{ display:flex; align-items:center; gap:14px; margin:0 0 12px; }
+  .cg-spot-logo{ flex:none; width:72px; height:72px; padding:8px; box-sizing:border-box; background:#fff; border:2px solid #c9a050; border-radius:18px; object-fit:contain; }
+  .cg-article .cg-spot h2{ margin:0 0 4px; font-size:clamp(22px,3vw,26px); }
+  .cg-article .cg-spot h2::before{ display:none; }
+  .cg-spot-where{ margin:0; font:500 14px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-spot-rate{ display:inline-block; margin:2px 0 0; font:500 14px/1.45 Inter,sans-serif; color:#3a3a3a; }
+  .cg-spot-rate b{ font-weight:700; color:#2a2a2a; }
+  .cg-spot p{ margin:0 0 14px; }
+  .cg-spot .cg-list{ margin:0 0 16px; font-size:15.5px; line-height:1.6; }
+  .cg-spot-cta{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 12px; }
+  .cg-btn2{ display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:999px; border:2px solid #2a2a2a; background:#fff; color:#2a2a2a; font:600 15px Inter,sans-serif; text-decoration:none; }
+  .cg-btn2:hover{ border-color:#c9a050; }
+  .cg-article .cg-spot .cg-btn{ min-height:48px; font-size:15.5px; }
+  .cg-spot-note, .cg-asof, .cg-src{ margin:0; font-size:13px; line-height:1.6; color:#5f5f5f; }
+  .cg-asof{ margin:-6px 0 16px; }
+  .cg-stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
+  .cg-stat{ padding:16px 16px 14px; background:#fff; border:1px solid #ece6d3; border-radius:16px; }
+  .cg-stat b{ display:block; font:700 clamp(24px,4.4vw,30px)/1.1 'Source Serif 4',serif; color:#2a2a2a; }
+  .cg-stat span{ display:block; margin:6px 0 2px; font:600 13.5px/1.35 Inter,sans-serif; color:#2a2a2a; }
+  .cg-stat small{ display:block; font:400 12.5px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-src{ margin-top:14px; }
+  .cg-src a{ color:#c9a050; }
+  .cg-lead{ color:#2a2a2a; }
   .cg-small{ margin:0; font-size:12.5px; line-height:1.6; color:#5f5f5f; }
   .cg-small a{ color:#c9a050; }
   @media(min-width:760px){
     .cg-meta li + li::before{ content:'\\00b7'; margin-right:16px; color:#8c8c8c; }
     .cg-top{ padding-top:34px; }
     .cg-feature img{ aspect-ratio:2 / 1; }
+    .cg-stats{ grid-template-columns:repeat(4,minmax(0,1fr)); }
     .cg-layout{ padding-top:40px; }
     .cg-prov{ grid-template-columns:minmax(0,290px) minmax(0,1fr); gap:28px; align-items:center; }
     .cg-provs{ padding:4px 28px; }
@@ -142,7 +171,7 @@ function pageHtml([id, t]) {
   const pages = pagesFor(t.slug, id, t.name);
   const crumbName = `${t.name} Lawyers`;
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
-  const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url, description: t.description, dateModified: DATA.updated, isPartOf: { '@type': 'WebSite', name: 'LawDB.ca', url: `${SITE}/` } };
+  const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url, description: t.description, dateModified: t.updated || DATA.updated, isPartOf: { '@type': 'WebSite', name: 'LawDB.ca', url: `${SITE}/` } };
   const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
     { '@type': 'ListItem', position: 2, name: 'Find a lawyer', item: `${SITE}/find-lawyers` },
@@ -170,9 +199,32 @@ function pageHtml([id, t]) {
   const figure = (p) => (p ? `<figure class="cg-figure">${img(p, 'sizes="(min-width:560px) 520px, 100vw" loading="lazy"')}${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>` : '');
   const inline = figure(t.photos && t.photos.side);
   const extra = figure(t.photos && t.photos.extra); // an optional third photo, after the questions to ask
-  const words = [t.lede, t.differ, ...t.when, ...t.does, ...t.ask, ...t.faqs.flatMap((f) => [f.q, f.a])].join(' ').split(/\s+/).length;
+  // ---- the optional blocks (only a guide whose data has them; today the real estate guide)
+  const lead = (i) => (typeof i === 'string' ? esc(i) : `<strong class="cg-lead">${esc(i.lead)}</strong> ${esc(i.text)}`);
+  const leadList = (items) => `<ul class="cg-list">${items.map((i) => `<li>${lead(i)}</li>`).join('')}</ul>`;
+  const ext = (u) => `<a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.label)}</a>`;
+  let spotlight = '';
+  if (t.spotlight) {
+    const sp = t.spotlight, f = SITE_FIRMS.find((x) => x.slug === sp.slug);
+    if (!f) throw new Error(`${id}: the featured firm ${sp.slug} is not in the site's firm data`);
+    const path = `/${f.handle || f.slug}`;
+    const rate = f.rating > 0 && f.count > 0 ? `<span class="cg-spot-rate"><b>${Number(f.rating).toFixed(1)}</b> from ${Number(f.count).toLocaleString('en-CA')} Google reviews</span>` : '';
+    spotlight = `<section class="cg-spot" id="featured-firm" aria-label="${esc(sp.label)}"><span class="cg-spot-tag">${esc(sp.label)}</span>
+      <div class="cg-spot-head">${f.src ? `<img class="cg-spot-logo" src="/${esc(f.src)}" alt="${esc(f.name)} logo" width="72" height="72" loading="lazy" decoding="async">` : ''}<div><h2><a href="${path}" style="color:inherit;text-decoration:none">${esc(f.name)}</a></h2><p class="cg-spot-where">${esc(f.city)}, Ontario &middot; acts across the province</p>${rate}</div></div>
+      <p>${esc(sp.intro)}</p>${list(sp.points)}
+      <div class="cg-spot-cta"><a class="cg-btn" href="${path}">View the profile</a><a class="cg-btn2" href="${path}#contact">Request a consultation</a></div>
+      <p class="cg-spot-note">${esc(sp.note)}</p></section>`;
+  }
+  const market = t.market ? `<section id="market"><h2>${esc(t.market.heading)}</h2><p class="cg-asof">As of ${longDate(t.market.asOf)}. National figures from the Canadian Real Estate Association (CREA).</p><p>${esc(t.market.intro)}</p>
+    <div class="cg-stats">${t.market.stats.map((x) => `<div class="cg-stat"><b>${esc(x.figure)}</b><span>${esc(x.label)}</span><small>${esc(x.note)}</small></div>`).join('')}</div>
+    ${leadList(t.market.points)}<p>${esc(t.market.note)}</p><p class="cg-src">Sources: ${t.market.sources.map(ext).join('; ')}.</p></section>` : '';
+  const why = t.why ? `<section id="why"><h2>${esc(t.why.heading)}</h2><p>${esc(t.why.intro)}</p>${leadList(t.why.points)}</section>` : '';
+  const closing = t.closing ? `<section id="closing"><h2>${esc(t.closing.heading)}</h2><p>${esc(t.closing.intro)}</p>${list(t.closing.steps, 'ol')}<p>${esc(t.closing.costs)}</p></section>` : '';
+  const sectionWords = [t.market && [t.market.intro, t.market.note, ...t.market.points.map((p) => `${p.lead} ${p.text}`)], t.why && [t.why.intro, ...t.why.points.map((p) => `${p.lead} ${p.text}`)], t.closing && [t.closing.intro, ...t.closing.steps, t.closing.costs], t.spotlight && [t.spotlight.intro, ...t.spotlight.points]].filter(Boolean).flat();
+
+  const words = [t.lede, t.differ, ...t.when, ...t.does, ...t.ask, ...t.faqs.flatMap((f) => [f.q, f.a]), ...sectionWords].join(' ').split(/\s+/).length;
   const minutes = Math.max(2, Math.round(words / 200));
-  const heads = { when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
+  const heads = { ...(t.market ? { market: t.market.heading } : {}), ...(t.why ? { why: t.why.heading } : {}), when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, ...(t.closing ? { closing: t.closing.heading } : {}), rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
   const toc = Object.entries(heads).map(([k, h]) => `<li><a href="#${k}">${esc(h)}</a></li>`).join('') + `<li><a href="#where">${esc(t.name)} lawyers by province and city</a></li>`;
 
   const body = `
@@ -181,7 +233,7 @@ function pageHtml([id, t]) {
     <div class="cg-crumb"><a href="/">Home</a> &rsaquo; <a href="/find-lawyers">Find a lawyer</a> &rsaquo; ${esc(crumbName)}</div>
     <p class="cg-eyebrow">Case guide</p>
     <h1>${esc(t.h1)}</h1>
-    <ul class="cg-meta"><li>Updated ${longDate(DATA.updated)}</li><li>${minutes} min read</li><li>General information, not legal advice</li></ul>
+    <ul class="cg-meta"><li>Updated ${longDate(t.updated || DATA.updated)}</li><li>${minutes} min read</li><li>General information, not legal advice</li></ul>
   </div>
 </header>
 <div class="cg-layout">
@@ -189,11 +241,15 @@ function pageHtml([id, t]) {
     ${feature}
     <p class="cg-lede">${esc(t.lede)}</p>
     <div class="cg-cta"><a class="cg-btn" href="/find-lawyers?case=${id}">Find a ${esc(t.noun)}</a><a class="cg-jump" href="#where">Browse by province and city &darr;</a></div>
+    ${spotlight}
+    ${market}
+    ${why}
     <h2 id="when">${esc(heads.when)}</h2>
     ${list(t.when)}
     <h2 id="does">${esc(heads.does)}</h2>
     ${list(t.does)}
     ${inline}
+    ${closing}
     <section class="cg-note" id="rules"><h2>${esc(heads.rules)}</h2><p>${esc(t.differ)}</p></section>
     <h2 id="ask">${esc(heads.ask)}</h2>
     ${list(t.ask, 'ol')}

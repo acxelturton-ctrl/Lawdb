@@ -2,6 +2,7 @@
 // is cached at the edge for PUBLIC_CACHE_TTL seconds (default 60), so the database is read about once a minute per page, not once per visitor.
 // If the database cannot answer, the saved copy of the page in the site files is served instead (an emergency copy, never a second kind of page).
 import { renderFirmPage } from '../render/firm-page.js';
+import { FIRST_SQL } from '../lib/partners.js';
 import { isIndexable } from '../lib/indexing.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { getVerification, publicView } from '../lib/verification.js';
@@ -32,7 +33,7 @@ async function nearbyFirms(env, f) {
       if (!seen.has(n.slug) && out.length < 10) { seen.add(n.slug); out.push(n); }
     }
   };
-  const order = 'ORDER BY featured DESC, rating DESC, review_count DESC, name';
+  const order = `ORDER BY (featured = 1 AND ${FIRST_SQL}) DESC, featured DESC, rating DESC, review_count DESC, name`; // the owner's first partners lead the Featured firms (src/lib/partners.js)
   take((await env.DB.prepare(`SELECT ${cols} FROM firms WHERE status = 'live' AND city = ? AND province = ? AND slug != ? ${order} LIMIT 10`).bind(f.city, f.province, f.slug).all()).results);
   if (out.length < 6 && f.region) {
     take((await env.DB.prepare(`SELECT ${cols} FROM firms WHERE status = 'live' AND region = ? AND slug != ? ${order} LIMIT 10`).bind(f.region, f.slug).all()).results);

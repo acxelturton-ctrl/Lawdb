@@ -26,9 +26,19 @@ const rows7 = ['amer-ali-law', 'barbarian-law', 'blottman-legal-services', 'hamm
 
 const out = await withFeaturedFirms(page, env(rows7));
 ok(/live/.test(sqlSeen) && /featured = 1/.test(sqlSeen) && !/featured = 0/.test(sqlSeen), 'only live Featured firms are asked for');
-ok((inside(out).match(/<article class="lc">/g) || []).length === 7 && names(out).sort().join() === rows7.map((r) => r.name).sort().join(), 'every Featured firm gets a card, and only they do');
+ok((inside(out).match(/<article class="lc"[^>]*>/g) || []).length === 7 && names(out).sort().join() === rows7.map((r) => r.name).sort().join(), 'every Featured firm gets a card, and only they do');
 ok(!/<section class="top-c" id="firms" hidden/.test(out) && /<section class="top-c" id="firms" aria-labelledby/.test(out), 'the section is un-hidden once there are cards');
 ok((inside(out).match(/<span class="lc-feat">Featured<\/span>/g) || []).length === 7, 'every card says Featured');
+
+// the owner's first partners (src/lib/partners.js: Amer Ali Law) always lead; everyone else is still shuffled after them
+{
+  let always = true, restOrders = new Set();
+  for (let i = 0; i < 80; i++) { const n = names(await withFeaturedFirms(page, env(rows7))); if (n[0] !== 'AMER-ALI-LAW') always = false; restOrders.add(n.slice(1).join('|')); }
+  ok(always, 'Amer Ali Law is the first card on every build of the strip');
+  ok(restOrders.size > 10, 'the other Featured firms are still in a random order after it');
+  ok(/data-first="1"/.test(inside(await withFeaturedFirms(page, env(rows7)))) && (inside(await withFeaturedFirms(page, env(rows7))).match(/data-first="1"/g) || []).length === 1, 'only the first partner\'s card is marked data-first');
+  ok(/c=c\.filter\(function\(e\)\{return e\.hasAttribute\('data-first'\)\}\)\.concat\(/.test(readFileSync('index.html', 'utf8')), 'the in-page shuffle keeps the data-first card at the front');
+}
 
 // random order, every time
 const orders = new Set();
@@ -42,7 +52,7 @@ ok(queries === 1, 'the Featured firms are read fresh each time the page is built
 // too many Featured firms: a bounded page, a random subset each time
 const many = Array.from({ length: 50 }, (_, i) => FEATURED(`firm-${i}`));
 const big = await withFeaturedFirms(page, env(many));
-ok((inside(big).match(/<article class="lc">/g) || []).length === MAX_CARDS && SHOWN === 12, `with 50 Featured firms the page carries ${MAX_CARDS} cards (a random ${MAX_CARDS}), and the browser shows ${SHOWN}`);
+ok((inside(big).match(/<article class="lc"[^>]*>/g) || []).length === MAX_CARDS && SHOWN === 12, `with 50 Featured firms the page carries ${MAX_CARDS} cards (a random ${MAX_CARDS}), and the browser shows ${SHOWN}`);
 
 // nothing to show: the strip stays hidden and empty, the page is untouched
 ok(await withFeaturedFirms(page, env([])) === page, 'with no Featured firm the section stays hidden');
@@ -62,14 +72,15 @@ ok(/href="tel:6136701700"/.test(homeFirmCard({ slug: 'd', handle: 'd', name: 'D'
 // ---- the shuffle in the browser: the few lines in index.html, run against a pretend page
 const script = (index.match(/<script>(\(function\(\)\{var t=document\.querySelector\('#firms \.top-track'\)[\s\S]*?)<\/script>/) || [, ''])[1];
 ok(script.length > 50, 'index.html carries the shuffle script right after the section');
-const run = (count) => {
-  const cards = Array.from({ length: count }, (_, i) => ({ className: 'lc', id: i, parentNode: null }));
+const run = (count, firstId = -1) => {
+  const cards = Array.from({ length: count }, (_, i) => ({ className: 'lc', id: i, parentNode: null, hasAttribute(n) { return n === 'data-first' && this.id === firstId; } }));
   const track = { children: [...cards], scrollLeft: 99, appendChild(e) { this.children = this.children.filter((x) => x !== e); this.children.push(e); }, removeChild(e) { this.children = this.children.filter((x) => x !== e); } };
   for (const c of cards) c.parentNode = track;
   vm.runInNewContext(script, { document: { querySelector: (q) => (q === '#firms .top-track' ? track : null) }, Math });
   return { ids: track.children.map((c) => c.id), scrollLeft: track.scrollLeft };
 };
 const a = run(7);
+{ let lead = true; for (let i = 0; i < 80; i++) { if (run(7, 3).ids[0] !== 3 || run(30, 17).ids[0] !== 17) lead = false; } ok(lead, 'in the browser the card marked data-first stays first, with 7 cards and with 30'); }
 ok(a.ids.length === 7 && [...a.ids].sort().join() === '0,1,2,3,4,5,6' && a.scrollLeft === 0, 'in the browser all seven cards stay, shuffled, and the strip starts at its left end');
 const seenOrders = new Set(); for (let i = 0; i < 60; i++) seenOrders.add(run(7).ids.join());
 ok(seenOrders.size >= 20, `the browser shuffles differently each time it opens the page (${seenOrders.size} orders in 60)`);

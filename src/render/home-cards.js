@@ -15,7 +15,7 @@ export function homeFirmCard(f) {
   const tel = f.phone ? '<a class="lc-call" href="tel:' + esc(String(f.phone).replace(/[^+\d]/g, '')) + '">Call now</a>' : '';
   const rated = Number(f.rating) > 0 && Number(f.count) > 0;
   const place = [f.city, PROVINCES[f.province] || f.province].filter(Boolean).join(', ');
-  return '<article class="lc">' +
+  return '<article class="lc"' + (f.first ? ' data-first="1"' : '') + '>' +
     '<a class="lc-media" href="' + href + '" tabindex="-1" aria-hidden="true">' + (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '') + '<span class="lc-feat">Featured</span>' +
     (logo ? '<span class="lc-logo"><img src="' + esc(logo) + '" alt="' + esc(f.name) + ' logo" loading="lazy"></span>' : '') + '</a>' +
     '<div class="lc-body">' +

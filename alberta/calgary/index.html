@@ -1115,6 +1115,7 @@ function showResults(skipScroll){
       return b.rating - a.rating;
     });
   const featuredMatches = firms.filter(f => f.featured && inProvince(f) && (!selectedRegion || f.region === selectedRegion) && (!selectedCase || f.caseTypes.includes(selectedCase)));
+  featuredMatches.sort(function(a,b){return (b.first?1:0)-(a.first?1:0);}); // partners first (src/lib/partners.js)
   currentFeatured = featuredMatches;
 
   document.getElementById('matchCount').textContent = `${regional.length + featuredMatches.length} firm${(regional.length+featuredMatches.length)===1?'':'s'} shown`;

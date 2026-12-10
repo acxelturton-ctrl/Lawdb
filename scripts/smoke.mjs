@@ -288,7 +288,10 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   // Who is Featured in the real data: only Barbarian Law and Blottman Legal Services (they have a commission arrangement with LawDB)
   const dbPage = (await getRaw(await firmAt('daniel-brown-law-llp'))).text;
   ok(!dbPage.includes('class="guide"') && !dbPage.includes('Featured on LawDB') && !dbPage.includes('Verified LawDB Featured firm') && dbPage.includes('Basic listing'), 'a firm taken off Featured (Daniel Brown Law LLP) now reads and behaves as a Basic listing');
-  ok((await getRaw(await firmAt('blottman-legal-services'))).text.includes('Featured on LawDB') && (await getRaw(await firmAt('barbarian-law'))).text.includes('Featured on LawDB'), 'Blottman Legal Services and Barbarian Law are still Featured');
+  {
+    const feat = [(await getRaw(await firmAt('blottman-legal-services'))).text, (await getRaw(await firmAt('barbarian-law'))).text];
+    ok(feat.every((h) => /<details class="li-badge"><summary title="Featured on LawDB"/.test(h) && /<div class="li-badge-pop" role="status"><p class="bp-line">Featured on LawDB<\/p>/.test(h) && !h.includes('pf-feat') && !/<span[^>]*>Featured on LawDB<\/span>/.test(h)), 'Blottman Legal Services and Barbarian Law are still Featured: the LawDB logo on the cover says Featured on LawDB when tapped, and there is no text tag');
+  }
   // Many tests below need one Featured firm that is in Toronto (the News badge, Featured-only News, a firm Featured by hand before it paid,
   // the follow suggestions). Daniel Brown Law LLP is that fixture: it is switched on here, as an admin would, and the tests below rely on it.
   ok((await call('PATCH', '/api/admin/firms/daniel-brown-law-llp', { featured: true })).status === 200, 'test setup: Daniel Brown Law LLP is made Featured for the tests below');
@@ -677,7 +680,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const vDo = await call('PUT', '/api/admin/firms/achkar-law/verification', { registrant: 'Marie Achkar', checks: { identity: true, registration: true, office: false }, note: 'found in the directory' });
   ok(vDo.status === 200 && vDo.data.status === 'verified' && vDo.data.checked.registration === true && vDo.data.checked.office === false && vDo.data.verifiedAt, 'the admin records the checks and verifies the firm');
   const vPage = await getRaw(await firmAt('achkar-law'));
-  ok(vPage.text.includes('class="li-badge" href="#verified"') && !vPage.text.includes('pf-chip') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lsodirectory.lso.ca/en-US/')
+  ok(/<details class="li-badge">[^]*?<a href="#verified"[^>]*>Verified by LawDB<\/a>/.test(vPage.text) && !vPage.text.includes('pf-chip') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lsodirectory.lso.ca/en-US/')
     && vPage.text.includes('The person who manages this profile is who they say they are') && !vPage.text.includes('The office address and phone number match') && vPage.text.includes('It is not an endorsement'), 'the page shows the gold LawDB badge, what was checked, the law society link and that it is not an endorsement');
   ok(!vPage.text.includes('Marie Achkar') && !vPage.text.includes('P99999') && !vPage.text.includes('found in the directory') && !(await getRaw('/api/firms/achkar-law')).text.includes('P99999') && !(await getRaw('/firms_data.json')).text.includes('P99999'), 'the name, the number and the admin\'s note are nowhere on the public page or in the public data');
   const vAuditDo = (await call('GET', '/api/admin/audit?limit=200')).data.entries;

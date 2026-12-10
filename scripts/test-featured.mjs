@@ -16,7 +16,7 @@ ok(batchFeatured.length === 0, 'no firm from the added batches is Featured');
 // the profile pages
 for (const slug of KEEP) {
   const t = readFileSync(`firms/${slug}.html`, 'utf8');
-  ok(t.includes('Featured on LawDB') && t.includes('li-tick" title="Verified LawDB Featured firm"'), `${slug}: the page still says Featured`);
+  ok(t.includes('li-tick" title="Verified LawDB Featured firm"'), `${slug}: the saved page still carries the Featured tick (the live page says Featured when the LawDB logo on the cover is tapped: scripts/smoke.mjs)`);
 }
 for (const slug of [...DROPPED, 'gupta-law-firm']) {
   const t = readFileSync(`firms/${slug}.html`, 'utf8');

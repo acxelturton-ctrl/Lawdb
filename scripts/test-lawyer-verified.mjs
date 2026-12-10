@@ -91,11 +91,18 @@ ok(/verified/.test(sqlSeen) && dir.byFirm.get('firm-x') && dir.byFirm.get('firm-
 // ---- the gold badge on the cover
 const cover = (managed, verified = null) => renderFirmPage({ firm: { ...record(), about: 'x '.repeat(60), heroImage: 'images/hero/x.webp' }, managed, verified });
 const withBadge = cover(true), without = cover(false);
-ok(/<div class="li-cover">[^]*?class="li-badge" role="img"[^]*?logo-icon\.svg[^]*?<\/div>/.test(withBadge) && withBadge.includes('Managed by the firm: this profile is run by the firm itself'), 'a firm managed by its own people has the LawDB mark in a gold ring in the cover\'s corner, and says what it means');
+ok(/<div class="li-cover">[^]*?<details class="li-badge"><summary title="Managed by the firm"[^]*?logo-icon\.svg[^]*?<p class="bp-line" title="This profile is run by the firm itself[^>]*>Managed by the firm<\/p>/.test(withBadge), 'a firm managed by its own people has the LawDB mark in the cover\'s corner, and tapping it says Managed by the firm');
 ok(!without.includes('li-badge"'), 'a firm nobody manages has no badge');
 const vf = { at: '2026-12-01', society: { code: 'ON', name: 'Law Society of Ontario', directory: 'https://lsodirectory.lso.ca/en-US/' }, checked: { identity: true, registration: true, office: true } };
 const both = cover(true, vf);
-ok(/<a class="li-badge" href="#verified"/.test(both) && both.includes('Verified by LawDB: managed by the firm'), 'a managed firm that also has the law society check says Verified by LawDB, and the badge leads to the box');
+ok(/<summary title="Verified by LawDB"/.test(both) && /<a href="#verified"[^>]*>Verified by LawDB<\/a>/.test(both) && /Managed by the firm<\/p>/.test(both), 'a managed firm that also has the law society check says both when the badge is tapped, and Verified by LawDB leads to the box');
+// a Featured firm: the badge says Featured on LawDB when tapped, and the old text tag is gone
+const featuredCover = (managed = false, verified = null) => renderFirmPage({ firm: { ...record(), featured: true, about: 'x '.repeat(60), heroImage: 'images/hero/x.webp' }, managed, verified });
+const feat = featuredCover(), featAll = featuredCover(true, vf);
+ok(/<summary title="Featured on LawDB" aria-label="Featured on LawDB: tap for details"/.test(feat) && /<div class="li-badge-pop" role="status"><p class="bp-line">Featured on LawDB<\/p><\/div>/.test(feat), 'a Featured firm has the LawDB logo in the cover\'s corner, and tapping it says Featured on LawDB');
+ok(!feat.includes('pf-feat') && !/<span[^>]*>Featured on LawDB<\/span>/.test(feat) && !featAll.includes('pf-feat'), 'a Featured firm no longer has the "Featured on LawDB" text tag on its profile');
+ok(/Featured on LawDB<\/p><p class="bp-line"><a href="#verified"[^>]*>Verified by LawDB<\/a><\/p><p class="bp-line"[^>]*>Managed by the firm<\/p>/.test(featAll), 'a Featured, verified, managed firm lists all three in the box, Featured first');
+ok(/<script>\(function\(\)\{var d=document\.querySelector\('details\.li-badge'\)/.test(feat) && !/details\.li-badge/.test(without), 'the script that closes the box on an outside tap is only on a page that has the badge');
 const css = readFileSync(new URL('../site.css', import.meta.url), 'utf8');
 ok(/\.li-badge\{[^}]*position:\s*absolute[^}]*top:12px[^}]*right:12px/.test(css) && !/\.li-badge\{[^}]*(border|background|border-radius)/.test(css), 'the badge sits at the top right of the cover as the bare logo, with no circle around it');
 

@@ -85,21 +85,26 @@ function logoSpan(f) {
 // Which part of a picture the banner shows, e.g. "center 25%" (default: the middle).
 const coverPos = (p) => (/^(?:center|\d{1,3}%)(?: (?:center|top|bottom|\d{1,3}%))?$/.test(p || '') ? p : 'center');
 
-// The LawDB mark in a gold ring at the top right of the cover, on a firm that is managed by its own people: someone from the firm has an approved LawDB account for it (the admin approves each one).
-// Like the tick on other sites, it says "this profile is run by the firm itself". It is a different thing from "Verified by LawDB" (a lawyer checked against the law society): when the firm also has
-// that check, the badge says so and links to the box. managed: null (no badge) or { verified }.
-function managedBadge(m) {
-  if (!m) return '';
-  const tip = m.verified
-    ? (m.managed ? 'Verified by LawDB: managed by the firm, and a lawyer of the firm was checked against the law society' : 'Verified by LawDB: a lawyer of the firm was checked against the law society')
-    : 'Managed by the firm: this profile is run by the firm itself through its LawDB account';
+// The LawDB mark at the top right of the cover (the owner's order, December 2026: it replaces the "Featured on LawDB" text on a Featured firm's profile). Tap or click it and a small
+// box says what it stands for: "Featured on LawDB" for a Featured firm, "Verified by LawDB" (a lawyer of the firm was checked against the law society; links to the box) and "Managed by
+// the firm" (someone from the firm has an approved LawDB account for it). It is a <details>, so it opens and closes with no script (BADGE_JS only closes it on an outside tap or Escape).
+// b: null (no badge) or { featured, managed, verified }.
+function statusBadge(b) {
+  if (!b || !(b.featured || b.managed || b.verified)) return '';
+  const label = b.featured ? 'Featured on LawDB' : b.verified ? 'Verified by LawDB' : 'Managed by the firm';
+  const lines = [
+    b.featured ? '<p class="bp-line">Featured on LawDB</p>' : '',
+    b.verified ? '<p class="bp-line"><a href="#verified" title="A lawyer of the firm was checked against the law society">Verified by LawDB</a></p>' : '',
+    b.managed ? '<p class="bp-line" title="This profile is run by the firm itself through its LawDB account">Managed by the firm</p>' : '',
+  ].join('');
   const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
-  return m.verified ? `<a class="li-badge" href="#verified" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</a>` : `<span class="li-badge" role="img" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</span>`;
+  return `<details class="li-badge"><summary title="${label}" aria-label="${label}: tap for details">${logo}</summary><div class="li-badge-pop" role="status">${lines}</div></details>`;
 }
-function coverDiv(f, managed = null) {
+const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
+function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${managedBadge(managed)}</div>`;
-  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.province)}</span>${managedBadge(managed)}</div>`;
+  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${statusBadge(badge)}</div>`;
+  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.province)}</span>${statusBadge(badge)}</div>`;
 }
 
 function carouselCard(n) {
@@ -684,9 +689,9 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     '</div>';
 
   const card =
-    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, managed || verified ? { managed: !!managed, verified: !!verified } : null)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
+    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, { featured: !!f.featured, managed: !!managed, verified: !!verified })}\n      <div class="li-body">\n        ${logoSpan(f)}\n` +
     `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n` +
-    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>`;
+    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>${f.featured || managed || verified ? BADGE_JS : ''}`;
 
   const aboutHtml = about ? `\n    <div class="article">${esc(about).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
   // The Profiles box (the firm's social icons) sits right under the description; a firm without one still has it where the description would be.

@@ -180,20 +180,20 @@ function practiceHtml(f, cards) {
 }
 
 // Two things a visitor wants to know before calling: is the firm taking new clients, and does it do consultations online. Both are set by the firm's owner.
-const CHIPS_CSS = '<style>.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid #e6d4a4;border-radius:999px;background:#f4ecd8;color:#2a2a2a;font-size:13px;font-weight:600;line-height:1.4}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#2a2a2a;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
+const CHIPS_CSS = '<style>/* the status chips are the same pill as the icon row under them (.pf-mi in site.css): one size, one border, one gap (8px) between every pill, across and down */.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid #ece6d3;border-radius:999px;background:#fffdf8;color:#3a3a3a;font:500 13.5px/1.35 Inter,system-ui,sans-serif;box-sizing:border-box}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#c9a050;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function chipsHtml(f, v) {
   const chips = [];
   if (v) chips.push(`<li class="pf-chip is-verified">${TICK_SVG}<a href="#verified">Verified by LawDB</a></li>`);
   if (Object.hasOwn(AVAILABILITY, f.availability)) chips.push(`<li class="pf-chip is-${f.availability}"><i aria-hidden="true"></i>${esc(AVAILABILITY[f.availability])}</li>`);
-  if (f.virtual === true) chips.push('<li class="pf-chip">Virtual consultations available</li>');
+  if (f.virtual === true) chips.push('<li class="pf-chip"><i aria-hidden="true"></i>Virtual consultations available</li>');
   return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
 }
 
 // "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
 // directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
 // endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}' +
+const VERIFIED_CSS = '<style>.pf-chip.is-verified svg{width:16px;height:16px;flex:none;color:#c9a050}.pf-chip a{color:inherit;text-decoration:none}' +
   '.verified{position:relative;margin:24px 0;padding:24px 24px 20px;border:1px solid #e6d4a4;border-top:4px solid #c9a050;border-radius:20px;background:#fff;color:#2a2a2a;box-shadow:0 18px 40px -30px rgba(42,42,42,.4)}' +
   '.vf-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.vf-badge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f4ecd8;border:1.5px solid #c9a050;color:#2a2a2a}.vf-badge svg{width:26px;height:26px}' +
   '.verified h2{margin:0;font-size:22px;line-height:1.2}.verified p.vf-when{display:inline-block;margin:6px 0 0;padding:3px 11px;border-radius:999px;background:#f7f1e0;border:1px solid #ece6d3;color:#5f5f5f;font-size:12.5px;font-weight:600;line-height:1.5}' +

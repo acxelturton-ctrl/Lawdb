@@ -52,6 +52,16 @@ ok(av && JSON.stringify(eval(`(${av[1]})`)) === JSON.stringify(AVAILABILITY), "t
 // the page's chips and the plan table row exist
 const page = readFileSync('src/render/firm-page.js', 'utf8');
 ok(/function chipsHtml/.test(page) && /Object\.hasOwn\(AVAILABILITY, f\.availability\)/.test(page) && /Virtual consultations available/.test(page), 'the firm page shows availability and virtual consultations');
+// every pill in a profile's header (the status chips and the icon row) is one style: same size, border, colour and an 8px gap across and down
+const css = readFileSync('site.css', 'utf8');
+const chipRule = (page.match(/\.pf-chip\{([^}]*)\}/) || [])[1] || '';
+const miRule = (css.match(/body\.pg-msp \.pf-card \.pf-mi\{([^}]*)\}/) || [])[1] || '';
+const norm = (x) => x.replace(/\s+/g, '');
+const same = (prop) => { const a = new RegExp(prop + ':([^;]+)').exec(norm(chipRule)), b = new RegExp(prop + ':([^;]+)').exec(norm(miRule)); return !!a && !!b && a[1] === b[1]; };
+ok(same('padding') && same('border-radius') && same('background') && /border:1px solid #ece6d3/.test(chipRule) && /border:1px solid #ece6d3/.test(miRule), 'status chips and icon pills share padding, radius, fill and border');
+ok(/\.pf-chip\{[^}]*font:500 13\.5px\/1\.35/.test(page) && /\.pf-mi\{[^}]*font:500 13\.5px\/1\.35/.test(css), 'status chips and icon pills share one font size and weight');
+ok(/\.pf-chips\{[^}]*gap:8px;margin:10px 0 8px/.test(page) && /body\.pg-msp \.pf-card \.pf-meta\{\s*gap:\s*8px/.test(css), 'the gap between and under the pills is 8px everywhere');
+ok(!/\.pf-chip\.is-verified\{[^}]*background:#2a2a2a/.test(page), 'the Verified chip is not a black pill');
 ok(/strength/.test(readFileSync('src/routes/account.js', 'utf8')) && /strength/.test(readFileSync('src/routes/admin.js', 'utf8')), 'the owner and admin endpoints return the strength');
 
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }

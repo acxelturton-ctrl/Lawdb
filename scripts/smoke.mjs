@@ -1063,7 +1063,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const handleToSlug = Object.fromEntries(Object.entries(loadHandles()).map(([slug, h]) => [h, slug])); // the cards link to /<handle>
   const stripSlugs = [...stripOf(homeRes.text).matchAll(/<h3><a href="\/([^"]+)"/g)].map((m) => handleToSlug[m[1]] || m[1]);
   const featuredNow = JSON.parse((await getRaw('/firms_data.json')).text).filter((f) => f.featured).map((f) => f.slug);
-  ok(featuredNow.length > 0 && stripSlugs.length === Math.min(featuredNow.length, 36) && new Set(stripSlugs).size === stripSlugs.length && stripSlugs.every((x) => featuredNow.includes(x)), `the home page strip holds exactly the Featured firms and nobody else (${stripSlugs.length} of ${featuredNow.length})`);
+  const missing = featuredNow.filter((x) => !stripSlugs.includes(x)), extra = stripSlugs.filter((x) => !featuredNow.includes(x));
+  ok(featuredNow.length > 0 && missing.length === 0 && extra.length === 0 && new Set(stripSlugs).size === stripSlugs.length, `the home page strip holds exactly the Featured firms and nobody else (on the strip: ${stripSlugs.join(', ')}; Featured now: ${featuredNow.join(', ')}; missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
   ok(homeRes.headers.get('x-lawdb-home-strip') === 'featured' && !/<section class="top-c" id="firms" hidden/.test(homeRes.text) && /<h2 id="topH">Featured law firms<\/h2>/.test(homeRes.text), 'the section is shown, called Featured law firms');
   ok((stripOf(homeRes.text).match(/<span class="lc-feat">Featured<\/span>/g) || []).length === stripSlugs.length && stripOf(homeRes.text).includes('class="lc-call"'), 'every card is labelled Featured and carries the Call button');
   const home = await getRaw('/');

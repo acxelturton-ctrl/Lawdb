@@ -9,10 +9,6 @@
 import { homeFirmCard } from '../render/home-cards.js';
 
 export const SHOWN = 12, MAX_CARDS = 36;
-const TTL = 5 * 60 * 1000; // a newly Featured firm is on the strip within five minutes of the page cache refreshing
-
-let memo = null; // { at, firms } kept by each server, so the database is asked once in a while, not once a visit
-export const resetFeaturedMemo = () => { memo = null; };
 
 export function shuffle(list) {
   const a = [...list];
@@ -21,8 +17,8 @@ export function shuffle(list) {
 }
 
 // The live Featured firms, as card data.
-export async function featuredFirms(env, now = Date.now()) {
-  if (memo && now - memo.at < TTL) return memo.firms;
+// Asked each time the page is built; the page itself is kept in the Worker's cache (src/routes/dynamic.js), so that is once per cache refresh, and a firm that becomes Featured is on the strip then.
+export async function featuredFirms(env) {
   const { results } = await env.DB.prepare("SELECT slug, handle, name, city, province, rating, review_count AS count, data FROM firms WHERE status = 'live' AND featured = 1 ORDER BY name LIMIT 100").all();
   const firms = [];
   for (const r of results) {
@@ -30,7 +26,6 @@ export async function featuredFirms(env, now = Date.now()) {
     if (!r.name) continue;
     firms.push({ slug: r.slug, handle: r.handle || d.handle, name: r.name, city: r.city, province: r.province, rating: r.rating, count: r.count, tags: d.tags, phone: d.phone, src: d.type === 'logo' ? d.src : '', heroImage: d.heroImage });
   }
-  memo = { at: now, firms };
   return firms;
 }
 

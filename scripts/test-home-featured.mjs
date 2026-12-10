@@ -2,7 +2,7 @@
 //   node scripts/test-home-featured.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { withFeaturedFirms, featuredFirms, shuffle, resetFeaturedMemo, SHOWN, MAX_CARDS } from '../src/routes/home-firms.js';
+import { withFeaturedFirms, shuffle, SHOWN, MAX_CARDS } from '../src/routes/home-firms.js';
 import { homeFirmCard } from '../src/render/home-cards.js';
 
 let bad = 0;
@@ -24,7 +24,6 @@ const inside = (html) => (html.match(/<!--featured-firms-->([\s\S]*)<!--\/featur
 const names = (html) => [...html.matchAll(/<h3><a href="\/[^"]+">([^<]+)<\/a><\/h3>/g)].map((m) => m[1]);
 const rows7 = ['amer-ali-law', 'barbarian-law', 'blottman-legal-services', 'hammerco', 'jindal', 'nelligan-law', 'nutakor-law'].map((s) => FEATURED(s));
 
-resetFeaturedMemo();
 const out = await withFeaturedFirms(page, env(rows7));
 ok(/live/.test(sqlSeen) && /featured = 1/.test(sqlSeen) && !/featured = 0/.test(sqlSeen), 'only live Featured firms are asked for');
 ok((inside(out).match(/<article class="lc">/g) || []).length === 7 && names(out).sort().join() === rows7.map((r) => r.name).sort().join(), 'every Featured firm gets a card, and only they do');
@@ -32,32 +31,27 @@ ok(!/<section class="top-c" id="firms" hidden/.test(out) && /<section class="top
 ok((inside(out).match(/<span class="lc-feat">Featured<\/span>/g) || []).length === 7, 'every card says Featured');
 
 // random order, every time
-resetFeaturedMemo();
 const orders = new Set();
 for (let i = 0; i < 60; i++) orders.add(names(await withFeaturedFirms(page, env(rows7))).join('|'));
 ok(orders.size >= 20 && [...orders].every((o) => o.split('|').length === 7), `the order is different on almost every render (${orders.size} different orders in 60 renders of 7 firms), always the same seven firms`);
 const first = {}; for (let i = 0; i < 700; i++) { const f = shuffle(['a', 'b', 'c', 'd', 'e', 'f', 'g'])[0]; first[f] = (first[f] || 0) + 1; }
 ok(Object.keys(first).length === 7 && Math.min(...Object.values(first)) > 50, 'every firm comes first about as often as any other (no firm is favoured)');
-resetFeaturedMemo(); queries = 0; await withFeaturedFirms(page, env(rows7)); await withFeaturedFirms(page, env(rows7)); await withFeaturedFirms(page, env(rows7));
-ok(queries === 1, `the database is asked once for many renders (${queries} query)`);
+queries = 0; await withFeaturedFirms(page, env(rows7));
+ok(queries === 1, 'the Featured firms are read fresh each time the page is built: a firm that just became Featured is on it (the page cache decides how often that is)');
 
 // too many Featured firms: a bounded page, a random subset each time
-resetFeaturedMemo();
 const many = Array.from({ length: 50 }, (_, i) => FEATURED(`firm-${i}`));
 const big = await withFeaturedFirms(page, env(many));
 ok((inside(big).match(/<article class="lc">/g) || []).length === MAX_CARDS && SHOWN === 12, `with 50 Featured firms the page carries ${MAX_CARDS} cards (a random ${MAX_CARDS}), and the browser shows ${SHOWN}`);
 
 // nothing to show: the strip stays hidden and empty, the page is untouched
-resetFeaturedMemo();
 ok(await withFeaturedFirms(page, env([])) === page, 'with no Featured firm the section stays hidden');
 ok(await withFeaturedFirms('<html>no markers</html>', env(rows7)) === '<html>no markers</html>', 'a page without the markers is left alone');
-resetFeaturedMemo();
 let threw = false; try { await withFeaturedFirms(page, { DB: { prepare: () => ({ all: async () => { throw new Error('database down'); } }) } }); } catch { threw = true; }
 ok(threw, 'a database error is raised to the caller (src/routes/dynamic.js catches it and serves the page with the strip hidden)');
 ok(/try \{ live = await withFeaturedFirms\(live, env\); \} catch/.test(readFileSync('src/routes/dynamic.js', 'utf8')), 'the page route catches that error: the home page never fails because of the strip');
 
 // ---- one card
-resetFeaturedMemo();
 const rated = homeFirmCard({ slug: 'a-law', handle: 'alaw', name: 'A Law', city: 'Ottawa', province: 'ON', rating: 4.9, count: 120, tags: ['Immigration'], phone: '+13436335997', src: 'images/logos/a.png', heroImage: 'images/hero/a.webp' });
 ok(/href="\/alaw"/.test(rated) && /<img src="\/images\/hero\/a\.webp"/.test(rated) && /<img src="\/images\/logos\/a\.png" alt="A Law logo"/.test(rated) && /&#9733; 4\.9<\/b> from 120 Google reviews/.test(rated) && /Ottawa, Ontario/.test(rated) && /\(343\) 633-5997/.test(rated) && /href="tel:\+13436335997"/.test(rated) && /lc-cat">Immigration/.test(rated), 'a card has the cover, the logo, the rating, the place, the phone and the Call button');
 const bare = homeFirmCard({ slug: 'b-law', handle: 'blaw', name: 'B <b>Law</b>', city: 'Cambridge', province: 'ON', rating: 0, count: 0 });

@@ -14,7 +14,7 @@ if (LAWDB_RATINGS) {
 } else {
   ok(!html.includes('data-lawdb-rating') && !html.includes('pf-lrate') && !html.includes('Rate this firm') && !html.includes('pf-rate-slot') && !html.includes('data-slot="rate"'), 'a firm page has no "Rate this firm on LawDB" link and no member-ratings slot');
   ok(html.includes('<b>4.9</b> from 30 Google reviews'), 'and the Google rating is still there: 4.9 from 30 Google reviews');
-  ok(html.includes('data-fcount="some-firm"'), 'and the followers count is still there');
+  ok(!html.includes('data-fcount') && !html.includes('lw-fcount'), 'and no follower count is on the page');
 }
 
 // the member's profile has its own copy of the switch (a browser script): the two must agree

@@ -631,8 +631,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(mineList && mineList.strength && mineList.strength.score === detGet.strength.score && Array.isArray(mineList.strength.todo) && mineList.strength.todo.length <= 3, "the dashboard's firm card has the strength and at most three things to do next");
   const detPage = await getRaw(await firmAt('achkar-law'));
   let detLd = null; try { detLd = JSON.parse(detPage.text.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1]); } catch {}
-  ok(detPage.text.includes('class="pf-chip is-accepting"') && detPage.text.includes('Accepting new clients') && detPage.text.includes('Virtual consultations available') && /Languages<\/dt><dd>Somali, Amharic, English/.test(detPage.text) && detLd && detLd.knowsLanguage && detLd.knowsLanguage.includes('Somali') && detLd.foundingDate === '1987', 'the page shows whether the firm takes new clients and offers virtual consultations, its languages and founding year, in the page and its structured data');
-  ok((await call('PATCH', '/api/account/firms/achkar-law', { availability: '', virtual: false, languages: [], founded: null })).status === 200 && !(await getRaw(await firmAt('achkar-law'))).text.includes('pf-chip'), 'the details can be cleared again, and the chips go');
+  ok(detPage.text.includes('<dt>Availability</dt><dd>Accepting new clients</dd>') && detPage.text.includes('<dt>Virtual consultations</dt><dd>Available</dd>') && !detPage.text.includes('pf-chip') && /Languages<\/dt><dd>Somali, Amharic, English/.test(detPage.text) && detLd && detLd.knowsLanguage && detLd.knowsLanguage.includes('Somali') && detLd.foundingDate === '1987', 'the page shows whether the firm takes new clients and offers virtual consultations, its languages and founding year, in the page and its structured data');
+  ok((await call('PATCH', '/api/account/firms/achkar-law', { availability: '', virtual: false, languages: [], founded: null })).status === 200 && !(await getRaw(await firmAt('achkar-law'))).text.includes('Accepting new clients'), 'the details can be cleared again, and the rows go');
 
   // Verified by LawDB: a Basic owner asks (free), the admin checks, the public page shows it without the name or number
   const vNone = await call('GET', '/api/account/firms/achkar-law/verification');
@@ -677,8 +677,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const vDo = await call('PUT', '/api/admin/firms/achkar-law/verification', { registrant: 'Marie Achkar', checks: { identity: true, registration: true, office: false }, note: 'found in the directory' });
   ok(vDo.status === 200 && vDo.data.status === 'verified' && vDo.data.checked.registration === true && vDo.data.checked.office === false && vDo.data.verifiedAt, 'the admin records the checks and verifies the firm');
   const vPage = await getRaw(await firmAt('achkar-law'));
-  ok(vPage.text.includes('class="pf-chip is-verified"') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lsodirectory.lso.ca/en-US/')
-    && vPage.text.includes('The person who manages this profile is who they say they are') && !vPage.text.includes('The office address and phone number match') && vPage.text.includes('It is not an endorsement'), 'the page shows the badge, what was checked, the law society link and that it is not an endorsement');
+  ok(vPage.text.includes('class="li-badge" href="#verified"') && !vPage.text.includes('pf-chip') && vPage.text.includes('id="verified"') && vPage.text.includes('Verified by LawDB') && vPage.text.includes('Law Society of Ontario') && vPage.text.includes('https://lsodirectory.lso.ca/en-US/')
+    && vPage.text.includes('The person who manages this profile is who they say they are') && !vPage.text.includes('The office address and phone number match') && vPage.text.includes('It is not an endorsement'), 'the page shows the gold LawDB badge, what was checked, the law society link and that it is not an endorsement');
   ok(!vPage.text.includes('Marie Achkar') && !vPage.text.includes('P99999') && !vPage.text.includes('found in the directory') && !(await getRaw('/api/firms/achkar-law')).text.includes('P99999') && !(await getRaw('/firms_data.json')).text.includes('P99999'), 'the name, the number and the admin\'s note are nowhere on the public page or in the public data');
   const vAuditDo = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
   ok(vAuditDo.some((e) => e.action === 'firm.verify' && e.entity_id === 'achkar-law') && vAuditDo.some((e) => e.action === 'mail.dev' && e.detail?.subject === 'Achkar Law is now Verified by LawDB'), 'the check is in the activity log and the owner is emailed');
@@ -2128,25 +2128,25 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const F = 'daniel-brown-law-llp';
     cookie = '';
     const anon = await call('GET', `/api/social/status?slugs=${F},torys-llp&posts=1`);
-    ok(anon.status === 200 && anon.data.signedIn === false && anon.data.follows[F].following === false && anon.data.follows[F].followers === 0, 'anyone can see follower counts; the status says nobody is signed in');
+    ok(anon.status === 200 && anon.data.signedIn === false && anon.data.follows[F].following === false && !('followers' in anon.data.follows[F]), 'the status says nobody is signed in, and gives out no follower count');
     ok((await call('POST', '/api/account/follow', { slug: F })).status === 401 && (await call('GET', '/api/account/feed')).status === 401 && (await call('GET', '/api/account/following')).status === 401 && (await call('POST', '/api/account/saved', { postId: 1 })).status === 401, 'following, the feed and saving need sign-in');
     as(adminJar);
     await call('PATCH', `/api/admin/firms/${F}/feed`, { enabled: true });
     as(o1.jar);
     const f1 = await call('POST', '/api/account/follow', { slug: F });
-    ok(f1.status === 200 && f1.data.following === true && f1.data.followers === 1, 'a signed-in person can follow a firm');
-    ok((await call('POST', '/api/account/follow', { slug: F })).data.followers === 1, 'following twice counts once');
+    ok(f1.status === 200 && f1.data.following === true && !('followers' in f1.data), 'a signed-in person can follow a firm (and no follower count comes back)');
+    ok((await call('POST', '/api/account/follow', { slug: F })).data.following === true && (await call('GET', '/api/account/following')).data.firms.filter((x) => x.slug === F).length === 1, 'following twice counts once');
     ok((await call('POST', '/api/account/follow', { slug: 'no-such-firm' })).status === 404 && (await call('POST', '/api/account/follow', { slug: '../x' })).status === 422 && (await call('POST', '/api/account/follow', {})).status === 422, 'unknown firms and odd names are refused');
     as(o2.jar);
-    ok((await call('POST', '/api/account/follow', { slug: 'torys-llp' })).data.followers === 1 && (await call('POST', '/api/account/follow', { slug: F })).data.followers === 2, 'a second person follows too and the count goes up');
+    ok((await call('POST', '/api/account/follow', { slug: 'torys-llp' })).data.following === true && (await call('POST', '/api/account/follow', { slug: F })).data.following === true, 'a second person follows too');
     ok((await call('GET', '/api/account/following')).data.firms.map((f) => f.slug).sort().join() === `${F},torys-llp`.split(',').sort().join(), 'each person sees their own follows');
     as(o1.jar);
     ok(isDeepStrictEqual((await call('GET', '/api/account/following')).data.firms.map((f) => f.slug), [F]), 'and not other people\'s');
     const st = await call('GET', `/api/social/status?slugs=${F},torys-llp`);
-    ok(st.data.signedIn && st.data.follows[F].following && st.data.follows[F].followers === 2 && st.data.follows['torys-llp'].following === false && st.data.follows['torys-llp'].followers === 1, 'the buttons know who follows what, and the totals');
+    ok(st.data.signedIn && st.data.follows[F].following && st.data.follows['torys-llp'].following === false && !('followers' in st.data.follows[F]) && !('followers' in st.data.follows['torys-llp']), 'the buttons know who follows what, and no totals are given out');
     const net = await call('GET', '/api/account/network');
-    ok(net.status === 200 && net.data.following.length === 1 && net.data.following[0].slug === F && net.data.following[0].followers === 2 && net.data.suggestions.length > 0 && net.data.suggestions.length <= 12 && !net.data.suggestions.some((x) => x.slug === F), 'My network lists the firms you follow and suggests others');
-    ok(net.data.suggestions[0].why === 'In Toronto' && net.data.suggestions.every((x) => x.slug && x.name && x.city && 'followers' in x), 'suggestions start with firms in the same city as one you follow');
+    ok(net.status === 200 && net.data.following.length === 1 && net.data.following[0].slug === F && !('followers' in net.data.following[0]) && net.data.suggestions.length > 0 && net.data.suggestions.length <= 12 && !net.data.suggestions.some((x) => x.slug === F), 'My network lists the firms you follow and suggests others');
+    ok(net.data.suggestions[0].why === 'In Toronto' && net.data.suggestions.every((x) => x.slug && x.name && x.city && !('followers' in x)), 'suggestions start with firms in the same city as one you follow');
     const nt = await call('GET', '/api/account/notifications');
     ok(nt.status === 200 && Number.isInteger(nt.data.unseen) && nt.data.unseen >= 0 && nt.data.unseen <= 99, 'the feed dot reads how many new stories there are');
     ok((await call('POST', '/api/account/feed/seen', {})).status === 200 && (await call('GET', '/api/account/notifications')).data.unseen === 0, 'opening the feed clears the dot');
@@ -2163,7 +2163,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     as(o1.jar);
     ok((await call('POST', '/api/account/saved', { postId: 99999999 })).status === 404 && (await call('POST', '/api/account/saved', { postId: 'x' })).status === 422, 'unknown stories and odd input are refused');
     ok((await call('DELETE', `/api/account/saved/${sid}`)).data.saved === false && (await call('GET', '/api/account/saved')).data.stories.length === 0, 'a saved story can be removed');
-    ok((await call('DELETE', `/api/account/follow/${F}`)).data.followers === 1 && (await call('GET', '/api/account/feed')).data.stories.length === 0, 'unfollowing lowers the count and empties the feed');
+    ok((await call('DELETE', `/api/account/follow/${F}`)).data.following === false && (await call('GET', '/api/account/feed')).data.stories.length === 0, 'unfollowing empties the feed');
     ok((await call('POST', '/api/account/follow', { slug: F }, { origin: 'https://evil.example' })).status === 403, 'follow actions from other sites are refused');
     cookie = '';
     const fp = await getRaw(await firmAt('torys-llp'));

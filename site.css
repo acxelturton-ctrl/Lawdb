@@ -424,7 +424,6 @@ body.pg-msp .pf-feat::before{ content:''; width:7px; height:7px; border-radius:5
 .pf-mi b{ color:#2a2a2a; font-weight:700; }
 a.pf-mi:has(b) .ic{ color:#c9a050; }
 a.pf-mi:hover{ color:#2a2a2a; text-decoration:underline; text-underline-offset:3px; }
-.pf-mi.lw-fcount:empty{ display:none; }
 body.pg-msp .pf-card .pf-meta{ gap:8px; }
 body.pg-msp .pf-card .pf-mi{ background:#fffdf8; border:1px solid #ece6d3; border-radius:999px; padding:8px 13px; color:#3a3a3a; }
 body.pg-msp .pf-card .pf-mi .ic{ color:#c9a050; }

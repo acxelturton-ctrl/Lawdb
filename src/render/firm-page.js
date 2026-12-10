@@ -90,7 +90,9 @@ const coverPos = (p) => (/^(?:center|\d{1,3}%)(?: (?:center|top|bottom|\d{1,3}%)
 // that check, the badge says so and links to the box. managed: null (no badge) or { verified }.
 function managedBadge(m) {
   if (!m) return '';
-  const tip = m.verified ? 'Verified by LawDB: managed by the firm, and a lawyer of the firm was checked against the law society' : 'Managed by the firm: this profile is run by the firm itself through its LawDB account';
+  const tip = m.verified
+    ? (m.managed ? 'Verified by LawDB: managed by the firm, and a lawyer of the firm was checked against the law society' : 'Verified by LawDB: a lawyer of the firm was checked against the law society')
+    : 'Managed by the firm: this profile is run by the firm itself through its LawDB account';
   const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
   return m.verified ? `<a class="li-badge" href="#verified" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</a>` : `<span class="li-badge" role="img" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</span>`;
 }
@@ -179,21 +181,12 @@ function practiceHtml(f, cards) {
   return `\n    <div class="pa-wrap"><h2>Practice areas</h2>${list}${grid}</div>`;
 }
 
-// Two things a visitor wants to know before calling: is the firm taking new clients, and does it do consultations online. Both are set by the firm's owner.
-const CHIPS_CSS = '<style>/* the status chips are the same pill as the icon row under them (.pf-mi in site.css): one size, one border, one gap (8px) between every pill, across and down */.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid #ece6d3;border-radius:999px;background:#fffdf8;color:#3a3a3a;font:500 13.5px/1.35 Inter,system-ui,sans-serif;box-sizing:border-box}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#c9a050;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function chipsHtml(f, v) {
-  const chips = [];
-  if (v) chips.push(`<li class="pf-chip is-verified">${TICK_SVG}<a href="#verified">Verified by LawDB</a></li>`);
-  if (Object.hasOwn(AVAILABILITY, f.availability)) chips.push(`<li class="pf-chip is-${f.availability}"><i aria-hidden="true"></i>${esc(AVAILABILITY[f.availability])}</li>`);
-  if (f.virtual === true) chips.push('<li class="pf-chip"><i aria-hidden="true"></i>Virtual consultations available</li>');
-  return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
-}
 
 // "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
 // directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
 // endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified svg{width:16px;height:16px;flex:none;color:#c9a050}.pf-chip a{color:inherit;text-decoration:none}' +
+const VERIFIED_CSS = '<style>' +
   '.verified{position:relative;margin:24px 0;padding:24px 24px 20px;border:1px solid #e6d4a4;border-top:4px solid #c9a050;border-radius:20px;background:#fff;color:#2a2a2a;box-shadow:0 18px 40px -30px rgba(42,42,42,.4)}' +
   '.vf-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.vf-badge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f4ecd8;border:1.5px solid #c9a050;color:#2a2a2a}.vf-badge svg{width:26px;height:26px}' +
   '.verified h2{margin:0;font-size:22px;line-height:1.2}.verified p.vf-when{display:inline-block;margin:6px 0 0;padding:3px 11px;border-radius:999px;background:#f7f1e0;border:1px solid #ece6d3;color:#5f5f5f;font-size:12.5px;font-weight:600;line-height:1.5}' +
@@ -305,10 +298,12 @@ const IMG_ID = /^[0-9a-f]{24}$/;
 
 // Facts the firm's own website states (see src/lib/details.js): shown as a plain list, never as claims of our own.
 function glanceHtml(f) {
-  const d = cleanDetails(f.details);
-  if (!d) return '';
+  const d = cleanDetails(f.details) || {};
   const row = (label, html) => `<dt>${label}</dt><dd>${html}</dd>`;
   const rows = [
+    num(f.rating) > 0 && num(f.count) > 0 ? row('Google rating', `<span><b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>`) : '',
+    Object.hasOwn(AVAILABILITY, f.availability) ? row('Availability', esc(AVAILABILITY[f.availability])) : '',
+    f.virtual === true ? row('Virtual consultations', 'Available') : '',
     d.founded ? row('Founded', String(d.founded)) : '',
     d.lawyers ? row('Lawyers named by the firm', `<ul>${d.lawyers.map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',
     d.languages ? row('Languages', esc(d.languages.join(', '))) : '',
@@ -627,7 +622,6 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     return tries.find((d) => d.length <= 160) || tries[2].slice(0, 160);
   };
   const desc = tab === 'overview' ? metaFromAbout(about) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
-  const rated = num(f.rating) > 0 && num(f.count) > 0;
   const title = tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : tab === 'jobs' ? `${esc(f.name)} \u2013 Jobs in ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
@@ -681,18 +675,17 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     ? ''
     : '<p class="li-meta pf-plan">Basic listing &middot; <a href="/list-your-firm">Own this firm? Get featured</a></p>';
 
-  // The icon row: where the firm is, its website, its Google rating, and how many members follow it.
+  // The icon row up top is only where the firm is and its website (the Google rating, availability and virtual consultations live in "At a glance"; the follow button is in the actions below, and no follower count is shown anywhere).
   const meta =
     `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${esc(f.city)}, ${esc(prov)}, Canada</span>` +
     (website ? `<a class="pf-mi" href="${esc(website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">${IC.link}${esc(hostOf(website))}</a>` : '') +
-    (rated ? `<span class="pf-mi">${C.ICONS.star}<b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>` : '') +
     // The LawDB member rating, apart from the Google one: the Worker's script (follow.js) fills in the average and count, or invites the first rating. Hidden for now (src/lib/features.js).
     (LAWDB_RATINGS ? `<a class="pf-mi pf-lrate" href="#rate" data-lawdb-rating="${esc(f.slug)}">${C.ICONS.star}<span>Rate this firm on LawDB</span></a>` : '') +
-    `<span class="pf-mi lw-fcount" data-fcount="${esc(f.slug)}"></span></div>`;
+    '</div>';
 
   const card =
-    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, managed ? { verified: !!verified } : null)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
-    `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n${chipsHtml(f, verified)}` +
+    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, managed || verified ? { managed: !!managed, verified: !!verified } : null)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
+    `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n` +
     `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>`;
 
   const aboutHtml = about ? `\n    <div class="article">${esc(about).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
@@ -729,7 +722,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${esc(f.name)}, ${esc(f.city)}, ${esc(f.province)}">`,
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     ...[tab === 'lawyer' ? personLd : ld, ...(collectionLd ? [collectionLd] : []), crumbLd].map((o) => `<script type="application/ld+json">\n${jsonForHtml(o)}\n</script>`),
-    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS + OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (chipsHtml(f, verified) ? CHIPS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS + OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
     '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, tab === 'overview' ? [] : tab === 'lawyers' ? [['Lawyers', null]] : tab === 'articles' ? [['Articles', null]] : tab === 'jobs' ? [['Jobs', null]] : [['Lawyers', firmPath(f, 'lawyers')], [lawyer.name, null]]) + card + tabsHtml(f, tabs, tab) + (tab === 'lawyers' ? lawyersTabHtml(f, lw, prov) : tab === 'articles' ? articlesPageHtml(f, articles, prov) : tab === 'jobs' ? jobsPageHtml(f, jobs, prov) : tab === 'lawyer' ? lawyerPageHtml(f, lw, lawyer, prov) : aboutHtml + practiceHtml(f, cards) + lawyersTeaser(f, lw) + commentsHtml(f) + overviewRest),
     carousel(f, nearby),

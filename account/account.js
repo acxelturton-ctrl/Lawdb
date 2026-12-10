@@ -646,7 +646,7 @@ function followPill(f, onChange) {
     b.disabled = true;
     try {
       const r = on ? await api('DELETE', `/api/account/follow/${encodeURIComponent(f.slug)}`) : await api('POST', '/api/account/follow', { slug: f.slug });
-      on = r.following; f.followers = r.followers; f.following = on; paint(); if (onChange) onChange(on, r);
+      on = r.following; f.following = on; paint(); if (onChange) onChange(on, r);
     } catch (err) { b.title = err.message; b.textContent = 'Try again'; setTimeout(paint, 2000); }
     b.disabled = false;
   });
@@ -656,7 +656,7 @@ function followPill(f, onChange) {
 function firmRow(f, onChange) {
   const src = logoSrc(f);
   const place = `${f.city}, ${PROVINCES[f.province] || f.province}`;
-  const facts = [f.why, f.followers ? `${f.followers.toLocaleString('en-CA')} follower${f.followers === 1 ? '' : 's'}` : '', f.rating ? `★ ${Number(f.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ');
+  const facts = [f.why, f.rating ? `★ ${Number(f.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ');
   return h('div', { class: 'nw-row' },
     h('a', { class: 'nw-ava', href: `/${f.handle || f.slug}`, 'aria-hidden': 'true', tabindex: '-1' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : initialsOf(f.name)),
     h('div', { class: 'nw-info' }, h('a', { href: `/${f.handle || f.slug}` }, h('b', null, f.name)), f.featured && h('span', { class: 'badge featured' }, 'Featured'), h('span', { class: 'muted' }, place), facts && h('span', { class: 'muted' }, facts)),

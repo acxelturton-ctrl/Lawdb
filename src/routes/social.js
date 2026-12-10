@@ -12,9 +12,6 @@ const slugsOf = (raw) => [...new Set(String(raw || '').split(',').map((s) => s.t
 const idsOf = (raw) => [...new Set(String(raw || '').split(',').map((s) => Number(s)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 60);
 const marks = (n) => Array(n).fill('?').join(',');
 
-async function followerCount(env, slug) {
-  return (await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE firm_slug = ?').bind(slug).first()).n;
-}
 
 // For the Follow and Save buttons on public pages: who is looking, which of these firms they follow and how many follow each, which of these stories they saved.
 export async function status({ request, env, url, exec }) {
@@ -40,8 +37,7 @@ async function statusBody({ request, env, url }) {
   const ids = idsOf(url.searchParams.get('posts'));
   const follows = {};
   if (slugs.length) {
-    const counts = (await env.DB.prepare(`SELECT firm_slug AS slug, COUNT(*) AS n FROM follows WHERE firm_slug IN (${marks(slugs.length)}) GROUP BY firm_slug`).bind(...slugs).all()).results;
-    for (const s of slugs) follows[s] = { followers: counts.find((c) => c.slug === s)?.n || 0, following: false };
+    for (const s of slugs) follows[s] = { following: false };
     if (user) for (const r of (await env.DB.prepare(`SELECT firm_slug FROM follows WHERE user_id = ? AND firm_slug IN (${marks(slugs.length)})`).bind(user.id, ...slugs).all()).results) follows[r.firm_slug].following = true;
   }
   const saved = {};
@@ -68,7 +64,7 @@ export async function follow({ request, env }) {
     if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE user_id = ?').bind(user.id).first()).n >= SOCIAL_LIMITS.follows) throw new HttpError(422, `You can follow up to ${SOCIAL_LIMITS.follows} firms.`);
     await env.DB.prepare('INSERT OR IGNORE INTO follows (user_id, firm_slug) VALUES (?, ?)').bind(user.id, slug).run();
   }
-  return reply({ following: true, followers: await followerCount(env, slug) });
+  return reply({ following: true });
 }
 
 export async function unfollow({ request, env, params }) {
@@ -76,13 +72,13 @@ export async function unfollow({ request, env, params }) {
   const slug = String(params.slug || '').toLowerCase();
   if (!SLUG.test(slug)) throw new HttpError(422, 'Not a firm.');
   await env.DB.prepare('DELETE FROM follows WHERE user_id = ? AND firm_slug = ?').bind(user.id, slug).run();
-  return reply({ following: false, followers: await followerCount(env, slug) });
+  return reply({ following: false });
 }
 
 export async function following({ request, env }) {
   const user = await requireUser(env, request);
   const { results } = await env.DB.prepare(
-    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
+    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured
      FROM follows w JOIN firms f ON f.slug = w.firm_slug AND f.status = 'live' WHERE w.user_id = ? ORDER BY w.created_at DESC, f.name`
   ).bind(user.id).all();
   return reply({ firms: results.map((r) => ({ ...r, featured: !!r.featured })) });
@@ -139,12 +135,12 @@ export async function unsave({ request, env, params }) {
 
 // ---- My network: who you follow, who you might follow next, and whether the firms you follow have posted anything new.
 const LOGO = "json_extract(f.data, '$.src')";
-const cardOf = (r, extra = {}) => ({ slug: r.slug, handle: r.handle || '', name: r.name, city: r.city, province: r.province, featured: !!r.featured, followers: r.followers, rating: r.rating, reviews: r.reviews, logo: r.logo || '', ...extra });
+const cardOf = (r, extra = {}) => ({ slug: r.slug, handle: r.handle || '', name: r.name, city: r.city, province: r.province, featured: !!r.featured, rating: r.rating, reviews: r.reviews, logo: r.logo || '', ...extra });
 
 export async function network({ request, env }) {
   const user = await requireUser(env, request);
   const mine = (await env.DB.prepare(
-    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo, (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers
+    `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo
      FROM follows w JOIN firms f ON f.slug = w.firm_slug AND f.status = 'live' WHERE w.user_id = ? ORDER BY w.created_at DESC, f.name LIMIT 200`
   ).bind(user.id).all()).results;
   const profile = await env.DB.prepare('SELECT city, province FROM users WHERE id = ?').bind(user.id).first();
@@ -155,7 +151,6 @@ export async function network({ request, env }) {
   // Nearer firms first (same city as something you follow or your own city, then same province), then the best rated. Paid placement does not change the order.
   const { results } = await env.DB.prepare(
     `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo,
-       (SELECT COUNT(*) FROM follows x WHERE x.firm_slug = f.slug) AS followers,
        (CASE WHEN f.city IN (${cm}) THEN 2 ELSE 0 END + CASE WHEN f.province IN (${pm}) THEN 1 ELSE 0 END) AS near
      FROM firms f WHERE f.status = 'live' AND f.slug NOT IN (SELECT firm_slug FROM follows WHERE user_id = ?)
      ORDER BY near DESC, COALESCE(f.review_count, 0) >= 10 DESC, f.rating DESC, f.review_count DESC, f.name LIMIT 12`

@@ -27,7 +27,7 @@ export const FREE = {
     ['Your numbers for the last 30 days', 'Page views, visitors, clicks and enquiries as totals, with a weekly email'],
     ['Your blog posts on an Articles tab', 'Once you have three, all on a page of their own that links to your own site'],
     ['Your articles on LawDB News', 'Shown as cards'],
-    ['Followers and member ratings', 'You see how many, never who'],
+    ['Members can follow your firm', 'A Follow button on your page. You never see who follows'],
   ],
 };
 

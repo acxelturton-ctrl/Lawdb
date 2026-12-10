@@ -13,8 +13,6 @@
     '.lc .lw-fbtn{position:static;margin-left:10px;font-size:13px}' +
     '.frow .lw-fbtn{position:absolute;top:12px;right:14px;z-index:2}.fcard-actions .lw-fbtn,.ra-actions .lw-fbtn{font-size:13px}' +
     '.lw-claim{margin:10px 0 0;font:600 13.5px Inter,system-ui,sans-serif}.lw-claim a{color:#c9a050;text-decoration:underline;text-underline-offset:2px}.lw-claim a:hover{color:#2a2a2a}.lw-claimed{color:#3a3a3a}' +
-    '.lw-fcount{margin:0;font:600 13.5px Inter,system-ui,sans-serif;color:#5f5f5f}' +
-    '.lw-fline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px}.lw-fline .lw-fcount:empty{display:none}.lw-fline .lw-fcount:not(:empty)::after{content:"\\00b7";margin-left:10px;color:#8c8c8c}' +
     '.li-actions{flex-wrap:wrap}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   // The greyed-out "Book a call" button on a firm's page: tapping it opens or closes the note that says how the firm can add a booking link.
@@ -31,7 +29,7 @@
 
   function paint(root) {
     all(root, '[data-follow]').forEach(function (b) {
-      var s = state.follows[b.getAttribute('data-follow')] || { following: false, followers: 0 };
+      var s = state.follows[b.getAttribute('data-follow')] || { following: false };
       b.setAttribute('aria-pressed', s.following ? 'true' : 'false');
       var key = s.following ? 'on' : 'off';
       if (b.getAttribute('data-h') !== key) {
@@ -44,10 +42,6 @@
         } else b.textContent = '+ Follow';
       }
       b.title = s.following ? 'You follow this firm. Tap to unfollow.' : 'Follow this firm to see its new stories in your feed';
-    });
-    all(root, '[data-fcount]').forEach(function (el) {
-      var s = state.follows[el.getAttribute('data-fcount')];
-      el.textContent = s && s.followers > 0 ? s.followers.toLocaleString('en-CA') + (s.followers === 1 ? ' follower' : ' followers') : '';
     });
     all(root, '[data-save]').forEach(function (b) {
       var on = !!state.saved[b.getAttribute('data-save')];
@@ -78,7 +72,7 @@
 
   function init(root) {
     decorate(root);
-    var slugs = uniq(all(root, '[data-follow],[data-fcount]').map(function (b) { return b.getAttribute('data-follow') || b.getAttribute('data-fcount'); }));
+    var slugs = uniq(all(root, '[data-follow]').map(function (b) { return b.getAttribute('data-follow'); }));
     var ids = uniq(all(root, '[data-save]').map(function (b) { return b.getAttribute('data-save'); })).slice(0, 60);
     if (!slugs.length && !ids.length) return;
     paint(root);
@@ -175,7 +169,7 @@
     if (f) {
       var slug = b.getAttribute('data-follow'), on = (state.follows[slug] || {}).following;
       p = on ? call('DELETE', '/api/account/follow/' + encodeURIComponent(slug)) : call('POST', '/api/account/follow', { slug: slug });
-      p = p.then(function (j) { state.follows[slug] = { following: j.following, followers: j.followers }; });
+      p = p.then(function (j) { state.follows[slug] = { following: j.following }; });
     } else {
       var id = b.getAttribute('data-save'), was = state.saved[id];
       p = was ? call('DELETE', '/api/account/saved/' + encodeURIComponent(id)) : call('POST', '/api/account/saved', { postId: Number(id) });

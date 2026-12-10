@@ -11,7 +11,7 @@ const css = (js.match(/'[^']*\{[^']*\}[^']*'/g) || []).join('\n'); // the style 
 const classesIn = (text) => new Set([...text.matchAll(/\.([a-z][a-z0-9_-]*)(?=[\s,{:.>[+~)]|$)/gi)].map((m) => m[1]));
 const mine = classesIn(css);
 // the rating box (.lw-rate) is styled in site.css on purpose, to fit the new profile layout
-const SHARED = new Set(['lw-rate', 'lw-fbtn', 'lw-sbtn', 'lw-claim', 'lw-claimed', 'lw-fcount', 'lw-fline', 'lw-in', 'lw-a', 'lw-b', 'lc', 'frow', 'ic']);
+const SHARED = new Set(['lw-rate', 'lw-fbtn', 'lw-sbtn', 'lw-claim', 'lw-claimed', 'lw-in', 'lw-a', 'lw-b', 'lc', 'frow', 'ic']);
 const others = ['lw-app.css', 'site.css', 'desktop.css', 'admin/admin.css', 'admin/msp.css', 'account/shell.css'];
 let clashes = [];
 for (const f of others.filter((x) => existsSync(x))) {

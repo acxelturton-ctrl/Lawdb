@@ -16,6 +16,7 @@
 // practice there), and a page of their own is a Featured lawyer's, with a clear title and at least one fact to show. See lawyersOf for what each plan shows.
 import { checkOwnerText } from './content-rules.js';
 import { LANGUAGES } from './details.js';
+import { LAW_SOCIETIES } from './verification.js';
 
 // A picture the admin has accepted is kept on LawDB itself (R2, served at /img/lawyer/<id>), never as a link to the firm's own site, so it cannot change or
 // break later. The admin's decisions are kept in the firm's record as `lawyerPhotos` ({ <lawyer slug>: { status: 'ok', photo } or { status: 'no' } }) rather
@@ -28,6 +29,15 @@ export const STATIC_PHOTO = /^\/images\/lawyers\/[a-z0-9-]+\.(?:jpg|webp)$/;
 // confirmed, for example the lawyer whose licence LawDB checked). The rule against thin pages stays for every other firm.
 export const minLawyers = (firm) => (firm && firm.lawyersSolo === true ? 1 : MIN_FIRM_LAWYERS);
 export const MAX_LAWYERS = 120;
+
+// "Verified by LawDB" on a lawyer: the admin looked the person up in the province's public law society directory and recorded the day (src/lib/lawyer-edit.js, setLawyerVerified).
+// { at: 'YYYY-MM-DD', society: 'ON' }, or null. Only an admin can set it; a firm's own edits never touch it, so whatever arrives here that is not exactly this is dropped.
+export function cleanVerified(v) {
+  if (!v || typeof v !== 'object') return null;
+  const at = typeof v.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.at) && !Number.isNaN(Date.parse(v.at)) ? v.at : '';
+  const society = typeof v.society === 'string' && Object.prototype.hasOwnProperty.call(LAW_SOCIETIES, v.society) ? v.society : '';
+  return at && society ? { at, society } : null;
+}
 
 const NAME = /^[\p{Lu}][\p{L}'’.\-]*(?: (?:[\p{Lu}]\.?|[\p{Ll}]{1,3}|[\p{Lu}][\p{L}'’.\-]*)){1,4}$/u;
 const one = (s, max) => String(s ?? '').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -181,6 +191,7 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
     const phone = mine ? cleanPhone(l.phone) : '';
     const site = typeof l.site === 'string' && /^https:\/\/[^\s"'<>]+$/.test(l.site) ? l.site : '';
     const photo = stored_photo(l.photo);
+    const ver = cleanVerified(l.verified);
     const found = typeof l.photoFound === 'string' && /^https:\/\/[^\s"'<>]+$/.test(l.photoFound) ? l.photoFound : '';
     // a "title" that is a sentence means a testimonial or a news line was read: the person stays only when something else on record backs them up
     if (junk && !(yearOk || edu.length || langs.length || li || awards.length)) continue;
@@ -199,6 +210,7 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
       ...(stored ? (photo ? { photo, photoConfirmed: l.photoConfirmed === true } : {}) : (shown.state === 'confirmed' ? { photo: shown.url } : {})),
       ...(stored && found && photo !== found ? { photoFound: found } : {}),
       ...(mine ? { confirmed: true } : {}),
+      ...(ver ? { verified: ver } : {}),
       ...(l.featured === true ? { featured: true } : {}),
       ...(l.solo === true ? { solo: true } : {}),
       ...(l.hidden === true ? { hidden: true } : {}),
@@ -230,10 +242,13 @@ export function photoStateOf(l, d) {
 // firm pays, when the lawyer has an individual plan of their own (`solo: true`, which only billing or an admin sets): education, languages,
 // LinkedIn, the page on the firm's site, awards and achievements, and a direct phone number. The facts stay on record for a lawyer who is not (or no longer) Featured and come
 // back with the plan, so what a firm entered is never lost.
+// A lawyer LawDB has verified shows every fact we hold, like a Featured lawyer, except the two a firm can only list on a paid plan (awards, a direct phone number): the verification gives the
+// lawyer a page of their own, and the plan adds those. `featured` is dropped here, so the page does not say Featured.
+const verifiedFacts = ({ achievements, phone, featured, solo, ...rest }) => rest;
 const basicOf = ({ name, slug, title, callYear, confirmed, photo }) => ({ name, slug, ...(title ? { title } : {}), ...(callYear ? { callYear } : {}), ...(confirmed ? { confirmed } : {}), ...(photo ? { photo } : {}) });
 export function lawyersOf(firm) {
   if (!firm || firm.lawyersOff) return [];
-  const l = cleanLawyers(firm.lawyers, undefined, firm.lawyerPhotos).filter((x) => !x.hidden).map((x) => (x.featured && (firm.featured || x.solo) ? x : basicOf(x)));
+  const l = cleanLawyers(firm.lawyers, undefined, firm.lawyerPhotos).filter((x) => !x.hidden).map((x) => (x.featured && (firm.featured || x.solo) ? x : x.verified ? verifiedFacts(x) : basicOf(x)));
   return l.length >= minLawyers(firm) ? l : [];
 }
 
@@ -262,7 +277,11 @@ export function sourcePhoto(firm, lawyerSlugValue) {
 export const MIN_PAGE_FACTS = 1;
 // A page of their own is a Featured lawyer's: it needs a clear title and at least one fact to show (no thin pages), and only a lawyer that lawyersOf returned as Featured has `featured`.
 export function lawyerHasPage(l) {
-  return !!(l && l.featured && l.title && [l.callYear, l.education, l.languages, l.linkedin, l.achievements, l.phone].filter(Boolean).length >= MIN_PAGE_FACTS);
+  if (!l) return false;
+  const facts = [l.callYear, l.education, l.languages, l.linkedin, l.achievements, l.phone].filter(Boolean).length;
+  // a lawyer LawDB has verified has a page of their own whatever the firm pays (the owner's decision: verification is what earns the page), as long as there is a role or a fact to put on it
+  if (l.verified) return !!(l.title || facts >= MIN_PAGE_FACTS);
+  return !!(l.featured && l.title && facts >= MIN_PAGE_FACTS);
 }
 
 // A "really good" lawyer profile, for putting a firm on the home page: the Lawyers tab lists three or more lawyers, at least two thirds of them with a clear

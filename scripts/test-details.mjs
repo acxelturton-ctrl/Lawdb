@@ -25,7 +25,7 @@ ok(html.includes('English, French') && html.includes('Ottawa, Kanata') && html.i
 ok(!html.includes('<b>Evil</b>') && !html.includes('Smoke <b>Law</b>'), 'nothing is injected as HTML');
 const ld = JSON.parse(html.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1]);
 ok(ld.foundingDate === '1998' && ld.knowsLanguage.join() === 'English,French' && ld.areaServed.join() === 'Ottawa,Kanata', 'structured data carries them');
-const plain = renderFirmPage({ firm: { ...firm, details: undefined } });
+const plain = renderFirmPage({ firm: { ...firm, details: undefined, rating: undefined, count: undefined, availability: undefined, virtual: undefined } });
 ok(!plain.includes('class="glance"') && !JSON.parse(plain.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1]).foundingDate, 'no facts, no section');
 const hostile = renderFirmPage({ firm: { ...firm, details: { lawyers: [{ name: 'Ann Lee', title: '"><script>alert(1)</script>' }] } } });
 ok(!hostile.includes('<script>alert(1)</script>') && !hostile.includes('Ann Lee <span'), 'a hostile title is dropped');

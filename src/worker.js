@@ -186,6 +186,7 @@ const ROUTES = [
   route('PATCH', '/api/admin/firms/:slug/lawyers', admin.lawyersSwitch),
   route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/pay-link', admin.lawyerPayLink),
   route('PATCH', '/api/admin/firms/:slug/lawyers/:lawyer', admin.lawyerSave),
+  route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/verify', admin.lawyerVerify),
   route('DELETE', '/api/admin/firms/:slug/lawyers/:lawyer', admin.lawyerRemove),
   route('POST', '/api/admin/firms/:slug/lawyers/:lawyer/picture', admin.lawyerPhotoSet),
   route('DELETE', '/api/admin/firms/:slug/lawyers/:lawyer/picture', admin.lawyerPhotoRemove),

@@ -51,7 +51,12 @@ ok(av && JSON.stringify(eval(`(${av[1]})`)) === JSON.stringify(AVAILABILITY), "t
 
 // the page's chips and the plan table row exist
 const page = readFileSync('src/render/firm-page.js', 'utf8');
-ok(/function chipsHtml/.test(page) && /Object\.hasOwn\(AVAILABILITY, f\.availability\)/.test(page) && /Virtual consultations available/.test(page), 'the firm page shows availability and virtual consultations');
+ok(/Object\.hasOwn\(AVAILABILITY, f\.availability\)/.test(page) && /Virtual consultations/.test(page) && /Google rating/.test(page), 'the firm page shows availability, virtual consultations and the Google rating (in At a glance)');
+// the top of a profile is only the location and the website (plus the gold LawDB logo, the follow button and no follower count)
+ok(!/pf-chip/.test(page) && !/data-fcount/.test(page) && !/lw-fcount/.test(page), 'the profile header has no status chips and no follower count');
+const metaSrc = (page.match(/const meta =([\s\S]*?)'<\/div>';/) || [])[1] || '';
+ok(/C\.ICONS\.pin/.test(metaSrc) && /IC\.link/.test(metaSrc) && !/Google reviews/.test(metaSrc) && !/follower/i.test(metaSrc), 'the icon row up top is the location and the website only');
+ok(/data-follow=/.test(page), 'the follow button is still on the profile');
 ok(/strength/.test(readFileSync('src/routes/account.js', 'utf8')) && /strength/.test(readFileSync('src/routes/admin.js', 'utf8')), 'the owner and admin endpoints return the strength');
 
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }

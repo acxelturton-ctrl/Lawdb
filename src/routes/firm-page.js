@@ -140,6 +140,7 @@ export async function firmPage({ request, env, ctx }) {
   if (row && row.status === 'hidden') return env.ASSETS.fetch(new Request(url.origin + '/__hidden-firm__'));
   if (!row || row.status !== 'live') return env.ASSETS.fetch(request);
 
+  const managed = await managedBy(env, slug); // someone from the firm has an approved account for it: the badge on the cover, the claim line, the booking
   let html;
   try {
     const firm = { ...JSON.parse(row.data), about: row.about || '', ...(row.handle ? { handle: row.handle } : {}) };
@@ -150,7 +151,7 @@ export async function firmPage({ request, env, ctx }) {
     const articles = await listArticles(env, slug).catch((err) => { console.error('articles lookup failed', slug, err); return []; });
     // a firm's live jobs make its Jobs tab (src/lib/jobs.js); the page always works without them
     const jobs = await liveJobsOfFirm(env, slug).catch((err) => { console.error('jobs lookup failed', slug, err); return []; });
-    html = renderFirmPage({ firm, hours, images: photos, articles, jobs, nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, slug), stats: await firmStats(env, firm), verified, view, origin: env.SITE_ORIGIN || url.origin });
+    html = renderFirmPage({ firm, hours, images: photos, articles, jobs, nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, slug), stats: await firmStats(env, firm), verified, view, managed, origin: env.SITE_ORIGIN || url.origin });
     // A Lawyers page for a firm with no lawyers to show does not exist: 404, never an empty page.
     if (html === null) return env.ASSETS.fetch(request);
   } catch (err) {
@@ -161,7 +162,6 @@ export async function firmPage({ request, env, ctx }) {
   // A Basic firm's Articles page is for visitors only: its story pages are not offered to search engines, so neither is a page of excerpts that leads to them.
   const held = !isIndexable(row.about) || (view?.tab === 'articles' && !articlesIndexable(row));
   if (held) html = html.replace(ADSENSE_HEAD + '\n', '').replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>'); // and no ad lines on a page kept out of search
-  const managed = await managedBy(env, slug);
   const res = withFollow(new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',

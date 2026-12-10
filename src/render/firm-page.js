@@ -9,6 +9,7 @@ import { LAWDB_RATINGS } from '../lib/features.js';
 import { considerLawyer } from '../lib/why-consider.js';
 import { FIRM_PRICE, LAWYER_PRICE, FIRM_LAWYER_PAGES } from '../lib/plans.js';
 import { cleanComments } from '../lib/comments.js';
+import { LAW_SOCIETIES, searchLink } from '../lib/verification.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
@@ -84,10 +85,21 @@ function logoSpan(f) {
 // Which part of a picture the banner shows, e.g. "center 25%" (default: the middle).
 const coverPos = (p) => (/^(?:center|\d{1,3}%)(?: (?:center|top|bottom|\d{1,3}%))?$/.test(p || '') ? p : 'center');
 
-function coverDiv(f) {
+// The LawDB mark in a gold ring at the top right of the cover, on a firm that is managed by its own people: someone from the firm has an approved LawDB account for it (the admin approves each one).
+// Like the tick on other sites, it says "this profile is run by the firm itself". It is a different thing from "Verified by LawDB" (a lawyer checked against the law society): when the firm also has
+// that check, the badge says so and links to the box. managed: null (no badge) or { verified }.
+function managedBadge(m) {
+  if (!m) return '';
+  const tip = m.verified
+    ? (m.managed ? 'Verified by LawDB: managed by the firm, and a lawyer of the firm was checked against the law society' : 'Verified by LawDB: a lawyer of the firm was checked against the law society')
+    : 'Managed by the firm: this profile is run by the firm itself through its LawDB account';
+  const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
+  return m.verified ? `<a class="li-badge" href="#verified" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</a>` : `<span class="li-badge" role="img" title="${esc(tip)}" aria-label="${esc(tip)}">${logo}</span>`;
+}
+function coverDiv(f, managed = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};"></div>`;
-  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.province)}</span></div>`;
+  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${managedBadge(managed)}</div>`;
+  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.province)}</span>${managedBadge(managed)}</div>`;
 }
 
 function carouselCard(n) {
@@ -169,21 +181,12 @@ function practiceHtml(f, cards) {
   return `\n    <div class="pa-wrap"><h2>Practice areas</h2>${list}${grid}</div>`;
 }
 
-// Two things a visitor wants to know before calling: is the firm taking new clients, and does it do consultations online. Both are set by the firm's owner.
-const CHIPS_CSS = '<style>.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid #e6d4a4;border-radius:999px;background:#f4ecd8;color:#2a2a2a;font-size:13px;font-weight:600;line-height:1.4}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#2a2a2a;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function chipsHtml(f, v) {
-  const chips = [];
-  if (v) chips.push(`<li class="pf-chip is-verified">${TICK_SVG}<a href="#verified">Verified by LawDB</a></li>`);
-  if (Object.hasOwn(AVAILABILITY, f.availability)) chips.push(`<li class="pf-chip is-${f.availability}"><i aria-hidden="true"></i>${esc(AVAILABILITY[f.availability])}</li>`);
-  if (f.virtual === true) chips.push('<li class="pf-chip">Virtual consultations available</li>');
-  return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
-}
 
 // "Verified by LawDB": what the admin checked, when, and a way to look for yourself: the lawyer's own page on the law society's website, else a directory search, else the
 // directory. It never prints the lawyer's name; the law society number is printed only when the firm agreed. It says plainly that it is a check made on a date, not an
 // endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}' +
+const VERIFIED_CSS = '<style>' +
   '.verified{position:relative;margin:24px 0;padding:24px 24px 20px;border:1px solid #e6d4a4;border-top:4px solid #c9a050;border-radius:20px;background:#fff;color:#2a2a2a;box-shadow:0 18px 40px -30px rgba(42,42,42,.4)}' +
   '.vf-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.vf-badge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f4ecd8;border:1.5px solid #c9a050;color:#2a2a2a}.vf-badge svg{width:26px;height:26px}' +
   '.verified h2{margin:0;font-size:22px;line-height:1.2}.verified p.vf-when{display:inline-block;margin:6px 0 0;padding:3px 11px;border-radius:999px;background:#f7f1e0;border:1px solid #ece6d3;color:#5f5f5f;font-size:12.5px;font-weight:600;line-height:1.5}' +
@@ -295,10 +298,12 @@ const IMG_ID = /^[0-9a-f]{24}$/;
 
 // Facts the firm's own website states (see src/lib/details.js): shown as a plain list, never as claims of our own.
 function glanceHtml(f) {
-  const d = cleanDetails(f.details);
-  if (!d) return '';
+  const d = cleanDetails(f.details) || {};
   const row = (label, html) => `<dt>${label}</dt><dd>${html}</dd>`;
   const rows = [
+    num(f.rating) > 0 && num(f.count) > 0 ? row('Google rating', `<span><b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>`) : '',
+    Object.hasOwn(AVAILABILITY, f.availability) ? row('Availability', esc(AVAILABILITY[f.availability])) : '',
+    f.virtual === true ? row('Virtual consultations', 'Available') : '',
     d.founded ? row('Founded', String(d.founded)) : '',
     d.lawyers ? row('Lawyers named by the firm', `<ul>${d.lawyers.map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',
     d.languages ? row('Languages', esc(d.languages.join(', '))) : '',
@@ -470,7 +475,11 @@ const TABS_CSS = '<style>.pf-tabs{display:flex;gap:4px;margin:0 0 20px;border-bo
   '.lw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0 0 18px}.lw-person{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid #ece6d3;border-radius:14px;padding:14px}.lw-av{flex:none;width:64px;height:64px;border-radius:50%;background:#2a2a2a;color:#e2bd6a;display:grid;place-items:center;font:700 20px "Source Serif 4",Georgia,serif;overflow:hidden}.lw-av img{width:100%;height:100%;object-fit:cover;display:block}.lw-av-lg{width:96px;height:96px;font-size:30px}' +
   '.lw-person b{display:block;font:700 16px/1.25 Inter,sans-serif;color:#2a2a2a}.lw-person b a{color:inherit;text-decoration:none}.lw-person b a:hover{text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.lw-person span.t{display:block;margin-top:3px;font:500 13.5px/1.4 Inter,sans-serif;color:#5f5f5f}.lw-person span.f{display:block;margin-top:5px;font:500 12.5px/1.4 Inter,sans-serif;color:#5f5f5f}.lw-person .lw-feat{display:inline-block;margin:0 0 5px;font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#c9a050;color:#2a2a2a;border-radius:999px;padding:2px 9px}.lw-person .call{display:block;margin-top:6px;font:700 13.5px Inter,sans-serif;color:#2a2a2a;text-decoration:none}.lw-person a.call:hover{color:#c9a050}.lw-person .go{display:inline-block;margin-top:8px;font:700 13px Inter,sans-serif;color:#c9a050;text-decoration:none}' +
   '.pf-lawyers{margin:22px 0}.pf-lawyers h2{font-size:18px;margin:0 0 10px}.pf-lawyers ul{margin:0 0 10px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}.pf-lawyers li a,.pf-lawyers li span{display:inline-block;padding:7px 12px;border:1px solid #ece6d3;border-radius:999px;background:#fff;font:600 14px Inter,sans-serif;color:#2a2a2a;text-decoration:none}.pf-lawyers li a:hover{border-color:#c9a050}.pf-lawyers .all{font:700 14px Inter,sans-serif;color:#c9a050;text-decoration:none}' +
-  '.lp-head{display:flex;gap:18px;align-items:center;margin:0 0 16px}.lp-head .pf-h1{margin:0}.lp-head .t{margin:4px 0 0;color:#5f5f5f;font:500 15.5px/1.4 Inter,sans-serif}.lp-facts{margin:18px 0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.lp-facts dt{font-weight:700;color:#5f5f5f}.lp-facts dd{margin:0}.lp-links{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}.lp-back{margin:0 0 18px}.lp-back a{font:700 14px Inter,sans-serif;color:#c9a050;text-decoration:none}@media(max-width:520px){.lp-facts{grid-template-columns:1fr;gap:2px}.lp-facts dd{margin-bottom:8px}.lp-head{flex-direction:column;align-items:flex-start}}.lc-box{margin:26px 0;background:#fff;border:1px solid #ece6d3;border-radius:18px;overflow:hidden;scroll-margin-top:84px}.lc-bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;padding:18px 22px;background:#f7f1e0}.lc-bar h2{margin:0;font:700 20px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lc-bar .pf-btn{flex:none}.lc-panel{padding:20px 22px 22px;border-top:1px solid #ece6d3}.lc-panel[hidden]{display:none}.lc-intro{margin:0 0 14px;font:500 14.5px/1.55 Inter,sans-serif;color:#5f5f5f}.lc-status{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid #ece6d3;border-radius:12px;background:#fffdf8;font:500 13.5px/1.5 Inter,sans-serif;color:#5f5f5f}.lc-status.ok{border-color:#e6d4a4;background:#f7f1e0;color:#3a3a3a}.lc-status i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#bdbdbd}.lc-status.ok i{background:#c9a050}.lc-status b{color:#2a2a2a}.lc-status a,.lc-intro a{color:#c9a050;font-weight:700}.lc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}.lc-panel label{display:block;font:600 12.5px Inter,sans-serif;color:#5f5f5f}.lc-panel input,.lc-panel select{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid #ece6d3;border-radius:10px;background:#fffdf8;font:500 15px Inter,sans-serif;color:#2a2a2a;box-sizing:border-box}.lc-panel input:focus,.lc-panel select:focus{outline:2px solid #e6d4a4;outline-offset:1px;border-color:#c9a050}.lc-panel .pf-btn{width:100%;justify-content:center}.lc-fine{margin:10px 0 0;font:500 12.5px/1.5 Inter,sans-serif;color:#8c8c8c}.lc-msg{margin:10px 0 0;min-height:1.4em;font:600 14px/1.5 Inter,sans-serif;color:#5f5f5f}.lc-msg.err{color:#2a2a2a}.lc-done{padding:20px 22px;border:1px solid #e6d4a4;border-radius:14px;background:#f7f1e0}.lc-done h3{margin:0 0 8px;font:700 19px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lc-done p{margin:0 0 8px;font:500 14.5px/1.55 Inter,sans-serif;color:#3a3a3a}.lc-done p:last-child{margin:0}@media(max-width:560px){.lc-row{grid-template-columns:1fr}.lc-bar{padding:16px}.lc-bar .pf-btn{width:100%;justify-content:center}.lc-panel{padding:18px 16px 20px}}</style>';
+  '.lp-head{display:flex;gap:18px;align-items:center;margin:0 0 16px}.lp-head .pf-h1{margin:0}.lp-head .t{margin:4px 0 0;color:#5f5f5f;font:500 15.5px/1.4 Inter,sans-serif}.lp-facts{margin:18px 0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.lp-facts dt{font-weight:700;color:#5f5f5f}.lp-facts dd{margin:0}.lp-links{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}.lp-back{margin:0 0 18px}.lp-back a{font:700 14px Inter,sans-serif;color:#c9a050;text-decoration:none}@media(max-width:520px){.lp-facts{grid-template-columns:1fr;gap:2px}.lp-facts dd{margin-bottom:8px}.lp-head{flex-direction:column;align-items:flex-start}}.lc-box{margin:26px 0;background:#fff;border:1px solid #ece6d3;border-radius:18px;overflow:hidden;scroll-margin-top:84px}.lc-bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;padding:18px 22px;background:#f7f1e0}.lc-bar h2{margin:0;font:700 20px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lc-bar .pf-btn{flex:none}.lc-panel{padding:20px 22px 22px;border-top:1px solid #ece6d3}.lc-panel[hidden]{display:none}.lc-intro{margin:0 0 14px;font:500 14.5px/1.55 Inter,sans-serif;color:#5f5f5f}.lc-status{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid #ece6d3;border-radius:12px;background:#fffdf8;font:500 13.5px/1.5 Inter,sans-serif;color:#5f5f5f}.lc-status.ok{border-color:#e6d4a4;background:#f7f1e0;color:#3a3a3a}.lc-status i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#bdbdbd}.lc-status.ok i{background:#c9a050}.lc-status b{color:#2a2a2a}.lc-status a,.lc-intro a{color:#c9a050;font-weight:700}.lc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}.lc-panel label{display:block;font:600 12.5px Inter,sans-serif;color:#5f5f5f}.lc-panel input,.lc-panel select{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid #ece6d3;border-radius:10px;background:#fffdf8;font:500 15px Inter,sans-serif;color:#2a2a2a;box-sizing:border-box}.lc-panel input:focus,.lc-panel select:focus{outline:2px solid #e6d4a4;outline-offset:1px;border-color:#c9a050}.lc-panel .pf-btn{width:100%;justify-content:center}.lc-fine{margin:10px 0 0;font:500 12.5px/1.5 Inter,sans-serif;color:#8c8c8c}.lc-msg{margin:10px 0 0;min-height:1.4em;font:600 14px/1.5 Inter,sans-serif;color:#5f5f5f}.lc-msg.err{color:#2a2a2a}.lc-done{padding:20px 22px;border:1px solid #e6d4a4;border-radius:14px;background:#f7f1e0}.lc-done h3{margin:0 0 8px;font:700 19px/1.25 "Source Serif 4",Georgia,serif;color:#2a2a2a}.lc-done p{margin:0 0 8px;font:500 14.5px/1.55 Inter,sans-serif;color:#3a3a3a}.lc-done p:last-child{margin:0}@media(max-width:560px){.lc-row{grid-template-columns:1fr}.lc-bar{padding:16px}.lc-bar .pf-btn{width:100%;justify-content:center}.lc-panel{padding:18px 16px 20px}}' +
+  // "Verified by LawDB" on a lawyer: a small gold tick line on the Lawyers page, and a box on the lawyer's own page
+  '.lw-ver{display:flex;align-items:center;gap:6px;margin:3px 0 0;font:600 12.5px/1.3 Inter,sans-serif;color:#2a2a2a}.lw-ver svg{flex:none;width:16px;height:16px;padding:2px;box-sizing:border-box;border-radius:50%;background:#e2bd6a;color:#2a2a2a}' +
+  '.lp-ver{display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:16px 18px;border:1px solid #e6d4a4;border-left:4px solid #c9a050;border-radius:14px;background:#fff}.lp-ver-ic{flex:none;width:34px;height:34px;border-radius:50%;background:#e2bd6a;color:#2a2a2a;display:grid;place-items:center}.lp-ver-ic svg{width:20px;height:20px}' +
+  '.lp-ver h2{margin:0 0 4px;font:700 18px/1.25 "Source Serif 4",Georgia,serif}.lp-ver p{margin:0 0 8px;font:400 15px/1.55 Inter,sans-serif;color:#2a2a2a}.lp-ver a{font-weight:600;color:#2a2a2a}.lp-ver .lp-ver-note{margin:8px 0 0;font-size:13px;color:#5f5f5f}</style>';
 
 // first letter of the first name and of the last name ("Martin Y. St-Onge" -> MS, not MY)
 const initialsOf = (n) => { const w = String(n).split(/\s+/).filter((x) => /^\p{Lu}/u.test(x)); return ((w[0] || '')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
@@ -503,9 +512,21 @@ function lawyersTeaser(f, lw) {
   return `\n    <section class="pf-lawyers" aria-label="Lawyers at ${esc(f.name)}"><h2>Lawyers at ${esc(f.name)}</h2><ul>${shown}</ul><a class="all" href="${esc(firmPath(f, 'lawyers'))}">${lw.length > 8 ? `See all ${lw.length} lawyers` : 'See the lawyers page'} &rarr;</a></section>`;
 }
 
-// What the page says about where the facts come from: the firm confirmed them, or they were read from its own website. Neither is checked with the law society.
+// "Verified by LawDB" on a lawyer's own page: what LawDB checked, when, and a link to look for yourself on the society's public directory. It says what it is not, like the firm's box does.
+function lawyerVerifiedHtml(l) {
+  const v = l.verified, soc = v && Object.prototype.hasOwnProperty.call(LAW_SOCIETIES, v.society) ? LAW_SOCIETIES[v.society] : null;
+  if (!soc) return '';
+  let when = v.at;
+  try { const d = new Date(`${v.at}T12:00:00Z`); if (!Number.isNaN(d.getTime())) when = d.toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { /* keep the plain date */ }
+  const look = searchLink(v.society, l.name) || soc.directory;
+  return `\n    <section class="lp-ver" id="verified" aria-label="Verified by LawDB"><span class="lp-ver-ic" aria-hidden="true">${TICK_SVG}</span><div><h2>This lawyer is verified by LawDB</h2><p>On ${esc(when)}, LawDB checked that ${esc(l.name)} is listed in the ${esc(soc.name)}\u2019s public directory.</p><p><a href="${esc(look)}" target="_blank" rel="noopener nofollow">Look ${esc(l.name.split(' ')[0])} up yourself in the directory</a></p><p class="lp-ver-note">A check made on that date. It is not an endorsement, and it does not say the lawyer is in good standing today.</p></div></section>`;
+}
+
+// What the page says about where the facts come from: the firm confirmed them, or they were read from its own website. Neither is checked with the law society, except for the lawyers marked Verified by LawDB.
 function lawyerNote(list) {
   const tell = 'Something to correct or remove? <a href="/contact">Tell us</a>.';
+  const nv = list.filter((x) => x.verified).length;
+  if (nv) return `${nv === list.length ? 'Every lawyer here is' : nv === 1 ? 'One lawyer here is' : `${nv} lawyers here are`} verified by LawDB: we checked ${nv === 1 ? 'them' : 'each of them'} in the law society\u2019s public directory on the date shown on ${nv === 1 ? 'their' : 'each'} page. The other details are ${list.some((x) => x.confirmed) ? 'confirmed by the firm or ' : ''}taken from the firm\u2019s own website. ${tell}`;
   if (list.length && list.every((x) => x.confirmed)) return `Confirmed by the firm and not checked with the law society. ${tell}`;
   if (list.some((x) => x.confirmed)) return `Some details were confirmed by the firm; the rest are taken from its own website. None is checked with the law society. ${tell}`;
   return `Taken from the firm's own website and not checked with the law society. ${tell}`;
@@ -525,7 +546,7 @@ function lawyersTabHtml(f, lw, prov) {
     const has = lawyerHasPage(l);
     const p = inPractice(l.callYear);
     const facts = [p ? (p.years >= 2 ? `${p.years} years in practice` : `In practice ${p.text}`) : '', l.languages ? joinAnd(l.languages) : ''].filter(Boolean).join(' · ');
-    return `<li class="lw-person">${lawyerAvatar(l)}<div>${l.featured ? '<span class="lw-feat">Featured</span>' : ''}<b>${has ? `<a href="/${esc(l.addr)}">${esc(l.name)}</a>` : esc(l.name)}</b>${l.title ? `<span class="t">${esc(l.title)}</span>` : ''}${facts ? `<span class="f">${esc(facts)}</span>` : ''}${callLink(l, 'call')}${has ? `<a class="go" href="/${esc(l.addr)}">View profile &rarr;</a>` : ''}</div></li>`;
+    return `<li class="lw-person">${lawyerAvatar(l)}<div>${l.featured ? '<span class="lw-feat">Featured</span>' : ''}<b>${has ? `<a href="/${esc(l.addr)}">${esc(l.name)}</a>` : esc(l.name)}</b>${l.verified ? `<span class="lw-ver">${TICK_SVG}Verified by LawDB</span>` : ''}${l.title ? `<span class="t">${esc(l.title)}</span>` : ''}${facts ? `<span class="f">${esc(facts)}</span>` : ''}${callLink(l, 'call')}${has ? `<a class="go" href="/${esc(l.addr)}">View profile &rarr;</a>` : ''}</div></li>`;
   }).join('');
   // no lead sentence: the heading, the tab's count and the firm's own page already say who the lawyers are and what the firm does
   return `\n    <h1 class="pf-h1">Lawyers at ${esc(f.name)}</h1>\n    <ul class="lw-grid" style="list-style:none;padding:0">${cards}</ul>${claimHtml(f, lw)}\n    <p class="pf-note">${lawyerNote(lw)}</p>`;
@@ -553,10 +574,10 @@ function lawyerPageHtml(f, lw, l, prov) {
   const others = lw.filter((x) => x.slug !== l.slug).slice(0, 6).map((x) => `<li>${lawyerHasPage(x) ? `<a href="/${esc(x.addr)}">${esc(x.name)}</a>` : `<span>${esc(x.name)}</span>`}</li>`).join('');
   const links = callLink(l, 'pf-btn') + (l.linkedin ? `<a class="pf-btn" href="${esc(l.linkedin)}" target="_blank" rel="noopener nofollow">LinkedIn</a>` : '') + (l.site ? `<a class="pf-btn" href="${esc(l.site)}" target="_blank" rel="noopener nofollow">On the firm's website</a>` : '') + `<a class="pf-btn pf-primary" href="/firms/${esc(f.slug)}#contact">Request a consultation</a>`;
   // The heading already says who the lawyer is and where they work, so the page does not say it again: what follows is only what is not already on the page.
-  return `\n    <p class="lp-back"><a href="${esc(firmPath(f, 'lawyers'))}">&larr; All lawyers at ${esc(f.name)}</a></p>\n    <div class="lp-head">${lawyerAvatar(l, true)}<div><h1 class="pf-h1">${esc(l.name)}</h1>${l.title ? `<p class="t">${esc(l.title)} at <a href="${esc(firmPath(f))}" style="color:inherit">${esc(f.name)}</a>, ${esc(f.city)}, ${esc(prov)}</p>` : ''}</div></div>${considerHtml(l)}\n    <div class="lp-links">${links}</div>\n    ${others ? `<section class="pf-lawyers" aria-label="More lawyers at ${esc(f.name)}"><h2>More lawyers at ${esc(f.name)}</h2><ul>${others}</ul><a class="all" href="${esc(firmPath(f, 'lawyers'))}">See all lawyers &rarr;</a></section>` : ''}\n    <p class="pf-note">${lawyerNote([l])}</p>`;
+  return `\n    <p class="lp-back"><a href="${esc(firmPath(f, 'lawyers'))}">&larr; All lawyers at ${esc(f.name)}</a></p>\n    <div class="lp-head">${lawyerAvatar(l, true)}<div><h1 class="pf-h1">${esc(l.name)}</h1>${l.title ? `<p class="t">${esc(l.title)} at <a href="${esc(firmPath(f))}" style="color:inherit">${esc(f.name)}</a>, ${esc(f.city)}, ${esc(prov)}</p>` : ''}</div></div>${lawyerVerifiedHtml(l)}${considerHtml(l)}\n    <div class="lp-links">${links}</div>\n    ${others ? `<section class="pf-lawyers" aria-label="More lawyers at ${esc(f.name)}"><h2>More lawyers at ${esc(f.name)}</h2><ul>${others}</ul><a class="all" href="${esc(firmPath(f, 'lawyers'))}">See all lawyers &rarr;</a></section>` : ''}\n    <p class="pf-note">${lawyerNote([l])}</p>`;
 }
 
-export function renderFirmPage({ firm: f, hours, images = [], articles = [], jobs = [], nearby = [], locations = [], origin = 'https://lawdb.ca', stats = null, verified = null, view = null }) {
+export function renderFirmPage({ firm: f, hours, images = [], articles = [], jobs = [], nearby = [], locations = [], origin = 'https://lawdb.ca', stats = null, verified = null, view = null, managed = false }) {
   const prov = PROVINCES[f.province] || f.province;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
   const ogImage = customCover ? `${origin}/${f.heroImage}` : `${origin}/images/og-lawdb.jpg`;
@@ -601,7 +622,6 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     return tries.find((d) => d.length <= 160) || tries[2].slice(0, 160);
   };
   const desc = tab === 'overview' ? metaFromAbout(about) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
-  const rated = num(f.rating) > 0 && num(f.count) > 0;
   const title = tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : tab === 'jobs' ? `${esc(f.name)} \u2013 Jobs in ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
@@ -655,18 +675,17 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     ? ''
     : '<p class="li-meta pf-plan">Basic listing &middot; <a href="/list-your-firm">Own this firm? Get featured</a></p>';
 
-  // The icon row: where the firm is, its website, its Google rating, and how many members follow it.
+  // The icon row up top is only where the firm is and its website (the Google rating, availability and virtual consultations live in "At a glance"; the follow button is in the actions below, and no follower count is shown anywhere).
   const meta =
     `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${esc(f.city)}, ${esc(prov)}, Canada</span>` +
     (website ? `<a class="pf-mi" href="${esc(website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">${IC.link}${esc(hostOf(website))}</a>` : '') +
-    (rated ? `<span class="pf-mi">${C.ICONS.star}<b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>` : '') +
     // The LawDB member rating, apart from the Google one: the Worker's script (follow.js) fills in the average and count, or invites the first rating. Hidden for now (src/lib/features.js).
     (LAWDB_RATINGS ? `<a class="pf-mi pf-lrate" href="#rate" data-lawdb-rating="${esc(f.slug)}">${C.ICONS.star}<span>Rate this firm on LawDB</span></a>` : '') +
-    `<span class="pf-mi lw-fcount" data-fcount="${esc(f.slug)}"></span></div>`;
+    '</div>';
 
   const card =
-    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
-    `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n${chipsHtml(f, verified)}` +
+    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, managed || verified ? { managed: !!managed, verified: !!verified } : null)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
+    `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n` +
     `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>`;
 
   const aboutHtml = about ? `\n    <div class="article">${esc(about).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
@@ -703,7 +722,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${esc(f.name)}, ${esc(f.city)}, ${esc(f.province)}">`,
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     ...[tab === 'lawyer' ? personLd : ld, ...(collectionLd ? [collectionLd] : []), crumbLd].map((o) => `<script type="application/ld+json">\n${jsonForHtml(o)}\n</script>`),
-    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS + OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (chipsHtml(f, verified) ? CHIPS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS + OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
     '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, tab === 'overview' ? [] : tab === 'lawyers' ? [['Lawyers', null]] : tab === 'articles' ? [['Articles', null]] : tab === 'jobs' ? [['Jobs', null]] : [['Lawyers', firmPath(f, 'lawyers')], [lawyer.name, null]]) + card + tabsHtml(f, tabs, tab) + (tab === 'lawyers' ? lawyersTabHtml(f, lw, prov) : tab === 'articles' ? articlesPageHtml(f, articles, prov) : tab === 'jobs' ? jobsPageHtml(f, jobs, prov) : tab === 'lawyer' ? lawyerPageHtml(f, lw, lawyer, prov) : aboutHtml + practiceHtml(f, cards) + lawyersTeaser(f, lw) + commentsHtml(f) + overviewRest),
     carousel(f, nearby),

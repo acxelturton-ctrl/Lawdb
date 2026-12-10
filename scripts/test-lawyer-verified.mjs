@@ -97,7 +97,7 @@ const vf = { at: '2026-12-01', society: { code: 'ON', name: 'Law Society of Onta
 const both = cover(true, vf);
 ok(/<a class="li-badge" href="#verified"/.test(both) && both.includes('Verified by LawDB: managed by the firm'), 'a managed firm that also has the law society check says Verified by LawDB, and the badge leads to the box');
 const css = readFileSync(new URL('../site.css', import.meta.url), 'utf8');
-ok(/\.li-badge\{[^}]*position:\s*absolute[^}]*top:12px[^}]*right:12px/.test(css) && /border:3px solid #c9a050/.test(css), 'the badge sits at the top right of the cover with a gold ring');
+ok(/\.li-badge\{[^}]*position:\s*absolute[^}]*top:12px[^}]*right:12px/.test(css) && !/\.li-badge\{[^}]*(border|background|border-radius)/.test(css), 'the badge sits at the top right of the cover as the bare logo, with no circle around it');
 
 // ---- the route and the admin screen
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8'), adminRoutes = readFileSync(new URL('../src/routes/admin.js', import.meta.url), 'utf8');

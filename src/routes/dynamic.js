@@ -8,7 +8,7 @@
 import { withHomeNews } from './home-news.js';
 import { lawyersOf, lawyerHasPage } from '../lib/lawyers.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
-import { withDailyFirms } from './home-firms.js';
+import { withFeaturedFirms } from './home-firms.js';
 
 const cacheSeconds = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -138,9 +138,9 @@ export async function page({ request, env, ctx }) {
     try { live = await withLiveStats(html, await liveStats(env)); } catch (err) { console.error('live totals failed, serving static page', new URL(request.url).pathname, err); return passthrough(); }
     try { live = await withHomeNews(live, env); } catch (err) { console.error('home news failed', err); } // the home page's LawDB News feed (does nothing on other pages, and never fails the page)
     const beforeStrip = live;
-    try { live = await withDailyFirms(live, env); } catch (err) { console.error('daily firms failed', err); } // the home page's top-rated firms, new each day (does nothing on other pages, and never fails the page)
+    try { live = await withFeaturedFirms(live, env); } catch (err) { console.error('featured firms failed', err); } // the home page's Featured firms strip (does nothing on other pages, and never fails the page)
     const res = respond(live, 'text/html; charset=utf-8', ttl);
-    if (live !== beforeStrip) res.headers.set('x-lawdb-home-strip', 'daily'); // says which strip was served: today's pick, or (header absent) the cards saved in index.html
+    if (live !== beforeStrip) res.headers.set('x-lawdb-home-strip', 'featured'); // says the Featured firms strip was filled in (header absent: no Featured firm, so the section stays hidden)
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
     return res;
   }

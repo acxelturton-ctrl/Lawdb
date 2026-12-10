@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { findJobs, tune, UA, looksLikeJob, pickImage, usableImage, postedDateOf } from '../src/lib/jobs-finder.js';
 import * as F from '../src/lib/jobs-found.js';
 import { ownerJobs, createJob, removeJob, updateJob, boardJobs, publicJob, reelJobs, jobPostingLd, JOB_KEEP_DAYS } from '../src/lib/jobs.js';
-import { renderJobPage, renderJobsBoard, jobCard, JOBS_CSS } from '../src/render/jobs-page.js';
+import { renderJobPage, renderJobPartial, renderJobsBoard, jobCard, jobsTabHtml, JOBS_CSS } from '../src/render/jobs-page.js';
+import { experienceOf, salaryFromText, jobHtml as laidOut } from '../src/lib/job-facts.js';
 import { SLUG_TABLES } from '../src/lib/firm-slug.js';
 import { MERGE_DROPPED } from '../src/lib/firm-merge.js';
 
@@ -131,6 +132,35 @@ const NOW = new Date('2026-12-10T12:00:00Z');
   ok(row({ title: 'Paralegal', image: 'https://firm.example/uploads/a.jpg' }).imageUrl === 'https://firm.example/uploads/a.jpg' && row({ title: 'Paralegal', image: 'http://firm.example/a.jpg' }).imageUrl === null && row({ title: 'Paralegal', image: 'https://firm.example/uploads/logo.png' }).imageUrl === null && row({ title: 'Paralegal' }).imageUrl === null, 'the picture goes on the row only when it is a usable https address');
   const long = F.excerptOf('First sentence of the job is here. '.repeat(60));
   ok(long.length <= 905 && /\.$/.test(long), 'a long posting is cut at the end of a sentence');
+
+  // ---- the whole posting is kept: duties, requirements, pay, benefits (the owner: "all those details need to be included")
+  const FULL = [
+    'Apply today to join our Calgary litigation group.', 'Share this job', 'Job Type: Full-time', 'Salary: $85,000 - $110,000 per year',
+    'Firm LLP is looking for an associate lawyer with 3 to 5 years of experience in civil litigation to join our growing team in downtown Calgary. You will run your own files with real support from partners.',
+    'Responsibilities', '• Draft pleadings, affidavits and briefs', '• Appear in Court of King\'s Bench chambers', '• Manage your own files from intake to trial',
+    'Qualifications', '• Member in good standing with the Law Society of Alberta', '• Three or more years of litigation experience', '• Strong writing and advocacy skills',
+    'Benefits', '• Extended health and dental from day one', '• RRSP matching', '• Four weeks of vacation', '• Hybrid work',
+    'To apply, email your resume to hr@firm.example or call 403-555-0142. Visit https://firm.example/apply.', 'We thank all applicants; only those selected will be contacted. [email protected]',
+    'How to Apply', 'Share this job', 'Other open positions', '• Receptionist', '• Law Clerk', 'Copyright Firm LLP',
+  ].join('\n');
+  const fr = row({ title: 'Associate Lawyer', description: FULL });
+  ok(fr.description.length > 700 && /^Job Type: Full-time/m.test(fr.description) && /Salary: \$85,000/.test(fr.description), 'the facts at the top of a page (type, salary) are kept');
+  ok(/\n\nResponsibilities\n\n• Draft pleadings, affidavits and briefs\n• Appear in Court of King's Bench chambers\n• Manage your own files from intake to trial\n\nQualifications\n\n• Member in good standing/.test(fr.description), 'headings and bullet lists keep their shape: a blank line between paragraphs, one line for each bullet');
+  ok(/Benefits\n\n• Extended health and dental from day one\n• RRSP matching\n• Four weeks of vacation\n• Hybrid work/.test(fr.description), 'the benefits are kept');
+  ok(!/@|https?:|www\.|403-555|\[email|Other open positions|Receptionist|Copyright|Share this|How to Apply/.test(fr.description), 'addresses, the apply line, "How to Apply" with nothing under it, other openings and the footer are left off');
+  ok(fr.salaryMin === 85000 && fr.salaryMax === 110000 && fr.salaryUnit === 'year', 'the pay the posting states in words is read (the firm\'s markup did not carry it)');
+  ok(row({ title: 'Associate Lawyer', description: FULL, salary: { minValue: 70000, maxValue: 80000, unitText: 'YEAR' } }).salaryMin === 70000, 'pay in the firm\'s markup wins over pay in the text');
+  const bigText = Array.from({ length: 60 }, (_, i) => `Paragraph ${i + 1}: the associate will take on a varied litigation docket and work closely with a partner on files of every size, from intake to trial.`).join('\n');
+  ok(row({ title: 'Associate Lawyer', description: bigText }).description.length > 5000 && row({ title: 'Associate Lawyer', description: bigText.repeat(4) }).description.length <= F.JOB_TEXT_MAX + 1, 'a long posting is kept whole, up to 12,000 characters');
+  const bulletOnly = F.excerptOf('Perks of the job include this list that is long enough to say something about the firm.\n• Dental\n• Vision\n• Gym\n• Parking\n• RRSP', 5000);
+  ok(/• Dental\n• Vision\n• Gym\n• Parking\n• RRSP/.test(bulletOnly), 'a list of short items is a list of benefits, not a menu');
+  ok(experienceOf('Litigation Associate with 3 – 6 years of experience to join our group').label === '3–6 years' && experienceOf('Eight or more years of experience in this field').label === '8+ years' && experienceOf("5+ years' experience in civil litigation").years === 5 && experienceOf('A minimum of two years legal experience').label === '2+ years' && experienceOf('Entry-level role, no experience required').label === 'Entry level', 'the experience a posting asks for is read ("3 – 6 years", "eight or more", "5+", "minimum of two")');
+  ok(experienceOf('For over 40 years Firm LLP has served clients, and our lawyers have 12 years of experience helping families.') === null && experienceOf('Our team has 10 years of experience combined.') === null && experienceOf('A role for a paralegal.') === null, 'the firm\'s own years are not the experience asked of a person');
+  const pay = (s) => salaryFromText(s);
+  ok(pay('Salary range: $85,000 - $110,000 per year').max === 110000 && pay('Compensation is $28 to $34 an hour').unit === 'hour' && pay('The base salary is $70K to $90K.').min === 70000 && pay('Wage: $22.34 per hour').min === 22.34, 'pay in words is read: a range, an hourly wage with its cents, "70K"');
+  ok(pay('We offer a $5,000 signing bonus and a competitive salary').min === null && pay('Office rent $2,000 per month').min === null && pay('Paid at $25/hr for 8 hours for the assessment').min === null && pay('Our fees start at $300').min === null, 'a bonus, an amount per month, a paid test task or a fee is not the job\'s pay');
+  const html = laidOut('Intro line that is a full sentence about the job.\n\nResponsibilities\n\n• Draft <script>alert(1)</script>\n• Manage files\n\nApply today.');
+  ok(html === '<p>Intro line that is a full sentence about the job.</p><h3>Responsibilities</h3><ul><li>Draft &lt;script&gt;alert(1)&lt;/script&gt;</li><li>Manage files</li></ul><p>Apply today.</p>', 'the text is laid out as paragraphs, headings and bullet lists, and everything in it is escaped');
 }
 
 // ---- saving, on a real database
@@ -138,7 +168,7 @@ const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
 db.exec("CREATE TABLE firms (slug TEXT PRIMARY KEY, name TEXT, handle TEXT, city TEXT, province TEXT, featured INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'live', about TEXT, data TEXT)");
 db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, actor_email TEXT, action TEXT, entity TEXT, entity_id TEXT, detail TEXT)');
-db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql'));
+db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql') + read('migrations/0060_job_experience.sql'));
 db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
 const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: Number(r.changes) } }; } }; return o; } };
 const env = { DB: d1, JOBS_AUTO_PICTURES: '1' }; // pictures on, to test them; the default (off) is tested at the end
@@ -314,6 +344,34 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   let asked = null;
   await F.scanFirm(off, { slug: 'pic-off', name: 'Pic Off LLP', city: 'X', website: 'https://picoff.example' }, async (f, lim) => { asked = lim; return { status: 'ok', postings: [] }; });
   ok(asked && asked.maxImagePages === 0, 'with pictures off the finder is told not to fetch picture pages');
+}
+
+
+// ---- the whole posting on the job's page, in the sheet, in Google's markup and on the firm's Jobs tab
+{
+  firm('detail-llp', 'Detail LLP', 'https://detail.example');
+  const DF = { slug: 'detail-llp', name: 'Detail LLP', city: 'Calgary', website: 'https://detail.example' };
+  const TEXT = ['Detail LLP is looking for an associate lawyer with 3 to 5 years of experience in civil litigation to join our growing team in downtown Calgary.', 'Salary: $85,000 - $110,000 per year',
+    'Responsibilities', '• Draft pleadings, affidavits and briefs', '• Manage your own files from intake to trial', 'Benefits', '• Extended health and dental from day one', '• RRSP matching'].join('\n');
+  await F.saveFound(env, DF, [finding('Associate Lawyer', { url: 'https://detail.example/job/a', description: TEXT })], NOW);
+  const row1 = db.prepare("SELECT id, salary_min, salary_max FROM firm_jobs WHERE firm_slug = 'detail-llp'").get();
+  ok(row1.salary_min === 85000 && row1.salary_max === 110000, 'the pay in the posting\'s words is saved with the job');
+  const job = await publicJob(env, row1.id);
+  const page = renderJobPage({ job, related: [] });
+  ok(/<h3>Responsibilities<\/h3><ul><li>Draft pleadings, affidavits and briefs<\/li><li>Manage your own files from intake to trial<\/li><\/ul><h3>Benefits<\/h3><ul><li>Extended health and dental from day one<\/li><li>RRSP matching<\/li><\/ul>/.test(page), 'the job page shows the whole posting: headings and bullet lists, benefits included');
+  ok(/<li class="pay">\$85,000 to \$110,000 a year<\/li>/.test(page) && /<li class="exp">3–5 years experience<\/li>/.test(page), 'the pay and the experience asked for are chips on the job page');
+  const sheet = renderJobPartial({ job });
+  ok(/<h3>Benefits<\/h3><ul><li>Extended health/.test(sheet) && /class="exp"/.test(sheet), 'the sheet over the board has the same details');
+  const ldJob = [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1].replace(/\\u003c/g, '<'))).find((o) => o['@type'] === 'JobPosting');
+  ok(ldJob && /<ul><li>Draft pleadings/.test(ldJob.description) && ldJob.baseSalary.value.minValue === 85000 && ldJob.experienceRequirements.monthsOfExperience === 36, 'Google\'s markup carries the laid-out text, the pay and the experience asked for');
+  const one = jobsTabHtml([job], NOW);
+  ok(/<details class="jb-more" open>/.test(one) && /<h3>Benefits<\/h3>/.test(one) && /RRSP matching/.test(one) && /class="exp"/.test(one) && /See the full posting on the firm's site/.test(one), 'the firm\'s Jobs tab shows each job\'s pay, experience, duties and benefits, open when there is one job');
+  const two = jobsTabHtml([job, { ...job, id: job.id + 1000 }], NOW);
+  ok((two.match(/<details class="jb-more">/g) || []).length === 2 && !/ open>/.test(two) && (two.match(/Extended health/g) || []).length === 2, 'with several jobs each is folded away, but its text is in the page for search engines');
+  // when the firm changes its posting, the next look brings the text and the pay up to date
+  await F.saveFound(env, DF, [finding('Associate Lawyer', { url: 'https://detail.example/job/a', description: TEXT.replace('$85,000 - $110,000', '$90,000 - $120,000') + '\nVacation\n• Four weeks of paid vacation' })], NOW);
+  const after = db.prepare("SELECT description, salary_min, salary_max FROM firm_jobs WHERE firm_slug = 'detail-llp'").get();
+  ok(after.salary_min === 90000 && after.salary_max === 120000 && /Four weeks of paid vacation/.test(after.description) && db.prepare("SELECT COUNT(*) n FROM firm_jobs WHERE firm_slug = 'detail-llp'").get().n === 1, 'a renewed job takes the firm\'s newer text and pay');
 }
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');

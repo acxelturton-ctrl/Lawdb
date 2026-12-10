@@ -1,7 +1,6 @@
-// Who is marked Featured, and the firm strip on the home page. Only Blottman Legal Services and Barbarian Law have a commission arrangement with
-// LawDB, so only they carry the Featured badge, tick and line. The strip lists the best-rated firms that have a cover photo and their own logo.
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { loadHandles } from './lib/firm-handles.mjs';
+// Who is marked Featured in the saved firm data, and what the pitch pages say Featured gives. (The home page's Featured strip: scripts/test-home-featured.mjs.)
+// In the saved data only Blottman Legal Services and Barbarian Law have a commission arrangement with LawDB; every other Featured firm is a paying subscriber, set in the database.
+import { readFileSync, readdirSync } from 'node:fs';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
@@ -39,26 +38,7 @@ const mig = readFileSync('migrations/0030_unfeature_partners.sql', 'utf8');
 const named = [...(mig.match(/slug IN \(([^)]*)\)/) || [, ''])[1].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]).sort();
 ok(JSON.stringify(named) === JSON.stringify([...DROPPED].sort()) && /featured = 1/.test(mig) && !/barbarian|blottman/.test(mig), 'the migration switches off exactly the four firms and never touches Barbarian or Blottman');
 
-// the home page: the firm strip lists the best-rated firms that have a cover photo and their own logo (data/home-firms.json, in order)
-const home = readFileSync('index.html', 'utf8');
-const strip = home.slice(home.indexOf('<!--more-firms-->'), home.indexOf('<!--/more-firms-->'));
-const cards = strip.match(/<article class="lc">[\s\S]*?<\/article>/g) || [];
-const handles = loadHandles();
-const handleOf = (c) => (c.match(/<h3><a href="\/([^"]+)">/) || [])[1]; // the cards link to /<handle>
-const slugOfHandle = Object.fromEntries(Object.entries(handles).map(([slug, h]) => [h, slug]));
-const slugOf = (c) => slugOfHandle[handleOf(c)] || handleOf(c);
-const slugs = cards.map(slugOf);
-const added = JSON.parse(readFileSync('data/home-firms.json', 'utf8')).firms;
-ok(JSON.stringify(slugs) === JSON.stringify(added) && added.length === 12, `the home page strip lists the ${added.length} firms in data/home-firms.json, in order`);
-ok(new Set(slugs).size === slugs.length, 'no firm is on the strip twice');
-const badged = cards.filter((c) => c.includes('lc-feat">Featured')).map(slugOf);
-ok(badged.every((s) => KEEP.includes(s)), 'a Featured badge on the strip can only belong to one of the two partner firms');
-const pathOf = (c, re) => (c.match(re) || [])[1];
-ok(cards.every((c) => { const cover = pathOf(c, /class="lc-media"[^>]*><img src="([^"]+)"/); const logo = pathOf(c, /<span class="lc-logo"><img src="([^"]+)"/); return !!cover && existsSync(cover) && !!logo && existsSync(logo); }), 'every card on the strip shows a cover photo and the firm\'s own logo, and both files exist');
-const everyFirm = new Map();
-for (const f of originals) everyFirm.set(f.slug, f);
-for (const x of readdirSync('data').filter((y) => /^firms-batch-\d+\.json$/.test(y))) for (const f of JSON.parse(readFileSync(`data/${x}`, 'utf8'))) everyFirm.set(f.slug, f);
-ok(added.every((s) => { const f = everyFirm.get(s); return !!f && f.rating >= 4.8 && f.count >= 50 && !f.featured; }), 'every firm on the strip is rated 4.8 or more from 50 or more Google reviews, and is not Featured');
+// the home page's strip is only Featured firms, in a random order: scripts/test-home-featured.mjs
 
 // What the site SAYS Featured gives must be what the site DOES. Every pitch page lists only real benefits, and none still promises
 // something that is gone (a Featured showcase on the home page) or says a Basic firm cannot write its own description (it can).

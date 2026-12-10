@@ -1057,19 +1057,16 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(css.status === 200 && /css/.test(css.headers.get('content-type')) && js.status === 200 && /javascript/.test(js.headers.get('content-type')) && img.status === 200 && /svg/.test(img.headers.get('content-type')) && (await getRaw('/data/canada-provinces.json')).status === 404, 'the map\'s files are served, and the outlines it is drawn from are not');
   }
   // the home page carries a LawDB News feed: strongest firms first, loaded in slices, filterable by practice area
-  // the home page's top-rated firms are drawn fresh each day from the daily pool, the same all day, never a Featured firm
-  const poolText = readFileSync(new URL('../src/render/home-pool.generated.js', import.meta.url), 'utf8');
-  const dailyOf = (html) => (html.match(/<!--more-firms-->([\s\S]*)<!--\/more-firms-->/) || [, ''])[1];
-  const dailyA = dailyOf((await getRaw('/')).text), dailyB = dailyOf((await getRaw('/')).text);
-  const handleToSlug = Object.fromEntries(Object.entries(loadHandles()).map(([slug, h]) => [h, slug])); // the cards link to /<handle>; the pool and the saved list are slugs
-  const dailySlugs = [...dailyA.matchAll(/<h3><a href="\/([^"]+)"/g)].map((m) => handleToSlug[m[1]] || m[1]);
-  ok(dailySlugs.length === 12 && new Set(dailySlugs).size === 12 && dailySlugs.every((s) => poolText.includes(`"${s}"`)) && dailyA === dailyB, "the home page shows 12 top-rated firms, all from the daily pool, the same on every visit");
-  // This test database only has the original 377 firms, which have no cover pictures stored, so there are too few eligible firms and the page rightly keeps its saved cards
-  // (no header). The daily pick itself is proven by scripts/test-home-daily.mjs and, on a database like the real one, by the header: x-lawdb-home-strip: daily.
-  const savedList = JSON.parse(readFileSync(new URL('../data/home-firms.json', import.meta.url), 'utf8')).firms;
-  const stripHeader = (await getRaw('/')).headers.get('x-lawdb-home-strip');
-  ok(stripHeader === 'daily' ? JSON.stringify(dailySlugs) !== JSON.stringify(savedList) : (stripHeader === null && JSON.stringify(dailySlugs) === JSON.stringify(savedList)), "the strip says which it is: today's pick (header, and not the saved list) or the saved cards (no header)");
-  ok(!dailyA.includes('href="/blottman') && !dailyA.includes('href="/barbarianlaw') && !dailyA.includes('href="/barbarian-law') && dailyA.includes('class="lc-rate"') && dailyA.includes('class="lc-call"'), 'no Featured firm is in the rotation, and the cards carry the rating and the Call button');
+  // the home page's Featured firms strip (owner's decision, 10 Dec): only Featured firms, each labelled Featured, a different order each time (the order is shuffled in the browser too)
+  const homeRes = await getRaw('/');
+  const stripOf = (html) => (html.match(/<!--featured-firms-->([\s\S]*)<!--\/featured-firms-->/) || [, ''])[1];
+  const handleToSlug = Object.fromEntries(Object.entries(loadHandles()).map(([slug, h]) => [h, slug])); // the cards link to /<handle>
+  const stripSlugs = [...stripOf(homeRes.text).matchAll(/<h3><a href="\/([^"]+)"/g)].map((m) => handleToSlug[m[1]] || m[1]);
+  const featuredNow = JSON.parse((await getRaw('/firms_data.json')).text).filter((f) => f.featured).map((f) => f.slug);
+  const missing = featuredNow.filter((x) => !stripSlugs.includes(x)), extra = stripSlugs.filter((x) => !featuredNow.includes(x));
+  ok(featuredNow.length > 0 && missing.length === 0 && extra.length === 0 && new Set(stripSlugs).size === stripSlugs.length, `the home page strip holds exactly the Featured firms and nobody else (on the strip: ${stripSlugs.join(', ')}; Featured now: ${featuredNow.join(', ')}; missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
+  ok(homeRes.headers.get('x-lawdb-home-strip') === 'featured' && !/<section class="top-c" id="firms" hidden/.test(homeRes.text) && /<h2 id="topH">Featured law firms<\/h2>/.test(homeRes.text), 'the section is shown, called Featured law firms');
+  ok((stripOf(homeRes.text).match(/<span class="lc-feat">Featured<\/span>/g) || []).length === stripSlugs.length && stripOf(homeRes.text).includes('class="lc-call"'), 'every card is labelled Featured and carries the Call button');
   const home = await getRaw('/');
   ok(/<section class="hn" id="homeNews"(?! hidden)/.test(home.text) && /<div class="lw-bc-grid lw-feed hn-track" id="homeNewsGrid"[^>]*>\s*<article class="lw-bc/.test(home.text), 'the home page shows a short news row under the search bar (the section is un-hidden once there are articles)');
   ok(/<a class="hn-seeall" href="\/news">See all LawDB News/.test(home.text) && !home.text.includes('homeNewsMore') && (home.text.match(/<article[^>]* class="lw-bc[ "]/g) || []).length <= 6, 'the row is short and ends with a link to the full LawDB News page (no long feed on the home page)');
@@ -2363,7 +2360,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const acctJs = readFileSync(new URL('../account/account.js', import.meta.url), 'utf8');
     ok(acctJs.includes('Continue with Google') && acctJs.includes('Continue with LinkedIn') && acctJs.includes('/api/auth/${k}/start') && acctJs.includes('/api/auth/register') && acctJs.includes('/api/auth/login') && !acctJs.includes('social.length ? null : form'), 'the sign-in card offers Google and LinkedIn, and always shows the email and password form beneath them');
     const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    ok(home.indexOf('class="top-c"') > 0 && home.indexOf('class="top-c"') < home.indexOf('class="citystrip"') && !/<h2>Featured Partners<\/h2>/.test(home) && home.includes('<h2 id="topH">Top-rated lawyers across Canada</h2>'), 'the homepage opens with the top-rated firms (not paid partners), then the city strip, and has no paid partners block');
+    ok(home.indexOf('class="top-c"') > 0 && home.indexOf('class="top-c"') < home.indexOf('class="citystrip"') && !/<h2>Featured Partners<\/h2>/.test(home) && home.includes('<h2 id="topH">Featured law firms</h2>') && !home.includes('Top-rated lawyers across Canada'), 'the homepage opens with the Featured firms strip (hidden until the Worker fills it, and never called top-rated), then the city strip');
 
     // "Use your LinkedIn photo?": the provider's profile picture is offered once, and only copied when the person says yes
     {

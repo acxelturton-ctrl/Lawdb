@@ -4,12 +4,13 @@
 // What a "found" job is, and is not:
 //   - source = 'found' (migration 0059). It does not count toward the firm's own limits (src/lib/plans.js); the firm can still take it down from its dashboard (that closes it, it is never
 //     deleted, so the finder does not put it back), and an admin can hide it.
-//   - LawDB keeps the title, a short plain-text excerpt (no emails, links or phone numbers) and where the posting is. Its apply link is the firm's own posting, and the page says it was found
-//     on the firm's own website and that LawDB is not the employer. Nothing is copied beyond an excerpt.
+//   - LawDB keeps the title and the whole posting as plain text (headings and bullet lists kept; no emails, links or phone numbers): the duties, the experience asked for, the pay and the benefits,
+//     so a job page holds what the firm's own page does. Its apply link is the firm's own posting, and the page says it was found on the firm's own website and that LawDB is not the employer.
 //   - It stays up FOUND_DAYS after the last time the firm's site still showed it; every look that finds it again renews that. A posting the firm removes from its site fades out by itself.
 //   - A firm that posts the same job itself (same title) is left to do so: the found copy is skipped.
 import { findJobs, usableImage } from './jobs-finder.js';
 import { audit } from './audit.js';
+import { salaryFromText, experienceOf } from './job-facts.js';
 
 export const FOUND_DAYS = 21;          // a found job stays up this long after the last look that still found it
 export const RESCAN_DAYS = 7;          // a firm's site is looked at again after this long
@@ -17,7 +18,7 @@ export const RESCAN_NONE_DAYS = 30;    // a firm with no careers page is looked 
 export const MIN_TEXT = 150;           // characters of real description a found job needs
 export const STALE_DAYS = 365;         // a posting the firm dated longer ago than this is probably filled
 export const TICK_FIRMS = 2;           // firms looked at in one run (a Worker run may make about 50 requests; one firm takes up to about 12)
-export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4, maxImagePages: 2 };
+export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4, maxImagePages: 2, maxDetailPages: 2 };
 // Pictures are curated, not scraped: a firm's own website pictures are mostly stock photos, banners and city views, so the finder only attaches
 // one when JOBS_AUTO_PICTURES is '1'. A picture someone chose (it is in image_url already) stays; the finder never adds or changes one otherwise.
 export const autoPictures = (env) => env && env.JOBS_AUTO_PICTURES === '1';
@@ -70,32 +71,48 @@ export function practiceOf(title) {
   return null;
 }
 
-// A short plain-text excerpt of the posting: no emails, links or phone numbers (the apply link is the posting itself), cut at the end of a sentence. '' when there is not enough to say.
+// The posting's text, cleaned for the board: plain text, no emails, links or phone numbers (a line that was only an address, like "email your resume to ...", goes; the page's own Apply button covers it),
+// the page's furniture taken off the top (title again, labels, dates, menus) and what follows the job off the bottom (share buttons, other openings, the footer), headings and bullet lists kept.
+// Paragraphs are separated by a blank line, bullet lines start "• " (src/lib/job-facts.js lays it out). '' when there is not enough to say.
+// `max` 900 is the short excerpt; JOB_TEXT_MAX is the whole posting.
 const BOILER = /^(share( this)?|categories?|tags?|date posted|posted( on)?|published|back to\b.*|print|apply( now| here)?|related( posts)?|previous|next|current (job )?opportunities|job (id|type|category)|location|department|reference( number)?|home|careers|menu|skip to content)\s*:?\s*$/i;
+const END_MARK = /^(share( this| on)?( job| post| page)?|related (jobs|posts|articles|positions|opportunities)|other (open |current )?(positions|jobs|openings|opportunities)|current (job )?(openings|opportunities)|you may also (like|be interested)|back to (careers|jobs|all)\b.*|view all (jobs|openings|positions)|follow us|connect with us|stay (connected|in touch)|our offices?|copyright\b.*|©.*|this (article|post|page) is for (general )?information.*|content written by.*|written by\b.*|not sure where you stand.*|(schedule|book) a (free )?consultation.*)\s*:?\s*$/i;
+const BULLET_LINE = /^[•·▪●◦]\s*|^[-–*]\s+/;
+// lines of the page's furniture at the top that are still facts a person wants (pay, hours, experience, benefits): kept
+const FACT_LINE = /\b(salary|compensation|wages?|pay|hourly|per hour|an hour|per year|annual(ly)?|full[- ]time|part[- ]time|contract|temporary|permanent|years?|experience|call to the bar|licen[cs]ed|benefits?)\b|\$\s?\d/i;
+export const JOB_TEXT_MAX = 12000;
 export function excerptOf(text, max = 900) {
-  let t = String(text || '').replace(/\r/g, '').replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' ')
-    .replace(/(\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g, ' ').replace(/[<>]/g, ' ');
-  let lines = t.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l.length > 2 && !BOILER.test(l) && !/^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\d{4}-\d{2}-\d{2})$/i.test(l));
-  // a menu is a run of short lines with no sentence in them ("About", "Practice Areas", "Lawyers", "News" ...): four or more in a row are not part of a job
+  const CONTACT = /https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+(\.[\w-]+)+|\[email(?:\u00a0| )protected\]|(\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/;
+  let lines = String(text || '').replace(/\r/g, '').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim())
+    // a sentence that gives an address ("Email your resume to hr@firm.com.", "contact us at 604-555-0100") goes whole: nothing readable is left of it once the address is taken out
+    .map((l) => (CONTACT.test(l) ? l.split(/(?<=[.!?])\s+/).filter((x) => !CONTACT.test(x)).join(' ') : l))
+    .map((l) => l.replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' ').replace(/(\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g, ' ').replace(/[<>]/g, ' ').replace(/[ \t]+/g, ' ').trim())
+    .map((l) => (BULLET_LINE.test(l) ? '• ' + l.replace(BULLET_LINE, '').trim() : l))
+    .filter((l) => l.length > 2 && l !== '•' && !BOILER.test(l) && !/^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\d{4}-\d{2}-\d{2})$/i.test(l));
+  // a menu is a run of short lines with no sentence in them ("About", "Practice Areas", "Lawyers", "News" ...): four or more in a row are not part of a job (a bullet list is not a menu)
   { const keep = []; let run = [];
     const flush = () => { if (run.length < 4) keep.push(...run); run = []; };
-    for (const l of lines) { if (l.length < 30 && !/[.!?:,;]$/.test(l)) run.push(l); else { flush(); keep.push(l); } }
+    for (const l of lines) { if (l.length < 30 && !/[.!?:,;]$/.test(l) && !l.startsWith('• ')) run.push(l); else { flush(); keep.push(l); } }
     flush(); lines = keep; }
   lines = lines.filter((l) => !(l.length < 100 && /^(business )?(address|phone|fax|tel|telephone|email|e-mail|website)\b/i.test(l)));
-  // the lines before the first real paragraph are the page's furniture (the title again, a label, a date): drop them when there is a paragraph to start from
   // and lines that are the page's own chrome (newsletter, client login, "designed by"), wherever they fall
-  lines = lines.filter((l) => !(l.length < 160 && /\b(subscribe|newsletter|client login|pay online|privacy policy|terms of service|cookies?|all rights reserved|designed (in|by)|skip to)\b/i.test(l)));
-  // start at the first real sentence: a line of 60 characters or more with a full stop, question or exclamation mark inside it
+  lines = lines.filter((l) => !(l.length < 160 && /\b(subscribe|newsletter|client login|pay online|privacy policy|terms of service|cookies?|all rights reserved|designed (in|by)|skip to|legal disclaimer|sitemap)\b/i.test(l)));
+  // what follows the job (share buttons, other openings, the footer) is cut once there is a posting above it
+  { let n = 0; const end = lines.findIndex((l) => { n += l.length; return n > 300 && END_MARK.test(l); }); if (end > 0) lines = lines.slice(0, end); }
+  // start at the first real sentence: a line of 60 characters or more with a full stop, question or exclamation mark inside it; the lines before it are furniture, except the ones that state a fact
   const firstSentence = lines.findIndex((l) => l.length >= 60 && /[.!?](\s|$)/.test(l));
-  if (firstSentence > 0 && firstSentence < 15) lines = lines.slice(firstSentence);
-  t = lines.join('\n').replace(/\n{2,}/g, '\n').trim();
+  if (firstSentence > 0 && firstSentence < 250) lines = [...lines.slice(0, firstSentence).filter((l) => l.length < 200 && FACT_LINE.test(l)), ...lines.slice(firstSentence)];
+  // a heading that introduced the address or the form ("How to Apply") and has nothing left under it
+  while (lines.length > 1 && /^(how to apply|to apply|apply( now| today)?|application( process| instructions)?|next steps|contact( us)?)\s*:?\s*$/i.test(lines[lines.length - 1])) lines.pop();
+  let t = lines.map((l, i) => (i === 0 ? '' : l.startsWith('• ') && lines[i - 1].startsWith('• ') ? '\n' : '\n\n') + l).join('').trim();
   if (t.length > max) {
     const cut = t.slice(0, max);
     const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
     t = (end > max * 0.5 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…').trim();
   }
-  return t.replace(/\n/g, '\n\n').length >= 80 ? t.replace(/\n/g, '\n\n') : '';
+  return t.length >= 80 ? t : '';
 }
+export const jobText = (t) => excerptOf(t, JOB_TEXT_MAX);
 
 const isoDay = (d) => { const t = d ? new Date(d) : null; return t && !Number.isNaN(t.getTime()) ? t : null; };
 function salaryOf(p) {
@@ -115,7 +132,7 @@ export function foundRow(p, firm, now = new Date()) {
   let url = String(p.url || '');
   if (/^http:\/\//i.test(url)) url = 'https://' + url.slice(7); // the firm's site answers on https (the finder followed its redirects), so an http address is the same page
   if (!/^https:\/\/[^\s"'<>]+$/.test(url) || url.length > 300) return null;
-  const description = excerptOf(p.description);
+  const description = jobText(p.description);
   if (description.length < MIN_TEXT) return null; // a one-line listing ("we are recruiting for: Legal Assistant") is not a job page worth showing
   const role = roleOf(title);
   // the firm's own dates: a posting it says has ended, or dated more than STALE_DAYS ago, is probably filled: it is left out. A date in the future or that cannot be read means "now".
@@ -124,8 +141,9 @@ export function foundRow(p, firm, now = new Date()) {
   const posted = isoDay(p.datePosted);
   if (posted && posted <= now && now - posted > STALE_DAYS * 86400000) return null;
   const postedAt = posted && posted <= now ? posted.toISOString().slice(0, 10) + ' 00:00:00' : null; // else: now
-  const sal = salaryOf(p);
-  return { title, role, employment: employmentOf(title, p.description, role), workplace: workplaceOf(p.description), practice: practiceOf(title), description, applyUrl: url, postedAt, salaryMin: sal.min, salaryMax: sal.max, salaryUnit: sal.unit, imageUrl: usableImage(p.image) ? p.image : null };
+  let sal = salaryOf(p);
+  if (sal.min == null) sal = salaryFromText(description); // the firm's markup did not say; the posting's own words might ("$85,000 - $110,000 per year")
+  return { title, role, employment: employmentOf(title, p.description, role), workplace: workplaceOf(p.description), practice: practiceOf(title), description, experience: (experienceOf(description) || {}).label || null, applyUrl: url, postedAt, salaryMin: sal.min, salaryMax: sal.max, salaryUnit: sal.unit, imageUrl: usableImage(p.image) ? p.image : null };
 }
 
 // ---------------------------------------------------------------- saving
@@ -140,8 +158,10 @@ export async function saveFound(env, firm, postings, now = new Date()) {
     const same = await env.DB.prepare('SELECT id, firm_slug AS firmSlug, status, source FROM firm_jobs WHERE apply_url = ? AND lower(title) = lower(?) LIMIT 1').bind(row.applyUrl, row.title).first();
     if (same) {
       if (same.firmSlug === firm.slug && same.source === 'found' && same.status === 'live') {
-        // renewing also gives a job that had no picture the one the finder has found since; a picture that was switched off ('') stays off
-        await env.DB.prepare(`UPDATE firm_jobs SET expires_at = datetime('now', '+${FOUND_DAYS} days'), updated_at = datetime('now'), image_url = COALESCE(image_url, ?) WHERE id = ?`).bind(row.imageUrl, same.id).run();
+        // renewing also brings the text and the pay up to date with what the firm's page says now (the firm's posting is the source of truth for a found job);
+        // a picture is only added to a job that has none, and a picture that was switched off ('') stays off
+        await env.DB.prepare(`UPDATE firm_jobs SET expires_at = datetime('now', '+${FOUND_DAYS} days'), updated_at = datetime('now'), image_url = COALESCE(image_url, ?), description = ?, experience = ?, salary_min = ?, salary_max = ?, salary_unit = ? WHERE id = ?`)
+          .bind(row.imageUrl, row.description, row.experience, row.salaryMin, row.salaryMax, row.salaryUnit, same.id).run();
         out.renewed++;
       } else out.skipped++; // closed or hidden (the firm or an admin took it down: it stays down), or another firm's copy
       continue;
@@ -150,9 +170,9 @@ export async function saveFound(env, firm, postings, now = new Date()) {
     const own = await env.DB.prepare("SELECT 1 FROM firm_jobs WHERE firm_slug = ? AND source = 'firm' AND status = 'live' AND lower(title) = lower(?) LIMIT 1").bind(firm.slug, row.title).first();
     if (own) { out.skipped++; continue; }
     await env.DB.prepare(
-      `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, salary_min, salary_max, salary_unit, apply_url, apply_email, image_url, status, source, created_by, posted_at, expires_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,'live','found',NULL, COALESCE(?, datetime('now')), datetime('now', '+${FOUND_DAYS} days'))`
-    ).bind(firm.slug, row.title, row.role, row.employment, row.workplace, row.practice, row.description, row.salaryMin, row.salaryMax, row.salaryUnit, row.applyUrl, row.imageUrl, row.postedAt).run();
+      `INSERT INTO firm_jobs (firm_slug, title, role, employment, workplace, practice, description, experience, salary_min, salary_max, salary_unit, apply_url, apply_email, image_url, status, source, created_by, posted_at, expires_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,'live','found',NULL, COALESCE(?, datetime('now')), datetime('now', '+${FOUND_DAYS} days'))`
+    ).bind(firm.slug, row.title, row.role, row.employment, row.workplace, row.practice, row.description, row.experience, row.salaryMin, row.salaryMax, row.salaryUnit, row.applyUrl, row.imageUrl, row.postedAt).run();
     out.added++;
   }
   return out;

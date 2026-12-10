@@ -23,7 +23,7 @@ const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
 db.exec("CREATE TABLE firms (slug TEXT PRIMARY KEY, name TEXT, handle TEXT, city TEXT, province TEXT, featured INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'live', about TEXT, data TEXT)");
 db.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor_user_id INTEGER, actor_email TEXT, action TEXT, entity TEXT, entity_id TEXT, detail TEXT)');
-db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql'));
+db.exec(read('migrations/0057_jobs.sql') + read('migrations/0059_found_jobs.sql') + read('migrations/0060_job_experience.sql'));
 db.prepare("INSERT INTO users (id, email) VALUES (1, 'owner@firm.example')").run();
 const d1 = { prepare(sql) { const st = db.prepare(sql); let args = []; const o = { bind(...a) { args = a; return o; }, async first() { return st.get(...args) ?? null; }, async all() { return { results: st.all(...args) }; }, async run() { const r = st.run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid) } }; } }; return o; } };
 const cache = new Map();
@@ -325,6 +325,8 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   const descOf = (html) => unesc((html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '');
   const board = renderJobsBoard({ jobs: await J.boardJobs(env), facets: await J.boardFacets(env), filters: {} });
   const jobs = await J.boardJobs(env, { limit: 5 });
+  ok(jobs.every((j) => j.description === ''), 'a list of jobs does not carry each job\'s whole text');
+  jobs[0] = await J.publicJob(env, jobs[0].id); // a job's own page has its text
   const longTitle = { ...jobs[0], title: 'Senior associate lawyer, commercial real estate and development, hybrid', firmName: 'A Very Long Firm Name LLP and Partners', city: 'North Vancouver' };
   const pages = { board, job: renderJobPage({ job: jobs[0], related: [] }), longJob: renderJobPage({ job: longTitle, related: [] }) };
   ok(Object.values(pages).every((h) => titleOf(h).length > 20 && titleOf(h).length <= 66) && descOf(pages.board).length <= 160 && Object.values(pages).every((h) => descOf(h).length >= 60 && descOf(h).length <= 160), 'every title is 66 characters or fewer and every description is 60 to 160');

@@ -5,6 +5,7 @@ import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { firmPath } from '../lib/firm-handle.js';
 import { ROLES, EMPLOYMENT, WORKPLACE, PRACTICE, jobPath, payText, jobPostingLd, stateOf } from '../lib/jobs.js';
 import { JOBS_OPEN_FEATURED, JOB_DAYS_FEATURED, JOB_DAYS_BASIC } from '../lib/plans.js';
+import { jobHtml, experienceOf } from '../lib/job-facts.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;'); // the same rule as firm-page.js (kept here so the two pages do not import each other)
 const PROVINCE = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island' };
@@ -76,6 +77,7 @@ export const JOBS_CSS = `<style>
 .jb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .jb-chips li{padding:4px 10px;border-radius:999px;background:#fffdf8;border:1px solid #ece6d3;font:600 12.5px/1.3 'Inter',sans-serif;color:#2a2a2a}
 .jb-chips li.pay{background:#f4ecd8;border-color:#e6d4a4}
+.jb-chips li.exp{background:#fff;border-color:#e6d4a4}
 .jb-when{font:500 12.5px/1.3 'Inter',sans-serif;color:#8c8c8c}
 .jb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 12px;font:500 14px/1.4 'Inter',sans-serif;color:#5f5f5f}
 .jb-bar b{color:#2a2a2a}
@@ -133,6 +135,10 @@ export const JOBS_CSS = `<style>
 .jb-closed{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#f4ecd8;border:1px solid #e6d4a4;font:600 14px/1.45 'Inter',sans-serif}
 .jb-body{margin:18px 0;font:400 16px/1.7 'Inter',sans-serif;color:#2a2a2a}
 .jb-body p{margin:0 0 14px}
+.jb-body h3{margin:24px 0 8px;font:700 19px/1.3 'Source Serif 4',serif}
+.jb-body ul{margin:0 0 16px;padding:0 0 0 20px}
+.jb-body li{margin:0 0 6px;padding-left:2px}
+.jb-body li::marker{color:#c9a050}
 .jb-apply{display:grid;gap:10px;margin:18px 0 8px}
 @media(min-width:600px){.jb-apply{grid-template-columns:repeat(2,max-content)}}
 .jb-apply a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:12px;font:700 16px 'Inter',sans-serif;text-decoration:none}
@@ -144,6 +150,12 @@ export const JOBS_CSS = `<style>
 .jb-box ul{margin:0;padding-left:18px;line-height:1.7}
 .jb-box a{color:#2a2a2a}
 .jb-tab{display:grid;gap:12px}
+.jb-more{margin-top:6px;padding-top:10px;border-top:1px solid #ece6d3}
+.jb-more summary{cursor:pointer;font:700 14px/1.4 'Inter',sans-serif;color:#2a2a2a}
+.jb-more .jb-body{margin:12px 0 8px;font-size:15px}
+.jb-moreact{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0}
+.jb-moreact a{font:600 14px 'Inter',sans-serif;color:#2a2a2a}
+.jb-moreact .go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:#c9a050;text-decoration:none;font-weight:700}
 .pf-lede a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}
 .jb-posted{margin:10px 0 0;font:500 13.5px/1.4 'Inter',sans-serif;color:#8c8c8c}
 .jb-actions{display:flex;gap:10px;align-items:stretch;margin:18px 0 8px}
@@ -175,9 +187,12 @@ export function postedText(postedAt, now = new Date()) {
 const where = (j) => [j.city, PROVINCE[j.province] || j.province].filter(Boolean).join(', ');
 
 // compact: the card's chips (the place, the workplace and the type are in its meta line); the job's own page shows them all
-const chips = (j, compact = false) => '<ul class="jb-chips">' +
-  [ROLES[j.role], ...(compact ? [] : [EMPLOYMENT[j.employment], WORKPLACE[j.workplace]]), j.practice ? PRACTICE[j.practice] : ''].filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join('') +
-  (payText(j) ? `<li class="pay">${esc(payText(j))}</li>` : '') + '</ul>';
+const chips = (j, compact = false) => {
+  const exp = j.experience !== undefined ? (j.experience ? { label: j.experience, years: /^Entry/.test(j.experience) ? 0 : 1 } : null) : experienceOf(j.description); // the experience the posting asks for, next to the pay
+  return '<ul class="jb-chips">' +
+    [ROLES[j.role], ...(compact ? [] : [EMPLOYMENT[j.employment], WORKPLACE[j.workplace]]), j.practice ? PRACTICE[j.practice] : ''].filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join('') +
+    (payText(j) ? `<li class="pay">${esc(payText(j))}</li>` : '') + (exp ? `<li class="exp">${esc(exp.years === 0 ? exp.label : exp.label + ' experience')}</li>` : '') + '</ul>';
+};
 
 const svg = (d, n = 14) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -207,7 +222,11 @@ export function jobCard(j, { withFirm = true, now = new Date() } = {}) {
 }
 
 // What the Jobs tab on a firm's page holds.
-export const jobsTabHtml = (jobs, now = new Date()) => `<ul class="jb-list jb-tab">${jobs.map((j) => jobCard(j, { withFirm: false, now })).join('')}</ul>`;
+// Under each card its details: the pay and the experience asked for (the chips), then the whole posting (duties, requirements, benefits), and how to apply. In the page for search engines to read; a tab with one job
+// has it open.
+const moreHtml = (j, open) => `<details class="jb-more"${open ? ' open' : ''}><summary>Duties, requirements and benefits</summary><div class="jb-body">${jobHtml(j.description)}</div>` +
+  `<p class="jb-moreact">${j.applyUrl ? `<a class="go" href="${esc(j.applyUrl)}" target="_blank" rel="noopener nofollow">${j.source === 'found' ? 'See the full posting on the firm\'s site' : 'Apply on the firm\'s site'}</a>` : ''}<a href="${esc(jobPath(j.id, j.title))}">Open the full page</a></p></details>`;
+export const jobsTabHtml = (jobs, now = new Date()) => `<ul class="jb-list jb-tab">${jobs.map((j) => jobCard(j, { withFirm: false, now }).replace(/<\/li>$/, moreHtml(j, jobs.length === 1) + '</li>')).join('')}</ul>`;
 
 const shell = ({ title, desc, canonical, robots = '', ld = [], og = 'website', image = '', script = '', body }) => [
   '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + (robots ? '' : '\n' + ADSENSE_HEAD) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
@@ -303,16 +322,16 @@ function jobView(job, { origin, now, partial = false, related = [] }) {
   const place = where(job);
   const here = jobPath(job.id, job.title);
   const firmHref = firmPath({ slug: job.firmSlug, handle: job.firmHandle });
-  const paras = String(job.description).split(/\n{2,}/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+  const paras = jobHtml(job.description);
   const mailHref = job.applyEmail ? `mailto:${encodeURIComponent(job.applyEmail).replace(/%40/g, '@')}?subject=${encodeURIComponent('Application: ' + job.title)}` : '';
-  const found = job.source === 'found'; // read by LawDB on the firm's own website, not posted by the firm here: the excerpt is short and the full posting is the firm's
+  const found = job.source === 'found'; // read by LawDB on the firm's own website, not posted by the firm here: the text is the firm's posting, kept whole
   const share = `<button class="jb-share" type="button" data-share="${esc(origin + here)}" data-title="${esc(`${job.title} at ${job.firmName}`)}" aria-label="Share this job">${ICON.share}<span>Share</span></button>`;
   const primary = job.applyUrl
     ? `<a class="go" href="${esc(job.applyUrl)}" target="_blank" rel="noopener nofollow">${found ? `See the full posting on ${esc(job.firmName)}'s site` : `Apply on ${esc(job.firmName)}'s site`}</a>`
     : mailHref ? `<a class="go" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : '';
   const apply = open
     ? `<div class="jb-actions">${primary}${share}</div>${job.applyUrl && mailHref ? `<a class="jb-mail" href="${esc(mailHref)}" rel="nofollow">Apply by email</a>` : ''}` +
-      (found ? `<p class="jb-note">This job was found on ${esc(job.firmName)}'s own website. It is the firm's posting, not LawDB's: read the full description and apply on the firm's site. LawDB does not collect applications, is not the employer, and will never ask you to pay to apply.</p>`
+      (found ? `<p class="jb-note">This job was found on ${esc(job.firmName)}'s own website, and the details above are the firm's posting. It is not LawDB's: to apply, or to see anything the firm has changed since, use the firm's page. LawDB does not collect applications, is not the employer, and will never ask you to pay to apply.</p>`
         : '<p class="jb-note">Applications go straight to the firm. LawDB does not collect them, does not check employers, and will never ask you to pay to apply.</p>')
     : '';
   const closed = open ? '' : `<p class="jb-closed">This job is no longer open. <a href="${esc(firmHref)}/jobs">See ${esc(job.firmName)}'s other openings</a> or <a href="/jobs">browse every open job</a>.</p>`;

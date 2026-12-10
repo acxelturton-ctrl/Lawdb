@@ -1,4 +1,4 @@
-// Puts a "Jobs" link on every page, in two places: the footer (the first column, right after LawDB News) and the hamburger menu (right after LawDB News). Every page, and the template
+// Puts an "Apply for Jobs" link on every page, in two places: the footer (the first column, right after LawDB News) and the hamburger menu (right after LawDB News). Every page, and the template
 // the case pages are built from, carries its own copy of both, so a link added by hand to one is missing from the rest.
 //   node scripts/apply-jobs-link.mjs          adds what is missing
 //   node scripts/apply-jobs-link.mjs --check  fails if a page lacks it (a new page copied from an old template)
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const CHECK = process.argv.includes('--check');
 const FOOT_NEWS = '<li><a href="/news">LawDB News</a></li>';
-const FOOT_JOBS = '<li><a href="/jobs">Jobs</a></li>';
+const FOOT_JOBS = '<li><a href="/jobs">Apply for Jobs</a></li>';
 const MENU_NEWS = /(\n[ \t]*)<a href="\/news">LawDB News<\/a>/;
 const DRAWER = /<nav class="menu-drawer"[\s\S]*?<\/nav>/;
 
@@ -36,7 +36,7 @@ const edit = (file) => {
   const drawer = (after.match(DRAWER) || [''])[0];
   if (drawer && !drawer.includes('href="/jobs"')) {
     if (!MENU_NEWS.test(after)) odd.push(`${file} (menu)`);
-    else after = after.replace(MENU_NEWS, (m, ind) => `${m}${ind}<a href="/jobs">Jobs</a>`);
+    else after = after.replace(MENU_NEWS, (m, ind) => `${m}${ind}<a href="/jobs">Apply for Jobs</a>`);
   }
   if (after === before) return;
   stale.push(file);

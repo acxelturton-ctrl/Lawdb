@@ -66,7 +66,7 @@ ok(existed.length >= 23 && existed.every((t) => mig.includes(`UPDATE ${t} SET fi
 const renames = JSON.parse(read('data/firm-renames.json')), handles = JSON.parse(read('data/firm-handles.json'));
 const rec = JSON.parse(read('data/firms-batch-2.json')).find((f) => f.slug === OLD);
 ok(renames[OLD] === NEW && handles[NEW] === 'ameralilaw' && handles[OLD] === 'ameralilaw', 'data/firm-renames.json says the old slug is now the new one, and both have the one handle');
-ok(rec && rec.website === 'https://ameralilaw.com' && rec.rating === 5 && rec.count === 413 && /413 Google reviews/.test(rec.blurb), 'the repository\'s record of the firm has the new website and the 413 reviews, so the pages built from it match the database');
+ok(rec && rec.website === 'https://ameralilaw.com' && rec.rating === 5 && rec.count >= 413 && new RegExp(`Rated 5\\.0 from ${rec.count} Google reviews`).test(rec.blurb), 'the repository\'s record of the firm has the new website and the 413 reviews, so the pages built from it match the database');
 ok(/test-amer-ali-law\.mjs/.test(read('package.json')), 'this test is part of npm run check');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');

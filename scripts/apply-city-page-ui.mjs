@@ -17,7 +17,7 @@ const CHECK = process.argv.includes('--check');
 const hash = (f) => createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 8);
 const CSS = `<link rel="stylesheet" href="../../city-pages.css?v=${hash('city-pages.css')}">`;
 const JS = `<script src="../../city-pages.js?v=${hash('city-pages.js')}" defer></script>`;
-const NAV = '<nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/news">LawDB News</a><a href="/for-firms">For Law Firms</a><span class="nav-sep" aria-hidden="true"></span><a class="nav-signin" href="/account/">Sign in</a></nav>';
+const NAV = '<nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/for-firms">For Law Firms</a><a href="/news">LawDB News</a><span class="nav-sep" aria-hidden="true"></span><a class="nav-signin" href="/account/">Sign in</a></nav>';
 const CSS_P = CSS.replace('../../', '../'); // province hubs sit one folder up
 const JS_P = JS.replace('../../', '../');
 

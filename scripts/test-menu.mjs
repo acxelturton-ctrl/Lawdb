@@ -107,5 +107,20 @@ ok(noOffset.length === 0, `the section it lands on keeps clear of the sticky hea
 const trafficOn = (read('traffic-ticket-lawyers.html').match(/<div class="cg-prov"><h3><a href="\/ontario\/traffic-ticket-lawyers">[\s\S]*?<\/div><\/div>/) || [''])[0];
 ok(/href="\/find-lawyers\?case=traffic&amp;city=[^"]+&amp;province=ON" title="[^"]+" rel="nofollow"/.test(trafficOn), 'a city with firms but no page of its own for the case opens the Find page already narrowed to that city and case (Ontario traffic tickets: no city page exists)');
 
+// ---- the order of the two menus (the owner's order, December 2026): most important first, About Us and Contact Us last, "Jobs" called "Apply for Jobs"
+{
+  const { DRAWER_LINKS, NAV_LINKS } = await import('./apply-menu-order.mjs');
+  ok(DRAWER_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,List Your Firm,Apply for Jobs,LawDB News,New listed firms,About Us,Contact Us', 'the hamburger menu runs Find Your Lawyer, List Your Firm, Apply for Jobs, LawDB News, New listed firms, About Us, Contact Us');
+  ok(NAV_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,For Law Firms,LawDB News', 'the desktop header runs Find Your Lawyer, For Law Firms, LawDB News');
+  const site = read('site.js');
+  ok(/put\(nav\.querySelector\('a\[href="\/for-firms"\]'\), m\)/.test(site) && /put\(nav\.querySelector\('a\[href="\/news"\]'\)/.test(site) && /drawer\.querySelector\('a\[href="\/list-your-firm"\]'\)/.test(site), 'site.js adds Lead Marketplace after For Law Firms (header) and after List Your Firm (hamburger), and the AI button after LawDB News');
+  const labelsIn = (h) => [...h.matchAll(/<a[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+  for (const f of ['index.html', 'about.html', 'scripts/case-page.shell.html']) {
+    const h = read(f);
+    const d = (h.match(/<nav class="menu-drawer"[^>]*>([\s\S]*?)<a class="menu-cta"/) || [])[1] || '';
+    ok(labelsIn(d).join() === DRAWER_LINKS.map((l) => l[1]).join() && !/>Jobs</.test(h.match(/<nav class="menu-drawer"[\s\S]*?<\/nav>/)[0]), `${f}: the hamburger menu is in order, with no second About Us and no plain "Jobs"`);
+  }
+}
+
 if (bad) { console.log(`\n${bad} check(s) failed`); process.exit(1); }
 console.log('\nmenu and browse-by-city: all checks passed');

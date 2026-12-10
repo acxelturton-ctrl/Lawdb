@@ -1,88 +1,46 @@
-// The "Firms to explore" strip on the home page, new every day.
+// The "Featured law firms" strip on the home page: every live Featured firm, in a different order each time the page is opened.
 //
-// Each day (Toronto time) the Worker picks 12 firms from the best-looking, top-rated profiles and puts their cards into the home page, between the
-// <!--more-firms--> markers. The pick is "random" but fixed for the day (seeded by the date), so every visitor and every server sees the same strip, and
-// tomorrow's is different. The cards saved in index.html (data/home-firms.json) are only the fallback if the database cannot answer.
-//
-// Who can be in it (all of these):
-//   - live, not Featured (Featured firms are shown in their own way), a Google rating of 4.8 or more from 50 or more reviews;
-//   - in HOME_POOL: a cover photo and its own logo that really exist in the site's files, and a practice area (scripts/build-home-firms.mjs --pool);
-//   - a real description (40 words or more, the same bar as the Google sitemap) and a phone number for the Call button;
-//   - a really good lawyer profile: the firm's Lawyers tab lists three or more lawyers, most with a title and at least two with facts of their own
-//     (strongLawyerProfile in src/lib/lawyers.js). A firm with no Lawyers tab, or only a bare list of names, is not shown on the home page.
-// "Best-looking": the eligible profiles are ranked by rating weighted by number of reviews, plus how complete the profile is (profile strength:
-// hours, tagline, social profiles, languages and so on). The day's pick is drawn at random from the top 120, with at most 2 firms per city,
-// 3 per kind of practice and 4 per province, so the strip is a spread, not twelve Toronto injury firms.
-import { HOME_POOL } from '../render/home-pool.generated.js';
+// The owner's decision (10 December 2026): this strip used to be twelve top-rated firms picked each day; it now holds only Featured firms, shuffled.
+// How it stays random on a page the site keeps in its cache:
+//   - the Worker puts a card for every Featured firm (at most MAX_CARDS, drawn at random if there are more) between the <!--featured-firms--> markers, in a random order;
+//   - a few lines in index.html, right after the section, shuffle the cards again in the visitor's browser each time the page opens and keep SHOWN of them, so two visits
+//     differ even when both got the same cached page. Without scripts the order is whatever the cache holds, and every Featured firm is still on the page for search engines.
+// The static index.html has the section hidden and empty: with no Featured firm, or if the database cannot answer, the strip is simply not there (it never shows firms that are not Featured).
 import { homeFirmCard } from '../render/home-cards.js';
-import { profileStrength } from '../lib/profile-strength.js';
-import { isIndexable } from '../lib/indexing.js';
-import { strongLawyerProfile } from '../lib/lawyers.js';
-import { torontoDay } from '../lib/stats.js';
 
-export const SHOWN = 12, TOP = 120, PER_CITY = 2, PER_KIND = 3, PER_PROVINCE = 4;
-const POOL = new Set(HOME_POOL);
+export const SHOWN = 12, MAX_CARDS = 36;
+const TTL = 5 * 60 * 1000; // a newly Featured firm is on the strip within five minutes of the page cache refreshing
 
-// rating weighted by how many reviews it rests on (4.5 is the prior, worth 50 reviews), plus up to 0.2 for a complete profile
-export const lookScore = (f, strength) => (f.count * f.rating + 50 * 4.5) / (f.count + 50) + strength / 500;
+let memo = null; // { at, firms } kept by each server, so the database is asked once in a while, not once a visit
+export const resetFeaturedMemo = () => { memo = null; };
 
-// A small seeded random number generator, so one date always gives one order.
-function seeded(text) {
-  let h = 1779033703 ^ text.length;
-  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-  let a = (h ^ (h >>> 16)) >>> 0;
-  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 
-// firms: [{ ...firm record, look }]. Returns the day's firms, in the order to show them.
-export function pickDaily(firms, day, { shown = SHOWN, top = TOP } = {}) {
-  const best = [...firms].sort((a, b) => b.look - a.look || (a.slug < b.slug ? -1 : 1)).slice(0, top);
-  const rand = seeded(day);
-  for (let i = best.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [best[i], best[j]] = [best[j], best[i]]; }
-  const city = {}, kind = {}, prov = {}, out = [];
-  const take = (f) => { out.push(f); city[`${f.city}|${f.province}`] = (city[`${f.city}|${f.province}`] || 0) + 1; kind[(f.tags || [])[0]] = (kind[(f.tags || [])[0]] || 0) + 1; prov[f.province] = (prov[f.province] || 0) + 1; };
-  for (const f of best) {
-    if (out.length >= shown) break;
-    if ((city[`${f.city}|${f.province}`] || 0) >= PER_CITY || (kind[(f.tags || [])[0]] || 0) >= PER_KIND || (prov[f.province] || 0) >= PER_PROVINCE) continue;
-    take(f);
-  }
-  for (const f of best) { if (out.length >= shown) break; if (!out.includes(f)) take(f); } // too few firms to keep every limit: fill up anyway
-  return out;
-}
-
-// The eligible firms, from the database.
-export async function eligibleFirms(env) {
-  const { results } = await env.DB.prepare(
-    "SELECT slug, data, hours, about FROM firms WHERE status = 'live' AND featured = 0 AND rating >= 4.8 AND review_count >= 50"
-  ).all();
-  const out = [];
+// The live Featured firms, as card data.
+export async function featuredFirms(env, now = Date.now()) {
+  if (memo && now - memo.at < TTL) return memo.firms;
+  const { results } = await env.DB.prepare("SELECT slug, handle, name, city, province, rating, review_count AS count, data FROM firms WHERE status = 'live' AND featured = 1 ORDER BY name LIMIT 100").all();
+  const firms = [];
   for (const r of results) {
-    if (!POOL.has(r.slug) || !isIndexable(r.about)) continue;
-    let f; try { f = JSON.parse(r.data); } catch { continue; }
-    if (f.featured || f.type !== 'logo' || !f.src || !f.heroImage || !f.phone || !(f.tags || []).length || !strongLawyerProfile(f)) continue;
-    const strength = profileStrength(f, { about: r.about, hours: r.hours }).score;
-    out.push({ ...f, look: lookScore(f, strength) });
+    let d = {}; try { d = JSON.parse(r.data || '{}'); } catch { /* a record with unreadable details still gets a card from its columns */ }
+    if (!r.name) continue;
+    firms.push({ slug: r.slug, handle: r.handle || d.handle, name: r.name, city: r.city, province: r.province, rating: r.rating, count: r.count, tags: d.tags, phone: d.phone, src: d.type === 'logo' ? d.src : '', heroImage: d.heroImage });
   }
-  return out;
+  memo = { at: now, firms };
+  return firms;
 }
 
-let memo = null; // { day, cards } kept by each server for the day, so the database is asked once a day, not once a visit
-let failedAt = 0;
-
-export async function dailyCards(env, day = torontoDay()) {
-  if (memo && memo.day === day) return memo.cards;
-  if (Date.now() - failedAt < 60000) return '';
-  try {
-    const picked = pickDaily(await eligibleFirms(env), day);
-    if (picked.length < 4) return ''; // too few to be worth showing: keep the saved cards
-    memo = { day, cards: picked.map(homeFirmCard).join('') };
-    return memo.cards;
-  } catch (err) { failedAt = Date.now(); console.error('daily firms failed, home page keeps its saved cards', err); return ''; }
-}
-
-// Swaps the saved cards for today's. Does nothing (and never fails the page) if there is no database answer or no markers.
-export async function withDailyFirms(html, env) {
-  if (!html.includes('<!--more-firms-->')) return html;
-  const cards = await dailyCards(env);
-  return cards ? html.replace(/<!--more-firms-->[\s\S]*<!--\/more-firms-->/, () => '<!--more-firms-->' + cards + '<!--/more-firms-->') : html;
+// Fills the strip and un-hides the section. Does nothing (the section stays hidden) when there is no Featured firm or no markers; a database error is the caller's to catch.
+export async function withFeaturedFirms(html, env) {
+  if (!html.includes('<!--featured-firms-->')) return html;
+  const firms = await featuredFirms(env);
+  if (!firms.length) return html;
+  const cards = shuffle(firms).slice(0, MAX_CARDS).map(homeFirmCard).join('');
+  return html
+    .replace(/<!--featured-firms-->[\s\S]*<!--\/featured-firms-->/, () => '<!--featured-firms-->' + cards + '<!--/featured-firms-->')
+    .replace('<section class="top-c" id="firms" hidden', '<section class="top-c" id="firms"');
 }

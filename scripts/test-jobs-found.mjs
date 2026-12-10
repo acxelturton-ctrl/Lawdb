@@ -299,20 +299,26 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   const asked = [];
   const stub = async (f) => { asked.push(f.slug); return f.slug === 'sched-1' ? { status: 'ok', careersUrl: 'https://sched1.example/careers', postings: [finding('Associate Lawyer', { url: 'https://sched1.example/job/a' })] } : f.slug === 'sched-2' ? { status: 'no careers page' } : { status: 'no home: 500' }; };
   const t1 = await F.jobsFinderTick(env, stub);
-  ok(F.TICK_FIRMS === 2 && t1.scanned === 2 && asked.length === 2, 'a run looks at two firms, so it stays within what a Worker run may ask of the internet');
+  ok(F.TICK_FIRMS === 1 && t1.scanned === 1 && asked.length === 1 && F.TICK_LIMITS.maxCareerPages >= 3 && F.TICK_LIMITS.maxPostingPages >= 8, 'a run looks at one firm, with room to read all of its postings, so it stays within what a Worker run may ask of the internet');
+  await F.jobsFinderTick(env, stub);
   const scans = db.prepare('SELECT firm_slug, status, found FROM job_scans ORDER BY firm_slug').all().map((r) => `${r.firm_slug}:${r.status}:${r.found}`);
   ok(scans.length === 2 && scans.some((s) => /:ok:1$/.test(s)) && scans.some((s) => /:none:0$/.test(s)), 'what each look found is recorded: a careers page read, or none');
   ok(t1.added === 1 && db.prepare("SELECT COUNT(*) n FROM firm_jobs WHERE source = 'found'").get().n === 1 && db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'jobs.found'").get().n === 1, 'a found job is added and the run is logged');
-  const t2 = await F.jobsFinderTick(env, stub), t3 = await F.jobsFinderTick(env, stub);
-  ok(new Set(asked).size === 5 && asked.length === 5 && t3.scanned === 1, 'each firm is looked at once, in turn, never the same one twice in a cycle');
+  await F.jobsFinderTick(env, stub); await F.jobsFinderTick(env, stub);
+  const t5a = await F.jobsFinderTick(env, stub);
+  ok(new Set(asked).size === 5 && asked.length === 5 && t5a.scanned === 1, 'each firm is looked at once, in turn, never the same one twice in a cycle');
   ok(!asked.includes('no-site') && !asked.includes('hidden-firm'), 'a firm with no website, or one that is switched off, is never looked at');
   const t4 = await F.jobsFinderTick(env, stub);
   ok(t4.scanned === 0, 'when every firm has been looked at lately, a run does nothing');
   db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-8 days') WHERE firm_slug = 'sched-1'").run();
   db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-9 days') WHERE status = 'none'").run();
   asked.length = 0;
+  firm('sched-6', 'Sched 6', 'https://sched6.example'); // never looked at, and sorts after sched-1
+  firm('aaa-new', 'Aaa New', 'https://aaa.example');       // never looked at, and sorts BEFORE sched-1
   const t5 = await F.jobsFinderTick(env, stub);
-  ok(t5.scanned === 1 && asked[0] === 'sched-1', 'a firm is looked at again after a week; one with no careers page waits a month');
+  ok(t5.scanned === 1 && asked[0] === 'sched-1', 'a firm is looked at again after a week, and one that has live found jobs goes before firms never looked at (even one that sorts first), so its jobs do not fade out; one with no careers page waits a month');
+  asked.length = 0; await F.jobsFinderTick(env, stub); await F.jobsFinderTick(env, stub);
+  ok(asked.includes('aaa-new') && asked.includes('sched-6'), 'then the firms never looked at get their turn');
   db.prepare("UPDATE job_scans SET checked_at = datetime('now', '-31 days') WHERE status = 'none'").run();
   asked.length = 0;
   ok((await F.jobsFinderTick(env, stub)).scanned >= 1, 'and after a month those are looked at again too');

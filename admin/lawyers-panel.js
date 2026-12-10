@@ -111,6 +111,9 @@ export function lawyersPanel({ base, mode, featured }) {
       l.hidden && h('span', { class: 'badge' }, 'Hidden'),
       l.solo && h('span', { class: 'badge featured' }, `Individual plan ($${state.prices.lawyer}/month)`),
       l.featured && !l.solo && h('span', { class: 'badge featured' }, l.hasPage ? 'Page of their own' : 'Page of their own (needs a Featured firm)'),
+      l.verified && h('span', { class: 'badge featured' }, `Verified by LawDB · ${l.verified.at}`),
+      l.verified && l.photo.state !== 'confirmed' && h('span', { class: 'badge new' }, 'Needs a picture: Edit, then Upload'),
+      l.verified && !l.hasPage && h('span', { class: 'badge new' }, 'No page yet: add a title or a year called'),
       l.hasPage && h('a', { class: 'lwp-own', href: `/firms/${slug}/lawyers/${l.slug}`, target: '_blank', rel: 'noopener' }, 'Own page ↗'),
     ];
     const meta = [l.title, l.callYear ? `Called ${l.callYear}` : '', l.languages.join(', ')].filter(Boolean).join(' · '); // the editor says what was entered; pages say years in practice
@@ -122,6 +125,10 @@ export function lawyersPanel({ base, mode, featured }) {
           act(open === l.slug ? 'Close' : 'Edit', () => { open = open === l.slug ? null : l.slug; draw(); }),
           // owner of a Featured firm: switch a lawyer's own page on or off, up to what the plan includes
           mode === 'owner' && state.firmFeatured && !l.solo && act(l.featured ? 'Turn off their page' : 'Give them a page of their own', () => call('PATCH', `${url}/${l.slug}`, { featured: !l.featured }, l.featured ? `${l.name}'s own page is off.` : `${l.name} has a page of their own.`), l.featured ? null : 'primary'),
+          // admin: "Verified by LawDB". Look the lawyer up on the law society's public directory (the link opens it), then record that you did. Nothing is copied from the society.
+          mode === 'admin' && state.society && !l.verified && h('a', { class: 'lwp-own', href: l.lookup, target: '_blank', rel: 'noopener' }, `Look up on ${state.society.name} ↗`),
+          mode === 'admin' && state.society && !l.verified && act('Mark verified', () => { if (confirm(`Record that you found ${l.name} on the ${state.society.name}'s public directory? Their page will say "Verified by LawDB" with today's date.`)) call('POST', `${url}/${l.slug}/verify`, { verified: true }, `${l.name} is verified by LawDB. Their own page is live within about a minute.`); }, 'primary'),
+          mode === 'admin' && l.verified && act('Remove verification', () => { if (confirm(`Take "Verified by LawDB" off ${l.name}? Do this if their standing has changed or the check was a mistake.`)) call('POST', `${url}/${l.slug}/verify`, { verified: false }, `${l.name} is no longer shown as verified.`); }),
           // admin: the payment link for the individual plan, and the by-hand switch for it (for a payment taken some other way)
           mode === 'admin' && !l.solo && act(`Payment link ($${state.prices.lawyer}/month)`, async () => {
             try { const r = await api('POST', `${url}/${l.slug}/pay-link`); payLinks[l.slug] = r; say('msg-ok', `Payment link for ${l.name} is ready below. Copy it and send it to them; it works for ${r.days} days.`); draw(); } catch (err) { say('msg-err', err.message); }

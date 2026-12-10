@@ -4,7 +4,7 @@ import { runBackup } from '../lib/backup.js';
 import { getFeedInfo, updateFeedSettings, checkFeedNow } from '../lib/feeds.js';
 import { listPayments, assignPayment, dismissPayment } from '../lib/stripe.js';
 import { addImage, removeImage, listImages } from '../lib/images.js';
-import { getLawyers, saveLawyer, addLawyer, removeLawyer, setLawyersOff, setLawyerPhoto, removeLawyerPhoto } from '../lib/lawyer-edit.js';
+import { getLawyers, saveLawyer, addLawyer, removeLawyer, setLawyerVerified, setLawyersOff, setLawyerPhoto, removeLawyerPhoto } from '../lib/lawyer-edit.js';
 import { audit } from '../lib/audit.js';
 import { createPayLink } from '../lib/lawyer-billing.js';
 import { searchSummary, runSearchConsole, inspectUrl, gscKey } from '../lib/gsc.js';
@@ -460,6 +460,13 @@ export async function lawyerSave({ request, env, params }) {
 export async function lawyerPayLink({ request, env, url, params }) {
   const admin = await requireAdmin(env, request);
   return reply(await createPayLink(env, admin, params.slug, params.lawyer, env.SITE_ORIGIN || url.origin), 201);
+}
+// "Verified by LawDB" on a lawyer: the admin has looked them up on the law society's public directory ({ verified: true }), or takes it back ({ verified: false }).
+export async function lawyerVerify({ request, env, params }) {
+  const admin = await requireAdmin(env, request);
+  const body = await readJson(request, 500);
+  if (typeof body.verified !== 'boolean') throw new HttpError(422, 'verified: true or false');
+  return reply(await setLawyerVerified(env, admin, params.slug, params.lawyer, body.verified));
 }
 export async function lawyerRemove({ request, env, params }) {
   const admin = await requireAdmin(env, request);

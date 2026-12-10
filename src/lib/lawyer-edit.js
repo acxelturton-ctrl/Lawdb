@@ -20,6 +20,7 @@ import { FEATURED_LOCK } from './firm-edit.js';
 import { FIRM_LAWYER_PAGES, LAWYER_PRICE } from './plans.js';
 import { imageInfo, IMAGE_RULES, imageCacheKey } from './images.js';
 import { minLawyers, cleanLawyers, photoStateOf, HOSTED_PHOTO, cleanName, cleanLinkedIn, cleanPhone, lawyerSlug, lawyerHasPage, OWNER_TITLE, OWNER_EDUCATION, OWNER_ACHIEVEMENT, MAX_ACHIEVEMENTS, MAX_LAWYERS, MIN_FIRM_LAWYERS, MIN_PAGE_FACTS } from './lawyers.js';
+import { LAW_SOCIETIES, searchLink } from './verification.js';
 
 export const LAWYER_PHOTOS_FEATURED = true;
 export const LAWYER_PHOTO_RULES = { minSide: 120, minRatio: 0.5, maxRatio: 1.6, maxBytes: IMAGE_RULES.maxBytes, perUserPerHour: 20, fetchMs: 8000 };
@@ -132,8 +133,9 @@ const decisionsOf = (firm) => (firm.lawyerPhotos && typeof firm.lawyerPhotos ===
 // Writes only the keys this file owns, so a decision the admin makes at the same moment (`lawyerPhotos`) or another edit of the firm is never overwritten.
 // The first change by a firm sets lawyersLocked: the bulk update leaves a list the firm has touched alone.
 //   lawyers: the whole list; lawyersOff: true / false; lawyerPhotos: the whole decisions object (an empty one removes the key).
-async function store(env, slug, { lawyers, lawyersOff, lawyerPhotos } = {}) {
+async function store(env, slug, { lawyers, lawyersOff, lawyerPhotos, lawyersSolo } = {}) {
   const sets = ["'$.lawyersLocked', json('true')"];
+  if (lawyersSolo === true) sets.push("'$.lawyersSolo', json('true')"); // a firm whose one lawyer LawDB has checked may have a Lawyers page with one (src/lib/lawyers.js, minLawyers)
   const binds = [];
   const removes = [];
   if (lawyers) { sets.push("'$.lawyers', json(?)"); binds.push(JSON.stringify(lawyers)); }
@@ -144,6 +146,11 @@ async function store(env, slug, { lawyers, lawyersOff, lawyerPhotos } = {}) {
   await env.DB.prepare(`UPDATE firms SET data = ${expr}, updated_at = datetime('now') WHERE slug = ?`).bind(...binds, slug).run();
   return lawyersView(await load(env, slug));
 }
+
+// The law society of the firm's province (null for a province whose society is not in LAW_SOCIETIES), and where to look a lawyer up on its public directory: a search of their
+// name where the society's address takes one (British Columbia, Québec), else the directory page. LawDB only LINKS to the society: nothing is copied from it (src/lib/verification.js).
+const societyOf = (firm) => (firm && Object.prototype.hasOwnProperty.call(LAW_SOCIETIES, firm.province) ? LAW_SOCIETIES[firm.province] : null);
+const lookupLink = (firm, l) => searchLink(firm.province, l.name) || LAW_SOCIETIES[firm.province].directory;
 
 // What the editor shows: every lawyer, hidden ones too, with where each stands.
 export function lawyersView(firm) {
@@ -157,11 +164,13 @@ export function lawyersView(firm) {
       return {
         slug: l.slug, name: l.name, title: l.title || '', callYear: l.callYear || null, education: l.education || [], languages: l.languages || [], linkedin: l.linkedin || '', site: l.site || '', achievements: l.achievements || [], phone: l.phone || '',
         hidden: !!l.hidden, confirmed: !!l.confirmed, featured: !!l.featured, solo: !!l.solo,
+        verified: l.verified || null, lookup: societyOf(firm) ? lookupLink(firm, l) : '',
         hasPage: pageExists && !l.hidden && lawyerHasPage({ ...l, featured: !!(l.featured && (firm.featured || l.solo)) }),
         photo: p.state === 'none' ? { state: 'none' } : { state: p.state, url: p.url },
       };
     }),
     lawyersOff: !!firm.lawyersOff,
+    society: societyOf(firm) ? { code: firm.province, name: LAW_SOCIETIES[firm.province].name } : null,
     firmFeatured: !!firm.featured,
     includedPages: { max: FIRM_LAWYER_PAGES, used: list.filter((l) => l.featured && !l.solo).length },
     prices: { lawyer: LAWYER_PRICE },
@@ -263,6 +272,27 @@ export async function setLawyerPlan(env, actor, slug, lawyerSlugParam, on, why =
   await store(env, slug, { lawyers: list });
   await audit(env, actor, 'firm.lawyer.plan', 'firm', slug, { lawyer: lawyerSlugParam, on, why });
   return on ? 'on' : 'off';
+}
+
+// "Verified by LawDB" on a lawyer (admin only, from the Lawyers panel of the firm's edit page). The admin looks the lawyer up on the law society's public directory (the panel links to it),
+// and this records that they did, and when. It gives the lawyer a page of their own (src/lib/lawyers.js, lawyerHasPage) and makes the firm's Lawyers page exist even with one lawyer.
+// Nothing is copied from the society's website. The firm cannot set or clear it: `verified` is not one of the fields an owner may send (FIELDS), and an edit keeps it.
+export async function setLawyerVerified(env, actor, slug, lawyerSlugParam, on, today = new Date()) {
+  const firm = await load(env, slug);
+  const soc = societyOf(firm);
+  if (!soc) throw new HttpError(422, 'LawDB cannot verify lawyers in this province yet: the firm has no law society on our list.');
+  const list = listOf(firm);
+  const i = list.findIndex((l) => l.slug === lawyerSlugParam);
+  if (i < 0) throw new HttpError(404, 'Lawyer not found');
+  const next = { ...list[i] };
+  if (on) { if (next.verified) return lawyersView(firm); next.verified = { at: today.toISOString().slice(0, 10), society: firm.province }; }
+  else { if (!next.verified) return lawyersView(firm); delete next.verified; }
+  const clean = cleanLawyers([next], undefined, null, { stored: true })[0];
+  if (!clean) throw new HttpError(422, 'That lawyer cannot be verified.');
+  list[i] = clean;
+  const view = await store(env, slug, { lawyers: list, ...(on ? { lawyersSolo: true } : {}) });
+  await audit(env, actor, on ? 'firm.lawyer.verify' : 'firm.lawyer.unverify', 'firm', slug, { lawyer: lawyerSlugParam, name: clean.name, society: firm.province });
+  return view;
 }
 
 export async function removeLawyer(env, actor, slug, lawyerSlugParam) {

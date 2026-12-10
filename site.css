@@ -11,6 +11,10 @@
 .li-card{ background:#fff; border:1px solid var(--lw-line); border-radius:12px; overflow:hidden; margin:0 0 20px; }
 .li-cover{ aspect-ratio:2.3/1; overflow:hidden; background:var(--lw-char); position:relative; }
 .li-cover img{ width:100%; height:100%; object-fit:cover; display:block; }
+.li-badge{ position:absolute; top:12px; right:12px; z-index:3; width:46px; height:46px; display:grid; place-items:center; border-radius:50%; background:#fff; border:3px solid #c9a050; box-shadow:0 0 0 3px rgba(226,189,106,0.45),0 4px 14px rgba(42,42,42,0.28); }
+.li-badge img{ width:28px; height:28px; display:block; }
+a.li-badge:focus-visible{ outline:3px solid #2a2a2a; outline-offset:3px; }
+@media (max-width:520px){ .li-badge{ top:8px; right:8px; width:40px; height:40px; border-width:2.5px; } .li-badge img{ width:24px; height:24px; } }
 .li-cover.gen{ aspect-ratio:3/1; background:radial-gradient(ellipse at 88% 10%,rgba(201,160,80,0.38),transparent 55%),linear-gradient(120deg,#2a2a2a,#3a3a3a 68%,#3a3a3a); }
 .li-cover.gen::before,.li-cover.gen::after{ content:''; position:absolute; top:-40%; height:190%; transform:rotate(28deg); background:var(--lw-gold); opacity:.55; }
 .li-cover.gen::before{ right:17%; width:3px; }

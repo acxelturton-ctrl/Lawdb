@@ -17,8 +17,10 @@ export const RESCAN_DAYS = 7;          // a firm's site is looked at again after
 export const RESCAN_NONE_DAYS = 30;    // a firm with no careers page is looked at again after this long
 export const MIN_TEXT = 150;           // characters of real description a found job needs
 export const STALE_DAYS = 365;         // a posting the firm dated longer ago than this is probably filled
-export const TICK_FIRMS = 2;           // firms looked at in one run (a Worker run may make about 50 requests; one firm takes up to about 12)
-export const TICK_LIMITS = { maxCareerPages: 2, maxPostingPages: 4, maxImagePages: 2, maxDetailPages: 2 };
+// A run looks at ONE firm, with room to read all of it: a Worker run may make about 50 requests, and one firm now takes up to about 30 (its home page, robots.txt, up to 3 careers pages, up to 8 postings
+// on each, up to 3 fuller pages). Before (2 firms, 2 careers pages, 4 postings) a firm with more than 4 postings never had the others seen again, and they faded out 21 days after they were first found.
+export const TICK_FIRMS = 1;
+export const TICK_LIMITS = { maxCareerPages: 3, maxPostingPages: 8, maxImagePages: 2, maxDetailPages: 3 };
 // Pictures are curated, not scraped: a firm's own website pictures are mostly stock photos, banners and city views, so the finder only attaches
 // one when JOBS_AUTO_PICTURES is '1'. A picture someone chose (it is in image_url already) stays; the finder never adds or changes one otherwise.
 export const autoPictures = (env) => env && env.JOBS_AUTO_PICTURES === '1';
@@ -194,13 +196,15 @@ export async function scanFirm(env, firm, find = findJobs, now = new Date()) {
 
 // Runs every five minutes (its own cron, so its requests are its own: src/worker.js): takes the firms whose website has never been looked at, or not for RESCAN_DAYS, oldest first.
 // About 1,800 firms are covered in about three days, then each is looked at again every week.
+// Which firms: those due for a look (never looked at, or last looked at over RESCAN_DAYS ago, or over RESCAN_NONE_DAYS for a firm with no careers page). A firm that has live found jobs comes first:
+// its jobs fade out 21 days after the last look that still saw them, so those looks matter more than the first look at a firm that may have no careers page at all.
 export async function jobsFinderTick(env, find = findJobs) {
   if (env.DEV_ECHO_LINK === '1') return { skipped: 'local development' };
   const { results } = await env.DB.prepare(
     `SELECT f.slug, f.name, f.city, f.province, json_extract(f.data, '$.website') AS website FROM firms f LEFT JOIN job_scans s ON s.firm_slug = f.slug
      WHERE f.status = 'live' AND json_extract(f.data, '$.website') LIKE 'http%'
        AND (s.checked_at IS NULL OR (s.status = 'none' AND s.checked_at < datetime('now', '-${RESCAN_NONE_DAYS} days')) OR (s.status != 'none' AND s.checked_at < datetime('now', '-${RESCAN_DAYS} days')))
-     ORDER BY s.checked_at IS NOT NULL, s.checked_at, f.slug LIMIT ${TICK_FIRMS}`
+     ORDER BY EXISTS (SELECT 1 FROM firm_jobs j WHERE j.firm_slug = f.slug AND j.source = 'found' AND j.status = 'live') DESC, s.checked_at IS NOT NULL, s.checked_at, f.slug LIMIT ${TICK_FIRMS}`
   ).all();
   const out = { scanned: 0, added: 0, renewed: 0 };
   for (const firm of results) {

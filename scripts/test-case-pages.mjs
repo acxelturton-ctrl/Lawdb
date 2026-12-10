@@ -3,6 +3,7 @@
 // deadlines and amounts change and differ by province, so these pages never state them). That the files match the data is checked by
 // build-case-pages.mjs --check.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { loadSiteFirms } from './lib/site-firms.mjs';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
@@ -57,6 +58,24 @@ for (const [id, t] of entries) {
   ok(entries.filter(([k]) => k !== id).every(([, o]) => html.includes(`href="/${o.slug}"`)), `${id}: links to the other nine guides`);
   ok(find.includes(`<a class="fyh-tile" href="/${t.slug}"`), `${id}: has a tile in the hero of /find-lawyers`);
   prose.push(...[t.lede, t.differ, t.card, t.description, ...t.when, ...t.does, ...t.ask, ...t.faqs.flatMap((f) => [f.q, f.a])].map((s) => ({ id, s })));
+}
+
+// The one exception to "no figures": a guide may carry a `market` block (today the real estate guide). It is dated, says where each figure comes from, and has
+// to be refreshed when CREA publishes (mid-month); everything else in every guide stays free of figures. `spotlight` is a Featured firm, labelled as a partner placement.
+{
+  const re = data.types.realestate, html = readFileSync(`${re.slug}.html`, 'utf8');
+  const m = re.market, sp = re.spotlight;
+  ok(entries.filter(([, t]) => t.market || t.spotlight || t.why || t.closing).map(([k]) => k).join() === 'realestate', 'only the real estate guide has the market, why-a-lawyer, closing and featured-firm blocks');
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(m.asOf) && html.includes(`As of ${new Date(`${m.asOf}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}`), 'the market section says the date its figures are as of');
+  ok(m.sources.length >= 2 && m.sources.every((x) => /^https:\/\/www\.crea\.ca\/media-hub\/news\/[a-z0-9-]+\/$/.test(x.url) && html.includes(`href="${x.url}"`)), 'every figure comes from a CREA release that the page links to');
+  ok(m.stats.length === 4 && m.stats.every((x) => html.includes(`<b>${x.figure}</b>`)), 'the four figure tiles are on the page');
+  ok(html.indexOf('id="featured-firm"') > html.indexOf('class="cg-cta"') && html.indexOf('id="featured-firm"') < html.indexOf('id="market"') && html.indexOf('id="market"') < html.indexOf('id="why"') && html.indexOf('id="why"') < html.indexOf('id="when"') && html.indexOf('id="closing"') > html.indexOf('id="does"') && html.indexOf('id="closing"') < html.indexOf('id="rules"'), 'the featured firm comes first, then the market, why a lawyer, and the closing steps sit between what a lawyer does and the rules');
+  ok(['market', 'why', 'closing'].every((k) => html.includes(`<li><a href="#${k}">`)), 'the table of contents lists the market, why and closing sections');
+  const firm = loadSiteFirms().find((f) => f.slug === sp.slug);
+  ok(!!firm && html.includes(`href="/${firm.handle}"`) && html.includes(`href="/${firm.handle}#contact"`) && html.includes(`<b>${Number(firm.rating).toFixed(1)}</b> from ${Number(firm.count).toLocaleString('en-CA')} Google reviews`), 'the featured firm links to its profile and shows the rating the directory holds');
+  ok(/Featured firms are partner placements/.test(html) && html.includes(sp.label) && /virtual/i.test(sp.intro), 'the featured firm is labelled a partner placement and described as a virtual firm');
+  ok(!/\d/.test(JSON.stringify([re.why, re.closing])), 'the why-a-lawyer and closing sections state no figures');
+  ok(re.updated === m.asOf && html.includes(`<li>Updated ${new Date(`${re.updated}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</li>`), 'the guide shows its own updated date');
 }
 
 const withDigit = prose.filter((x) => /\d/.test(x.s));

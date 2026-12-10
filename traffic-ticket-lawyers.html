@@ -157,12 +157,39 @@
   .cg-pills a, .cg-chips a{ display:inline-block; padding:7px 13px; border:1px solid #ece6d3; border-radius:999px; background:#fffdf8; color:#2a2a2a; font:600 13.5px/1.3 Inter,sans-serif; text-decoration:none; }
   .cg-chips a{ background:#fff; }
   .cg-pills a:hover, .cg-chips a:hover{ background:#f4ecd8; border-color:#c9a050; }
+  /* the optional blocks (only a guide whose data has them): the featured firm, the market figures, the numbered steps of a closing */
+  .cg-spot{ margin:6px 0 8px; padding:22px; background:#fff; border:1px solid #e6d4a4; border-top:4px solid #c9a050; border-radius:20px; }
+  .cg-spot-tag{ display:inline-block; margin:0 0 12px; padding:5px 12px; border-radius:999px; background:#c9a050; color:#2a2a2a; font:700 11.5px/1.3 Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+  .cg-spot-head{ display:flex; align-items:center; gap:14px; margin:0 0 12px; }
+  .cg-spot-logo{ flex:none; width:72px; height:72px; padding:8px; box-sizing:border-box; background:#fff; border:2px solid #c9a050; border-radius:18px; object-fit:contain; }
+  .cg-article .cg-spot h2{ margin:0 0 4px; font-size:clamp(22px,3vw,26px); }
+  .cg-article .cg-spot h2::before{ display:none; }
+  .cg-spot-where{ margin:0; font:500 14px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-spot-rate{ display:inline-block; margin:2px 0 0; font:500 14px/1.45 Inter,sans-serif; color:#3a3a3a; }
+  .cg-spot-rate b{ font-weight:700; color:#2a2a2a; }
+  .cg-spot p{ margin:0 0 14px; }
+  .cg-spot .cg-list{ margin:0 0 16px; font-size:15.5px; line-height:1.6; }
+  .cg-spot-cta{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 12px; }
+  .cg-btn2{ display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:999px; border:2px solid #2a2a2a; background:#fff; color:#2a2a2a; font:600 15px Inter,sans-serif; text-decoration:none; }
+  .cg-btn2:hover{ border-color:#c9a050; }
+  .cg-article .cg-spot .cg-btn{ min-height:48px; font-size:15.5px; }
+  .cg-spot-note, .cg-asof, .cg-src{ margin:0; font-size:13px; line-height:1.6; color:#5f5f5f; }
+  .cg-asof{ margin:-6px 0 16px; }
+  .cg-stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
+  .cg-stat{ padding:16px 16px 14px; background:#fff; border:1px solid #ece6d3; border-radius:16px; }
+  .cg-stat b{ display:block; font:700 clamp(24px,4.4vw,30px)/1.1 'Source Serif 4',serif; color:#2a2a2a; }
+  .cg-stat span{ display:block; margin:6px 0 2px; font:600 13.5px/1.35 Inter,sans-serif; color:#2a2a2a; }
+  .cg-stat small{ display:block; font:400 12.5px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-src{ margin-top:14px; }
+  .cg-src a{ color:#c9a050; }
+  .cg-lead{ color:#2a2a2a; }
   .cg-small{ margin:0; font-size:12.5px; line-height:1.6; color:#5f5f5f; }
   .cg-small a{ color:#c9a050; }
   @media(min-width:760px){
     .cg-meta li + li::before{ content:'\00b7'; margin-right:16px; color:#8c8c8c; }
     .cg-top{ padding-top:34px; }
     .cg-feature img{ aspect-ratio:2 / 1; }
+    .cg-stats{ grid-template-columns:repeat(4,minmax(0,1fr)); }
     .cg-layout{ padding-top:40px; }
     .cg-prov{ grid-template-columns:minmax(0,290px) minmax(0,1fr); gap:28px; align-items:center; }
     .cg-provs{ padding:4px 28px; }
@@ -323,10 +350,14 @@
     
     <p class="cg-lede">A traffic ticket lawyer helps people who have been given a ticket or summons for a provincial offence such as speeding, careless driving, stunt driving or running a red light. They can explain the penalties, appear for you and challenge the ticket where there is a defence. Because a conviction can add demerit points and raise insurance costs, many drivers ask for advice before they simply pay.</p>
     <div class="cg-cta"><a class="cg-btn" href="/find-lawyers?case=traffic">Find a traffic ticket lawyer</a><a class="cg-jump" href="#where">Browse by province and city &darr;</a></div>
+    
+    
+    
     <h2 id="when">When to speak to a traffic ticket lawyer</h2>
     <ul class="cg-list"><li>You received a ticket and are not sure whether to pay it or dispute it.</li><li>The offence is serious, such as stunt driving or careless driving, or could put your licence at risk.</li><li>You are worried about demerit points or higher insurance premiums.</li><li>You drive for work and a licence suspension would affect your job.</li><li>You missed a deadline to respond or a court date.</li></ul>
     <h2 id="does">What a traffic ticket lawyer does</h2>
     <ul class="cg-list"><li>Explains your options on the ticket, such as paying it, disputing it or asking to resolve it with the prosecutor.</li><li>Reviews the evidence, including how the offence was measured or observed.</li><li>May be able to appear in court on your behalf, so that you do not have to attend.</li><li>Negotiates a lesser charge where that is appropriate.</li><li>Advises on licence suspensions and on how a conviction could affect your insurance.</li></ul>
+    
     
     <section class="cg-note" id="rules"><h2>How the rules differ across Canada</h2><p>Traffic offences are mostly provincial, so the penalties, demerit point systems, deadlines and the process for disputing a ticket all differ by province. The ticket itself names the court and explains how to respond. Act quickly: an unanswered ticket can lead to a conviction by default and further penalties.</p></section>
     <h2 id="ask">Questions to ask before you hire a traffic ticket lawyer</h2>

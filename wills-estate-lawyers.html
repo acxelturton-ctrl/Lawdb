@@ -157,12 +157,39 @@
   .cg-pills a, .cg-chips a{ display:inline-block; padding:7px 13px; border:1px solid #ece6d3; border-radius:999px; background:#fffdf8; color:#2a2a2a; font:600 13.5px/1.3 Inter,sans-serif; text-decoration:none; }
   .cg-chips a{ background:#fff; }
   .cg-pills a:hover, .cg-chips a:hover{ background:#f4ecd8; border-color:#c9a050; }
+  /* the optional blocks (only a guide whose data has them): the featured firm, the market figures, the numbered steps of a closing */
+  .cg-spot{ margin:6px 0 8px; padding:22px; background:#fff; border:1px solid #e6d4a4; border-top:4px solid #c9a050; border-radius:20px; }
+  .cg-spot-tag{ display:inline-block; margin:0 0 12px; padding:5px 12px; border-radius:999px; background:#c9a050; color:#2a2a2a; font:700 11.5px/1.3 Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+  .cg-spot-head{ display:flex; align-items:center; gap:14px; margin:0 0 12px; }
+  .cg-spot-logo{ flex:none; width:72px; height:72px; padding:8px; box-sizing:border-box; background:#fff; border:2px solid #c9a050; border-radius:18px; object-fit:contain; }
+  .cg-article .cg-spot h2{ margin:0 0 4px; font-size:clamp(22px,3vw,26px); }
+  .cg-article .cg-spot h2::before{ display:none; }
+  .cg-spot-where{ margin:0; font:500 14px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-spot-rate{ display:inline-block; margin:2px 0 0; font:500 14px/1.45 Inter,sans-serif; color:#3a3a3a; }
+  .cg-spot-rate b{ font-weight:700; color:#2a2a2a; }
+  .cg-spot p{ margin:0 0 14px; }
+  .cg-spot .cg-list{ margin:0 0 16px; font-size:15.5px; line-height:1.6; }
+  .cg-spot-cta{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 12px; }
+  .cg-btn2{ display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:999px; border:2px solid #2a2a2a; background:#fff; color:#2a2a2a; font:600 15px Inter,sans-serif; text-decoration:none; }
+  .cg-btn2:hover{ border-color:#c9a050; }
+  .cg-article .cg-spot .cg-btn{ min-height:48px; font-size:15.5px; }
+  .cg-spot-note, .cg-asof, .cg-src{ margin:0; font-size:13px; line-height:1.6; color:#5f5f5f; }
+  .cg-asof{ margin:-6px 0 16px; }
+  .cg-stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
+  .cg-stat{ padding:16px 16px 14px; background:#fff; border:1px solid #ece6d3; border-radius:16px; }
+  .cg-stat b{ display:block; font:700 clamp(24px,4.4vw,30px)/1.1 'Source Serif 4',serif; color:#2a2a2a; }
+  .cg-stat span{ display:block; margin:6px 0 2px; font:600 13.5px/1.35 Inter,sans-serif; color:#2a2a2a; }
+  .cg-stat small{ display:block; font:400 12.5px/1.45 Inter,sans-serif; color:#5f5f5f; }
+  .cg-src{ margin-top:14px; }
+  .cg-src a{ color:#c9a050; }
+  .cg-lead{ color:#2a2a2a; }
   .cg-small{ margin:0; font-size:12.5px; line-height:1.6; color:#5f5f5f; }
   .cg-small a{ color:#c9a050; }
   @media(min-width:760px){
     .cg-meta li + li::before{ content:'\00b7'; margin-right:16px; color:#8c8c8c; }
     .cg-top{ padding-top:34px; }
     .cg-feature img{ aspect-ratio:2 / 1; }
+    .cg-stats{ grid-template-columns:repeat(4,minmax(0,1fr)); }
     .cg-layout{ padding-top:40px; }
     .cg-prov{ grid-template-columns:minmax(0,290px) minmax(0,1fr); gap:28px; align-items:center; }
     .cg-provs{ padding:4px 28px; }
@@ -323,10 +350,14 @@
     
     <p class="cg-lede">A wills and estates lawyer helps you plan for what happens to your property and your care if you die or cannot make decisions for yourself, and helps families settle an estate after a death. That includes wills, powers of attorney, trusts, probate and disputes over an estate.</p>
     <div class="cg-cta"><a class="cg-btn" href="/find-lawyers?case=wills">Find a wills and estates lawyer</a><a class="cg-jump" href="#where">Browse by province and city &darr;</a></div>
+    
+    
+    
     <h2 id="when">When to speak to a wills and estates lawyer</h2>
     <ul class="cg-list"><li>You do not have a will, or yours is out of date after a marriage, separation, birth or move.</li><li>You want someone you trust to manage your money or health decisions if you become unable to.</li><li>You have been named an executor and are not sure what the role involves.</li><li>You have a family business, property in more than one province or country, or a blended family.</li><li>You think a will is invalid, or you were left out of one and want to understand your options.</li></ul>
     <h2 id="does">What a wills and estates lawyer does</h2>
     <ul class="cg-list"><li>Drafts wills and powers of attorney that fit your family and your province&#x27;s rules.</li><li>Explains what happens if you die without a will.</li><li>Guides an executor through the court process, where one is needed, and through paying debts and distributing assets.</li><li>Sets up trusts and plans for children, family members with disabilities and blended families.</li><li>Acts in estate disputes, including claims that a will is invalid or that a family member was unfairly left out.</li></ul>
+    
     
     <section class="cg-note" id="rules"><h2>How the rules differ across Canada</h2><p>Rules on signing, witnessing and challenging wills are provincial, and the court process after a death goes by different names: probate in most provinces, and a verification process in Quebec, where notarial wills are common. Powers of attorney and personal directives also have different names and requirements, so a document prepared for one province may not work in another.</p></section>
     <h2 id="ask">Questions to ask before you hire a wills and estates lawyer</h2>

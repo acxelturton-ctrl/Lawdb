@@ -4,6 +4,7 @@
 import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, picturesPanel, feedPanel, planPanel, lockIcon, pictureProblem, sendFirmPicture, PROVINCES } from '/admin/ui.js';
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { profileEditor } from '/admin/profile-editor.js';
+import { liveEditor } from '/account/live-editor.js';
 import { viewMarket } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
@@ -399,8 +400,10 @@ function viewFind(slug) {
 async function viewEdit(slug, flash) {
   const base = '/api/account/firms/' + encodeURIComponent(slug);
   const data = await api('GET', base);
+  // The page itself, edited in place (account/live-editor.js). The old form is still at #edit/<address>/classic.
+  if (location.hash.split('/')[2] !== 'classic') return liveEditor({ slug, data, base, flash });
   const reload = async (message) => mount(shell('firms', await viewEdit(slug, message || undefined), { wide: true }));
-  return h('div', null, h('p', null, h('a', { href: '#firms' }, '← My firms')),
+  return h('div', null, h('p', null, h('a', { href: '#firms' }, '← My firms'), ' · ', h('a', { href: `#edit/${slug}` }, 'Edit on the page')),
     profileEditor({ mode: 'owner', data, base, flash, onSaved: reload }));
 }
 

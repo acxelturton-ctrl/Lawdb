@@ -467,8 +467,25 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const count = h('span', { class: 'ed-count' });
   const upd = () => { count.textContent = `${c.about.value.length} / 2000`; };
   c.about.addEventListener('input', upd); upd();
+  // Tag a lawyer in the description with @ and their name in lowercase with dashes (@peace-penzi): the page shows their name as a link to their own page (src/lib/lawyer-tags.js).
+  // The buttons under the box list this firm's lawyers and put the tag in at the cursor.
+  const tagRow = h('div', { class: 'ed-tags', style: 'display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 0' });
+  if (!isNew) {
+    api('GET', `${base}/lawyers`).then((v) => {
+      const ls = (v.lawyers || []).filter((l) => !l.hidden);
+      if (!ls.length) return;
+      tagRow.replaceChildren(h('span', { class: 'ed-hint' }, 'Tag a lawyer:'), ...ls.map((l) => h('button', {
+        type: 'button', class: 'linkish', title: l.hasPage ? `${l.name}: the name links to their page` : `${l.name}: their page is not live yet, so the name shows as plain text until it is`,
+        onclick: () => {
+          const ta = c.about, s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? s;
+          const lead = ta.value.slice(0, s) && !/[\s("\u201c]$/.test(ta.value.slice(0, s)) ? ' ' : '';
+          ta.setRangeText(`${lead}@${l.slug}`, s, e, 'end'); ta.focus(); ta.dispatchEvent(new Event('input'));
+        },
+      }, `@${l.slug}`)));
+    }).catch(() => {});
+  }
   const desc = card('Description', 'text',
-    fld('About the firm', c.about, 'Plain text. A blank line starts a new paragraph.'), count);
+    fld('About the firm', c.about, 'Plain text. A blank line starts a new paragraph. Tag a lawyer with @ and their name in lowercase with dashes, for example @peace-penzi, and the name becomes a link to their page.'), tagRow, count);
   const addr = card('Address', 'home',
     fld('Street address', c.address, 'The map pin and the directions link follow this.'),
     fld('Phone', c.phone),

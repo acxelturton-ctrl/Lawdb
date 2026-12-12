@@ -224,7 +224,10 @@ function pageHtml([id, t]) {
 
   const words = [t.lede, t.differ, ...t.when, ...t.does, ...t.ask, ...t.faqs.flatMap((f) => [f.q, f.a]), ...sectionWords].join(' ').split(/\s+/).length;
   const minutes = Math.max(2, Math.round(words / 200));
-  const heads = { ...(t.market ? { market: t.market.heading } : {}), ...(t.why ? { why: t.why.heading } : {}), when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, ...(t.closing ? { closing: t.closing.heading } : {}), rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
+  // in-depth guides (data/guides/*.json, scripts/build-guides.mjs) for this case type: a link to each, with its headline and its description, so a guide has links pointing to it
+  const guideList = (t.guides || []).map((slug) => JSON.parse(readFileSync(`data/guides/${slug}.json`, 'utf8')));
+  const guidesSection = guideList.length ? `<section class="cg-note" id="guides"><h2>In-depth guides</h2>${guideList.map((g) => `<p style="margin:0 0 12px"><a href="/blog/${g.slug}"><strong>${esc(g.title)}</strong></a><br>${esc(g.description)}</p>`).join('')}</section>` : '';
+  const heads = { ...(t.market ? { market: t.market.heading } : {}), ...(t.why ? { why: t.why.heading } : {}), when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, ...(t.closing ? { closing: t.closing.heading } : {}), ...(guideList.length ? { guides: 'In-depth guides' } : {}), rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
   const toc = Object.entries(heads).map(([k, h]) => `<li><a href="#${k}">${esc(h)}</a></li>`).join('') + `<li><a href="#where">${esc(t.name)} lawyers by province and city</a></li>`;
 
   const body = `
@@ -249,7 +252,7 @@ function pageHtml([id, t]) {
     <h2 id="does">${esc(heads.does)}</h2>
     ${list(t.does)}
     ${inline}
-    ${closing}
+    ${closing}${guidesSection ? '\n    ' + guidesSection : ''}
     <section class="cg-note" id="rules"><h2>${esc(heads.rules)}</h2><p>${esc(t.differ)}</p></section>
     <h2 id="ask">${esc(heads.ask)}</h2>
     ${list(t.ask, 'ol')}

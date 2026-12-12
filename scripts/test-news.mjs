@@ -7,8 +7,13 @@ import { renderStoryPage } from '../src/render/story-page.js';
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.error('FAIL ', msg); } };
 
-ok(isIndexableStory({ featured: 1, source: 'auto' }) && isIndexableStory({ featured: 0, source: 'manual' }) && !isIndexableStory({ featured: 0, source: 'auto' }), 'only Featured firms and hand-added blogs are indexable');
-ok(/f\.featured = 1/.test(STORY_INDEXABLE_SQL) && /source = 'manual'/.test(STORY_INDEXABLE_SQL), 'the story sitemap uses the same rule');
+const LONG = 'A real preview of the article with enough of its own words on the page to be worth reading, so that a visitor learns what the article says before they follow the link to the firm. '.repeat(2);
+const DAYS_AGO = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+ok(isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: DAYS_AGO(30) }) && isIndexableStory({ featured: 0, source: 'manual', excerpt: LONG, publishedAt: DAYS_AGO(30) }) && !isIndexableStory({ featured: 0, source: 'auto', excerpt: LONG, publishedAt: DAYS_AGO(30) }), 'only Featured firms and hand-added blogs are indexable');
+ok(!isIndexableStory({ featured: 1, source: 'auto', excerpt: 'A headline and a link.', publishedAt: DAYS_AGO(5) }) && !isIndexableStory({ featured: 1, source: 'auto', excerpt: '', publishedAt: DAYS_AGO(5) }) && !isIndexableStory({ featured: 1, source: 'auto', publishedAt: DAYS_AGO(5) }), 'a story with only a headline and a short preview is not offered to search engines');
+ok(isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: DAYS_AGO(700) }) && !isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: DAYS_AGO(760) }) && !isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: '2021-04-26 00:00:00' }) && !isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: null }), 'a story over two years old, or with no date, is not offered to search engines');
+ok(isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: DAYS_AGO(3).slice(0, 10) }) && isIndexableStory({ featured: 1, source: 'auto', excerpt: LONG, publishedAt: new Date(Date.now() - 3 * 86400000).toISOString() }), 'a date alone or an ISO date both count');
+ok(/f\.featured = 1/.test(STORY_INDEXABLE_SQL) && /source = 'manual'/.test(STORY_INDEXABLE_SQL) && /length\(COALESCE\(p\.excerpt, ''\)\) >= 200/.test(STORY_INDEXABLE_SQL) && /p\.published_at >= date\('now', '-730 days'\)/.test(STORY_INDEXABLE_SQL), 'the story sitemap uses the same rule (including the length and the age)');
 
 const firm = { slug: 'x-law', name: 'X Law', city: 'Ottawa', province: 'ON' };
 const post = { id: 7, title: 'A real headline for a story', url: 'https://x.example/a', publishedAt: '2026-01-02 03:04:05', excerpt: 'A short preview of the article.', image: '' };

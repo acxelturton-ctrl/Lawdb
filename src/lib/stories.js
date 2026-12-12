@@ -13,8 +13,19 @@ export function parseStoryPath(pathname) {
 // Every firm's blog is on LawDB News, but a story page is offered to search engines (indexed, in the story sitemap) only for Featured firms and
 // feeds an admin added by hand. Everyone else's story pages work and can be shared, yet are noindex: they are excerpts of articles that live on
 // the firm's own site, and thousands of them would weigh down the site's quality.
-export const STORY_INDEXABLE_SQL = "(f.featured = 1 OR (ff.source = 'manual' AND ff.page_only = 0))";
-export const isIndexableStory = (r) => !!(r.featured || r.source === 'manual');
+// Even then a story has to have something of its own on the page: a headline and a link is not a page (an excerpt under 200 characters), and a story
+// more than two years old is not news (a 2021 COVID notice). Those still open, with noindex, and are left out of the story sitemap. The rule was added
+// after Google AdSense turned the site down for low-value content (12 December 2026): 60 of the 94 stories offered were headline-and-link stubs.
+export const STORY_MIN_EXCERPT = 200;
+export const STORY_MAX_AGE_DAYS = 730;
+export const STORY_INDEXABLE_SQL = `((f.featured = 1 OR (ff.source = 'manual' AND ff.page_only = 0)) AND length(COALESCE(p.excerpt, '')) >= ${STORY_MIN_EXCERPT} AND p.published_at >= date('now', '-${STORY_MAX_AGE_DAYS} days'))`;
+export const storyIsRecent = (d, now = Date.now()) => {
+  if (!d) return false;
+  const iso = String(d).trim().replace(' ', 'T');
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00Z` : /(?:[zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
+  return Number.isFinite(t) && now - t <= STORY_MAX_AGE_DAYS * 86400000;
+};
+export const isIndexableStory = (r) => !!(r.featured || r.source === 'manual') && String(r.excerpt || '').trim().length >= STORY_MIN_EXCERPT && storyIsRecent(r.publishedAt);
 
 // A WordPress site's untouched first post is not news.
 export const isPlaceholderTitle = (t) => /^\s*(hello,? world!?|sample page|test( post)?)\s*$/i.test(String(t || ''));

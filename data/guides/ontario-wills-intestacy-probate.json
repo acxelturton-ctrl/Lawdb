@@ -1,0 +1,263 @@
+{
+  "slug": "ontario-wills-intestacy-probate",
+  "title": "Wills and Probate in Ontario: What Makes a Will Valid, Who Inherits Without One, and What Probate Costs",
+  "description": "How Ontario law decides if a will is valid, who inherits when there is none, and how the estate administration tax is worked out, with the section numbers.",
+  "date": "2026-12-12",
+  "area": "Wills & Estates",
+  "place": "Ontario",
+  "checkedOn": "November 27, 2026",
+  "lead": "Most families learn how Ontario's estate rules work only after someone has died. Three pieces of law decide almost everything: the Succession Law Reform Act (what makes a will valid, and who inherits when there is none), a regulation under it (the spouse's first share), and the Estate Administration Tax Act (the tax charged to get an estate certificate). This guide goes through them in plain words, with the section numbers, so you can read the rule yourself.",
+  "facts": [
+    {
+      "k": "2 witnesses",
+      "v": "A will must be signed at its end in front of two witnesses who are there at the same time (Succession Law Reform Act, s. 4(2))."
+    },
+    {
+      "k": "$350,000",
+      "v": "The spouse's first slice when someone dies without a will and leaves a spouse and children (deaths on or after March 1, 2021)."
+    },
+    {
+      "k": "Married only",
+      "v": "Without a will, \"spouse\" means a married spouse. A common-law partner has no automatic share."
+    },
+    {
+      "k": "$15 per $1,000",
+      "v": "Estate administration tax on the value above $50,000. An estate worth $50,000 or less is exempt."
+    }
+  ],
+  "sections": [
+    {
+      "h": "What makes a will valid in Ontario",
+      "blocks": [
+        {
+          "p": "The basic rule is in section 4(2) of the Succession Law Reform Act. A will is not valid unless all three of these happened:"
+        },
+        {
+          "ol": [
+            "It is signed at its end by the person making it (the testator), or by someone else in the testator's presence and on their direction.",
+            "The testator signs, or acknowledges the signature, in front of two or more witnesses who are present at the same time.",
+            "Two or more of those witnesses then sign the will in the testator's presence."
+          ]
+        },
+        {
+          "p": "Witnessing can now be done over video, but only if at least one of the witnesses is a lawyer or paralegal licensed by the Law Society of Ontario and the other conditions in section 4(3) are met. A will signed on a phone screen in front of two friends is not enough."
+        },
+        {
+          "p": "**Handwritten wills.** Section 6 allows a person to make a valid will wholly in their own handwriting and signature, without witnesses. Valid does not mean clear. A handwritten will can still leave out assets, name a beneficiary badly, or clash with the beneficiaries named on an insurance policy or registered account, and unclear wording can leave a family asking a court what the will means."
+        },
+        {
+          "p": "**A witness cannot also be a beneficiary.** Under section 12(1), if a witness, or the witness's spouse, is left a gift in the will, that gift is void. The rest of the will stands, but the person who witnessed it loses what was left to them. Pick witnesses who gain nothing from the will."
+        }
+      ]
+    },
+    {
+      "h": "How a will is changed or cancelled",
+      "blocks": [
+        {
+          "p": "Section 15 says a will is cancelled only in one of three ways: by another will, by a written declaration of intent to revoke that is signed and witnessed like a will, or by burning, tearing or otherwise destroying it on purpose (or having someone do it in your presence and on your direction)."
+        },
+        {
+          "note": "**Marriage no longer cancels a will.** Older guides still say that getting married cancels an earlier will. Ontario repealed that rule: the amendment was enacted in 2021 (S.O. 2021, c. 4, Sched. 9), and the old section 16 of the Act now reads \"Repealed\". Under the current section 15, marriage is not one of the ways a will is cancelled, so check that your existing will still says what you want after you marry."
+        },
+        {
+          "p": "Divorce is different. Under section 17(2), once a marriage ends by a divorce judgment or is declared a nullity, gifts to the former spouse, their appointment as executor or trustee, and any power of appointment given to them are cancelled, and the will is read as if the former spouse had died first, unless the will says otherwise. Separation alone does not do this. If you separate, update your will yourself."
+        }
+      ]
+    },
+    {
+      "h": "If there is no will: who inherits",
+      "blocks": [
+        {
+          "p": "Someone who dies without a valid will dies \"intestate\". Part II of the Succession Law Reform Act then decides who inherits the property that is part of the estate. The order is fixed:"
+        },
+        {
+          "table": {
+            "head": [
+              "Who survives",
+              "Who inherits",
+              "Section"
+            ],
+            "rows": [
+              [
+                "A spouse, and no children or grandchildren",
+                "Everything goes to the spouse.",
+                "44"
+              ],
+              [
+                "A spouse and children",
+                "The spouse takes the first $350,000 (net value). If the estate is worth more, the spouse also takes one-half of what is left when there is one child, or one-third when there are two or more. The children share the rest equally.",
+                "45, 46"
+              ],
+              [
+                "Children, and no spouse",
+                "The children share equally. If a child died first, that child's share goes to their own children.",
+                "47(1), (2)"
+              ],
+              [
+                "No spouse, and no children or grandchildren",
+                "The parents equally, or all to the one parent who is alive.",
+                "47(3)"
+              ],
+              [
+                "No spouse, children or parents",
+                "Brothers and sisters equally (a deceased sibling's share goes to that sibling's children). If none, nieces and nephews equally. If none, the nearest next of kin.",
+                "47(4) to (6)"
+              ],
+              [
+                "No relatives at all",
+                "The property goes to the Crown.",
+                "47(7)"
+              ]
+            ]
+          }
+        },
+        {
+          "p": "The $350,000 figure is not in the Act itself. Section 45 leaves the amount to a regulation, and Ontario Regulation 54/95 sets it at $350,000 for deaths on or after March 1, 2021 (it was $200,000 before that). \"Net value\" means the property's value after charges on it, debts, funeral expenses and the costs of administering the estate."
+        },
+        {
+          "p": "**A worked example.** A person dies in 2026, leaving a spouse and two adult children, and the estate has a net value of $900,000. The spouse takes the first $350,000. That leaves $550,000, of which the spouse takes one-third, about $183,333, because there are two children. The children share the other two-thirds, about $183,333 each. In total the spouse receives about $533,333 and each child about $183,333. If the same estate were worth $300,000, section 45(1) would give all of it to the spouse."
+        }
+      ]
+    },
+    {
+      "h": "Common-law partners and separated spouses",
+      "blocks": [
+        {
+          "p": "**Unmarried partners.** For the intestacy rules, \"spouse\" has the meaning in section 1 of the Family Law Act: two people who are married to each other (or who entered a marriage in good faith that turns out to be void or voidable). A partner you lived with for 20 years but never married does not inherit anything automatically."
+        },
+        {
+          "p": "That partner is not without options. Part V of the Succession Law Reform Act lets a dependant ask the court for support from the estate, and for this Part \"spouse\" uses the wider meaning in section 29 of the Family Law Act. It includes two people who are not married and have lived together continuously for at least three years, or who have lived together in a relationship of some permanence and are the parents of a child. The deadline is short: under section 61, an application cannot be made more than **six months after the grant** of probate or administration, although the court may allow a later application for property that has not yet been distributed."
+        },
+        {
+          "p": "**Separated spouses.** Under section 43.1, a spouse who was separated from the deceased at the time of death gets no intestacy share. For example, spouses count as separated if they had lived apart because of the breakdown of the marriage for three years straight before the death, or had signed a valid separation agreement."
+        }
+      ]
+    },
+    {
+      "h": "Probate: the estate certificate and the tax",
+      "blocks": [
+        {
+          "p": "People say \"probate\". In the tax law the document is called an **estate certificate**: the court's confirmation of who has the authority to deal with the estate. Banks, investment firms and the land registry often ask to see one before they release or transfer larger assets. Whether a certificate is needed for a particular estate depends on what the estate owns and what those institutions will accept."
+        },
+        {
+          "p": "The estate administration tax is payable when the certificate is issued (Estate Administration Tax Act, 1998, s. 2(1)). For an application made on or after January 1, 2020, the rules are:"
+        },
+        {
+          "ul": [
+            "An estate with a value of **$50,000 or less** is exempt (s. 2(2)).",
+            "Above $50,000, the tax is **$15 for each $1,000 or part of $1,000** by which the value is over $50,000 (s. 2(6.1)). A fraction of $1,000 counts as a full $1,000."
+          ]
+        },
+        {
+          "table": {
+            "head": [
+              "Value of the estate",
+              "Tax"
+            ],
+            "rows": [
+              [
+                "$50,000",
+                "$0"
+              ],
+              [
+                "$100,000",
+                "$750"
+              ],
+              [
+                "$250,000",
+                "$3,000"
+              ],
+              [
+                "$500,000",
+                "$6,750"
+              ],
+              [
+                "$1,000,000",
+                "$14,250"
+              ]
+            ]
+          }
+        },
+        {
+          "p": "\"Value of the estate\" is the value of the property that belonged to the person when they died, less the actual value of any encumbrance on real property that is part of it, such as a mortgage on the house. Property that passes outside the estate, for example a home owned jointly with a right of survivorship, a life insurance policy with a named beneficiary, or a registered plan or fund that names a beneficiary (Part III of the Succession Law Reform Act), is generally not part of the estate. The lawyer fees and court fees for the application are separate and vary."
+        }
+      ]
+    },
+    {
+      "h": "What to do first when someone dies",
+      "blocks": [
+        {
+          "ol": [
+            "Look for a will, and for who is named as executor. Check with the person's lawyer, bank and home files. A later will cancels an earlier one, so the most recent matters.",
+            "List what the person owned and owed, and how each asset is held (alone, jointly, or with a named beneficiary). That list shows what is part of the estate.",
+            "Do not hand out assets early. An executor who distributes before debts and taxes are settled can end up answerable for them.",
+            "Work out whether an estate certificate is needed and, if it is, who applies and what the tax will be using the table above.",
+            "If there is no will, the court appoints someone to administer the estate and the inheritance follows the order in Part II."
+          ]
+        }
+      ]
+    }
+  ],
+  "whenToCall": [
+    "There is no will and the family includes a second spouse or children from an earlier relationship.",
+    "The person who died lived with a partner they never married, or the spouses were separated.",
+    "You are the executor and the estate includes a business, property outside Ontario, or a mortgage.",
+    "Someone disputes the will, or says the person did not understand what they were signing.",
+    "You are making or changing a will while separating, divorcing, or after a marriage ends."
+  ],
+  "faqs": [
+    {
+      "q": "Does getting married cancel my will in Ontario?",
+      "a": "No. Ontario repealed that rule (the amendment was enacted in 2021). Under section 15 of the Succession Law Reform Act a will is now cancelled only by another will, a signed and witnessed written revocation, or destroying it on purpose. It is still wise to review your will after you marry."
+    },
+    {
+      "q": "Is a handwritten will valid in Ontario?",
+      "a": "Yes, if it is wholly in your own handwriting and you sign it (s. 6). No witnesses are needed. It can still cause problems if it is unclear or leaves out assets, so most people are better off with a lawyer-drafted will."
+    },
+    {
+      "q": "Can a witness to my will also be a beneficiary?",
+      "a": "They can witness it, but the gift to them, or to their spouse, is void (s. 12(1)). The rest of the will is still valid."
+    },
+    {
+      "q": "If I die without a will, does my common-law partner inherit?",
+      "a": "Not automatically. On an intestacy only a married spouse inherits. A common-law partner can ask the court for support as a dependant, and must apply within six months of the grant of probate or administration (s. 61)."
+    },
+    {
+      "q": "How much is the estate administration tax on a $400,000 estate?",
+      "a": "$5,250. The first $50,000 is not taxed, and the remaining $350,000 is charged at $15 per $1,000 (350 x $15)."
+    },
+    {
+      "q": "Does every estate need probate?",
+      "a": "No. Whether a certificate is needed depends on what the estate owns and what the banks, investment firms or land registry involved will accept. Estates of $50,000 or less owe no estate administration tax, although an institution may still ask for the certificate."
+    }
+  ],
+  "practice": {
+    "label": "Find a wills and estates lawyer in Ontario",
+    "href": "/ontario/wills-estate-lawyers",
+    "cta": "See Ontario wills and estates lawyers"
+  },
+  "sources": [
+    {
+      "label": "Succession Law Reform Act, R.S.O. 1990, c. S.26",
+      "url": "https://www.ontario.ca/laws/statute/90s26",
+      "note": "ss. 1, 4, 6, 12, 15, 17, 43.1, 44 to 47 and 57 to 61"
+    },
+    {
+      "label": "O. Reg. 54/95 (General), under the Succession Law Reform Act",
+      "url": "https://www.ontario.ca/laws/regulation/950054",
+      "note": "the $350,000 preferential share"
+    },
+    {
+      "label": "Estate Administration Tax Act, 1998, S.O. 1998, c. 34, Sched.",
+      "url": "https://www.ontario.ca/laws/statute/98e34",
+      "note": "ss. 1 and 2"
+    },
+    {
+      "label": "Family Law Act, R.S.O. 1990, c. F.3",
+      "url": "https://www.ontario.ca/laws/statute/90f03",
+      "note": "ss. 1 and 29, the two meanings of \"spouse\""
+    }
+  ],
+  "related": [],
+  "seoTitle": "Ontario Wills, Intestacy and Probate Tax Explained"
+}

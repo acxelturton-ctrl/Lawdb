@@ -972,7 +972,11 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(wrong.status === 301 && wrong.headers.get('location').endsWith(storyHref), 'a story address with old wording redirects to the right one');
   ok((await getRaw(`/news/achkar-law/x-${sid}`)).status === 404 && (await getRaw('/news/daniel-brown-law-llp/x-99999999')).status === 404 && (await getRaw('/news/daniel-brown-law-llp/garbage')).status === 404, 'wrong firm, unknown id and nonsense addresses are 404');
   const smap = await getRaw('/sitemap-news.xml');
-  ok(smap.status === 200 && /xml/.test(smap.headers.get('content-type')) && smap.text.includes(`<loc>https://lawdb.ca${storyHref}</loc>`) && (smap.text.match(/<loc>/g) || []).length >= 5 && !smap.text.includes('evil.example'), 'the story sitemap lists every story page');
+  ok(smap.status === 200 && /xml/.test(smap.headers.get('content-type')) && smap.text.includes(`<loc>https://lawdb.ca${storyHref}</loc>`) && (smap.text.match(/<loc>/g) || []).length >= 2 && !smap.text.includes('evil.example'), 'the story sitemap lists every story page that has a real preview');
+  // a story with only a headline and a line of preview (under 200 characters) opens for visitors but is not offered to search engines
+  const stubHref = (/href="(\/news\/daniel-brown-law-llp\/[a-z0-9-]*guide-\d+)"/.exec(artPage) || [])[1];
+  const stub = stubHref ? await getRaw(stubHref) : null;
+  ok(!!stub && stub.status === 200 && /noindex/.test(stub.headers.get('x-robots-tag') || '') && /<meta name="robots" content="noindex,follow">/.test(stub.text) && !smap.text.includes(stubHref), 'a story with only a short preview opens, is noindex, and stays out of the story sitemap');
   ok(/Sitemap: https:\/\/lawdb.ca\/sitemap-news.xml/.test(readFileSync(new URL('../robots.txt', import.meta.url), 'utf8')), 'robots.txt announces the story sitemap');
   ok(artPage.includes(`<img src="${origin}/img/a.jpg"`) && artPage.includes('class="fa-pic"') && /referrerpolicy="no-referrer"/.test(artPage) && /loading="lazy"/.test(artPage) && !artPage.includes('javascript:alert') && !artPage.includes('data:image'), 'articles show the picture (lazy, no referrer) and never an unsafe address');
   ok(!(await getRaw(await firmAt('torkin-manes-llp'))).text.includes('class="fa-row"') && (await getRaw((await firmAt('torkin-manes-llp')) + '/articles')).status === 404, 'other firms are not affected: a firm with no articles has no Articles page');

@@ -348,4 +348,35 @@ ok(await refused(() => saveLawyer(env, actor, 'paid-feat', 'bo-chan', { achievem
 ok(await refused(() => saveLawyer(env, actor, 'paid-feat', 'bo-chan', { achievements: ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => `Award ${x} 2020`) }, { admin: false })), 'at most five lines');
 ok(cleanLawyers([{ name: 'Di Poe', slug: 'di-poe', title: 'Associate', achievements: ['Lexpert Rising Star, 2023'], phone: '+14035550100' }]).every((l) => !l.achievements && !l.phone), 'awards and a phone number that were not stated by the firm itself are never shown');
 
+
+// ================================================================ the description (12 December 2026)
+{
+  const BIO = 'Bo Chan acts for families in Calgary and the surrounding area. Bo handles separation agreements, parenting arrangements and support.\n\n\nBo takes the time to explain each step and what to expect.';
+  v = await saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: BIO }, { admin: false });
+  const saved = rec('paid-feat').lawyers.find((l) => l.slug === 'bo-chan').bio;
+  ok(saved === 'Bo Chan acts for families in Calgary and the surrounding area. Bo handles separation agreements, parenting arrangements and support.\n\nBo takes the time to explain each step and what to expect.' && v.lawyers.find((l) => l.slug === 'bo-chan').bio === saved && v.limits.bio === 900, 'a Featured firm saves a description: whitespace tidied, paragraphs kept with one blank line, and the editor gets it back with its limit');
+  for (const [bad, why] of [['See https://example.com', 'a link'], ['Write to bo@firm.example', 'an e-mail address'], ['<b>Bo</b> is great', 'markup'], ['x'.repeat(901), 'over 900 characters'], ['Bo is the best family lawyer in Calgary', 'a claim the law societies restrict']]) ok(await refused(() => saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: bad }, { admin: false })), `a description with ${why} is refused for an owner`);
+  ok(await refused(() => saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: 42 }, { admin: false })), 'a description that is not text is refused');
+  v = await saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: 'Bo is the best family lawyer in Calgary.' }, { admin: true });
+  ok(v.lawyers.find((l) => l.slug === 'bo-chan').bio === 'Bo is the best family lawyer in Calgary.', 'an admin may write what an owner may not (the plain-text rules still apply)');
+  ok(await refused(() => saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: 'See https://example.com' }, { admin: true })), 'and still no links, even for an admin');
+  await saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: BIO }, { admin: false });
+  // who sees it
+  const page = paidPage(rec('paid-feat'), { tab: 'lawyer', lawyer: 'bo-chan' });
+  ok(/<section class="lp-bio" aria-label="About Bo Chan"><h2>About Bo Chan<\/h2><p>Bo Chan acts for families[^<]*<\/p><p>Bo takes the time[^<]*<\/p><\/section>/.test(page) && page.indexOf('<section class="lp-bio"') > 0 && page.indexOf('<section class="lp-bio"') < page.indexOf('<section class="pf-why"'), 'the lawyer\'s own page shows it under the heading, in paragraphs, before "Things to consider"');
+  ok(/<meta name="description" content="Bo Chan acts for families in Calgary and the surrounding area\. Bo handles separation agreements, parenting arrangements and support\.">/.test(page) && /"description": "Bo Chan acts for families[^"]*Bo takes the time/.test(page), 'it is the page\'s search description (whole sentences, at most 160 characters) and the description in its structured data');
+  ok(!paidPage(rec('paid-feat'), { tab: 'lawyers' }).includes('<section class="lp-bio"'), 'the Lawyers list does not repeat it');
+  const evil = { ...rec('paid-feat'), lawyers: rec('paid-feat').lawyers.map((l) => (l.slug === 'bo-chan' ? { ...l, bio: '<script>alert(1)</script> Hello' } : l)) };
+  ok(cleanLawyers(evil.lawyers, undefined, null, { stored: true }).every((l) => !l.bio), 'a stored description with markup is dropped when read, never printed');
+  // not Featured and not verified: kept on record, not shown, and not editable by the owner
+  const lapsedBio = { ...rec('paid-feat'), featured: false, lawyers: rec('paid-feat').lawyers.map((l) => ({ ...l, featured: false })) };
+  ok(!lawyersOf(lapsedBio).some((l) => l.bio) && rec('paid-feat').lawyers.find((l) => l.slug === 'bo-chan').bio === saved, 'when the plan ends the description is not shown, and it stays on record for when it comes back');
+  ok(await refused(() => saveLawyer(env, actor, 'basic-firm', 'bo-chan', { bio: 'Bo acts for families.' }, { admin: false }), 403), 'the owner of a Basic firm cannot write one (it is a Featured benefit)');
+  put('verified-basic', firmRecord({ slug: 'verified-basic', featured: false, lawyers: [{ ...stored[1], verified: { at: '2026-12-01', society: 'AB' } }, stored[2]] }), 0);
+  v = await saveLawyer(env, actor, 'verified-basic', 'bo-chan', { bio: 'Bo acts for families in Calgary.' }, { admin: false });
+  ok(v.lawyers.find((l) => l.slug === 'bo-chan').bio === 'Bo acts for families in Calgary.' && lawyersOf(rec('verified-basic')).find((l) => l.slug === 'bo-chan').bio === 'Bo acts for families in Calgary.', 'a lawyer LawDB has verified may have a description whatever the firm pays, and it shows');
+  v = await saveLawyer(env, actor, 'paid-feat', 'bo-chan', { bio: '' }, { admin: false });
+  ok(!('bio' in rec('paid-feat').lawyers.find((l) => l.slug === 'bo-chan')), 'clearing it removes it');
+}
+
 console.log(`lawyer editing: ${n} checks passed`);

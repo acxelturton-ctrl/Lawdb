@@ -19,15 +19,15 @@ import { cleanLanguages, LANGUAGES } from './details.js';
 import { FEATURED_LOCK } from './firm-edit.js';
 import { FIRM_LAWYER_PAGES, LAWYER_PRICE } from './plans.js';
 import { imageInfo, IMAGE_RULES, imageCacheKey } from './images.js';
-import { minLawyers, cleanLawyers, photoStateOf, HOSTED_PHOTO, cleanName, cleanLinkedIn, cleanPhone, lawyerSlug, lawyerHasPage, OWNER_TITLE, OWNER_EDUCATION, OWNER_ACHIEVEMENT, MAX_ACHIEVEMENTS, MAX_LAWYERS, MIN_FIRM_LAWYERS, MIN_PAGE_FACTS } from './lawyers.js';
+import { minLawyers, cleanLawyers, photoStateOf, HOSTED_PHOTO, cleanName, cleanLinkedIn, cleanPhone, lawyerSlug, lawyerHasPage, cleanBio, MAX_BIO, OWNER_TITLE, OWNER_EDUCATION, OWNER_ACHIEVEMENT, MAX_ACHIEVEMENTS, MAX_LAWYERS, MIN_FIRM_LAWYERS, MIN_PAGE_FACTS } from './lawyers.js';
 import { LAW_SOCIETIES, searchLink } from './verification.js';
 
 export const LAWYER_PHOTOS_FEATURED = true;
 export const LAWYER_PHOTO_RULES = { minSide: 120, minRatio: 0.5, maxRatio: 1.6, maxBytes: IMAGE_RULES.maxBytes, perUserPerHour: 20, fetchMs: 8000 };
 const MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-const FACTS = ['name', 'title', 'callYear', 'education', 'languages', 'linkedin', 'site', 'achievements', 'phone'];
-// Two facts only a Featured firm may add (an admin is never limited): the awards and achievements listed for a lawyer, and the lawyer's direct phone number. Clearing them is always allowed.
-export const LAWYER_PAID_FACTS = { achievements: 'Listing awards and achievements', phone: "Adding a lawyer's direct phone number" };
+const FACTS = ['name', 'title', 'callYear', 'education', 'languages', 'linkedin', 'site', 'achievements', 'phone', 'bio'];
+// Three facts only a Featured firm may add (an admin is never limited; a verified lawyer's description is allowed too, see saveLawyer): the awards and achievements listed for a lawyer, the lawyer's direct phone number and a written description. Clearing them is always allowed.
+export const LAWYER_PAID_FACTS = { achievements: 'Listing awards and achievements', phone: "Adding a lawyer's direct phone number", bio: 'Writing a description for a lawyer' };
 const FIELDS = [...FACTS, 'hidden', 'confirmed', 'featured', 'solo'];
 
 // ---------------------------------------------------------------- what a firm may send
@@ -78,6 +78,15 @@ export function cleanLawyerInput(body, { admin = false, website = '' } = {}) {
       if (!admin) checkOwnerText('Awards and achievements', a);
       return a;
     }).filter((a, i, all) => all.indexOf(a) === i);
+  }
+  if ('bio' in body) {
+    if (body.bio !== null && body.bio !== undefined && typeof body.bio !== 'string') throw new HttpError(422, 'Description: expected text');
+    const raw = (body.bio || '').replace(/\r/g, '').trim();
+    if (raw.length > MAX_BIO) throw new HttpError(422, `Description: at most ${MAX_BIO} characters`);
+    const b = cleanBio(raw);
+    if (raw && !b) throw new HttpError(422, 'Description: plain text only, with no links, e-mail addresses or markup.');
+    if (b && !admin) checkOwnerText('Description', b);
+    out.bio = b;
   }
   if ('phone' in body) {
     const raw = text(body.phone, 'Phone', 30);
@@ -162,7 +171,7 @@ export function lawyersView(firm) {
     lawyers: list.map((l) => {
       const p = photoStateOf(l, decided[l.slug]);
       return {
-        slug: l.slug, name: l.name, title: l.title || '', callYear: l.callYear || null, education: l.education || [], languages: l.languages || [], linkedin: l.linkedin || '', site: l.site || '', achievements: l.achievements || [], phone: l.phone || '',
+        slug: l.slug, name: l.name, title: l.title || '', callYear: l.callYear || null, education: l.education || [], languages: l.languages || [], linkedin: l.linkedin || '', site: l.site || '', achievements: l.achievements || [], bio: l.bio || '', phone: l.phone || '',
         hidden: !!l.hidden, confirmed: !!l.confirmed, featured: !!l.featured, solo: !!l.solo,
         verified: l.verified || null, lookup: societyOf(firm) ? lookupLink(firm, l) : '',
         hasPage: pageExists && !l.hidden && lawyerHasPage({ ...l, featured: !!(l.featured && (firm.featured || l.solo)) }),
@@ -177,7 +186,7 @@ export function lawyersView(firm) {
     locked: !!firm.lawyersLocked,
     shown: shown.length,
     pageExists,
-    limits: { max: MAX_LAWYERS, minForPage: minLawyers(firm), minFacts: MIN_PAGE_FACTS },
+    limits: { bio: MAX_BIO, max: MAX_LAWYERS, minForPage: minLawyers(firm), minFacts: MIN_PAGE_FACTS },
     languages: LANGUAGES,
   };
 }
@@ -209,7 +218,9 @@ export async function saveLawyer(env, actor, slug, lawyerSlugParam, body, { admi
   if (i < 0) throw new HttpError(404, 'Lawyer not found');
   const input = cleanLawyerInput(body, { admin, website: firm.website });
   // a lawyer on an individual plan has the Featured lawyer benefits (awards, a direct phone number) whatever the firm pays
-  requireFeatured(input, { featured: !!(firm.featured || list[i].solo) }, admin);
+  // (a lawyer LawDB has verified has a page of their own whatever the firm pays, so their description is allowed too)
+  const paidInput = list[i].verified ? Object.fromEntries(Object.entries(input).filter(([k]) => k !== 'bio')) : input;
+  requireFeatured(paidInput, { featured: !!(firm.featured || list[i].solo) }, admin);
   if ('confirmed' in input && !input.confirmed && !admin) delete input.confirmed; // only an admin takes a confirmation back
   if ('featured' in input && !admin) {
     // The page of their own: included with a Featured firm (FIRM_LAWYER_PAGES of them, its owner's to give), or on the lawyer's own plan, which only billing or an admin switches on.

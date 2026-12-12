@@ -4,10 +4,11 @@
 //   node scripts/build-guides.mjs --check  fail if a page, the blog list or the sitemap is out of date (part of npm run check)
 //
 // A guide file:
-//   { slug, title, description (meta, up to 160 characters), date, updated, area ("Wills & Estates"), place ("Ontario"), practice: { label, href },
+//   { slug, title, seoTitle (the search title, about 60 characters), description (meta, up to 160 characters), date, updated, area ("Wills & Estates"), place ("Ontario"), practice: { label, href },
 //     lead (the opening paragraph), facts: [{ k, v }] (the short version, shown as tiles), checkedOn ("November 27, 2026"),
 //     sections: [{ h, blocks: [{ p } | { ul: [] } | { ol: [] } | { table: { head: [], rows: [[]] } } | { note }] }],
-//     faqs: [{ q, a }], sources: [{ label, url, note }], related: [slug, ...] (other guides), whenToCall: [] (reasons to see a lawyer) }
+//     faqs: [{ q, a }], sources: [{ label, url, note }], related: [slug, ...] (other guides), whenToCall: [] (reasons to see a lawyer),
+//     reviewer: { name, href, role, date } (optional: add it once a licensed lawyer has read the guide; it shows on the page) }
 // Text may use **bold** and [text](https://link) or [text](/path); everything else is escaped. There is no picture: a guide is words, tables and sources.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -72,9 +73,10 @@ export function guidePage(g, all, tpl) {
   const url = `https://lawdb.ca/blog/${g.slug}`;
   const firstLd = tpl.indexOf('<script type="application/ld+json">');
   const beforeLd = tpl.slice(0, firstLd)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(plain(g.title))} | LawDB Guides</title>`)
+    // the search title is short enough to show whole (60 or so characters); the page's own headline can be longer
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(plain(g.seoTitle || g.title))} | LawDB</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(g.description)}">`)
-    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(plain(g.title))}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(plain(g.seoTitle || g.title))}">`)
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(g.description)}">`)
     .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
     // the site's one share picture (1200 x 630, nothing on it that can go out of date), as on every other page (scripts/apply-open-graph.mjs)
@@ -105,7 +107,7 @@ export function guidePage(g, all, tpl) {
   <h1>${inline(g.title)}</h1>
   <p class="g-lead">${inline(g.lead)}</p>
   <div class="g-facts n${g.facts.length}">${g.facts.map((f) => `<div><b>${inline(f.k)}</b><span>${inline(f.v)}</span></div>`).join('')}</div>
-  <p class="g-check">Checked against the law itself on ${esc(g.checkedOn)}. Written by the LawDB team. This is general information, not legal advice.</p>
+  <p class="g-check">Checked against the law itself on ${esc(g.checkedOn)}. Written by the LawDB team.${g.reviewer ? ` Reviewed by ${g.reviewer.href ? `<a href="${esc(g.reviewer.href)}">${esc(g.reviewer.name)}</a>` : esc(g.reviewer.name)}${g.reviewer.role ? `, ${esc(g.reviewer.role)}` : ''}${g.reviewer.date ? `, on ${esc(g.reviewer.date)}` : ''}.` : ''} This is general information, not legal advice.</p>
   <div class="post-body">
 ${g.sections.map((s) => `    <h2>${inline(s.h)}</h2>\n    ${blocks(s.blocks)}`).join('\n')}
   </div>

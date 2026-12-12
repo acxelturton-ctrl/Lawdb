@@ -21,6 +21,9 @@ for (const g of guides) {
   const body = page.slice(page.indexOf('<div class="wrap">'), page.indexOf('<footer'));
   ok(!!page, `${g.slug}: the page is built`);
   ok(words(body) >= 1500, `${g.slug}: at least 1,500 words of its own (${words(body)})`);
+  const title = (page.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+  ok(title.length >= 30 && title.length <= 65 && /\| LawDB$/.test(title), `${g.slug}: a search title of 65 characters or fewer, so Google shows it whole (${title.length})`);
+  ok(!g.reviewer || (g.reviewer.name && g.reviewer.date), `${g.slug}: a reviewer, when named, has a name and a date`);
   ok(g.description.length <= 160 && g.description.length >= 80, `${g.slug}: a meta description of 80 to 160 characters (${g.description.length})`);
   ok(g.sources.length >= 2 && g.sources.every((s) => /^https:\/\/(www\.ontario\.ca\/laws|laws-lois\.justice\.gc\.ca|www\.canlii\.org|www\.ontario\.ca)\//.test(s.url)), `${g.slug}: it names at least two official sources`);
   ok(g.faqs.length >= 5 && g.facts.length >= 3 && g.sections.length >= 4, `${g.slug}: five or more questions, three or more key facts, four or more sections`);
@@ -46,6 +49,15 @@ for (const g of guides) {
     ok(Math.round(residue / 3) === 183333 && Math.round(sp + residue / 3) === 533333, 'the spouse-and-two-children example adds up');
   }
 }
+// every guide has links pointing to it from the practice page of its case type (data/case-types.json, "guides"), not only from /blog
+const types = JSON.parse(read('data/case-types.json')).types;
+const linked = new Set();
+for (const t of Object.values(types)) for (const slug of t.guides || []) {
+  linked.add(slug);
+  const page = existsSync(new URL(`../${t.slug}.html`, import.meta.url)) ? read(`${t.slug}.html`) : '';
+  ok(slugs.has(slug) && page.includes(`href="/blog/${slug}"`) && /id="guides"/.test(page), `/${t.slug} links to its guide ${slug}`);
+}
+ok(guides.every((g) => linked.has(g.slug)), 'every guide is linked from a practice page');
 ok(/<!-- guides:start -->[\s\S]*<!-- guides:end -->/.test(blog), 'the blog list has the guides section');
 ok(/LawDB guides/.test(read('docs/ARCHITECTURE.md')), 'the architecture notes describe the guides');
 

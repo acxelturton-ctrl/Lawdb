@@ -25,7 +25,7 @@ for (const g of guides) {
   ok(title.length >= 30 && title.length <= 65 && /\| LawDB$/.test(title), `${g.slug}: a search title of 65 characters or fewer, so Google shows it whole (${title.length})`);
   ok(!g.reviewer || (g.reviewer.name && g.reviewer.date), `${g.slug}: a reviewer, when named, has a name and a date`);
   ok(g.description.length <= 160 && g.description.length >= 80, `${g.slug}: a meta description of 80 to 160 characters (${g.description.length})`);
-  ok(g.sources.length >= 2 && g.sources.every((s) => /^https:\/\/(www\.ontario\.ca\/laws|laws-lois\.justice\.gc\.ca|www\.canlii\.org|www\.ontario\.ca)\//.test(s.url)), `${g.slug}: it names at least two official sources`);
+  ok(g.sources.length >= 2 && g.sources.every((s) => /^https:\/\/(www\.)?(ontario\.ca|toronto\.ca|canada\.ca|laws-lois\.justice\.gc\.ca|bclaws\.gov\.bc\.ca|kings-printer\.alberta\.ca|legisquebec\.gouv\.qc\.ca|canlii\.org)\//.test(s.url)), `${g.slug}: it names at least two official sources`);
   ok(g.faqs.length >= 5 && g.facts.length >= 3 && g.sections.length >= 4, `${g.slug}: five or more questions, three or more key facts, four or more sections`);
   ok(/^\d{4}-\d{2}-\d{2}$/.test(g.date) && g.checkedOn, `${g.slug}: a date, and the day the law was last checked`);
   // every link on the page that stays on lawdb.ca goes to a page that exists

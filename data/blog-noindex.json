@@ -1,0 +1,17 @@
+{
+  "_about": "Older blog posts kept out of search results (noindex, follow) and out of sitemap.xml until they are rewritten as guides. They still open and can be shared, and stay on /blog. Every post here runs 330 to 530 words; a guide (data/guides) runs 1,500 or more. To bring a post back, rewrite it as a guide at the same address (scripts/build-guides.mjs), then remove it from this list. Set 12 December 2026, after Google AdSense refused the site for low-value content.",
+  "posts": [
+    { "path": "blog/hamilton-impaired-driving-local-court", "words": 333, "why": "thin, and about federal criminal law that cannot yet be checked against the Criminal Code" },
+    { "path": "blog/montreal-quebec-immigration-selection", "words": 346, "why": "thin, and about Quebec and federal immigration law that cannot yet be checked" },
+    { "path": "blog/surrey-presale-real-estate-closing", "words": 356, "why": "thin" },
+    { "path": "blog/quebec-city-civil-code-succession", "words": 362, "why": "thin, and about the Civil Code of Quebec, whose site refuses automated readers" },
+    { "path": "blog/mississauga-commercial-lease-disputes", "words": 364, "why": "thin" },
+    { "path": "blog/ottawa-bilingual-family-court", "words": 385, "why": "thin" },
+    { "path": "blog/vancouver-icbc-personal-injury", "words": 411, "why": "thin" },
+    { "path": "grow-your-practice/how-family-lawyers-get-more-clients", "words": 481, "why": "thin, and one of four near-identical posts for different practice areas" },
+    { "path": "grow-your-practice/how-criminal-defence-lawyers-get-more-clients", "words": 489, "why": "thin, and one of four near-identical posts for different practice areas" },
+    { "path": "grow-your-practice/how-personal-injury-lawyers-get-more-clients", "words": 495, "why": "thin, and one of four near-identical posts for different practice areas" },
+    { "path": "grow-your-practice/referral-network-for-lawyers", "words": 514, "why": "thin" },
+    { "path": "grow-your-practice/how-immigration-lawyers-get-more-clients", "words": 525, "why": "thin, and one of four near-identical posts for different practice areas" }
+  ]
+}

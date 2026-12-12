@@ -1,0 +1,125 @@
+{
+  "slug": "toronto-municipal-land-transfer-tax",
+  "title": "Land Transfer Tax in Ontario and Toronto: Rates, First-Time Buyer Refunds and What You Actually Pay",
+  "seoTitle": "Ontario and Toronto Land Transfer Tax: Rates and Refunds",
+  "description": "Ontario's land transfer tax rates, Toronto's extra municipal tax (new higher rates from April 2026), the first-time buyer refunds, and worked examples.",
+  "date": "2026-08-14",
+  "updated": "2026-12-12",
+  "area": "Real Estate",
+  "place": "Ontario",
+  "checkedOn": "November 27, 2026 (Ontario's e-Laws) and December 12, 2026 (the City of Toronto's rate and rebate pages)",
+  "lead": "Buying a home in Ontario means paying land transfer tax when the purchase closes. Buy inside the City of Toronto and you pay two: the province's tax, and the City's own municipal tax on top. Both are worked out in slices of the price, both have a refund for first-time buyers, and in 2026 Toronto added higher rates for very expensive homes. This guide uses the Land Transfer Tax Act and the City of Toronto's own published rates, with worked examples you can check against the City's calculator.",
+  "facts": [
+    { "k": "Two taxes in Toronto", "v": "The province's land transfer tax on every Ontario purchase, plus the City of Toronto's municipal tax on purchases inside the city." },
+    { "k": "$4,000 + $4,475", "v": "The most a first-time buyer can get back: up to $4,000 from Ontario and up to $4,475 from Toronto, so up to $8,475 in all." },
+    { "k": "April 1, 2026", "v": "When Toronto's higher graduated rates took effect for homes with one or two single-family residences priced over $3,000,000." },
+    { "k": "18 months", "v": "The time you have after closing to apply for the Ontario refund (Land Transfer Tax Act, s. 9.2(5)). The City's rebate has the same 18 months." }
+  ],
+  "sections": [
+    {
+      "h": "How Ontario's land transfer tax is worked out",
+      "blocks": [
+        { "p": "Section 2(1) of the Land Transfer Tax Act sets the tax. It is charged on the \"value of the consideration\", in slices, and each rate applies only to the part of the price inside that slice:" },
+        { "table": {
+          "head": ["Part of the price", "Rate"],
+          "rows": [
+            ["Up to and including $55,000", "0.5%"],
+            ["Over $55,000, up to and including $250,000", "1.0%"],
+            ["Over $250,000, up to and including $400,000", "1.5%"],
+            ["Over $400,000", "2.0%"],
+            ["Over $2,000,000, if the land has one or two single-family residences (an extra tax on top of the 2.0%)", "0.5% extra"]
+          ]
+        } },
+        { "p": "The tax is payable by the person who tenders the conveyance for registration, when it is tendered or before (s. 2(1)). On a purchase it is normally collected through the buyer's lawyer at closing, as part of the closing costs." }
+      ]
+    },
+    {
+      "h": "Toronto's municipal tax on top",
+      "blocks": [
+        { "p": "Since February 1, 2008 the City of Toronto has charged its own Municipal Land Transfer Tax (MLTT) on purchases of property in Toronto, in addition to the provincial tax (Toronto Municipal Code, Chapter 760). Up to $2,000,000 its rates match the provincial ones above. For homes with at least one and not more than two single-family residences, the City's published table then continues:" },
+        { "table": {
+          "head": ["Value of consideration", "Toronto rate"],
+          "rows": [
+            ["Over $2,000,000, up to $3,000,000", "2.5%"],
+            ["Over $3,000,000, up to $4,000,000 (from April 1, 2026)", "4.40%"],
+            ["Over $4,000,000, up to $5,000,000 (from April 1, 2026)", "5.45%"],
+            ["Over $5,000,000, up to $10,000,000 (from April 1, 2026)", "6.50%"],
+            ["Over $10,000,000, up to $20,000,000 (from April 1, 2026)", "7.55%"],
+            ["Over $20,000,000 (from April 1, 2026)", "8.60%"]
+          ]
+        } },
+        { "p": "City Council passed these higher graduated rates on December 17, 2025. For other kinds of property, the City keeps the four-slice structure, with 2.0% on everything over $400,000. If your price is above $3,000,000, use the City's own calculator instead of working it out by hand." },
+        { "note": "**Foreign buyers.** Since January 1, 2025 the City also charges a Municipal Non-Resident Speculation Tax of 10% of the purchase price on certain residential properties bought by foreign buyers, on top of the MLTT. And the City charges a processing fee on each MLTT transaction: $102.56 plus HST when this guide was checked." }
+      ]
+    },
+    {
+      "h": "What it adds up to: worked examples",
+      "blocks": [
+        { "p": "These examples use prices up to $2,000,000, where the Ontario and Toronto rates are the same. They are the totals before any refund. Buy outside Toronto and you pay only the Ontario column." },
+        { "table": {
+          "head": ["Purchase price", "Ontario tax", "Toronto tax", "Total in Toronto"],
+          "rows": [
+            ["$400,000", "$4,475", "$4,475", "$8,950"],
+            ["$600,000", "$8,475", "$8,475", "$16,950"],
+            ["$800,000", "$12,475", "$12,475", "$24,950"],
+            ["$1,000,000", "$16,475", "$16,475", "$32,950"],
+            ["$1,500,000", "$26,475", "$26,475", "$52,950"],
+            ["$2,000,000", "$36,475", "$36,475", "$72,950"]
+          ]
+        } },
+        { "p": "The $800,000 line works like this: 0.5% of $55,000 is $275, 1% of the next $195,000 is $1,950, 1.5% of the next $150,000 is $2,250, and 2% of the last $400,000 is $8,000. That is $12,475, and the City's tax on the same price is the same $12,475." }
+      ]
+    },
+    {
+      "h": "The first-time buyer refunds",
+      "blocks": [
+        { "p": "**Ontario (Land Transfer Tax Act, s. 9.2).** The Minister may refund the tax on a qualifying home that you will use as your principal residence. To be the \"purchaser\" for the refund you must:" },
+        { "ul": [
+          "be at least 18 years old;",
+          "be a Canadian citizen or permanent resident (if you become one within 18 months after closing you may still qualify, s. 9.2(2.0.1));",
+          "never have owned an eligible home anywhere in the world; and",
+          "have a spouse who has not owned an eligible home anywhere in the world while they were your spouse."
+        ] },
+        { "p": "An eligible home includes a detached or semi-detached house, a townhouse, a condominium unit, a duplex, triplex or fourplex, a co-operative share that gives the right to live in a unit, and a mobile home that meets the standards in the Act (s. 9.2(1.1)). You must move in as your principal residence **within nine months** after closing (s. 9.2(2)). For a closing on or after January 1, 2017 the most you can get back is **$4,000** (s. 9.2(2.1)). If you are not the only buyer named on the transfer, your refund is cut to the part that goes with your own interest (s. 9.2(3)). Apply within **18 months** after closing (s. 9.2(5)). Making a false or misleading statement in the application is an offence, with a fine of up to $10,000 (s. 9.2(7), (8))." },
+        { "p": "**Toronto.** The City's first-time home buyer rebate is up to **$4,475**. It applies to newly built and resale residential property, but not to commercial, industrial or multi-residential property. The City's conditions for a first-time purchaser follow the same pattern: 18 or older, moving in within nine months, never owned a home anywhere in the world, a spouse who has not owned a home while your spouse, and Canadian citizenship or permanent residence (or becoming a citizen or permanent resident within 18 months). A rebate not claimed at registration can be claimed from the City afterwards, with documents including proof of citizenship or residency and proof of occupancy, within 18 months of closing." },
+        { "note": "**What the refunds actually cover.** The most the refunds can return is the tax you paid. At $400,000 the Toronto tax is $4,475, so the $4,475 rebate wipes it out, and the $4,000 Ontario refund brings the Ontario tax of $4,475 down to $475. Provincial tax is $4,000 at a price of about $368,000, so a qualifying first-time buyer below that price pays no Ontario land transfer tax. For an $800,000 home in Toronto, $24,950 of tax falls to $16,475 after both refunds, and at $1,000,000 from $32,950 to $24,475." }
+      ]
+    },
+    {
+      "h": "What to check before you close",
+      "blocks": [
+        { "ol": [
+          "Confirm the property is inside the City of Toronto, not just in the Greater Toronto Area. Only purchases inside the city pay the municipal tax.",
+          "Confirm what the property is. Rates above $2,000,000 depend on it having one or two single-family residences, and the first-time buyer refunds do not apply to every kind of property.",
+          "Decide honestly whether you and your spouse qualify as first-time buyers. Ownership anywhere in the world counts, including a home you owned years ago.",
+          "If you are buying with someone else, ask how the refund is split. It is cut back to your own share of the title.",
+          "Ask your lawyer whether the refunds will be claimed at registration or afterwards, and keep proof that you moved in within nine months, such as a driver's licence or a telephone or cable bill. The City does not accept utility or property tax bills as proof of occupancy.",
+          "Add the tax to your closing-cost budget. It is paid in addition to the price, and a refund that is claimed later comes back after closing."
+        ] }
+      ]
+    }
+  ],
+  "whenToCall": [
+    "You or your spouse may have owned a home before, including outside Canada, and you are not sure whether you count as a first-time buyer.",
+    "You are buying with someone who is not a first-time buyer, or putting a relative on title.",
+    "The property is a duplex, a multi-unit building, a mixed-use property or a cottage, or the price is over $2,000,000.",
+    "You are a foreign buyer, or you are not yet a citizen or permanent resident.",
+    "You closed without claiming a refund. The window is 18 months."
+  ],
+  "faqs": [
+    { "q": "Who pays land transfer tax when you buy a home in Ontario?", "a": "The Act makes the person who tenders the conveyance for registration pay it (s. 2(1)). On a purchase, the buyer pays it, and it is normally collected through the buyer's lawyer at closing along with the other closing costs." },
+    { "q": "Do I pay two land transfer taxes in Toronto?", "a": "Yes. A purchase inside the City of Toronto pays the Ontario land transfer tax and the City's Municipal Land Transfer Tax. Outside Toronto, only the Ontario tax applies." },
+    { "q": "How much is land transfer tax on an $800,000 home in Toronto?", "a": "$12,475 to Ontario plus $12,475 to the City, $24,950 in all. A first-time buyer who qualifies for both refunds would pay $16,475 after the refunds of $4,000 and $4,475." },
+    { "q": "Do the first-time buyer refunds cover all of the tax?", "a": "Only up to their maximums: $4,000 from Ontario and $4,475 from Toronto. They cover all of the tax on a purchase up to about $368,000 (Ontario) and $400,000 (Toronto), and only part of it on anything more expensive." },
+    { "q": "Can I claim the refund after the closing?", "a": "Yes. The Ontario application must be made within 18 months after the conveyance (s. 9.2(5)). The City accepts a rebate application with supporting documents within 18 months of closing." },
+    { "q": "Did Toronto's land transfer tax change in 2026?", "a": "Yes. From April 1, 2026 the City's table lists higher graduated rates for homes with one or two single-family residences, from 4.40% for the band over $3,000,000 up to $4,000,000 to 8.60% over $20,000,000. Below $3,000,000 the rates are the same as before. Use the City's calculator for an exact figure." }
+  ],
+  "practice": { "label": "Find a real estate lawyer in Ontario", "href": "/ontario/real-estate-lawyers", "cta": "See Ontario real estate lawyers" },
+  "sources": [
+    { "label": "Land Transfer Tax Act, R.S.O. 1990, c. L.6", "url": "https://www.ontario.ca/laws/statute/90l06", "note": "ss. 2(1) and 9.2" },
+    { "label": "City of Toronto: Municipal Land Transfer Tax rates and fees", "url": "https://www.toronto.ca/services-payments/property-taxes-utilities/municipal-land-transfer-tax-mltt/municipal-land-transfer-tax-mltt-rates-and-fees/", "note": "the rate tables, the April 1, 2026 change, the foreign buyer tax and the fee" },
+    { "label": "City of Toronto: Municipal Land Transfer Tax rebate opportunities", "url": "https://www.toronto.ca/services-payments/property-taxes-utilities/municipal-land-transfer-tax-mltt/municipal-land-transfer-tax-mltt-rebate-opportunities/", "note": "the first-time home buyer rebate and how to claim it after registration" },
+    { "label": "City of Toronto: Municipal Land Transfer Tax calculator", "url": "https://www.toronto.ca/services-payments/property-taxes-utilities/municipal-land-transfer-tax-mltt/mllt-calculator/mltt-calculator/", "note": "for prices above $3,000,000 and for your own figures" }
+  ],
+  "related": ["ontario-wills-intestacy-probate"]
+}

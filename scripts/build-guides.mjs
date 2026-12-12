@@ -139,6 +139,8 @@ for (const g of guides) {
 let blog = readFileSync(join(ROOT, 'blog.html'), 'utf8');
 if (!blog.includes(MARK_A)) blog = blog.replace('<div class="grid">', `<div class="grid">\n    ${MARK_A}\n    ${MARK_B}`);
 blog = blog.replace(new RegExp(`${MARK_A}[\\s\\S]*?${MARK_B}`), `${MARK_A}\n${guides.map(card).join('\n')}\n    ${MARK_B}`);
+// a guide written over an older post (same address) replaces that post's card instead of sitting beside it
+for (const g of guides) blog = blog.replace(new RegExp(`^    <a class="card" href="/blog/${g.slug}">(?:(?!</a>).)*</a>\n`, 'gm'), (m) => (m.includes('card-banner') && m.includes('c9a050;height:auto') ? m : ''));
 out.push(['blog.html', blog]);
 
 // sitemap.xml: one entry per guide, replaced in place when it is there already

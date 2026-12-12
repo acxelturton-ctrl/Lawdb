@@ -431,7 +431,10 @@
           "After closing you receive a reporting letter, the registered documents and your title insurance policy."
         ],
         "costs": "Besides the price, budget for land transfer tax (some cities charge their own as well), title insurance, legal fees and disbursements, and adjustments. Ask your lawyer for a written quote before you commit."
-      }
+      },
+      "guides": [
+        "toronto-municipal-land-transfer-tax"
+      ]
     },
     "wills": {
       "slug": "wills-estate-lawyers",

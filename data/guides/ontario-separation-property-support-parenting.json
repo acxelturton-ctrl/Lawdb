@@ -1,0 +1,123 @@
+{
+  "slug": "ontario-separation-property-support-parenting",
+  "title": "Separating in Ontario: How Property, Support and Parenting Are Decided, and the Deadlines That Matter",
+  "description": "How Ontario's Family Law Act splits property and sets support after separation, how parenting is decided, and why married and unmarried couples differ.",
+  "date": "2026-12-12",
+  "area": "Family Law",
+  "place": "Ontario",
+  "checkedOn": "November 27, 2026",
+  "lead": "Separation raises three sets of questions at once: who keeps what, who pays whom, and where the children live. Ontario's Family Law Act and Children's Law Reform Act answer them, but they treat married and unmarried couples differently, and they set deadlines that catch people out. This guide goes through the Ontario rules with the section numbers. Getting a divorce itself is a federal matter under the Divorce Act, which this guide does not cover.",
+  "facts": [
+    { "k": "Half the difference", "v": "The married spouse with the lower net family property is entitled to one-half the difference between the two (Family Law Act, s. 5(1))." },
+    { "k": "2 or 6 years", "v": "The property claim cannot be brought after the earlier of two years after a divorce and six years after separation (s. 7(3))." },
+    { "k": "Married only", "v": "Property equalization and the matrimonial home rules are for married spouses. Unmarried partners can claim support but not equalization." },
+    { "k": "Safety first", "v": "Parenting orders turn on the child's best interests, with primary weight on the child's safety, security and well-being (Children's Law Reform Act, s. 24)." }
+  ],
+  "sections": [
+    {
+      "h": "Do you have to be divorced to divide property?",
+      "blocks": [
+        { "p": "No. Under section 5(1) of the Family Law Act, the right to an equalization payment arises when a divorce is granted, when a marriage is declared a nullity, or **when the spouses are separated and there is no reasonable prospect that they will resume cohabitation**. Many couples settle property long before any divorce is filed. The deadline in section 7(3), covered below, runs from the same events." }
+      ]
+    },
+    {
+      "h": "How property is divided between married spouses",
+      "blocks": [
+        { "p": "Ontario does not split every asset in half, and it does not look at whose name is on the title. It compares what each spouse ended up with. The steps are:" },
+        { "ol": [
+          "Fix the **valuation date**: the earliest of the date the spouses separate with no reasonable prospect of getting back together, the date of a divorce, the date a marriage is declared a nullity, the date an application about one spouse wasting assets is started and later granted, or the day before one spouse dies (s. 4(1)).",
+          "For each spouse, add up the value of everything they own on the valuation date, and take off their debts and other liabilities. Then take off the value of property they owned on the date of the marriage, less the debts on it. The result is each spouse's **net family property**.",
+          "The spouse whose net family property is the lower is entitled to **one-half of the difference** (s. 5(1))."
+        ] },
+        { "p": "**A worked example.** One spouse's net family property is $600,000 and the other's is $200,000. The difference is $400,000, so the spouse with $200,000 is entitled to an equalization payment of $200,000 from the other. After the payment each has $400,000 on paper." },
+        { "p": "Pensions count. For a pension plan, the imputed family-law value of the spouse's interest for the period from the date of marriage to the valuation date is included in their property (s. 4(1), \"property\")." },
+        { "p": "**What is left out.** Section 4(2) lists property whose value does not form part of a spouse's net family property:" },
+        { "ul": [
+          "property received as a **gift or inheritance from a third person** after the marriage (but not a matrimonial home);",
+          "damages, or a right to damages, for personal injuries, nervous shock, mental distress or loss of guidance, care and companionship;",
+          "life insurance proceeds payable on the death of the person insured;",
+          "property that can be traced into any of the above (other than a matrimonial home);",
+          "property the spouses agreed in a domestic contract, such as a marriage contract, is not to be included;",
+          "unadjusted pensionable earnings under the Canada Pension Plan."
+        ] },
+        { "p": "The person who claims a deduction or an exclusion has to prove it (s. 4(3)). Keep statements, receipts and the paperwork that shows where an inheritance went." },
+        { "note": "**The matrimonial home is treated differently.** The value of other property you owned on the wedding day is deducted from your net family property, but a matrimonial home is not. A matrimonial home that was a gift or inheritance is not excluded either. So a house one spouse owned before the marriage usually still counts." }
+      ]
+    },
+    {
+      "h": "The matrimonial home",
+      "blocks": [
+        { "p": "A matrimonial home is any property the spouses ordinarily occupied as their family residence, or did at the time they separated (s. 18(1)). Both spouses have an **equal right to possession** of it (s. 19(1)), whoever owns it or is on the title. If only one spouse has an interest in the home, the other spouse's right of possession ends when they stop being spouses, unless a separation agreement or court order says otherwise (s. 19(2)). Because of that equal right, get advice before moving out or changing the locks." }
+      ]
+    },
+    {
+      "h": "Unmarried partners",
+      "blocks": [
+        { "p": "The property rules above are in Parts I and II of the Family Law Act, and in those Parts \"spouse\" means married spouses (s. 1(1)). An unmarried partner has no equalization claim and no matrimonial home rights under the Act, however long the couple lived together. Disputes about who owns what are decided under other legal rules, so get advice early." },
+        { "p": "Support is different. For support (Part III) the definition of spouse in section 29 is wider. It includes two people who are not married but have lived together **continuously for at least three years**, or who have lived together in a relationship of some permanence and are the parents of a child." }
+      ]
+    },
+    {
+      "h": "Spousal and child support",
+      "blocks": [
+        { "p": "**Spousal support.** Every spouse has an obligation to support themselves and the other spouse, in accordance with need, to the extent they are able (s. 30). An order for spousal support should recognize each spouse's contribution to the relationship and the economic consequences of it, share the economic burden of child support fairly, help the spouse become able to support themselves, and relieve financial hardship if the property orders have not (s. 33(8)). In deciding the amount and duration, the court considers all the circumstances, including both people's current and likely future assets and means, the recipient's capacity to contribute to their own support, the other person's capacity to pay, their ages and health, and the standard of living during the relationship (s. 33(9))." },
+        { "p": "**Child support.** Every parent must support their unmarried child who is a minor, who is in a full-time education program, or who cannot leave the parents' care because of illness, disability or another cause (s. 31(1)). A court that orders child support must do so in accordance with the child support guidelines (s. 33(11)). It may depart from the guideline amount only in limited situations the Act spells out (s. 33(12))." }
+      ]
+    },
+    {
+      "h": "Parenting: decision-making and parenting time",
+      "blocks": [
+        { "p": "The Children's Law Reform Act uses two terms. **Decision-making responsibility** is responsibility for significant decisions about a child's well-being, including health, education, culture, language, religion and spirituality, and significant extra-curricular activities. **Parenting time** is the time a child spends in the care of a parent." },
+        { "p": "A court making a parenting order may take into account only the child's best interests (s. 24(1)). It must give **primary consideration to the child's physical, emotional and psychological safety, security and well-being** (s. 24(2)). The other factors it weighs include the child's needs and stability, the child's relationships with each parent, siblings and grandparents, each parent's willingness to support the child's relationship with the other, the history of care, the child's views and preferences (given weight by age and maturity), the child's cultural, linguistic and religious upbringing, each parent's ability to care for the child and to communicate and co-operate, any family violence and its impact, and any related civil or criminal proceeding (s. 24(3))." },
+        { "p": "**Moving with a child.** A \"relocation\" has its own rules, including a notice requirement (s. 39.3). If the parents share parenting time substantially equally and are following an order or agreement, the parent who wants to relocate the child must prove it is in the child's best interests. If the child spends the vast majority of time with the parent who wants to relocate, the parent opposing the move must prove it is not." }
+      ]
+    },
+    {
+      "h": "Deadlines that catch people out",
+      "blocks": [
+        { "table": {
+          "head": ["Claim", "Deadline", "Section"],
+          "rows": [
+            ["Property equalization after separation or divorce", "The earliest of: two years after a divorce or judgment of nullity; six years after the spouses separate with no reasonable prospect of resuming cohabitation; six months after the first spouse's death.", "Family Law Act, s. 7(3)"],
+            ["Support from the estate of a person who has died (a dependant's claim)", "Six months after the grant of probate or letters of administration. The court may allow a later claim for property not yet distributed.", "Succession Law Reform Act, s. 61"]
+          ]
+        } },
+        { "p": "Both deadlines are short. If your spouse or partner has died, see our guide on [wills, intestacy and probate in Ontario](/blog/ontario-wills-intestacy-probate)." }
+      ]
+    },
+    {
+      "h": "A sensible order of steps",
+      "blocks": [
+        { "ol": [
+          "Write down the date you separated and whether either of you expects to get back together. The valuation date turns on it.",
+          "Collect the documents that show what each of you owned and owed on the date of marriage and on the valuation date, including pension statements, mortgage statements and bank and investment accounts.",
+          "Keep the paperwork for any inheritance, gift or injury settlement. You are the one who has to prove an exclusion.",
+          "Get advice before you move out or change the locks, because both spouses have an equal right to possession of the matrimonial home.",
+          "Before you sign a separation agreement, get independent legal advice. A written agreement can settle property, support and parenting."
+        ] }
+      ]
+    }
+  ],
+  "whenToCall": [
+    "You or your spouse own a business, a pension, or property outside Ontario.",
+    "One of you owned the home before the marriage, or someone gave or left either of you a large amount of money or property.",
+    "You think your spouse is wasting or hiding assets. Section 5(3) lets a court divide the difference early when there is a serious danger one spouse will improvidently deplete their property.",
+    "There is family violence, or a safety concern for you or a child.",
+    "You are close to one of the deadlines above, or one of you plans to move away with the children."
+  ],
+  "faqs": [
+    { "q": "Do I need a divorce before I can claim property equalization?", "a": "No. The right arises on separation when there is no reasonable prospect the spouses will resume cohabitation (Family Law Act, s. 5(1)). The application must be brought within the time limits in section 7(3), the earliest of two years after a divorce, six years after separation or six months after the first spouse's death." },
+    { "q": "Do unmarried partners get half of everything if they split up?", "a": "No. Equalization and the matrimonial home rules apply to married spouses. Unmarried partners who have lived together continuously for three years, or who have a child together and a relationship of some permanence, can claim support under Part III. Property disputes between them are decided under other rules." },
+    { "q": "Is an inheritance divided when we separate?", "a": "Usually not. Property received as a gift or inheritance from a third person after the marriage is excluded from net family property (s. 4(2)), but a matrimonial home received that way is not excluded. You have to prove the exclusion." },
+    { "q": "Does the name on the title decide who owns the matrimonial home?", "a": "Not for possession. Both spouses have an equal right to possess the matrimonial home whoever owns it (s. 19(1)). For the property division, what matters is the value of what each spouse owns, not whose name is on each asset." },
+    { "q": "How is the amount of child support decided?", "a": "A court that orders child support must follow the child support guidelines (s. 33(11)). It can award a different amount only in limited situations listed in section 33(12), for example where special provisions benefit the child." },
+    { "q": "What is the difference between decision-making responsibility and parenting time?", "a": "Decision-making responsibility is responsibility for significant decisions about the child's health, education, culture, language, religion and spirituality, and significant extra-curricular activities. Parenting time is the time the child spends in a parent's care." }
+  ],
+  "practice": { "label": "Find a family lawyer in Ontario", "href": "/ontario/family-lawyers", "cta": "See Ontario family lawyers" },
+  "sources": [
+    { "label": "Family Law Act, R.S.O. 1990, c. F.3", "url": "https://www.ontario.ca/laws/statute/90f03", "note": "ss. 1, 4, 5, 7, 18, 19, 29 to 33" },
+    { "label": "Children's Law Reform Act, R.S.O. 1990, c. C.12", "url": "https://www.ontario.ca/laws/statute/90c12", "note": "ss. 1, 24 and 39.3" },
+    { "label": "Succession Law Reform Act, R.S.O. 1990, c. S.26", "url": "https://www.ontario.ca/laws/statute/90s26", "note": "s. 61, the six-month limit for a dependant's claim" }
+  ],
+  "related": ["ontario-wills-intestacy-probate"]
+}

@@ -125,6 +125,15 @@ export const OWNER_EDUCATION = /^[\p{L}][\p{L}0-9'\u2019&,.()\- ]{1,119}$/u;
 // An award or achievement as a firm may list it: a short plain line (letters, figures such as a year, ordinary punctuation, no links) that also passes the advertising rules.
 export const OWNER_ACHIEVEMENT = /^[\p{L}\p{N}][\p{L}\p{N}'\u2019&,.()\-\u2013:\/ ]{2,139}$/u;
 export const MAX_ACHIEVEMENTS = 5;
+// A lawyer's description (the owner's order, 12 December 2026: "a clean description" for each lawyer): written by the firm or the admin, never read from a website. Plain text, up to MAX_BIO
+// characters, blank lines between paragraphs, no links, e-mail addresses or markup. It shows on the lawyer's own page (a Featured or verified lawyer) and in the page's search description.
+export const MAX_BIO = 900;
+const BAD_BIO = /[<>]|https?:|www\.|@|\bhref\b/i;
+export const cleanBio = (v) => {
+  if (typeof v !== 'string') return '';
+  const s = v.replace(/\r/g, '').split('\n').map((p) => p.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return s && s.length <= MAX_BIO && !BAD_BIO.test(s) ? s : '';
+};
 // A direct line: a North American number (+1 and ten digits, the area code and the exchange starting 2 to 9); '' when it is not one.
 export function cleanPhone(v) {
   const d = String(v ?? '').replace(/\D/g, '');
@@ -189,12 +198,13 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
     // what only the firm can say about a lawyer: awards and achievements, and a direct phone number (never taken from a website)
     const awards = mine ? (Array.isArray(l.achievements) ? l.achievements : []).map((a) => one(a, 140)).filter((a, i, all) => OWNER_ACHIEVEMENT.test(a) && plain(a) && all.indexOf(a) === i).slice(0, MAX_ACHIEVEMENTS) : [];
     const phone = mine ? cleanPhone(l.phone) : '';
+    const bio = mine ? cleanBio(l.bio) : '';
     const site = typeof l.site === 'string' && /^https:\/\/[^\s"'<>]+$/.test(l.site) ? l.site : '';
     const photo = stored_photo(l.photo);
     const ver = cleanVerified(l.verified);
     const found = typeof l.photoFound === 'string' && /^https:\/\/[^\s"'<>]+$/.test(l.photoFound) ? l.photoFound : '';
     // a "title" that is a sentence means a testimonial or a news line was read: the person stays only when something else on record backs them up
-    if (junk && !(yearOk || edu.length || langs.length || li || awards.length)) continue;
+    if (junk && !(yearOk || edu.length || langs.length || li || awards.length || bio)) continue;
     seen.add(slug);
     const shown = photoStateOf({ photo, photoConfirmed: l.photoConfirmed === true }, decisions && decisions[slug]);
     out.push({
@@ -206,6 +216,7 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
       ...(li ? { linkedin: li } : {}),
       ...(awards.length ? { achievements: awards } : {}),
       ...(phone ? { phone } : {}),
+      ...(bio ? { bio } : {}),
       ...(site ? { site } : {}),
       ...(stored ? (photo ? { photo, photoConfirmed: l.photoConfirmed === true } : {}) : (shown.state === 'confirmed' ? { photo: shown.url } : {})),
       ...(stored && found && photo !== found ? { photoFound: found } : {}),
@@ -278,7 +289,7 @@ export const MIN_PAGE_FACTS = 1;
 // A page of their own is a Featured lawyer's: it needs a clear title and at least one fact to show (no thin pages), and only a lawyer that lawyersOf returned as Featured has `featured`.
 export function lawyerHasPage(l) {
   if (!l) return false;
-  const facts = [l.callYear, l.education, l.languages, l.linkedin, l.achievements, l.phone].filter(Boolean).length;
+  const facts = [l.callYear, l.education, l.languages, l.linkedin, l.achievements, l.phone, l.bio].filter(Boolean).length;
   // a lawyer LawDB has verified has a page of their own whatever the firm pays (the owner's decision: verification is what earns the page), as long as there is a role or a fact to put on it
   if (l.verified) return !!(l.title || facts >= MIN_PAGE_FACTS);
   return !!(l.featured && l.title && facts >= MIN_PAGE_FACTS);

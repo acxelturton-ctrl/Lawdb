@@ -40,7 +40,14 @@ export function lawyersPanel({ base, mode, featured }) {
   function form(l) {
     const isNew = !l;
     const paidLocked = lockedFor(l);
-    const v = l || { name: '', title: '', callYear: null, education: [], languages: [], linkedin: '', site: '', achievements: [], phone: '', photo: { state: 'none' } };
+    const v = l || { name: '', title: '', callYear: null, education: [], languages: [], linkedin: '', site: '', achievements: [], bio: '', phone: '', photo: { state: 'none' } };
+    // the description is a Featured benefit like the awards (a lawyer LawDB has verified may have one whatever the firm pays; an admin is never limited)
+    const bioLocked = paidLocked && !(l && l.verified);
+    const bioMax = (state.limits && state.limits.bio) || 900;
+    const bio = h('textarea', { rows: 7, maxlength: bioMax, disabled: bioLocked, placeholder: 'Two or three short paragraphs: who they help, what they handle and how they work.', 'aria-label': 'Description' }, v.bio || '');
+    const bioCount = h('span', { class: 'ed-count' });
+    const paintBio = () => { bioCount.textContent = `${bio.value.length} / ${bioMax}`; };
+    bio.addEventListener('input', paintBio); paintBio();
     const name = h('input', { type: 'text', maxlength: 90, value: v.name, placeholder: 'Pat Q. Smith', autocomplete: 'off', 'aria-label': 'Name' });
     const title = h('input', { type: 'text', maxlength: 70, value: v.title, placeholder: 'Partner', autocomplete: 'off', 'aria-label': 'Title' });
     const year = h('input', { type: 'number', min: 1950, max: new Date().getFullYear(), value: v.callYear ?? '', placeholder: '2012', 'aria-label': 'Year called to the bar' });
@@ -57,6 +64,7 @@ export function lawyersPanel({ base, mode, featured }) {
     save.addEventListener('click', async () => {
       const body = { name: name.value, title: title.value, callYear: year.value === '' ? null : Number(year.value), education: edu.map((e) => e.value).filter((e) => e.trim()), languages: [...picked], linkedin: li.value, site: site.value };
       if (!paidLocked) { body.achievements = awards.map((a) => a.value).filter((a) => a.trim()); body.phone = phone.value; }
+      if (!bioLocked) body.bio = bio.value;
       if (!isNew) body.confirmed = true; // saving the form is the firm saying these details are right, even when nothing was changed
       save.disabled = true;
       try {
@@ -67,6 +75,7 @@ export function lawyersPanel({ base, mode, featured }) {
     const cancel = h('button', { type: 'button', onclick: () => { open = null; draw(); } }, 'Cancel');
     return h('div', { class: 'lwp-form' },
       h('div', { class: 'ed-row' }, f('Name', name, "As the law society lists them."), f('Title', title, 'For example Partner, Associate or Senior Counsel.')),
+      h('div', { class: 'ed-field' }, h('label', null, 'Description', bioLocked && h('span', { class: 'ed-pill' }, lockIcon(), 'Featured')), bio, bioCount, bioLocked ? h('p', { class: 'ed-lock' }, lockIcon(), 'Writing a description for a lawyer is a Featured benefit. Upgrade to Featured from your dashboard.') : h('p', { class: 'ed-hint' }, "Shown on the lawyer's own page, and as its summary in search results. Plain text, a blank line between paragraphs, no links. Facts only: no ratings, rankings or promises.")),
       h('div', { class: 'ed-row' }, f('Year called to the bar', year, 'Shown on the page as years in practice.'), f('LinkedIn', li, "The lawyer's own profile (optional).")),
       f('Page on your website', site, `The lawyer's page on your own website (optional).`),
       h('div', { class: 'ed-field' }, h('label', null, 'Education'), ...edu, h('p', { class: 'ed-hint' }, 'One line each, for example J.D., University of Calgary.')),

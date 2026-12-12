@@ -51,6 +51,7 @@
 .ls-firm.is-feat.is-active{ background:#fffdf8; }
 .ls-logo{ position:relative; flex:0 0 32px; width:32px; height:32px; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#fff; font:700 12px 'Source Serif 4',Georgia,serif; border:1px solid #ece6d3; box-sizing:border-box; }
 .ls-logo img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; padding:2px; box-sizing:border-box; }
+.ls-pic{ flex:0 0 32px; width:32px; height:32px; border-radius:50%; background:#f4ecd8; color:#2a2a2a; display:flex; align-items:center; justify-content:center; font:700 12px Inter,system-ui,sans-serif; letter-spacing:.02em; }
 .ls-feat{ flex:0 0 auto; font:700 9.5px/1 Inter,system-ui,sans-serif; font-style:normal; text-transform:uppercase; letter-spacing:.05em; background:#c9a050; color:#2a2a2a; border-radius:99px; padding:3px 7px; }
 .ls-empty{ padding:14px 20px 10px; font:400 14px/1.5 Inter,system-ui,sans-serif; color:#5f5f5f; }
 .ls-empty b{ color:#2a2a2a; font-weight:600; }

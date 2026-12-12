@@ -20,6 +20,7 @@ import { jobsTabHtml, JOBS_CSS } from './jobs-page.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
 import { CITY_HUBS } from './city-hubs.generated.js';
 import { PRACTICE } from '../lib/practice.js';
+import { linkTags } from '../lib/lawyer-tags.js';
 
 export const PROVINCES = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island' };
 const TZ = { ON: 'America/Toronto', QC: 'America/Toronto', BC: 'America/Vancouver', AB: 'America/Edmonton', MB: 'America/Winnipeg', SK: 'America/Regina', NS: 'America/Halifax', NB: 'America/Moncton', NL: 'America/St_Johns', PE: 'America/Halifax' };
@@ -598,6 +599,9 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
   const base = `${origin}${firmPath(f)}`;
   const url = tab === 'overview' ? base : tab === 'lawyers' ? `${base}/lawyers` : tab === 'articles' ? `${base}/articles` : tab === 'jobs' ? `${base}/jobs` : `${origin}/${lawyer.addr}`;
   const about = typeof f.about === 'string' ? f.about.trim() : '';
+  // @tags of lawyers in the description (src/lib/lawyer-tags.js): the page shows each lawyer's name, linked to their page when they have one; search descriptions and structured data get plain names
+  const tagLawyers = lw.map((l) => ({ slug: l.slug, addr: l.addr, name: l.name, hasPage: lawyerHasPage(l) }));
+  const aboutPlain = linkTags(about, tagLawyers);
   // The search result shows about 155 characters: as many names as fit, then "and N more".
   const lawyersDesc = () => {
     const where = `${f.name} in ${f.city}, ${PROVINCES[f.province] || f.province}`;
@@ -632,7 +636,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     const tries = [`${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${where}: ${names.join('; ')}. Apply on the firm's site.`, `${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${where}. Apply on the firm's site.`, `Jobs at ${where}.`];
     return tries.find((d) => d.length <= 160) || tries[2].slice(0, 160);
   };
-  const desc = tab === 'overview' ? metaFromAbout(about) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
+  const desc = tab === 'overview' ? metaFromAbout(aboutPlain) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
   const title = tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : tab === 'jobs' ? `${esc(f.name)} \u2013 Jobs in ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
@@ -648,7 +652,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     '@context': 'https://schema.org',
     '@type': 'LegalService',
     name: f.name,
-    description: about || desc,
+    description: aboutPlain || desc,
     address: postal(f),
     ...(f.phone ? { telephone: f.phone } : {}),
     ...(num(f.lat) && num(f.lng) && !f.approxCoords ? { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } } : {}),
@@ -700,7 +704,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     `        <${tab === 'overview' ? 'h1' : 'p'} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${tab === 'overview' ? 'h1' : 'p'}>\n        <p class="pf-handle">@${esc(f.handle || f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n` +
     `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>${f.featured || managed || verified ? BADGE_JS : ''}`;
 
-  const aboutHtml = about ? `\n    <div class="article">${esc(about).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
+  const aboutHtml = about ? `\n    <div class="article">${linkTags(about, tagLawyers, { html: true, esc }).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
   // The Profiles box (the firm's social icons) sits right under the description; a firm without one still has it where the description would be.
   const profilesHtml = profilesBox(f.social, f.name);
   // A picture that does not suit the cover goes under the description, like a bio or blog picture.

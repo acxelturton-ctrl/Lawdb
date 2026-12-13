@@ -53,7 +53,7 @@ export const BLOG_CSS = `<style>
 .lw-feed .lw-bc h3{margin:0;font:700 17px/1.3 'Inter',sans-serif;color:#2a2a2a;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .lw-feed .lw-bc h3 a{color:inherit;text-decoration:none}.lw-feed .lw-bc h3 a:hover{text-decoration:underline}
 .lw-feed .lw-teaser{margin:0;padding:0 16px 16px;font-size:15px;line-height:1.6;color:#3a3a3a}
-.lw-feed .lw-bc-img{flex:none;display:block;width:clamp(96px,36%,150px);aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#f7f1e0}
+.lw-feed .lw-bc-img{flex:none;display:block;width:clamp(140px,44%,240px);aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#f7f1e0}
 .lw-feed .lw-bc-img img{width:100%;height:100%;object-fit:cover;object-position:center 30%}
 /* a row of links (the profile cards) */
 .lw-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}

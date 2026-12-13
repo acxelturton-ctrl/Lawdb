@@ -400,7 +400,7 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   // this firm, then up to three of the nearest others that have a real position, within 6 km
   const near = (nearby || []).filter((n) => n && n.slug !== f.slug && num(n.lat) && num(n.lng) && !n.approxCoords)
     .map((n) => ({ n, d: KM(me, { lat: Number(n.lat), lng: Number(n.lng) }) })).filter((x) => x.d <= 6).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
-  const pin = (n, sel) => ({ s: String(n.slug || ''), n: String(n.name || ''), r: ratingOf(n), lat: Number(n.lat), lng: Number(n.lng), h: hubOf(n), ...(sel ? { sel: 1 } : {}) });
+  const pin = (n, sel) => ({ s: String(n.slug || ''), n: String(n.name || ''), r: ratingOf(n), lat: Number(n.lat), lng: Number(n.lng), h: hubOf(n), ...(n.featured ? { f: 1 } : {}), ...(sel ? { sel: 1 } : {}) });
   // JSON in a script block that is not run: only a closing tag has to be kept out of it
   const data = JSON.stringify({ tz: TZ[f.province] || 'America/Toronto', hours: hoursMinutes(hours), pins: [pin(f, true), ...near.map((n) => pin(n))] }).replace(/</g, '\\u003c');
   const cat = (f.tags || []).filter(Boolean)[0] || (f.caseTypes || []).map((t) => (PRACTICE[t] ? PRACTICE[t][1] : '')).filter(Boolean)[0] || 'Law firm';
@@ -416,7 +416,7 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
     `      ${expand}${card}\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=2" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=3" defer></script>\n    </div>';
 }
 
 function locationHtml(f, { dir, withMap, hours, nearby }) {

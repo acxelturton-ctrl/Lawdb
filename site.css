@@ -463,17 +463,19 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pf-map.no-link .firm-map{ cursor:default; }
 /* the map is a still picture with rating pins, the firm's card along the bottom and one tap to its city page (firm-map.js) */
 .pf-pin{ display:block; width:22px; height:30px; text-decoration:none; color:#2a2a2a; font:700 12px/1 'Inter',system-ui,sans-serif; }
+.pf-pin.is-dot{ height:22px; }
 .pf-pin svg{ display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 2px 2px rgba(42,42,42,.3)); }
-.pf-pin-body{ fill:#e2bd6a; stroke:#2a2a2a; stroke-opacity:.3; stroke-width:1; }
+.pf-pin-body{ stroke:#fffdf8; stroke-width:1.6; }
 .pf-pin-dot{ fill:#fff; }
 .pf-pin b{ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:3px; padding:2px 6px; background:#fff; border:1px solid #bdbdbd; border-radius:999px; box-shadow:0 1px 4px rgba(42,42,42,.22); white-space:nowrap; font-weight:700; font-size:10.5px; }
 .pf-pin s{ text-decoration:none; color:#c9a050; font-size:10px; }
-.pf-pin i{ display:none; position:absolute; top:calc(100% + 31px); left:50%; transform:translateX(-50%); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 12px/1.25 'Inter',system-ui,sans-serif; font-style:normal; color:#2a2a2a; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; }
+.pf-pin i{ display:none; position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 12px/1.25 'Inter',system-ui,sans-serif; font-style:normal; color:#2a2a2a; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; }
 .pf-pin.is-sel{ z-index:2; width:34px; height:46px; }
-.pf-pin.is-sel .pf-pin-body{ fill:#c9a050; }
+.pf-pin.is-sel.is-dot{ height:34px; }
+.pf-pin.is-sel .pf-pin-body{ stroke:#d9a82f; }
 .pf-pin.is-sel b{ padding:3px 8px; font-size:13px; }
 .pf-pin.is-sel s{ font-size:12px; }
-.pf-pin.is-sel i{ display:block; top:calc(100% + 32px); }
+.pf-pin.is-sel i{ display:block; }
 .pf-pin:focus-visible svg,.pmc:focus-visible,.pmc-expand:focus-visible{ outline:2px solid #c9a050; outline-offset:2px; }
 .pmc{ position:absolute; z-index:3; left:12px; right:12px; bottom:12px; display:flex; align-items:center; gap:12px; padding:10px 14px 10px 10px; border-radius:18px; background:#fff; color:#2a2a2a; text-decoration:none; border:1px solid #ece6d3; box-shadow:0 12px 26px -12px rgba(42,42,42,.45); }
 .pmc-img{ position:relative; flex:none; display:flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:12px; overflow:hidden; background:#f4ecd8; }

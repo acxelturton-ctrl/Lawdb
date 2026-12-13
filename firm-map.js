@@ -1,9 +1,9 @@
-/* The map on a firm's profile (the Location card): the firm's pin as a gold teardrop with its rating just under it and its name under that, a few of the nearest firms as smaller pins, and a card along
+/* The map on a firm's profile (the Location card): the firm's pin (a gold teardrop with the white database mark if the firm is Featured, a gold circle with a white dot if not) with its rating just under it and its name above it, a few of the nearest firms as smaller pins, and a card along
    the bottom (picture, name, rating and kind of firm, "Open · Closes 5 PM"), like the maps in a chat answer. It is a still picture: it does not pan or zoom, so a thumb
    scrolling the page never moves it. One tap anywhere on it (the card, a pin, the corner button or the map) opens the firm's city page with that firm selected and zoomed
    to (lawdb.ca/ontario/toronto/?firm=<slug>, which the city page already understands). A city with no page of its own sends the tap to the Find page (/find-lawyers?firm=<slug>), which opens the map on the firm.
    - The page (src/render/firm-page.js) writes the markup and a JSON block #pfMapData: { tz, hours: { 1..7: [[from, to] in minutes after midnight] }, pins: [{ s slug, n name,
-     r rating (0 = none), lat, lng, h the city page's address or '', sel: 1 for this firm }] }.
+     r rating (0 = none), lat, lng, h the city page's address or '', f: 1 for a Featured firm, sel: 1 for this firm }] }.
    - The links in the page are the plain city page address; "?firm=" is added in the moment before a tap (pointer down, hover, focus), so a search engine never sees a
      thousand addresses with a question mark.
    - Tested without a browser: scripts/test-profile-map.mjs (openLabel takes the time as an argument). */
@@ -43,13 +43,28 @@
     return null;
   }
 
-  // The pin: a teardrop with a white dot, drawn with DOM calls (nothing is put in as HTML); its colours are in site.css (.pf-pin-body, .pf-pin-dot)
-  function pinSvg(doc) {
-    var NS = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(NS, 'svg'), body = doc.createElementNS(NS, 'path'), dot = doc.createElementNS(NS, 'circle');
-    svg.setAttribute('viewBox', '0 0 30 40'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
-    body.setAttribute('d', 'M15 1C7.3 1 1 7.2 1 14.9c0 10.4 14 24.1 14 24.1s14-13.7 14-24.1C29 7.2 22.7 1 15 1z'); body.setAttribute('class', 'pf-pin-body');
-    dot.setAttribute('cx', '15'); dot.setAttribute('cy', '15'); dot.setAttribute('r', '5.5'); dot.setAttribute('class', 'pf-pin-dot');
-    svg.appendChild(body); svg.appendChild(dot);
+  // The pins, drawn with DOM calls (nothing is put in as HTML), in the same bright gold as the map on the city pages and the Find page: a Featured firm is a gold teardrop with the
+  // white LawDB database mark; every other firm is a gold circle with a white dot. Their edges are in site.css (.pf-pin-body, .pf-pin-dot); the gold is the gradient below.
+  var pinN = 0;
+  function pinSvg(doc, featured) {
+    var NS = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(NS, 'svg'), defs = doc.createElementNS(NS, 'defs'), g = doc.createElementNS(NS, 'linearGradient'), id = 'pfg' + (pinN++);
+    var el = function (name, attrs, cls) { var n = doc.createElementNS(NS, name); for (var k in attrs) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute('class', cls); return n; };
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    g.setAttribute('id', id); g.setAttribute('x1', '0'); g.setAttribute('y1', '0'); g.setAttribute('x2', '0'); g.setAttribute('y2', '1');
+    [['0', '#f8e3a0'], ['0.5', '#f2cf68'], ['1', '#e8b93f']].forEach(function (s) { var st = el('stop', { offset: s[0], 'stop-color': s[1] }); g.appendChild(st); });
+    defs.appendChild(g); svg.appendChild(defs);
+    if (featured) {
+      svg.setAttribute('viewBox', '0 0 30 40');
+      svg.appendChild(el('path', { d: 'M15 1C7.3 1 1 7.2 1 14.9c0 10.4 14 24.1 14 24.1s14-13.7 14-24.1C29 7.2 22.7 1 15 1z', fill: 'url(#' + id + ')' }, 'pf-pin-body'));
+      // the database mark: a white stack of three discs, the two gold rings between them
+      svg.appendChild(el('path', { d: 'M8.8 11.1v7.8a6.2 2.5 0 0 0 12.4 0v-7.8z', fill: '#fff' }, 'pf-pin-dot'));
+      svg.appendChild(el('ellipse', { cx: '15', cy: '11.1', rx: '6.2', ry: '2.5', fill: '#fff' }, 'pf-pin-dot'));
+      svg.appendChild(el('path', { d: 'M9.3 13.9a5.7 2.4 0 0 0 11.4 0M9.3 16.6a5.7 2.4 0 0 0 11.4 0', fill: 'none', stroke: '#eec45a', 'stroke-width': '1' }));
+    } else {
+      svg.setAttribute('viewBox', '0 0 30 30');
+      svg.appendChild(el('circle', { cx: '15', cy: '15', r: '13', fill: 'url(#' + id + ')' }, 'pf-pin-body'));
+      svg.appendChild(el('circle', { cx: '15', cy: '15', r: '5.2' }, 'pf-pin-dot'));
+    }
     return svg;
   }
 
@@ -100,11 +115,11 @@
         var bounds = new win.maplibregl.LngLatBounds();
         D.pins.forEach(function (p) {
           var a = doc.createElement(p.h ? 'a' : 'span');
-          a.className = 'pf-pin' + (p.sel ? ' is-sel' : '');
+          a.className = 'pf-pin' + (p.f ? ' is-feat' : ' is-dot') + (p.sel ? ' is-sel' : '');
           if (p.h) { a.setAttribute('href', p.h); a.setAttribute('data-hub', p.h); a.setAttribute('data-slug', p.s); }
           a.setAttribute('aria-label', p.n + (p.r ? ', rated ' + p.r.toFixed(1) : ''));
-          // a gold teardrop whose tip is the firm's position, with its rating hanging just underneath (and, for this firm, its name under that)
-          a.appendChild(pinSvg(doc));
+          // a Featured firm is a gold teardrop whose tip is the firm's position; any other firm a gold circle centred on it. The rating hangs just underneath and, for this firm, its name sits above
+          a.appendChild(pinSvg(doc, !!p.f));
           var pill = doc.createElement('b'), star = doc.createElement('s');
           star.textContent = '\u2605';
           pill.appendChild(star);
@@ -113,7 +128,7 @@
           name.textContent = p.n;
           a.appendChild(pill);
           a.appendChild(name);
-          new win.maplibregl.Marker({ element: a, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
+          new win.maplibregl.Marker({ element: a, anchor: p.f ? 'bottom' : 'center' }).setLngLat([p.lng, p.lat]).addTo(map);
           bounds.extend([p.lng, p.lat]);
         });
         // leave room for the button along the top and the card along the bottom

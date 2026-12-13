@@ -1,6 +1,6 @@
 /* The signed-in side of the website. Loaded on every public page once someone has signed in on this device (site.js decides),
    and on /account/. It gives members the same experience everywhere: an avatar in the header that opens their account panel
-   (feed, network, saved stories, their firms, profile, sign out) and, on the home page, a short "Your feed". There is no bar along the
+   (feed, network, saved stories, their firms, profile, sign out). There is no bar along the
    bottom of a phone: the owner did not want one (it crowded the page), so everything a member needs is behind the avatar. */
 (function () {
   if (window.lawdbApp || /^\/admin/.test(location.pathname)) return;
@@ -113,33 +113,7 @@
     }).catch(function () {});
   }
 
-  // the home page: a short "Your feed" under the search
-  function homeFeed() {
-    if (location.pathname !== '/') return;
-    var anchor = $('section#homeNews') || $('.hero');
-    if (!anchor || $('.lw-hf')) return;
-    fetch('/api/account/feed', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d) return;
-      var s = (d.stories || []).slice(0, 3), sec = document.createElement('section'); sec.className = 'lw-hf';
-      var body = s.length
-        ? '<div class="lw-hf-grid">' + s.map(function (x) {
-          return '<a class="lw-hf-card" href="' + esc(x.href) + '">' + (x.image ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(x.image) + '" onerror="this.remove()">' : '') +
-            '<div><small>' + esc(x.firm && x.firm.name) + '</small><b>' + esc(x.title) + '</b></div></a>';
-        }).join('') + '</div>'
-        : '<div class="lw-hf-empty">Your feed is empty. <b>Follow law firms</b> and their newest articles will show up here. A few to start with:</div><div class="lw-hf-sug" id="lwSug"></div>';
-      sec.innerHTML = '<div class="lw-hf-in"><div class="lw-hf-top"><h2>Your feed</h2><a href="/account/#' + (s.length ? 'feed' : 'network') + '">' + (s.length ? 'See all' : 'My network') + '</a></div>' + body + '</div>';
-      anchor.parentNode.insertBefore(sec, anchor);
-      if (!s.length) fetch('/api/account/network', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
-        var box = $('#lwSug', sec); if (!n || !box) return;
-        box.innerHTML = (n.suggestions || []).slice(0, 3).map(function (f) {
-          return '<div class="r"><a href="/' + esc(f.handle || f.slug) + '">' + esc(f.name) + '<small>' + esc(f.city) + ', ' + esc(f.province) + '</small></a><button type="button" class="lw-fbtn" data-follow="' + esc(f.slug) + '">+ Follow</button></div>';
-        }).join('');
-        if (window.lawdbSocial) window.lawdbSocial.init(sec);
-      }).catch(function () {});
-    }).catch(function () {});
-  }
-
-  function start() { me(function (m) { if (!m) return; build(m); homeFeed(); }); }
+  function start() { me(function (m) { if (!m) return; build(m); }); }
   // the account page calls this after a profile or photo change so the header and panel update at once
   window.lawdbRefresh = function () {
     try { sessionStorage.removeItem('lawdb_me'); } catch (e) {}

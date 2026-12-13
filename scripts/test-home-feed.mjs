@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { firmStrength, freshness, rankPosts, isPracticeType, PER_FIRM } from '../src/lib/home-feed.js';
 import { FIRST, STEP, MAX } from '../src/routes/home-news.js';
+import { cardHtml, BLOG_CSS } from '../src/render/blog-cards.js';
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.error('FAIL ', msg); } };
@@ -38,6 +39,22 @@ ok(at('class="h4-banner"') > 0 && at('class="h4-banner"') < at('id="homeNews"') 
 ok(index.includes('id="homeNewsMore"') && index.includes('id="homeNewsEnd"') && index.includes('IntersectionObserver') && index.includes('/api/home-news?offset=') && /AUTO_MAX=3/.test(index), 'a Load more button, and the next 15 arrive by themselves three times as the reader nears the bottom');
 ok(!/hn-prev|hn-next/.test(index), 'no sideways arrows: it is a feed you scroll down');
 ok(/home-wide\.css\?v=2/.test(index) && /padding-top: 44px/.test(readFileSync(new URL('../home-wide.css', import.meta.url), 'utf8')), 'the desktop layout keeps topics, feed and join card side by side, with less space above it');
+
+// each story shows a real summary, about 420 characters, the full width of the card (13 December 2026: "you should be able to see more words on each post")
+const head = { avatar: 'A', name: 'Firm', href: '/firm', place: 'Ottawa, Ontario' };
+const card = (ex) => cardHtml({ id: 1, title: 'A headline', url: 'https://x.example/a', publishedAt: '2026-12-10 10:00:00', excerpt: ex, image: 'https://x.example/i.jpg', storyHref: '/news/f/a-1' }, { head });
+const teaserOf = (html) => ((html.match(/<p class="lw-teaser">([^<]*)<\/p>/) || [])[1] || '');
+const longText = 'Performance improvement plans usually land without warning. Responding correctly shapes your legal options. In Ontario an employer must still act in good faith and give you a fair chance to meet the targets, and a plan cannot be used as a trap to build a case for dismissal without notice. Get advice before you sign anything that acknowledges the plan, and keep your own record of every meeting. '.repeat(2);
+const c1 = card(longText);
+ok(/<\/div>\s*<p class="lw-teaser">/.test(c1) && c1.indexOf('class="lw-bc-row"') < c1.indexOf('class="lw-teaser"') && !/<div class="lw-bc-in">[^]*lw-teaser[^]*<\/div>\s*<a class="lw-bc-img"/.test(c1), 'the summary sits under the headline and the picture, the full width of the card');
+ok(teaserOf(c1).length > 300 && teaserOf(c1).length <= 430 && /\.\s\.\.\.$/.test(teaserOf(c1)), 'a long summary is cut at the end of a sentence near 420 characters, not after 200');
+ok(teaserOf(card('A short summary that is complete.')) === 'A short summary that is complete.', 'a short summary is shown whole, with no dots added');
+const stubbed = teaserOf(card('Ontario Family Law Rules now have a built-in screen for cases that should never have been brought. New Rule 1.4 was added\u2026 Continue Reading\u2026'));
+ok(!/continue reading/i.test(stubbed) && /\.\.\.$/.test(stubbed), 'the "Continue Reading..." stub a firm adds is dropped, and the summary says it is cut');
+ok(!/-webkit-line-clamp/.test((BLOG_CSS.match(/\.lw-feed \.lw-teaser\{[^}]*\}/) || [''])[0]) && /\.lw-feed \.lw-teaser\{[^}]*font-size:15px/.test(BLOG_CSS), 'the summary is not cut to three lines any more, and is set at a size that reads well');
+ok(/newsCardsHtml\(slice, \{ length: 420 \}\)/.test(readFileSync(new URL('../src/routes/home-news.js', import.meta.url), 'utf8')), 'the home feed asks for the 420 character summaries');
+const app = readFileSync(new URL('../lw-app.js', import.meta.url), 'utf8');
+ok(!/homeFeed|lw-hf/.test(app) && !/\.lw-hf/.test(readFileSync(new URL('../lw-app.css', import.meta.url), 'utf8')), 'no "Your feed" block on the home page for signed-in members');
 
 if (failed) process.exit(1);
 console.log('home feed checks passed');

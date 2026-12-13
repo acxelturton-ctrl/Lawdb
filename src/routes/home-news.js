@@ -20,7 +20,7 @@ const ttlOf = (env) => {
 export async function homeNewsSlice(env, { offset = 0, type = '', limit = STEP } = {}) {
   const posts = rankPosts(await loadCandidates(env), { type: isPracticeType(type) ? type : '' }).slice(0, MAX);
   const slice = posts.slice(offset, offset + limit).map((p) => ({ ...p, storyHref: storyPath(p.firmSlug, p.id, p.title) }));
-  return { html: newsCardsHtml(slice), next: offset + slice.length < posts.length ? offset + slice.length : null, total: posts.length };
+  return { html: newsCardsHtml(slice, { length: 420 }), next: offset + slice.length < posts.length ? offset + slice.length : null, total: posts.length };
 }
 
 export async function homeNewsApi({ request, env, exec }) {

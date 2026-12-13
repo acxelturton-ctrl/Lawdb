@@ -6,7 +6,7 @@
 //                    (site.js adds "Lead Marketplace" right after List Your Firm when the page loads.)
 //   Desktop header:  Find Your Lawyer, For Law Firms, LawDB News, then whatever else the page carries (Sign in, Request a Consultation).
 //                    (site.js adds "Lead Marketplace" right after For Law Firms and the LawDB AI button right after LawDB News.)
-//   Footer:          the Jobs link is called "Apply for Jobs" there too.
+//   Footer:          the Jobs link is called "Apply for Jobs" there too, and "Browse by Case Type" goes to the case list on /find-lawyers (the home page no longer has one).
 // The pages the Worker builds from the database take their header and footer from src/render/firm-chunks.generated.js, which scripts/extract-firm-template.mjs rebuilds from a
 // hand-built firm page; run that after this. The city pages' top bar is also written by scripts/apply-city-page-ui.mjs, which has the same order.
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
@@ -34,6 +34,8 @@ const DRAWER_RE = /(<button class="menu-close"[^>]*>[^<]*<\/button>)([\s\S]*?)(\
 const NAV_RE = /(<nav class="desktop-nav"[^>]*>)((?:<a href="[^"]*">[^<]*<\/a>){3})/;
 const FOOT_OLD = '<li><a href="/jobs">Jobs</a></li>';
 const FOOT_NEW = '<li><a href="/jobs">Apply for Jobs</a></li>';
+const CASES_OLD = '<a href="/#cases">Browse by Case Type</a>';
+const CASES_NEW = '<a href="/find-lawyers#cases">Browse by Case Type</a>';
 
 function pagesIn(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -57,6 +59,7 @@ export function inOrder(html) {
   const n = NAV_RE.exec(out);
   if (n) out = out.replace(NAV_RE, (m, a) => a + NAV_LINKS.map(link).join(''));
   if (out.includes(FOOT_OLD)) out = out.split(FOOT_OLD).join(FOOT_NEW);
+  if (out.includes(CASES_OLD)) out = out.split(CASES_OLD).join(CASES_NEW);
   return out;
 }
 

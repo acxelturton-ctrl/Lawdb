@@ -90,19 +90,17 @@ ok((find.match(/<a class="fyh-tile"/g) || []).length === entries.length && /<div
 ok(!/<a class="fyh-tile"[^>]*><img/.test(find) && !existsSync('images/cases') && entries.every(([, t]) => !('image' in t)), 'the case tiles have no pictures and images/cases is gone (add pictures only when the site owns them)');
 ok(find.includes("function setWizard(show)") && !find.includes('provinceRow') && !find.includes('caseGrid.'), '/find-lawyers has no leftover code for the removed steps');
 
-// the home page: the "Or pick a case type" list links every guide, in the old picker's order, and the hero keeps what the rest of the site relies on
+// the home page: no case-type card any more (13 December 2026, the owner: "we already have this section [on Find Your Lawyer] so take it out from the home page"), and what the rest of the site relies on
 const home = readFileSync('index.html', 'utf8');
-const homeList = (home.match(/<!--home-cases-->([\s\S]*?)<!--\/home-cases-->/) || [])[1] || '';
-const order = ['traffic', 'criminal', 'family', 'injury', 'realestate', 'wills', 'business', 'employment', 'immigration', 'litigation'];
-ok(JSON.stringify([...homeList.matchAll(/<li><a href="\/([a-z-]+)">/g)].map((m) => m[1])) === JSON.stringify(order.map((k) => data.types[k].slug)), 'the home page lists all ten case types, each linking to its guide');
-ok(/id="cases"/.test(home) && !/id="cities"/.test(home), 'the home page has #cases (the footer link "Browse by Case Type" and the hero filter icon land on it) and no #cities (the city list was removed, 13 December 2026)');
-ok(entries.every(([, t]) => { const icon = (homeList.match(new RegExp(`href="/${t.slug}">.*?#i-(\\w+)`)) || [])[1]; return icon === t.icon && home.includes(`<symbol id="i-${t.icon}"`); }), 'every home list icon exists in the page\'s sprite');
+ok(!/home-cases|h4-case-grid|h4-cases|What do you need help with|h4CasesH/.test(home) && !/id="cities"/.test(home) && !/id="cases"/.test(home), 'the home page has no case-type card (the list lives on /find-lawyers) and no city list');
+ok(/class="h5-filter" href="\/find-lawyers#cases"/.test(home) && !/href="#cases"|href="\/#cases"/.test(home), 'the hero filter icon goes to the case list on /find-lawyers, and nothing on the home page points at a #cases that is no longer there');
 ok((home.match(/<h1[\s>]/g) || []).length === 1 && home.includes('<em>your</em>'), 'the home page has one h1');
 ok(!/popular searches/i.test(home), 'the home page has no "Popular searches" row');
 ok(/<img class="h5-photo" src="images\/find-skyline\.webp"[^>]* width="\d+" height="\d+"/.test(home) && existsSync('images/find-skyline.webp'), 'the hero picture has a size and exists');
 ok(/data-live="firms">[\d,]+</.test(home) && /data-live="cities">\d+</.test(home) && /class="h5-stats-in h3-stats"/.test(home), 'the home page shows the live firm and city totals in the stats band (site.js counts them up)');
 ok(home.includes("LawdbSuggest(document.getElementById('heroInput'),document.getElementById('heroSuggest')") && /<form id="heroForm"[^>]*action="\/find-lawyers"/.test(home), 'the hero search box is still wired to the shared search');
-ok(home.indexOf('class="h5-stats"') < home.indexOf('class="top-c"') && home.indexOf('class="top-c"') < home.indexOf('id="cases"') && home.indexOf('id="cases"') < home.indexOf('id="homeNews"') && home.indexOf('class="h4-banner"') < home.indexOf('id="homeNews"') && home.indexOf('id="homeNews"') < home.indexOf('class="how"'), 'the home page order is hero, numbers, the top-rated firms, case types and the banner, the news feed, then How it works');
+ok(home.indexOf('class="h5-stats"') < home.indexOf('class="top-c"') && home.indexOf('class="top-c"') < home.indexOf('class="h4-banner"') && home.indexOf('class="h4-banner"') < home.indexOf('id="homeNews"') && home.indexOf('id="homeNews"') < home.indexOf('class="how"'), 'the home page order is hero, numbers, the Featured firms, the banner, the news feed, then How it works');
+ok(!(readFileSync('src/render/firm-chunks.generated.js', 'utf8').includes('href=\\"/#cases\\"')), 'the footer on the pages the Worker builds links Browse by Case Type to /find-lawyers#cases');
 
 if (bad) { console.error(`${bad} check(s) failed`); process.exit(1); }
 console.log('All checks passed');

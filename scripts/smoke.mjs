@@ -1077,7 +1077,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const home = await getRaw('/');
   ok(/<section class="hn" id="homeNews"(?! hidden)/.test(home.text) && /<div class="lw-bc-grid lw-feed hn-track" id="homeNewsGrid"[^>]*>\s*<article class="lw-bc/.test(home.text), 'the home page shows the news feed, as cards');
   ok(/<a class="hn-seeall" href="\/news">See all LawDB News/.test(home.text) && home.text.includes('id="homeNewsMore"') && home.text.includes('id="homeNewsEnd"') && /data-next="/.test(home.text) && (home.text.match(/<article[^>]* class="lw-bc[ "]/g) || []).length <= 15, 'the feed starts with up to 15 cards and has a Load more button, a scroll marker and the way to the News page');
-  ok(home.text.indexOf('id="homeNews"') > home.text.indexOf('id="heroForm"') && home.text.indexOf('id="homeNews"') > home.text.indexOf('class="h4-banner"') && home.text.indexOf('id="homeNews"') < home.text.indexOf('id="cities"'), 'it sits right under the "Get the right lawyer" banner, before the city strip');
+  ok(home.text.indexOf('id="homeNews"') > home.text.indexOf('id="heroForm"') && home.text.indexOf('id="homeNews"') > home.text.indexOf('class="h4-banner"') && home.text.indexOf('id="homeNews"') < home.text.indexOf('class="how"') && !home.text.includes('id="cities"') && !home.text.includes('Straight from the firms'), 'it sits right under the "Get the right lawyer" banner with no heading block, and the city strip is gone');
   ok(!home.text.includes('Find a lawyer with real reviews') && !home.text.includes('lawdb-banner'), 'the old banner is gone');
   const slice = JSON.parse((await getRaw('/api/home-news?offset=0')).text);
   ok(typeof slice.html === 'string' && slice.html.includes('<article class="lw-bc') && 'next' in slice && typeof slice.total === 'number', 'the feed slices come from /api/home-news');
@@ -2367,7 +2367,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const acctJs = readFileSync(new URL('../account/account.js', import.meta.url), 'utf8');
     ok(acctJs.includes('Continue with Google') && acctJs.includes('Continue with LinkedIn') && acctJs.includes('/api/auth/${k}/start') && acctJs.includes('/api/auth/register') && acctJs.includes('/api/auth/login') && !acctJs.includes('social.length ? null : form'), 'the sign-in card offers Google and LinkedIn, and always shows the email and password form beneath them');
     const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    ok(home.indexOf('class="top-c"') > 0 && home.indexOf('class="top-c"') < home.indexOf('class="citystrip"') && !/<h2>Featured Partners<\/h2>/.test(home) && home.includes('<h2 id="topH">Featured law firms</h2>') && !home.includes('Top-rated lawyers across Canada'), 'the homepage opens with the Featured firms strip (hidden until the Worker fills it, and never called top-rated), then the city strip');
+    ok(home.indexOf('class="top-c"') > 0 && home.indexOf('class="top-c"') < home.indexOf('id="homeNews"') && !/<h2>Featured Partners<\/h2>/.test(home) && home.includes('<h2 id="topH">Featured law firms</h2>') && !home.includes('Top-rated lawyers across Canada'), 'the homepage opens with the Featured firms strip (hidden until the Worker fills it, and never called top-rated), then the city strip');
 
     // "Use your LinkedIn photo?": the provider's profile picture is offered once, and only copied when the person says yes
     {

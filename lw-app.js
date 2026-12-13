@@ -116,7 +116,7 @@
   // the home page: a short "Your feed" under the search
   function homeFeed() {
     if (location.pathname !== '/') return;
-    var anchor = $('section.citystrip') || $('.hero');
+    var anchor = $('section#homeNews') || $('.hero');
     if (!anchor || $('.lw-hf')) return;
     fetch('/api/account/feed', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d) return;

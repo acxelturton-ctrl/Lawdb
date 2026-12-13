@@ -34,7 +34,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), r
 ok(FIRST === 15 && STEP === 15 && MAX >= 150, 'the page holds the first 15 stories and each request brings the next 15, from a ranked list long enough to scroll for a while');
 ok(/data-next/.test(route) && /homeNewsSlice\(env, \{ offset: 0, limit: FIRST \}\)/.test(route), 'the page tells the script where the next 15 start');
 const at = (k) => index.indexOf(k);
-ok(at('class="h4-banner"') > 0 && at('class="h4-banner"') < at('id="homeNews"') && at('id="homeNews"') < at('id="cities"'), 'the feed starts right under the banner, before the city strip');
+ok(at('class="h4-banner"') > 0 && at('class="h4-banner"') < at('id="homeNews"') && at('id="homeNews"') < at('class="how"') && !index.includes('id="cities"') && !index.includes('Straight from the firms'), 'the feed starts right under the banner with no heading block, and there is no city strip any more');
 ok(index.includes('id="homeNewsMore"') && index.includes('id="homeNewsEnd"') && index.includes('IntersectionObserver') && index.includes('/api/home-news?offset=') && /AUTO_MAX=3/.test(index), 'a Load more button, and the next 15 arrive by themselves three times as the reader nears the bottom');
 ok(!/hn-prev|hn-next/.test(index), 'no sideways arrows: it is a feed you scroll down');
 ok(/home-wide\.css\?v=2/.test(index) && /padding-top: 44px/.test(readFileSync(new URL('../home-wide.css', import.meta.url), 'utf8')), 'the desktop layout keeps topics, feed and join card side by side, with less space above it');

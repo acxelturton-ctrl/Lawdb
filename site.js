@@ -203,8 +203,8 @@
     var d = document.getElementById('menuDrawer'), o = document.getElementById('menuOverlay'); if (d) d.classList.remove('open'); if (o) o.classList.remove('open');
   });
   if (window.__lawdbAI || document.querySelector('script[src*="ai-search.js"]')) return;
-  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/ai-search.css?v=1'; document.head.appendChild(l);
-  var sc = document.createElement('script'); sc.src = '/ai-search.js?v=1'; sc.defer = true; document.head.appendChild(sc);
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/ai-search.css?v=2'; document.head.appendChild(l);
+  var sc = document.createElement('script'); sc.src = '/ai-search.js?v=2'; sc.defer = true; document.head.appendChild(sc);
 })();
 
 // Location: nothing is asked when a page opens. The search box has a "Lawyers near me" row that asks; if the browser already allows location here, the position is

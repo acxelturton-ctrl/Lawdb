@@ -655,6 +655,18 @@
     }
     return { width: W * PIN_PX, height: H * PIN_PX, data: x.getImageData(0, 0, W * PIN_PX, H * PIN_PX).data };
   }
+  // The other (non-Featured) pins are plain gold circles with a white dot, in the same bright gold as the Featured pin. Same canvas width as the teardrop, so the same icon sizes apply.
+  function circleImage(scale, edge){
+    var W = Math.round(34 * scale), H = W;
+    var c = document.createElement('canvas'); c.width = W * PIN_PX; c.height = H * PIN_PX;
+    var x = c.getContext('2d'); x.scale(PIN_PX * scale, PIN_PX * scale); x.imageSmoothingQuality = 'high';
+    x.shadowColor = 'rgba(42,42,42,0.35)'; x.shadowBlur = 1.5 * PIN_PX; x.shadowOffsetY = 0.75 * PIN_PX;
+    var body = x.createLinearGradient(0, 3, 0, 31); body.addColorStop(0, '#f8e3a0'); body.addColorStop(0.5, '#f2cf68'); body.addColorStop(1, '#e8b93f');
+    x.beginPath(); x.arc(17, 17, 13, 0, Math.PI * 2); x.fillStyle = body; x.fill();
+    x.shadowColor = 'transparent'; x.lineWidth = 1.6; x.strokeStyle = edge; x.stroke();
+    x.beginPath(); x.arc(17, 17, 5.2, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill();
+    return { width: W * PIN_PX, height: H * PIN_PX, data: x.getImageData(0, 0, W * PIN_PX, H * PIN_PX).data };
+  }
   var FONTS = null;
   function pickFonts(){
     if(FONTS) return FONTS;
@@ -685,11 +697,11 @@
   function labelLayer(id, source, feat, filter, o){
     o = o || {};
     var F2 = pickFonts(), lay = {
-      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'left', 'text-offset': [feat ? 1.75 : 1.3, -1.3],
+      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'left', 'text-offset': feat ? [1.75, -1.3] : [1, 0],
       'text-max-width': 9, 'text-optional': true, 'text-allow-overlap': false, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
     };
     // the name goes to the right of its pin, or to the left when there is no room on the right (the edge of the screen, another pin)
-    var dx = feat ? 1.75 : 1.3, flip = { 'text-variable-anchor-offset': ['left', [dx, -1.3], 'right', [-dx, -1.3]], 'text-justify': 'auto' };
+    var dx = feat ? 1.75 : 1, dy = feat ? -1.3 : 0, flip = { 'text-variable-anchor-offset': ['left', [dx, dy], 'right', [-dx, dy]], 'text-justify': 'auto' };
     var font = F2.reg || F2.any; if(font) lay['text-font'] = font;
     var def = { id: id, type: 'symbol', source: source, layout: lay,
       paint: { 'text-color': '#2a2a2a', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8,
@@ -711,7 +723,9 @@
     map.addSource('lawyers', { type: 'geojson', data: empty });
     map.addSource('firm-sel', { type: 'geojson', data: empty });
     map.addSource('me', { type: 'geojson', data: empty });
-    var IM = { 'gm-pin': ['#c9a050', '#ffffff', 1, false], 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel': ['#c9a050', '#ffffff', 1.35, false, '#e6d4a4'], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true], 'gm-pin-lawyer': [LAWYER_PIN, '#c9a050', 0.9, false, '#c9a050'] };
+    var IM = { 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true] };
+    var IC2 = { 'gm-pin': [1, '#ffffff'], 'gm-pin-sel': [1.35, '#d9a82f'], 'gm-pin-lawyer': [0.9, '#ffffff'] };
+    Object.keys(IC2).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, circleImage(IC2[k][0], IC2[k][1]), { pixelRatio: PIN_PX }); });
     Object.keys(IM).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, pinImage(IM[k][0], IM[k][1], IM[k][2], IM[k][3], IM[k][4]), { pixelRatio: PIN_PX }); });
     var font = pickFonts(), tf = font.bold || font.any;
     var size = ['interpolate', ['linear'], ['zoom'], 8, 0.4, 13, 0.58]; // small pins, like Google's
@@ -720,7 +734,7 @@
     map.addLayer({ id: 'firm-cluster-halo', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
       paint: { 'circle-color': '#e6d4a4', 'circle-opacity': 0.5, 'circle-blur': 0.9, 'circle-radius': ['step', ['get', 'point_count'], 25, 5, 30, 15, 36] } });
     map.addLayer({ id: 'firm-cluster', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
-      paint: { 'circle-color': '#e2bd6a', 'circle-radius': ['step', ['get', 'point_count'], 17, 5, 21, 15, 26], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } });
+      paint: { 'circle-color': '#f2cf68', 'circle-radius': ['step', ['get', 'point_count'], 17, 5, 21, 15, 26], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } });
     map.addLayer({ id: 'firm-cluster-core', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
       paint: { 'circle-color': '#f4ecd8', 'circle-radius': ['step', ['get', 'point_count'], 12, 5, 16, 15, 21], 'circle-translate': [0, -1.5], 'circle-blur': 0.5 } });
     var cl = { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-allow-overlap': true };
@@ -733,19 +747,22 @@
     labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9 });
 
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
-      layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
+      layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'center', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
 
     // a Featured lawyer's own pin: white with a gold edge and dot; only from street level, where a firm's lawyers can be told apart (zoomed out it
     // was clutter). It sits above the Basic firms' pins and under the Featured firm's: the LawDB pin is in front of every other pin and dot on the map
     map.addLayer({ id: 'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 15,
-      layout: { 'icon-image': 'gm-pin-lawyer', 'icon-size': 0.5, 'icon-offset': ['array', 'number', 2, ['get', 'off']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+      layout: { 'icon-image': 'gm-pin-lawyer', 'icon-size': 0.5, 'icon-offset': ['array', 'number', 2, ['get', 'off']], 'icon-anchor': 'center', 'icon-allow-overlap': true } });
 
     // Featured firms: the gold LawDB pin, a little larger than the others. There is no glow around it any more (it made the map busy); the pin and its name stand out on their own.
     map.addLayer({ id: 'firm-feat-pin', type: 'symbol', source: 'firms-feat',
       layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.58, 13, 0.76], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
-    map.addLayer({ id: 'firm-pin-sel', type: 'symbol', source: 'firm-sel',
-      layout: { 'icon-image': ['case', ['==', ['get', 'featured'], 1], 'gm-pin-sel-gold', 'gm-pin-sel'], 'icon-size': 0.7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+    // the selected firm: a Featured firm keeps the gold teardrop (bigger); any other firm's circle just grows
+    map.addLayer({ id: 'firm-pin-sel', type: 'symbol', source: 'firm-sel', filter: ['!=', ['get', 'featured'], 1],
+      layout: { 'icon-image': 'gm-pin-sel', 'icon-size': 0.7, 'icon-anchor': 'center', 'icon-allow-overlap': true } });
+    map.addLayer({ id: 'firm-pin-sel-gold', type: 'symbol', source: 'firm-sel', filter: ['==', ['get', 'featured'], 1],
+      layout: { 'icon-image': 'gm-pin-sel-gold', 'icon-size': 0.7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
 
     // the person's own dot is under every pin (a pin is never hidden behind it)
@@ -773,7 +790,7 @@
     map.on('idle', hideClustersUnderFeatured);
     map.on('moveend', hideClustersUnderFeatured);
 
-    var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel'];
+    var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel', 'firm-pin-sel-gold'];
     function pick(e){
       var f = e.features && e.features[0]; if(!f) return;
       var rec = mapDataList[f.properties.idx]; if(rec) select(rec, true);

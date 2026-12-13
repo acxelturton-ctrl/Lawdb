@@ -636,22 +636,17 @@
     x.shadowColor = 'rgba(42,42,42,0.35)'; x.shadowBlur = 3; x.shadowOffsetY = 1.5;
     x.beginPath(); x.moveTo(17, 44);
     x.bezierCurveTo(17, 44, 3, 28, 3, 16.5); x.arc(17, 16.5, 14, Math.PI, 0, false); x.bezierCurveTo(31, 28, 17, 44, 17, 44); x.closePath();
+    // the Featured pin is a bright, light gold; the other pins keep the colour they are given
     var body = fill;
-    if(gold && fill === '#e2bd6a'){ body = x.createLinearGradient(0, 2, 0, 44); body.addColorStop(0, '#e6d4a4'); body.addColorStop(0.55, '#e2bd6a'); body.addColorStop(1, '#c9a050'); }
-    x.fillStyle = body; x.fill(); x.shadowColor = 'transparent'; x.lineWidth = 1.4; x.strokeStyle = (gold && fill === '#e2bd6a') ? '#fffdf8' : stroke; x.stroke();
+    if(gold){ body = x.createLinearGradient(0, 2, 0, 44); body.addColorStop(0, '#f8e3a0'); body.addColorStop(0.5, '#f2cf68'); body.addColorStop(1, '#e8b93f'); }
+    x.fillStyle = body; x.fill(); x.shadowColor = 'transparent'; x.lineWidth = 1.4; x.strokeStyle = gold ? (fill === '#e2bd6a' ? '#fffdf8' : '#d9a82f') : stroke; x.stroke();
     if(gold){
-      // a white disc with the LawDB database-stack mark in gold
-      x.beginPath(); x.arc(17, 16.5, 8.6, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill();
-      x.fillStyle = '#c9a050';
-      x.beginPath(); x.ellipse(17, 12.6, 5, 2.1, 0, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.moveTo(12, 12.6); x.lineTo(12, 20.4); x.ellipse(17, 20.4, 5, 2.1, 0, Math.PI, 0, true); x.lineTo(22, 12.6); x.closePath(); x.fill();
-      x.strokeStyle = '#ffffff'; x.lineWidth = 1; x.beginPath(); x.ellipse(17, 15.4, 5, 2, 0, 0, Math.PI); x.stroke();
-      x.beginPath(); x.ellipse(17, 18.1, 5, 2, 0, 0, Math.PI); x.stroke();
-      // the maple leaf of the LawDB mark, in navy, on the stack
-      var LP = [[50,4],[58,20],[67,14],[63,36],[77,28],[80,37],[96,31],[88,51],[96,56],[78,69],[82,78],[56,73],[56,96],[44,96],[44,73],[18,78],[22,69],[4,56],[12,51],[4,31],[20,37],[23,28],[37,36],[33,14],[42,20]];
-      x.fillStyle = '#2a2a2a'; x.beginPath();
-      LP.forEach(function(p, i){ var px = 13.4 + p[0] * 0.076, py = 11.6 + p[1] * 0.076; if(i) x.lineTo(px, py); else x.moveTo(px, py); });
-      x.closePath(); x.fill();
+      // the LawDB database-stack mark in white straight on the gold pin (no maple leaf, no disc)
+      x.fillStyle = '#ffffff';
+      x.beginPath(); x.ellipse(17, 12.6, 6.2, 2.5, 0, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.moveTo(10.8, 12.6); x.lineTo(10.8, 20.4); x.ellipse(17, 20.4, 6.2, 2.5, 0, Math.PI, 0, true); x.lineTo(23.2, 12.6); x.closePath(); x.fill();
+      x.strokeStyle = '#eec45a'; x.lineWidth = 1; x.beginPath(); x.ellipse(17, 15.4, 6.2, 2.4, 0, 0, Math.PI); x.stroke();
+      x.beginPath(); x.ellipse(17, 18.1, 6.2, 2.4, 0, 0, Math.PI); x.stroke();
     } else {
       x.beginPath(); x.arc(17, 16.5, 5.2, 0, Math.PI * 2); x.fillStyle = dot || '#ffffff'; x.fill();
     }

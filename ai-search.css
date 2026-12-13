@@ -75,6 +75,9 @@
 @keyframes aicPulse{ 0%{ box-shadow:0 0 0 0 rgba(226,189,106,.65); } 100%{ box-shadow:0 0 0 18px rgba(226,189,106,0); } }
 @media (prefers-reduced-motion:reduce){ .aic-launch::after{ animation:none; } .aic-launch{ transition:none; } }
 @media (max-width:640px){ .aic-launch{ width:56px; height:56px; } .aic-launch svg{ width:26px; height:26px; } }
+/* the Find map's firm sheet, pulled up, has its own Call / Directions / Request consultation bar along the bottom: the round AI button and its hint step aside */
+body.gm-full .aic-launch, body.gm-full .aic-nudge{ opacity:0; pointer-events:none; }
+body.gm-has-sel .aic-nudge{ display:none; }
 /* keep clear of the other things that live at the bottom of a phone screen */
 body.aic-ready .to-top{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
 .aic-nudge{ position:fixed; right:calc(18px + 60px + 10px); bottom:calc(28px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:min(240px,calc(100vw - 110px)); background:#fff; border:1px solid #e6d4a4; border-radius:16px 6px 16px 16px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; transition:opacity .4s ease,transform .4s ease; }

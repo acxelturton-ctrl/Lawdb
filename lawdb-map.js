@@ -25,7 +25,7 @@
   function styleScript(){
     if(window.LawdbMapStyle) return Promise.resolve();
     if(!styleLoad) styleLoad = new Promise(function(res){
-      var s = document.createElement('script'); s.src = ROOT + 'map-style.js?v=1'; s.onload = s.onerror = function(){ res(); }; document.head.appendChild(s);
+      var s = document.createElement('script'); s.src = ROOT + 'map-style.js?v=2'; s.onload = s.onerror = function(){ res(); }; document.head.appendChild(s);
     });
     return styleLoad;
   }

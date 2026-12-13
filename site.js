@@ -214,14 +214,6 @@
   if (window.LawdbLocation || document.querySelector('script[src*="locate.js"]')) return;
   var sc = document.createElement('script'); sc.src = '/locate.js?v=2'; sc.defer = true; document.head.appendChild(sc);
 })();
-
-// The analytics choice: Google's tag is loaded only after a visitor taps Accept on a small bar (consent.js, tested by scripts/test-consent.mjs).
-(function(){
-  if (/^\/(admin|account)(\/|$)/.test(location.pathname) || window.top !== window.self) return;
-  if (window.LawdbConsent || document.querySelector('script[src*="consent.js"]')) return;
-  var sc = document.createElement('script'); sc.src = '/consent.js?v=2'; sc.defer = true; document.head.appendChild(sc);
-})();
-
 /* ===== Lead Marketplace: anything marked data-market-open stays hidden until the admin has opened the marketplace (and what is marked data-market-closed is hidden then) (GET /api/marketplace/status, cached for a minute).
    The value is how to show it ("flex", "block", or empty). Nothing is sent: it only asks whether it is open (and how many inquiries are waiting: a number). */
 (function(){

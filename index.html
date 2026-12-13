@@ -392,15 +392,8 @@
 
   /* LawDB News: the same posts as the News page (the card styles are in BLOG_CSS) */
   section.hn{ max-width:1100px; margin:0 auto; padding:38px 20px 8px; }
-  section.hn .hn-head{ display:block; margin:0 0 18px; }
-  section.hn .hn-eyebrow{ display:flex; align-items:center; gap:14px; margin:0 0 12px; font:600 12px/1 Inter,sans-serif; letter-spacing:.2em; text-transform:uppercase; color:#c9a050; }
-  section.hn .hn-eyebrow::after{ content:''; width:56px; height:1px; background:#c9a050; }
   section.hn h2{ margin:0 0 14px; max-width:13em; font:700 clamp(28px,8vw,40px)/1.1 'Source Serif 4',serif; color:#2a2a2a; text-wrap:balance; }
-  section.hn .hn-sub{ margin:0 0 16px; max-width:36em; font-size:16px; line-height:1.6; color:#5f5f5f; }
-  section.hn .hn-tools{ display:block; }
   section.hn .hn-nav, section.hn .hn-chips{ display:none; }
-  section.hn .hn-all{ font:600 17px Inter,sans-serif; color:#c9a050; text-decoration:none; white-space:normal; }
-  section.hn .hn-all:hover{ text-decoration:underline; }
   section.hn .hn-track{ display:flex; flex-direction:column; gap:12px; overflow:visible; scroll-snap-type:none; padding:2px 0 8px; margin:0; }
   section.hn .hn-more{ padding:14px 0 4px; }
 
@@ -459,7 +452,7 @@
   @media (max-width:400px){ .site-header .mark .wordmark .tagline{ display:none; } .hdr-signin{ padding:0 14px; } }
 </style>
 <link rel="stylesheet" href="home-map.css?v=1">
-<link rel="stylesheet" href="home-wide.css?v=1">
+<link rel="stylesheet" href="home-wide.css?v=2">
 </head>
 <body class="pg-home">
 
@@ -559,21 +552,22 @@
 
 <style>
 section.hn{max-width:1440px;margin:0 auto;padding:44px 20px 12px}
-.hn-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
-.hn-eyebrow{margin:0 0 4px;font:700 12px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-deep)}
 .hn h2{font-family:'Source Serif 4',serif;font-size:clamp(26px,3.2vw,38px);line-height:1.12;margin:0 0 6px;max-width:22em}
-.hn-sub{margin:0;color:var(--ink-soft);font-size:16px;max-width:42em}
-.hn-all{color:var(--brass-deep);font-weight:700;text-decoration:none;white-space:nowrap}.hn-all:hover{text-decoration:underline}
 .hn-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .hn-chips::-webkit-scrollbar{display:none}
 .hn-chips button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:10px 18px;font:600 15px Inter,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
 .hn-chips button:hover{border-color:var(--brass)}
 .hn-chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.hn-tools{display:flex;align-items:center;gap:18px}
 .hn .hn-track>.hn-end{flex:1;padding:36px 0;text-align:center}
 .hn-more{display:flex;justify-content:center;padding:18px 0 8px}
 .hn-seeall{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:14px 30px;font:700 16px Inter,sans-serif;text-decoration:none}
 .hn-seeall:hover{background:var(--brass-deep)}
+.hn-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+body.pg-home section.hn{ padding-top:16px; padding-bottom:8px; }
+.hn-loadmore{display:inline-block;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:14px 34px;font:700 16px Inter,sans-serif;cursor:pointer}.hn-loadmore:hover{background:var(--brass-deep)}.hn-loadmore:disabled{opacity:.6;cursor:wait}.hn-loadmore[hidden],.hn-endmsg[hidden],.hn-seeall[hidden]{display:none}
+.hn-endmsg{margin:0;color:var(--ink-soft);font-size:15px}.hn-endmsg a{color:var(--brass-deep);font-weight:700}
+.hn-sentinel{height:1px;grid-column:1 / -1}
+.hn-more{flex-direction:column;align-items:center;gap:14px}
 .hn-end{color:var(--ink-soft);font-size:15px}.hn-end a{color:var(--brass-deep);font-weight:700}
 @media(max-width:600px){section.hn{padding:30px 14px 8px}}
 </style>
@@ -629,14 +623,6 @@ section.hz-firms{ background:#2a2a2a; color:#ffffff; padding:44px 20px; }
 .hz-solid{ background:#c9a050; color:#2a2a2a; }
 .hz-ghost{ border:1.5px solid #e2bd6a; color:#e2bd6a; }
 /* shared: the sign-up sheet on phones (the markup stays at the end of the page) */
-.join-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:450; display:none; background:#ffffff; border-radius:18px 18px 0 0; box-shadow:0 -10px 30px rgba(42,42,42,0.18); padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px)); }
-@media (max-width:760px){ .join-sheet:not([hidden]){ display:block; } body.has-sheet{ padding-bottom:104px; } body.has-sheet .to-top{ bottom:112px; } }
-.join-sheet-in{ display:flex; align-items:center; gap:12px; max-width:560px; margin:0 auto; }
-.join-sheet-txt{ flex:1; min-width:0; }
-.join-sheet-txt b{ display:block; font:700 16px/1.25 'Source Serif 4',serif; color:#2a2a2a; }
-.join-sheet-txt span{ display:block; margin-top:2px; font-size:13px; color:#5f5f5f; }
-.join-sheet-btn{ flex:none; display:inline-flex; align-items:center; height:44px; padding:0 22px; border-radius:999px; background:#2a2a2a; color:#ffffff; font:600 15px Inter,sans-serif; text-decoration:none; }
-.join-sheet-x{ flex:none; width:36px; height:36px; border:0; background:none; color:#5f5f5f; font-size:26px; line-height:1; cursor:pointer; }
 
 /* concept B: a navy "why" band, a swipe row of top firms, the case types and cities as tiles, the news after them */
 section.top-c{ padding:40px 0 8px; background:#fffdf8; }
@@ -647,9 +633,7 @@ section.top-c .fh{ padding:0 20px; }
 @media (min-width:760px){ .top-track .lc{ flex:0 0 310px; } }
 .top-hint{ margin:0 20px; font-size:13.5px; color:#8c8c8c; }
 /* the city strip as tiles, two or more across */
-.cs-chips{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 @media (min-width:700px){ .cs-chips{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
-.cs-chips .cc{ justify-content:space-between; }
 </style>
 <section class="hm" id="camap" aria-label="Map of the law firms LawDB lists across Canada">
   <div class="hm-in">
@@ -672,32 +656,12 @@ section.top-c .fh{ padding:0 20px; }
       <g transform="rotate(-32 84 52)"><rect x="52" y="20" width="64" height="32" rx="7" fill="url(#gvA)"/><rect x="45" y="24" width="10" height="24" rx="3.5" fill="url(#gvB)"/><rect x="113" y="24" width="10" height="24" rx="3.5" fill="url(#gvB)"/><rect x="79" y="50" width="10" height="62" rx="5" fill="url(#gvB)"/></g>
       <rect x="14" y="96" width="82" height="12" rx="5" fill="url(#gvA)" opacity=".9"/></svg></a>
 </div></section>
-<style>
-section.citystrip{ padding:8px 20px 40px; }
-.cs-head{ display:flex; align-items:baseline; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:26px; text-align:center; }
-.cs-head h2{ font-family:'Source Serif 4',serif; font-size:32px; margin:0; }
-.cs-head span{ font-size:16px; color:var(--ink-soft); } .cs-head a{ color:var(--brass-deep); font-weight:600; text-decoration:none; } .cs-head a:hover{ text-decoration:underline; }
-.cs-chips{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px; max-width:1100px; margin:0 auto; }
-.cc{ display:inline-flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:15px 26px; font:600 17px Inter,sans-serif; color:var(--ink); text-decoration:none; transition:background .15s,border-color .15s,transform .15s; }
-.cc span{ font-weight:500; font-size:12px; color:#8c8c8c; }
-@media (hover:hover){ .cc:hover{ background:#f4ecd8; border-color:#c9a050; transform:translateY(-1px); } }
-section.feat-swipe{ padding-top:36px !important; padding-bottom:0 !important; }
-.feat-swipe .lw-track{ padding-bottom:4px; }
-section.citystrip{ padding:28px 20px 36px !important; }
-.cs-prov{ text-align:center; font-size:15px; color:var(--ink-soft); margin:22px 0 0; } .cs-prov a{ color:var(--brass-deep); font-weight:600; text-decoration:none; } .cs-prov a:hover{ text-decoration:underline; }
-</style>
-<section class="citystrip" id="cities">
-  <div class="cs-head"><h2>Lawyers in your city</h2><span>or <a href="/find-lawyers">search any city</a></span></div>
-  <!--home-dir--><div class="cd-grid"><div class="cd-col"><h3><a href="ontario/">Ontario</a></h3><ul><li><a href="ontario/toronto/">Toronto<span data-live="city:ON|Toronto">194</span></a></li><li><a href="ontario/ottawa/">Ottawa<span data-live="city:ON|Ottawa">93</span></a></li><li><a href="ontario/mississauga/">Mississauga<span data-live="city:ON|Mississauga">82</span></a></li><li><a href="ontario/north-york/">North York<span data-live="city:ON|North York">71</span></a></li><li><a href="ontario/brampton/">Brampton<span data-live="city:ON|Brampton">54</span></a></li><li><a href="ontario/london/">London<span data-live="city:ON|London">39</span></a></li><li><a href="ontario/hamilton/">Hamilton<span data-live="city:ON|Hamilton">32</span></a></li><li><a href="ontario/markham/">Markham<span data-live="city:ON|Markham">23</span></a></li></ul><a class="cd-all" href="ontario/">All Ontario cities &rarr;</a></div><div class="cd-col"><h3><a href="alberta/">Alberta</a></h3><ul><li><a href="alberta/calgary/">Calgary<span data-live="city:AB|Calgary">157</span></a></li><li><a href="alberta/edmonton/">Edmonton<span data-live="city:AB|Edmonton">114</span></a></li><li><a href="alberta/airdrie/">Airdrie<span data-live="city:AB|Airdrie">4</span></a></li><li><a href="alberta/grande-prairie/">Grande Prairie<span data-live="city:AB|Grande Prairie">4</span></a></li><li><a href="alberta/lethbridge/">Lethbridge<span data-live="city:AB|Lethbridge">4</span></a></li><li><a href="alberta/red-deer/">Red Deer<span data-live="city:AB|Red Deer">4</span></a></li><li><a href="alberta/st-albert/">St. Albert<span data-live="city:AB|St. Albert">4</span></a></li><li><a href="alberta/medicine-hat/">Medicine Hat<span data-live="city:AB|Medicine Hat">3</span></a></li></ul><a class="cd-all" href="alberta/">All Alberta cities &rarr;</a></div><div class="cd-col"><h3><a href="british-columbia/">British Columbia</a></h3><ul><li><a href="british-columbia/vancouver/">Vancouver<span data-live="city:BC|Vancouver">98</span></a></li><li><a href="british-columbia/surrey/">Surrey<span data-live="city:BC|Surrey">39</span></a></li><li><a href="british-columbia/victoria/">Victoria<span data-live="city:BC|Victoria">25</span></a></li><li><a href="british-columbia/kelowna/">Kelowna<span data-live="city:BC|Kelowna">20</span></a></li><li><a href="british-columbia/burnaby/">Burnaby<span data-live="city:BC|Burnaby">19</span></a></li><li><a href="british-columbia/abbotsford/">Abbotsford<span data-live="city:BC|Abbotsford">18</span></a></li><li><a href="british-columbia/richmond/">Richmond<span data-live="city:BC|Richmond">9</span></a></li><li><a href="british-columbia/nanaimo/">Nanaimo<span data-live="city:BC|Nanaimo">8</span></a></li></ul><a class="cd-all" href="british-columbia/">All British Columbia cities &rarr;</a></div><div class="cd-col"><h3><a href="quebec/">Quebec</a></h3><ul><li><a href="quebec/montreal/">Montreal<span data-live="city:QC|Montreal">91</span></a></li><li><a href="quebec/quebec-city/">Quebec City<span data-live="city:QC|Quebec City">26</span></a></li><li><a href="quebec/laval/">Laval<span data-live="city:QC|Laval">15</span></a></li><li><a href="quebec/saint-jerome/">Saint-Jerome<span data-live="city:QC|Saint-Jerome">12</span></a></li><li><a href="quebec/gatineau/">Gatineau<span data-live="city:QC|Gatineau">11</span></a></li><li><a href="quebec/longueuil/">Longueuil<span data-live="city:QC|Longueuil">11</span></a></li><li><a href="quebec/drummondville/">Drummondville<span data-live="city:QC|Drummondville">8</span></a></li><li><a href="quebec/sherbrooke/">Sherbrooke<span data-live="city:QC|Sherbrooke">7</span></a></li></ul><a class="cd-all" href="quebec/">All Quebec cities &rarr;</a></div><div class="cd-col"><h3><a href="manitoba/">Manitoba</a></h3><ul><li><a href="manitoba/winnipeg/">Winnipeg<span data-live="city:MB|Winnipeg">78</span></a></li><li><a href="manitoba/brandon/">Brandon<span data-live="city:MB|Brandon">7</span></a></li></ul><a class="cd-all" href="manitoba/">All Manitoba cities &rarr;</a></div></div><!--/home-dir-->
-</section>
 <section class="hn" id="homeNews" hidden aria-label="LawDB News">
-  <div class="hn-head">
-    <div><p class="hn-eyebrow">LawDB News</p><h2>Straight from the firms</h2><p class="hn-sub">Articles from the firms in our directory, on the cases they handle. Tap one to read a preview here, or open it on the firm's own site.</p></div>
-    <div class="hn-tools"><div class="lw-car-nav hn-nav"><button type="button" class="hn-prev" aria-label="Previous articles">&#8249;</button><button type="button" class="hn-next" aria-label="Next articles">&#8250;</button></div><a class="hn-all" href="/news">All LawDB News &rarr;</a></div>
-  </div>
+  <h2 class="hn-sr">LawDB News</h2>
   <div class="hn-chips" role="group" aria-label="Show articles about"><button type="button" data-type="" class="on" aria-pressed="true">All</button><button type="button" data-type="family" aria-pressed="false">Family</button><button type="button" data-type="injury" aria-pressed="false">Injury</button><button type="button" data-type="criminal" aria-pressed="false">Criminal</button><button type="button" data-type="realestate" aria-pressed="false">Real estate</button><button type="button" data-type="immigration" aria-pressed="false">Immigration</button><button type="button" data-type="business" aria-pressed="false">Business</button><button type="button" data-type="employment" aria-pressed="false">Employment</button><button type="button" data-type="wills" aria-pressed="false">Wills &amp; estates</button><button type="button" data-type="litigation" aria-pressed="false">Litigation</button><button type="button" data-type="traffic" aria-pressed="false">Traffic</button></div>
   <div class="lw-bc-grid lw-feed hn-track" id="homeNewsGrid" aria-live="polite" tabindex="0"></div>
-  <div class="hn-more"><a class="hn-seeall" href="/news">See all LawDB News &rarr;</a></div>
+  <div class="hn-more"><button type="button" class="hn-loadmore" id="homeNewsMore" hidden>Load more stories</button><p class="hn-endmsg" id="homeNewsEndMsg" hidden>You are all caught up. <a href="/news">See all LawDB News &rarr;</a></p><a class="hn-seeall" href="/news">See all LawDB News &rarr;</a></div>
+  <div class="hn-sentinel" id="homeNewsEnd" aria-hidden="true"></div>
   <aside class="hn-rail" aria-label="Join and browse">
     <div class="hn-card"><h3>Join LawDB, it is free</h3><p>Follow firms, save their stories and see their news in one place.</p><a class="hn-btn" href="/account/">Sign in free</a></div>
     <div class="hn-card"><h3>Find a lawyer by case</h3><ul class="hn-links"><li><a href="/family-lawyers">Family law &amp; divorce</a></li><li><a href="/personal-injury-lawyers">Personal injury</a></li><li><a href="/criminal-defence-lawyers">Criminal defence</a></li><li><a href="/real-estate-lawyers">Real estate</a></li><li><a href="/immigration-lawyers">Immigration</a></li><li><a href="/wills-estate-lawyers">Wills &amp; estates</a></li><li><a href="/employment-lawyers">Employment</a></li><li><a href="/business-lawyers">Business</a></li><li><a href="/find-lawyers#cases">All case types &rarr;</a></li></ul></div>
@@ -708,26 +672,36 @@ section.citystrip{ padding:28px 20px 36px !important; }
 <script>
 (function(){
   var sec=document.getElementById('homeNews'); if(!sec) return;
-  var grid=document.getElementById('homeNewsGrid'), chips=sec.querySelectorAll('.hn-chips button'), prev=sec.querySelector('.hn-prev'), nxt=sec.querySelector('.hn-next');
-  var type='', busy=false;
-  function edges(){ if(prev) prev.disabled=grid.scrollLeft<4; if(nxt) nxt.disabled=grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-4; }
-  function by(dir){ var c=grid.querySelector('.lw-bc'); var w=(c?c.getBoundingClientRect().width:320)+18; grid.scrollBy({left:dir*w,behavior:'smooth'}); }
-  function load(){
-    if(busy) return; busy=true; grid.style.opacity='.5';
-    fetch('/api/home-news?offset=0&type='+encodeURIComponent(type)).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-      grid.innerHTML=d.html||'<p class="hn-end">No articles on this topic yet. Pick another, or see <a href="/news">all LawDB News</a>.</p>';
-      grid.scrollLeft=0;
-      if(window.lawdbSocial&&window.lawdbSocial.init) window.lawdbSocial.init(grid);
-      busy=false; grid.style.opacity=''; edges();
-    }).catch(function(){ busy=false; grid.style.opacity=''; });
+  var grid=document.getElementById('homeNewsGrid'), chips=sec.querySelectorAll('.hn-chips button'), more=document.getElementById('homeNewsMore'), endMsg=document.getElementById('homeNewsEndMsg'), seeAll=sec.querySelector('.hn-seeall'), sentinel=document.getElementById('homeNewsEnd');
+  var type='', next=parseInt(grid.getAttribute('data-next')||'',10), busy=false, auto=0, AUTO_MAX=3;
+  if(isNaN(next)) next=null;
+  function paint(){ if(more) more.hidden=next===null; if(endMsg) endMsg.hidden=next!==null||!grid.querySelector('.lw-bc'); if(seeAll) seeAll.hidden=next===null&&!!grid.querySelector('.lw-bc'); }
+  function add(html,replace){
+    if(replace) grid.innerHTML='';
+    var t=document.createElement('div'); t.innerHTML=html; while(t.firstChild) grid.appendChild(t.firstChild);
+    if(window.lawdbSocial&&window.lawdbSocial.init) window.lawdbSocial.init(grid);
   }
-  chips.forEach(function(b){ b.addEventListener('click', function(){ type=b.getAttribute('data-type'); chips.forEach(function(c){ var on=c===b; c.classList.toggle('on',on); c.setAttribute('aria-pressed',on?'true':'false'); }); load(); }); });
-  if(prev) prev.addEventListener('click', function(){ by(-1); });
-  if(nxt) nxt.addEventListener('click', function(){ by(1); });
-  grid.addEventListener('scroll', edges, {passive:true});
-  edges();
+  function load(replace){
+    if(busy) return; busy=true; grid.style.opacity=replace?'.5':''; if(more) more.disabled=true;
+    fetch('/api/home-news?offset='+(replace?0:(next||0))+'&type='+encodeURIComponent(type)).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+      if(replace&&!d.html) grid.innerHTML='<p class="hn-end">No articles on this topic yet. Pick another, or see <a href="/news">all LawDB News</a>.</p>'; else add(d.html||'',replace);
+      next=(typeof d.next==='number')?d.next:null; if(replace) auto=0;
+      busy=false; grid.style.opacity=''; if(more) more.disabled=false; paint();
+    }).catch(function(){ busy=false; grid.style.opacity=''; if(more) more.disabled=false; });
+  }
+  chips.forEach(function(b){ b.addEventListener('click', function(){ type=b.getAttribute('data-type'); chips.forEach(function(c){ var on=c===b; c.classList.toggle('on',on); c.setAttribute('aria-pressed',on?'true':'false'); }); load(true); }); });
+  if(more) more.addEventListener('click', function(){ load(false); });
+  // like a social feed: the next 15 arrive as the reader nears the bottom, three times; after that the button asks (so the rest of the page stays reachable)
+  if('IntersectionObserver' in window&&sentinel){
+    new IntersectionObserver(function(es){ if(es[0].isIntersecting&&next!==null&&!busy&&auto<AUTO_MAX){ auto++; load(false); } },{rootMargin:'700px 0px'}).observe(sentinel);
+  }
+  paint();
 })();
 </script>
+<style>
+section.feat-swipe{ padding-top:36px !important; padding-bottom:0 !important; }
+.feat-swipe .lw-track{ padding-bottom:4px; }
+</style>
 <section class="how" aria-labelledby="howH"><div class="how-in"><p class="eyebrow">How it works</p><h2 id="howH">Three steps to the right lawyer</h2><a class="how-cta" href="/find-lawyers">Start your search &rarr;</a><div class="how-steps">
   <article class="how-step"><span class="how-num">1</span><h3>Tell us what you need</h3><p>Search in your own words, or pick a case type and a city.</p></article>
   <article class="how-step"><span class="how-num">2</span><h3>Compare the firms</h3><p>Each listing shows its Google rating, review count, practice areas and address.</p></article>
@@ -776,21 +750,6 @@ section.citystrip{ padding:28px 20px 36px !important; }
   </div>
 </footer>
 
-<div class="join-sheet" id="joinSheet" hidden role="region" aria-label="Sign up">
-  <div class="join-sheet-in">
-    <div class="join-sheet-txt"><b>Find a lawyer you can trust</b><span>Sign in free to follow firms and save stories.</span></div>
-    <a class="join-sheet-btn" href="/account/">Sign in</a>
-    <button type="button" class="join-sheet-x" aria-label="Close">&times;</button>
-  </div>
-</div>
-<script>
-(function(){
-  var el=document.getElementById('joinSheet'); if(!el) return;
-  try{ if(sessionStorage.getItem('lawdb_sheet')==='closed'||localStorage.getItem('lawdb_in')==='1') return; }catch(e){}
-  el.hidden=false; document.body.classList.add('has-sheet');
-  el.querySelector('.join-sheet-x').addEventListener('click',function(){ el.hidden=true; document.body.classList.remove('has-sheet'); try{ sessionStorage.setItem('lawdb_sheet','closed'); }catch(e){} });
-})();
-</script>
 <script src="site.js" defer></script>
 <script src="lwa.js?v=2" defer></script>
 <script src="/follow.js" defer></script>

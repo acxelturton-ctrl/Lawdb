@@ -37,7 +37,7 @@
   body.pg-home .h5-stats span { margin-top: 12px; font-size: 13px; }
 
   /* every band: full width, content in one wide column */
-  body.pg-home section.top-c, body.pg-home section.h4-cases,
+  body.pg-home section.top-c, body.pg-home section.h4-ban,
   body.pg-home section.hn, body.pg-home section.how, body.pg-home section.join-c, body.pg-home section.hz-firms {
     max-width: none !important; margin: 0; padding-left: var(--hw-pad); padding-right: var(--hw-pad);
   }
@@ -59,18 +59,13 @@
     body.pg-home .top-track .lc:nth-child(n+11) { display: none; }
   }
 
-  /* case types: the tiles on the left, the banner as a tall panel on the right */
-  body.pg-home section.h4-cases { padding-top: 8px; padding-bottom: 96px; }
-  body.pg-home .h4-wrap { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: stretch; }
-  body.pg-home .h4-cases-card { padding: 30px; }
-  body.pg-home .h4-cases-head { padding-bottom: 20px; }
-  body.pg-home .h4-cases-head h2 { font-size: 13px; }
-  body.pg-home .h4-case-grid a { min-height: 128px; }
-  body.pg-home .h4-cl { font-size: 15.5px; }
-  body.pg-home .h4-banner { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; margin-top: 0; padding: 38px 30px 28px 40px; }
-  body.pg-home .h4-banner::before { left: 22px; top: 40px; bottom: auto; height: 56px; }
-  body.pg-home .h4-banner b { font-size: 34px; }
-  body.pg-home .h4-gavel { width: 210px; align-self: flex-end; margin: 12px -10px -8px 0; }
+  /* the banner: one wide band under the hero */
+  body.pg-home section.h4-ban { padding-top: 8px; padding-bottom: 64px; }
+  body.pg-home .h4-wrap { max-width: none; }
+  body.pg-home .h4-banner { padding: 34px 40px 34px 52px; border-radius: 22px; }
+  body.pg-home .h4-banner::before { left: 28px; top: 28px; bottom: 28px; }
+  body.pg-home .h4-banner b { font-size: 36px; }
+  body.pg-home .h4-gavel { width: 190px; margin: -10px -6px -10px 0; }
 
   body.pg-home .cd-all { display: inline-block; margin-top: 16px; font: 600 16px Inter, sans-serif; color: var(--brass-deep); text-decoration: none; }
   body.pg-home .cd-all:hover { text-decoration: underline; }

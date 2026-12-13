@@ -139,8 +139,7 @@ for (const path of ['/ontario/ottawa/', '/manitoba/', '/quebec/quebec-city/']) {
   // every card has its cover and its logo (the page lists only firms that have both)
   const nfCards = (newest.text.match(/class="nf-card" href="\/firms\//g) || []).length;
   ok(newest.status === 200 && newest.headers.get('x-lawdb-source') === 'database' && newest.text.includes('<h1>New listed firms</h1>') && nfCards === (newest.text.match(/class="nf-cover"/g) || []).length && nfCards === (newest.text.match(/class="nf-logo"/g) || []).length, '/new-firms answers from the database, and every card it lists has a cover and a logo');
-  const tor = live.filter((f) => f.province === 'ON' && f.city === 'Toronto').length;
-  ok((await getRaw('/')).text.includes(`data-live="city:ON|Toronto">${tor}<`), 'the Browse-by-city counts are live too');
+  // (the home page's Browse-by-city counts were checked here until 13 December 2026, when that section was removed from the home page)
 }
 const plain = await getRaw('/ontario/toronto/business-lawyers');
 ok(plain.status === 200 && !plain.headers.get('x-lawdb-source'), 'pages without a firm list pass through untouched');

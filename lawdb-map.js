@@ -112,6 +112,7 @@
     dir: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
     web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
     prof: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>',
+    share: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
     chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     prev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -171,31 +172,52 @@
      with Call, Directions and Request a consultation stays along the bottom once the sheet is open. */
   var selTab = 'ov';
   var DAYF = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  /* Hours: the week, with today marked. The card above the tabs already says "Open" or "Closed" and when it changes, so the sheet only adds what the card cannot: every day. */
   function hoursHtml(f){
-    var h = hours && hours[f.slug], oi = h ? openInfo(f) : null;
-    if(!h || !oi) return '<div class="gm-row"><span class="gm-row-i">' + IC.clock + '</span><span><b>Hours</b> <em class="gm-muted">not listed, please call to confirm</em></span></div>';
+    var h = hours && hours[f.slug];
+    if(!h || !openInfo(f)) return '<p class="gm-muted gm-nohrs">Hours are not listed. Please call to confirm.</p>';
     var today = nowIn(TZ[f.province] || 'America/Toronto').d, rows = '';
     for(var d = 1; d <= 7; d++){
       var r = h[d] || [];
-      rows += '<li' + (d === today ? ' class="now"' : '') + '><span>' + DAYF[d] + '</span><span>' + (r.length ? r.map(function(x){ return fmtT(x[0]) + ' – ' + fmtT(x[1]); }).join(', ') : 'Closed') + '</span></li>';
+      rows += '<li' + (d === today ? ' class="now" aria-current="date"' : '') + '><span>' + DAYF[d] + (d === today ? ' <i>Today</i>' : '') + '</span><span>' + (r.length ? r.map(function(x){ return fmtT(x[0]) + ' – ' + fmtT(x[1]); }).join(', ') : 'Closed') + '</span></li>';
     }
-    return '<details class="gm-hrs"><summary><span class="gm-row-i">' + IC.clock + '</span><span><b class="' + (oi.open ? 'o' : 'c') + '">' + (oi.open ? 'Open' : 'Closed') + '</b> · ' + esc(oi.text) + '</span>' + IC.chev + '</summary>' +
-      '<ul>' + rows + '</ul><p class="gm-muted">Hours are as published online. Please call to confirm.</p></details>';
+    return '<div class="gm-hrs"><ul>' + rows + '</ul><p class="gm-muted">Hours are as published online. Please call to confirm.</p></div>';
   }
-  function rowHtml(icon, inner, href, ext){
-    var body = '<span class="gm-row-i">' + icon + '</span><span>' + inner + '</span>';
-    return href ? '<a class="gm-row" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + body + '</a>' : '<div class="gm-row">' + body + '</div>';
+  /* Nearby firms to compare with: the nearest ones that also handle this firm's main area of law (within 40 km), nearest first, up to three. Nobody is put first for being Featured here:
+     it is a neutral comparison, the Featured label is only shown. With fewer than two of the same kind, the nearest firms of any kind within 15 km. */
+  function nearbyFirms(f){
+    var main = (f.caseTypes || [])[0], same = [], any = [], i, g, d;
+    for(i = 0; i < base.length; i++){
+      g = base[i]; if(g.slug === f.slug || !isFinite(g.lat) || !isFinite(g.lng)) continue;
+      d = km(f.lat, f.lng, g.lat, g.lng); if(d > 40) continue;
+      if(main && (g.caseTypes || []).indexOf(main) >= 0) same.push({ g: g, d: d });
+      if(d <= 15) any.push({ g: g, d: d });
+    }
+    var byD = function(a, b){ return a.d - b.d; };
+    if(same.length >= 2) return { title: 'Other ' + areaName(main, f.province).toLowerCase() + ' firms nearby', list: same.sort(byD).slice(0, 3) };
+    return any.length ? { title: 'Other firms nearby', list: any.sort(byD).slice(0, 3) } : null;
   }
+  // short distances in metres ("0.0 km" was shown for firms in the same tower); under 150 m it just says they share the block
+  function fmtNear(d){ return d < 0.15 ? 'Same block' : d < 1 ? (Math.round(d * 100) * 10) + ' m away' : fmtKm(d) + ' away'; }
+  function nearbyHtml(f){
+    var n = nearbyFirms(f); if(!n) return '';
+    return '<div class="gm-sel-h">' + esc(n.title) + '</div><div class="gm-nbs">' + n.list.map(function(x){
+      var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
+      return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
+        '<span class="gm-nb-t"><b>' + esc(g.name) + '</b>' +
+        '<small><i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
+    }).join('') + '</div>';
+  }
+  /* The Overview shows what the card above the tabs does not already say. The card has the name, rating, main area and city, the full address, open or closed, and the Call, Directions
+     and Website buttons, so none of those are repeated here (the owner, 13 December 2026: "it's very similar information"). What it adds: every area of law, the week's hours, and
+     nearby firms to compare with. */
   function overviewHtml(f){
-    var prof = ROOT + (f.handle || f.slug), tags = (f.caseTypes || []).slice(0, 6).map(function(c){ return '<span>' + esc(areaName(c, f.province)) + '</span>'; }).join('');
-    var web = f.website ? String(f.website).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
-    return (f.blurb ? '<p class="gm-about">' + esc(f.blurb) + '</p>' : '') +
-      hoursHtml(f) +
-      (f.address ? rowHtml(IC.pinS, esc(f.address), f.dirUrl, true) : '') +
-      (f.phone ? rowHtml(IC.call, esc(String(f.phone).replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')), 'tel:' + f.phone) : '') +
-      (f.website ? rowHtml(IC.web, esc(web), f.website, true) : '') +
-      (tags ? '<div class="gm-sel-h">Areas of law</div><div class="gm-sel-tags">' + tags + '</div>' : '') +
-      '<div class="gm-ov-acts"><a class="gm-act pri" href="' + esc(prof + '#contact') + '">Request a consultation</a><a class="gm-act" href="' + esc(prof) + '">' + IC.prof + 'View full profile</a></div>';
+    var prof = ROOT + (f.handle || f.slug), tags = (f.caseTypes || []).slice(0, 8).map(function(c){ return '<span>' + esc(areaName(c, f.province)) + '</span>'; }).join('');
+    return (tags ? '<div class="gm-sel-h gm-first">Areas of law</div><div class="gm-sel-tags">' + tags + '</div>' : '') +
+      '<div class="gm-sel-h">Hours</div>' + hoursHtml(f) +
+      nearbyHtml(f) +
+      '<div class="gm-ov-acts"><a class="gm-act pri gm-ov-req" href="' + esc(prof + '#contact') + '">Request a consultation</a><a class="gm-act" href="' + esc(prof) + '">' + IC.prof + 'View full profile</a>' +
+        '<button type="button" class="gm-act" data-share="' + esc(prof) + '" data-name="' + esc(f.name) + '">' + IC.share + '<span>Share</span></button></div>';
   }
   function lawyersPane(f){
     return '<div class="gm-lws">' + f.fl.map(function(l){
@@ -222,6 +244,14 @@
       '<div class="gm-actbar">' + (f.phone ? '<a class="gm-act pri" href="tel:' + esc(f.phone) + '">' + IC.call + 'Call</a>' : '') +
         '<a class="gm-act" href="' + esc(f.dirUrl) + '" target="_blank" rel="noopener">' + IC.dir + 'Directions</a>' +
         '<a class="gm-act' + (f.phone ? '' : ' pri') + '" href="' + esc(prof + '#contact') + '">Request consultation</a></div>';
+  }
+  /* Share: the phone's own share sheet where there is one, otherwise the link is copied. The address shared is the firm's page on LawDB, nothing about the person sharing. */
+  function shareFirm(btn){
+    var url = new URL(btn.dataset.share, location.href).href, name = btn.dataset.name || 'Law firm', lab = btn.querySelector('span');
+    var done = function(t){ if(lab){ var old = lab.textContent; lab.textContent = t; setTimeout(function(){ lab.textContent = old; }, 1800); } };
+    if(navigator.share){ navigator.share({ title: name + ' on LawDB', url: url }).catch(function(){}); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ done('Link copied'); }, function(){ done('Copy the address bar'); }); }
+    else done('Copy the address bar');
   }
   function syncTabs(){
     var ts = selEl.querySelectorAll('[data-tab]'), ps = selEl.querySelectorAll('[data-pane]'), i;
@@ -1167,6 +1197,10 @@
       }
       if(e.target.closest('[data-back]')){ clearSel(); return; }
       var tb = e.target.closest('[data-tab]'); if(tb && selEl.contains(tb)){ selTab = tb.dataset.tab; syncTabs(); return; }
+      var pk = e.target.closest('[data-pick]');
+      if(pk && selEl.contains(pk)){ for(var q = 0; q < base.length; q++) if(base[q].slug === pk.dataset.pick){ select(base[q], false); break; } return; }
+      var sh = e.target.closest('[data-share]');
+      if(sh && selEl.contains(sh)){ shareFirm(sh); return; }
       if(e.target.closest('[data-reset]')){
         if(areaB){ areaB = null; apply(true); }
         else { F.feat = F.top = F.rev = F.open = false; apply(true); }

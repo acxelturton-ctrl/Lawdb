@@ -1,5 +1,7 @@
 // The home page news feed: which firm's article comes first, at most two per firm, only articles with a picture, and the practice-area filter.
+import { readFileSync } from 'node:fs';
 import { firmStrength, freshness, rankPosts, isPracticeType, PER_FIRM } from '../src/lib/home-feed.js';
+import { FIRST, STEP, MAX } from '../src/routes/home-news.js';
 
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) { failed++; console.error('FAIL ', msg); } };
@@ -26,6 +28,16 @@ ok(ranked[0].firmSlug === 'top' && ranked[ranked.length - 1].firmSlug === 'new-t
 ok(ranked.filter((r) => r.firmSlug === 'top').length === PER_FIRM && !ranked.some((r) => r.id === 4), `at most ${PER_FIRM} articles per firm, the newest ones`);
 ok(rankPosts(rows, { type: 'injury', now }).map((r) => r.id).join() === '5' && rankPosts(rows, { type: 'family', now }).length === 2, 'the practice-area filter keeps only that area');
 ok(isPracticeType('family') && !isPracticeType('constructor') && !isPracticeType('') && !isPracticeType('__proto__'), 'only real practice areas are accepted');
+
+// the feed sits right under the "Get the right lawyer" banner and loads 15 at a time, like a social feed (13 December 2026)
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), route = readFileSync(new URL('../src/routes/home-news.js', import.meta.url), 'utf8');
+ok(FIRST === 15 && STEP === 15 && MAX >= 150, 'the page holds the first 15 stories and each request brings the next 15, from a ranked list long enough to scroll for a while');
+ok(/data-next/.test(route) && /homeNewsSlice\(env, \{ offset: 0, limit: FIRST \}\)/.test(route), 'the page tells the script where the next 15 start');
+const at = (k) => index.indexOf(k);
+ok(at('class="h4-banner"') > 0 && at('class="h4-banner"') < at('id="homeNews"') && at('id="homeNews"') < at('id="cities"'), 'the feed starts right under the banner, before the city strip');
+ok(index.includes('id="homeNewsMore"') && index.includes('id="homeNewsEnd"') && index.includes('IntersectionObserver') && index.includes('/api/home-news?offset=') && /AUTO_MAX=3/.test(index), 'a Load more button, and the next 15 arrive by themselves three times as the reader nears the bottom');
+ok(!/hn-prev|hn-next/.test(index), 'no sideways arrows: it is a feed you scroll down');
+ok(/home-wide\.css\?v=2/.test(index) && /padding-top: 44px/.test(readFileSync(new URL('../home-wide.css', import.meta.url), 'utf8')), 'the desktop layout keeps topics, feed and join card side by side, with less space above it');
 
 if (failed) process.exit(1);
 console.log('home feed checks passed');

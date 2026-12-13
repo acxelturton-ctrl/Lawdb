@@ -1,4 +1,4 @@
-/* The map on a firm's profile (the Location card): the firm's pin as a rating pill with its name under it, a few of the nearest firms as smaller pills, and a card along
+/* The map on a firm's profile (the Location card): the firm's pin as a gold teardrop with its rating just under it and its name under that, a few of the nearest firms as smaller pins, and a card along
    the bottom (picture, name, rating and kind of firm, "Open · Closes 5 PM"), like the maps in a chat answer. It is a still picture: it does not pan or zoom, so a thumb
    scrolling the page never moves it. One tap anywhere on it (the card, a pin, the corner button or the map) opens the firm's city page with that firm selected and zoomed
    to (lawdb.ca/ontario/toronto/?firm=<slug>, which the city page already understands). A city with no page of its own sends the tap to the Find page (/find-lawyers?firm=<slug>), which opens the map on the firm.
@@ -41,6 +41,16 @@
       if (hours[d] && hours[d].length) return { open: false, text: 'Opens ' + (k === 1 ? 'tomorrow' : DAYS[d]) + ' ' + t12(hours[d][0][0]) };
     }
     return null;
+  }
+
+  // The pin: a teardrop with a white dot, drawn with DOM calls (nothing is put in as HTML); its colours are in site.css (.pf-pin-body, .pf-pin-dot)
+  function pinSvg(doc) {
+    var NS = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(NS, 'svg'), body = doc.createElementNS(NS, 'path'), dot = doc.createElementNS(NS, 'circle');
+    svg.setAttribute('viewBox', '0 0 30 40'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    body.setAttribute('d', 'M15 1C7.3 1 1 7.2 1 14.9c0 10.4 14 24.1 14 24.1s14-13.7 14-24.1C29 7.2 22.7 1 15 1z'); body.setAttribute('class', 'pf-pin-body');
+    dot.setAttribute('cx', '15'); dot.setAttribute('cy', '15'); dot.setAttribute('r', '5.5'); dot.setAttribute('class', 'pf-pin-dot');
+    svg.appendChild(body); svg.appendChild(dot);
+    return svg;
   }
 
   // A link to the city page, with the firm to select added just before it is used.
@@ -93,10 +103,12 @@
           a.className = 'pf-pin' + (p.sel ? ' is-sel' : '');
           if (p.h) { a.setAttribute('href', p.h); a.setAttribute('data-hub', p.h); a.setAttribute('data-slug', p.s); }
           a.setAttribute('aria-label', p.n + (p.r ? ', rated ' + p.r.toFixed(1) : ''));
+          // a gold teardrop whose tip is the firm's position, with its rating hanging just underneath (and, for this firm, its name under that)
+          a.appendChild(pinSvg(doc));
           var pill = doc.createElement('b'), star = doc.createElement('s');
-          star.textContent = '★';
+          star.textContent = '\u2605';
           pill.appendChild(star);
-          pill.appendChild(doc.createTextNode(' ' + (p.r ? p.r.toFixed(1) : '–')));
+          pill.appendChild(doc.createTextNode(' ' + (p.r ? p.r.toFixed(1) : '\u2013')));
           var name = doc.createElement('i');
           name.textContent = p.n;
           a.appendChild(pill);

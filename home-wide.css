@@ -96,7 +96,7 @@
   body.pg-home .cd-all:hover { text-decoration: underline; }
 
   /* LawDB News: topics on the left, the stories in the middle, a side rail on the right */
-  body.pg-home section.hn { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; column-gap: 32px; align-items: start; padding-top: 96px; padding-bottom: 88px; }
+  body.pg-home section.hn { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; column-gap: 32px; align-items: start; padding-top: 44px; padding-bottom: 88px; }
   body.pg-home section.hn[hidden] { display: none; }
   body.pg-home section.hn .hn-head { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin: 0 0 34px; }
   body.pg-home section.hn h2 { max-width: none; font-size: clamp(36px, 2.8vw, 50px); }

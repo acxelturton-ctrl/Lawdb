@@ -59,7 +59,7 @@ ok(/'circle-color': '#e2bd6a'/.test(js) && /'circle-stroke-color': '#ffffff'/.te
 
 // the green, Google-style look (the same as lawdb.ai): map-style.js recolours the bright style; the Find page, the city and province pages and a firm's profile all use it, with gold pins
 const ms = readFileSync('map-style.js', 'utf8');
-ok(/window\.LawdbMapStyle\s*=/.test(ms) && ms.includes("tiles.openfreemap.org/styles/") && ms.includes("land: '#dcefd4'") && ms.includes("water: '#7fc4ee'"), 'map-style.js recolours the OpenFreeMap style: mint land, blue water');
+ok(/window\.LawdbMapStyle\s*=/.test(ms) && ms.includes("tiles.openfreemap.org/styles/") && ms.includes("land: '#f5f5f2'") && ms.includes("water: '#aad3ee'"), 'map-style.js recolours the OpenFreeMap style: light land, light blue water (the Google Maps look)');
 // the credit under the map: only the two the data licences require. OpenFreeMap says its own name is optional ("You do not need to display the OpenFreeMap part"); OpenStreetMap and OpenMapTiles must stay.
 ok(/var CREDIT = '<a href="https:\/\/www\.openmaptiles\.org\/"[^']*&copy; OpenMapTiles<\/a> Data from <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^']*>OpenStreetMap<\/a>';/.test(ms) && /\.sources\[k\]\.attribution = CREDIT/.test(ms) && /\.then\(recolor\)\.then\(credit\)/.test(ms) && !/OpenFreeMap<\/a>/.test(ms.slice(ms.indexOf('var CREDIT'), ms.indexOf('var cache'))), 'the credit under every map is "(c) OpenMapTiles, Data from OpenStreetMap" (the OpenFreeMap name is left out, which its terms allow; the required credits stay)');
 ok(js.includes('LawdbMapStyle.load(') && js.includes("map-style.js?v=") && js.includes("styleObj || 'https://tiles.openfreemap.org/styles/bright'"), 'lawdb-map.js uses the green style, loads map-style.js itself on a page that did not, and falls back to the plain style');
@@ -67,7 +67,7 @@ ok(/map-style\.js\?v=\d+" defer>/.test(readFileSync('find-lawyers.html', 'utf8')
 ok(/'gm-pin': \['#c9a050'/.test(js) && /'gm-pin-gold': \['#e2bd6a'/.test(js) && /'gm-pin-sel': \['#c9a050'/.test(js), 'the pins are gold: the gold of the palette, and its lighter gold for a Featured firm (no brown)');
 const fp = readFileSync('src/render/firm-page.js', 'utf8');
 const fm = readFileSync('firm-map.js', 'utf8'), siteCss = readFileSync('site.css', 'utf8');
-ok(fm.includes('LawdbMapStyle.load(') && fp.includes('src="/map-style.js"') && !fp.includes('styles/liberty') && !fm.includes('styles/liberty') && /\.pf-pin s\{[^}]*color:#c9a050/.test(siteCss), 'the map on a firm profile uses the green style and a gold star on its pins (firm-map.js)');
+ok(fm.includes('LawdbMapStyle.load(') && fp.includes('src="/map-style.js?v=2"') && !fp.includes('styles/liberty') && !fm.includes('styles/liberty') && /\.pf-pin s\{[^}]*color:#c9a050/.test(siteCss), 'the map on a firm profile uses the green style and a gold star on the rating under its gold pins (firm-map.js)');
 
 if (bad) { console.error(`${bad} check(s) failed`); process.exit(1); }
 console.log('All checks passed');

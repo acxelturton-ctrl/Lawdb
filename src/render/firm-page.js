@@ -411,12 +411,12 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   const cityPage = hub !== FIND_MAP;
   const expand = hub ? link('pmc-expand', `${EXPAND_SVG}<span>${cityPage ? `View on ${esc(f.city)} map` : 'View on the map'}</span>`, ` title="${cityPage ? `Open the ${esc(f.city)} page with ${esc(f.name)} selected` : `Open the LawDB map with ${esc(f.name)} selected`}"`) : '';
   return `<div class="pf-map${hub ? '' : ' no-link'}" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
-    '      <script src="/map-style.js" defer></script>\n' +
+    '      <script src="/map-style.js?v=2" defer></script>\n' +
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +
     `      ${expand}${card}\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=1" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=2" defer></script>\n    </div>';
 }
 
 function locationHtml(f, { dir, withMap, hours, nearby }) {

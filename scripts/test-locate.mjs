@@ -119,7 +119,7 @@ const policy = readFileSync('privacy-policy.html', 'utf8');
 ok(!/innerHTML|insertAdjacentHTML|document\.write|createElement|appendChild|z-index|lwloc/.test(js), 'locate.js draws nothing on the page: no card, no styles, no HTML (the old pop-up card is gone)');
 ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(js), 'locate.js sends nothing anywhere: the only message is the answer, through the page\'s own counter');
 ok(/lwq[^;]*push\(\{ t: 'loc', v: v \}\)/.test(js), 'the counter message carries only the answer (t: loc, v: yes / no / fail / auto)');
-const loader = site.slice(site.indexOf('// Location:'), site.indexOf('// The analytics choice'));
+const loader = site.slice(site.indexOf('// Location:'));
 ok(/\/locate\.js\?v=\d+/.test(loader) && /\(admin\|account\)/.test(loader) && /window\.top !== window\.self/.test(loader), 'every public page loads locate.js through site.js (not the admin or member pages, not in a frame)');
 ok(/sessionStorage\.getItem\('lawdb\.near'\)/.test(sug) && /nearRow\(/.test(sug) && /nearestCity\(\)/.test(sug) && /lawdb:location/.test(sug), 'the search box reads where the visitor is, and says "near you" with their city');
 ok(/html\+=nearRow\(null\)/.test(sug) && /Lawyers near me/.test(sug) && /Use my location/.test(sug), 'the empty search box offers "Lawyers near me / Use my location" first');

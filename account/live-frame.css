@@ -3,7 +3,7 @@
 :root { --lw-gold: #c9a050; --lw-gold-soft: rgba(201, 160, 80, .13); --lw-ink: #2a2a2a; }
 
 /* what a visitor could do but an owner editing must not */
-.lw-editing .pf-sticky, .lw-editing .lw-claim, .lw-editing #lwcons, .lw-editing .aic-launch, .lw-editing .aic-panel, .lw-editing .to-top { display: none !important; }
+.lw-editing .pf-sticky, .lw-editing .lw-claim, .lw-editing .aic-launch, .lw-editing .aic-panel, .lw-editing .to-top { display: none !important; }
 .lw-editing .lead-slim, .lw-editing .pf-actions, .lw-editing .pf-crumb, .lw-editing .pf-tabs, .lw-editing .lw-car, .lw-editing .pf-aside, .lw-editing .pa-grid { pointer-events: none; }
 .lw-editing .pf-actions { opacity: .92; }
 .lw-editing .lw-ui, .lw-editing .lw-ui * { pointer-events: auto; }

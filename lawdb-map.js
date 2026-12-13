@@ -172,6 +172,29 @@
      with Call, Directions and Request a consultation stays along the bottom once the sheet is open. */
   var selTab = 'ov';
   var DAYF = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  // The Overview's sections are closed until tapped (the owner, 13 December 2026: "I don't want all of them to be expanded like that, I want to click to expand them"). Each shows a
+  // one-line peek and opens to the full thing; what was opened is remembered while the page stays open, so it does not shut again on the next firm.
+  var accOpen = {};
+  function acc(key, title, peek, body){
+    return '<details class="gm-acc" data-acc="' + key + '"' + (accOpen[key] ? ' open' : '') + '><summary><span class="gm-acc-h"><b>' + esc(title) + '</b>' + (peek ? '<small>' + esc(peek) + '</small>' : '') + '</span>' + IC.chev + '</summary><div class="gm-acc-b">' + body + '</div></details>';
+  }
+  var DAY3 = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  // "Mon–Fri 9 AM – 5 PM · Sat 10 AM – 2 PM": the days that share hours are joined, closed days are left out
+  function hoursPeek(h){
+    var segs = [], cur = null, d, r, key;
+    for(d = 1; d <= 7; d++){
+      r = h[d] || [];
+      key = r.length ? r.map(function(x){ return fmtT(x[0]) + ' – ' + fmtT(x[1]); }).join(', ') : '';
+      if(key && cur && cur.key === key && cur.to === d - 1) cur.to = d;
+      else { cur = key ? { from: d, to: d, key: key } : null; if(cur) segs.push(cur); }
+    }
+    if(!segs.length) return 'Closed all week';
+    var out = segs.slice(0, 2).map(function(g){
+      var days = g.from === g.to ? DAY3[g.from] : g.to - g.from === 1 ? DAY3[g.from] + ' & ' + DAY3[g.to] : DAY3[g.from] + '–' + DAY3[g.to];
+      return days + ' ' + g.key;
+    }).join(' · ');
+    return segs.length > 2 ? out + ' · more' : out;
+  }
   /* Hours: the week, with today marked. The card above the tabs already says "Open" or "Closed" and when it changes, so the sheet only adds what the card cannot: every day. */
   function hoursHtml(f){
     var h = hours && hours[f.slug];
@@ -201,20 +224,22 @@
   function fmtNear(d){ return d < 0.15 ? 'Same block' : d < 1 ? (Math.round(d * 100) * 10) + ' m away' : fmtKm(d) + ' away'; }
   function nearbyHtml(f){
     var n = nearbyFirms(f); if(!n) return '';
-    return '<div class="gm-sel-h">' + esc(n.title) + '</div><div class="gm-nbs">' + n.list.map(function(x){
+    var far = n.list[n.list.length - 1].d, peek = n.list.length + (n.list.length === 1 ? ' firm' : ' firms') + ' within ' + (far < 1 ? 'a kilometre' : fmtKm(far));
+    return acc('near', n.title, peek, '<div class="gm-nbs">' + n.list.map(function(x){
       var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
       return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
         '<span class="gm-nb-t"><b>' + esc(g.name) + '</b>' +
         '<small><i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>');
   }
   /* The Overview shows what the card above the tabs does not already say. The card has the name, rating, main area and city, the full address, open or closed, and the Call, Directions
      and Website buttons, so none of those are repeated here (the owner, 13 December 2026: "it's very similar information"). What it adds: every area of law, the week's hours, and
      nearby firms to compare with. */
   function overviewHtml(f){
-    var prof = ROOT + (f.handle || f.slug), tags = (f.caseTypes || []).slice(0, 8).map(function(c){ return '<span>' + esc(areaName(c, f.province)) + '</span>'; }).join('');
-    return (tags ? '<div class="gm-sel-h gm-first">Areas of law</div><div class="gm-sel-tags">' + tags + '</div>' : '') +
-      '<div class="gm-sel-h">Hours</div>' + hoursHtml(f) +
+    var prof = ROOT + (f.handle || f.slug), names = (f.caseTypes || []).slice(0, 8).map(function(c){ return areaName(c, f.province); });
+    var tags = names.map(function(n){ return '<span>' + esc(n) + '</span>'; }).join(''), h = hours && hours[f.slug];
+    return (tags ? acc('areas', 'Areas of law', names.join(' · '), '<div class="gm-sel-tags">' + tags + '</div>') : '') +
+      acc('hours', 'Hours', h && openInfo(f) ? hoursPeek(h) : 'Not listed', hoursHtml(f)) +
       nearbyHtml(f) +
       '<div class="gm-ov-acts"><a class="gm-act pri gm-ov-req" href="' + esc(prof + '#contact') + '">Request a consultation</a><a class="gm-act" href="' + esc(prof) + '">' + IC.prof + 'View full profile</a>' +
         '<button type="button" class="gm-act" data-share="' + esc(prof) + '" data-name="' + esc(f.name) + '">' + IC.share + '<span>Share</span></button></div>';
@@ -1209,6 +1234,7 @@
       if(e.target.closest('#gmAll')){ areaB = null; apply(true); return; }
     }
     panel.addEventListener('click', onItem);
+    panel.addEventListener('toggle', function(e){ var d = e.target; if(d && d.dataset && d.dataset.acc) accOpen[d.dataset.acc] = d.open; }, true);
 
     setupSheet();
     var rt; window.addEventListener('resize', function(){ if(typing) return; clearTimeout(rt); rt = setTimeout(function(){ sizeApp(false); if(mapOK) map.resize(); if(view.length > PER && pageSlots() !== lastSlots) renderPanel(); }, 120); });

@@ -28,10 +28,25 @@ ok(/function detailHtml\(f\)/.test(js) && /data-tab/.test(js) && /\[\['ov', 'Ove
 ok(/function hoursHtml\(f\)/.test(js) && /<div class="gm-hrs"><ul>/.test(js) && !/<details class="gm-hrs">/.test(js) && /nowIn\(TZ\[f\.province\]/.test(js) && /Hours are not listed\. Please call to confirm/.test(js), 'the Overview shows the whole week of hours with today marked (no collapsed "Closed, opens Monday" line that the card already says), or says they are not listed');
 // the owner (13 December 2026, looking at the pulled-up sheet): the Overview repeated the card above it (the rating sentence, open or closed, the address, the phone, the website). It must not.
 const ov = js.slice(js.indexOf('function overviewHtml(f)'), js.indexOf('function lawyersPane(f)'));
-ok(!/f\.blurb/.test(ov) && !/f\.address/.test(ov) && !/f\.phone/.test(ov) && !/f\.website/.test(ov) && !/openInfo/.test(ov) && !/rowHtml/.test(js), 'the Overview does not repeat the card above it: no blurb with the rating, no address, phone, website or open/closed line');
+ok(!/f\.blurb/.test(ov) && !/f\.address/.test(ov) && !/f\.phone/.test(ov) && !/f\.website/.test(ov) && !/oi\.text|Open now|Closed ·/.test(ov) && !/rowHtml/.test(js), 'the Overview does not repeat the card above it: no blurb with the rating, no address, phone, website or open/closed line');
 ok(/Areas of law/.test(ov) && /slice\(0, 8\)/.test(ov) && /Request a consultation/.test(ov) && /View full profile/.test(ov) && /prof \+ '#contact'/.test(ov) && /data-share/.test(ov), 'the Overview has every area of law, the way to request a consultation, the full profile and Share');
 ok(/\.gm-panel\[data-state="full"\] \.gm-ov-req\{ display:none; \}/.test(css), 'the Request button in the Overview steps aside on a phone when the bottom bar already has it');
 ok(/\.gm-sel \.gm-i-addr span\{ white-space:normal; overflow:visible; text-overflow:clip; \}/.test(css), 'the card shows the whole address in the sheet (it was cut off with three dots)');
+// the sections are closed until tapped, each with a one-line peek (the owner: "I want to click to expand them")
+ok(/function acc\(key, title, peek, body\)/.test(js) && /<details class="gm-acc" data-acc="/.test(js) && /\(accOpen\[key\] \? ' open' : ''\)/.test(js), 'the Overview sections are details rows that stay closed until tapped');
+ok(/acc\('areas', 'Areas of law'/.test(ov) && /acc\('hours', 'Hours'/.test(ov) && /nearbyHtml\(f\)/.test(ov) && /return acc\('near'/.test(js), 'Areas of law, Hours and the nearby firms are each a row to tap');
+ok(/panel\.addEventListener\('toggle'[^\n]*accOpen\[d\.dataset\.acc\] = d\.open[^\n]*, true\)/.test(js), 'what the visitor opened stays open for the next firm');
+ok(/\.gm-acc\[open\] \.gm-acc-h small\{ display:none; \}/.test(css) && /\.gm-acc summary > svg/.test(css), 'the peek goes away once a row is open (nothing is said twice) and the arrow turns');
+{
+  const grab = js.slice(js.indexOf("var DAY3 = "), js.indexOf('/* Hours: the week, with today marked.'));
+  const fmtT = (v) => { const [h, m] = v.split(':').map(Number), ap = h >= 12 ? 'PM' : 'AM', hh = h % 12 || 12; return hh + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap; };
+  const peek = new Function('fmtT', grab + '; return hoursPeek;')(fmtT);
+  const wk = { 1: [['9:00', '17:00']], 2: [['9:00', '17:00']], 3: [['9:00', '17:00']], 4: [['9:00', '17:00']], 5: [['9:00', '17:00']] };
+  ok(peek(wk) === 'Mon–Fri 9 AM – 5 PM', 'the hours peek joins the days that share hours: ' + peek(wk));
+  ok(peek({ ...wk, 5: [['9:00', '16:00']], 6: [['10:00', '14:00']] }) === 'Mon–Thu 9 AM – 5 PM · Fri 9 AM – 4 PM · more', 'the hours peek shows two groups and says there is more: ' + peek({ ...wk, 5: [['9:00', '16:00']], 6: [['10:00', '14:00']] }));
+  ok(peek({ 1: [['8:30', '12:00'], ['13:00', '17:00']], 2: [['8:30', '12:00'], ['13:00', '17:00']] }) === 'Mon & Tue 8:30 AM – 12 PM, 1 PM – 5 PM', 'two days and a lunch break: ' + peek({ 1: [['8:30', '12:00'], ['13:00', '17:00']], 2: [['8:30', '12:00'], ['13:00', '17:00']] }));
+  ok(peek({}) === 'Closed all week', 'no open day says closed all week');
+}
 // nearby firms to compare with
 const nb = js.slice(js.indexOf('function nearbyFirms(f)'), js.indexOf('function nearbyHtml(f)'));
 ok(/d > 40/.test(nb) && /d <= 15/.test(nb) && /same\.length >= 2/.test(nb) && /slice\(0, 3\)/.test(nb) && /g\.slug === f\.slug/.test(nb), 'nearby firms: the nearest three that share the main area within 40 km (else any within 15 km), never the firm itself');
@@ -70,7 +85,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '9' && [...vCss][0] === '6', `all ${withMap} pages with the map load lawdb-map.js?v=9 and lawdb-map.css?v=6 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '10' && [...vCss][0] === '7', `all ${withMap} pages with the map load lawdb-map.js?v=10 and lawdb-map.css?v=7 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

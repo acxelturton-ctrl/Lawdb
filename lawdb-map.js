@@ -440,6 +440,7 @@
       });
     });
     try { map.getSource('firms').setData(fc(b)); map.getSource('firms-feat').setData(fc(ft)); map.getSource('lawyers').setData(fc(lp)); } catch(e){}
+    hideSelLabel();
     setSelSource();
     if(refit) fitView();
   }
@@ -483,8 +484,10 @@
     if(!mapOK) return;
     try {
       var s = map.getSource('firm-sel');
-      s.setData(sel ? fc([pt(sel, { featured: sel.featured ? 1 : 0 })]) : fc([]));
+      var pr = sel ? props(sel, -1) : null; if(pr) pr.featured = sel.featured ? 1 : 0;
+      s.setData(sel ? fc([pt(sel, pr)]) : fc([]));
     } catch(e){}
+    hideSelLabel();
   }
 
   /* ------------------------------------------------------------ selection */
@@ -691,29 +694,45 @@
     if(!two) return ['format', ['get', 'name'], nm];
     return ['format', ['get', 'name'], nm, '\n', {}, ['get', 'sub'], sb];
   }
-  // A name label sits beside its pin (its left edge is a little more than the pin's half width plus the padding from the pin's tip, so it does not collide with its own pin). The label layers are added BELOW the pin layers: the map places the top layer first, so the pins are placed first and a
-  // name that would land on a pin or on another name is simply left off (better-rated and Featured firms win), the way Google Maps does it.
-  // o.two: name and rating on two lines; o.min / o.max: the zoom range the layer is shown in (zoomed out only the name, close up the name and rating).
+  // A name label sits ABOVE its pin, centred (the way Google Maps does it). The label layers are added BELOW the pin layers: the map places the top layer first, so the pins are placed first and a
+  // name that would land on a pin or on another name is simply left off (better-rated and Featured firms win). A Basic firm's name drops to the side of its circle when there is no room above it.
+  // A Featured firm's name is ALWAYS shown (it ignores collisions), and so is the selected firm's (o.sel), whatever the zoom.
+  // o.two: name and rating on two lines; o.min / o.max: the zoom range the layer is shown in; o.up: how far above the point the name's bottom edge sits, in ems (a number, or a zoom expression).
+  var LABELS = {}; // layer id -> its own filter, so the selected firm can be taken out of the plain labels (its own label is drawn by firm-sel-label)
   function labelLayer(id, source, feat, filter, o){
     o = o || {};
+    var always = feat || o.sel, up = o.up != null ? o.up : -0.9;
     var F2 = pickFonts(), lay = {
-      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'left', 'text-offset': feat ? [1.75, -1.3] : [1, 0],
-      'text-max-width': 9, 'text-optional': true, 'text-allow-overlap': false, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
+      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'bottom', 'text-offset': ['literal', [0, 0]], 'text-justify': 'center',
+      'text-max-width': 9, 'text-optional': !always, 'text-allow-overlap': !!always, 'text-ignore-placement': !!always, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
     };
-    // the name goes to the right of its pin, or to the left when there is no room on the right (the edge of the screen, another pin)
-    var dx = feat ? 1.75 : 1, dy = feat ? -1.3 : 0, flip = { 'text-variable-anchor-offset': ['left', [dx, dy], 'right', [-dx, dy]], 'text-justify': 'auto' };
+    lay['text-offset'] = typeof up === 'number' ? [0, up] : up;
+    // a Basic firm: above its circle, or to the right / left of it when there is no room above (the edge of the screen, another pin)
+    var flip = { 'text-variable-anchor-offset': ['bottom', [0, up], 'right', [1, 0], 'left', [-1, 0]], 'text-justify': 'auto' };
     var font = F2.reg || F2.any; if(font) lay['text-font'] = font;
     var def = { id: id, type: 'symbol', source: source, layout: lay,
       paint: { 'text-color': '#2a2a2a', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8,
-        'text-opacity': (feat || o.two) ? 1 : ['interpolate', ['linear'], ['zoom'], 11, 0, 12, 1] } };
+        'text-opacity': (always || o.two) ? 1 : ['interpolate', ['linear'], ['zoom'], 11, 0, 12, 1] } };
     if(filter) def.filter = filter;
     if(o.min != null) def.minzoom = o.min;
     if(o.max != null) def.maxzoom = o.max;
-    var plain = { 'text-anchor': lay['text-anchor'], 'text-offset': lay['text-offset'] };
-    delete lay['text-anchor']; delete lay['text-offset']; for(var k in flip) lay[k] = flip[k];
+    var plain = { 'text-anchor': lay['text-anchor'], 'text-offset': lay['text-offset'], 'text-justify': lay['text-justify'] };
+    if(!always){ delete lay['text-anchor']; delete lay['text-offset']; for(var k in flip) lay[k] = flip[k]; }
     try { map.addLayer(def); } catch(e){}
-    if(!map.getLayer(id)){ for(var k2 in flip) delete lay[k2]; lay['text-anchor'] = plain['text-anchor']; lay['text-offset'] = plain['text-offset']; try { map.addLayer(def); } catch(e){} }
+    if(!map.getLayer(id)){ for(var k2 in flip) delete lay[k2]; for(var k3 in plain) lay[k3] = plain[k3]; try { map.addLayer(def); } catch(e){} }
     if(!map.getLayer(id)){ lay['text-field'] = o.two === false ? ['get', 'name'] : ['concat', ['get', 'name'], '\n', ['get', 'sub']]; map.addLayer(def); }
+    if(!o.sel) LABELS[id] = filter || null;
+  }
+  // take the selected firm out of the plain name layers (it has its own, always-on name)
+  function hideSelLabel(){
+    if(!mapOK) return;
+    var idx = -1;
+    var list = (typeof mapDataList !== 'undefined' && mapDataList) || [];
+    if(sel) for(var i = 0; i < list.length; i++){ if(list[i] === sel || list[i].slug === sel.slug){ idx = i; break; } }
+    Object.keys(LABELS).forEach(function(id){
+      var f = ['!=', ['get', 'idx'], idx];
+      try { if(map.getLayer(id)) map.setFilter(id, LABELS[id] ? ['all', LABELS[id], f] : f); } catch(e){}
+    });
   }
   function install(){
     if(map.getSource('firms')) return;
@@ -744,7 +763,8 @@
     // names first (they are under the pins; see labelLayer), then the pins. Zoomed out a Basic firm shows only its name (one line, so more of them fit), from street level its name and rating.
     labelLayer('firm-label', 'firms', false, notCluster, { two: false, min: 11, max: 15 });
     labelLayer('firm-label-2', 'firms', false, notCluster, { two: true, min: 15 });
-    labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9 });
+    // a Featured firm's name sits above its teardrop (about 30px tall zoomed out, 40px close up) and is never dropped
+    labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9, up: ['interpolate', ['linear'], ['zoom'], 8, ['literal', [0, -2.75]], 13, ['literal', [0, -3.6]]] });
 
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
       layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'center', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
@@ -763,6 +783,10 @@
       layout: { 'icon-image': 'gm-pin-sel', 'icon-size': 0.7, 'icon-anchor': 'center', 'icon-allow-overlap': true } });
     map.addLayer({ id: 'firm-pin-sel-gold', type: 'symbol', source: 'firm-sel', filter: ['==', ['get', 'featured'], 1],
       layout: { 'icon-image': 'gm-pin-sel-gold', 'icon-size': 0.7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+    // the selected firm's name, above its pin, on top of everything and at every zoom
+    labelLayer('firm-sel-label', 'firm-sel', false, ['!=', ['get', 'featured'], 1], { two: true, sel: true, up: -1.9 });
+    labelLayer('firm-sel-label-feat', 'firm-sel', true, ['==', ['get', 'featured'], 1], { two: true, sel: true, up: -4.4 });
+    hideSelLabel();
 
 
     // the person's own dot is under every pin (a pin is never hidden behind it)

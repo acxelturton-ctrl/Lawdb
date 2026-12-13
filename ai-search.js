@@ -1,6 +1,7 @@
 /* LawDB AI: a help bot on every public page. A round button at the bottom right opens a chat that reads what the visitor describes and shows matching
-   firms (POST /api/ai/match). The chat is in English or French, as the visitor chooses. A page may hold a place for it (#aiMount); the chat moves into the panel when the button is used.
-   Everything the server sends is written with textContent, never as HTML. Nothing typed here is sent anywhere but /api/ai/match; the chat is
+   firms (POST /api/ai/match), answers general legal questions from LawDB's own guides (the same request; the answer comes with its source links) and then asks
+   for a one-sentence reason for each firm card (POST /api/ai/why). The chat is in English or French, as the visitor chooses. A page may hold a place for it (#aiMount); the chat moves into the panel when the button is used.
+   Everything the server sends is written with textContent, never as HTML. Nothing typed here is sent anywhere but /api/ai/match (the firm cards' slugs go to /api/ai/why); the chat is
    kept in this tab's sessionStorage only, so it follows the visitor from page to page and is gone when the tab closes. */
 (function () {
   if (window.__lawdbAI) return;
@@ -11,16 +12,16 @@
   var mount = document.getElementById('aiMount');
   var S = { texts: [], ctx: {}, events: [], busy: false };
   try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { S.texts = sv.texts || []; S.ctx = sv.ctx || {}; S.events = sv.events || []; } } catch (e) {}
-  function save() { try { sessionStorage.setItem(KEY, JSON.stringify({ texts: S.texts.slice(-6), ctx: S.ctx, events: S.events.slice(-30) }, function (k, v) { return k === '_el' ? undefined : v; })); } catch (e) {} }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify({ texts: S.texts.slice(-6), ctx: S.ctx, events: S.events.slice(-30) }, function (k, v) { return k === '_el' || k === '_fit' ? undefined : v; })); } catch (e) {} }
   var UI = {
-    en: { greet: 'Hi! Tell me what’s going on in your own words, and where you are. I’ll find law firms that handle it.', suggest: ['I was rear-ended in Toronto', 'I need a divorce lawyer in Montreal', 'I was fired without notice in Calgary', 'Charged with impaired driving in Vancouver'],
-      sub: 'Describe your situation. I’ll find the right firms.', ph: 'e.g. I was rear-ended in Toronto and need a lawyer', label: 'Describe your legal situation', launch: 'Ask LawDB AI', launchAria: 'Ask LawDB AI, the help bot', close: 'Close chat', toggle: 'FR', toggleAria: 'Passer au français',
-      note: 'LawDB AI matches you with law firms. It can’t give legal advice, AI-generated information is general in nature, and using it doesn’t create a lawyer-client relationship. Featured firms are listed first. Please don’t share confidential details.',
+    en: { greet: 'Hi! Tell me what’s going on in your own words, and where you are, and I’ll find law firms that handle it. You can also ask a general legal question.', suggest: ['I was rear-ended in Toronto', 'I need a divorce lawyer in Montreal', 'What is probate in Ontario?', 'How long do I have to sue someone?'],
+      sub: 'Describe your situation, or ask a legal question.', ph: 'e.g. I was rear-ended in Toronto, or: what is probate?', label: 'Describe your legal situation', launch: 'Ask LawDB AI', launchAria: 'Ask LawDB AI, the help bot', close: 'Close chat', toggle: 'FR', toggleAria: 'Passer au français',
+      note: 'LawDB AI matches you with law firms and answers general questions from LawDB’s own guides. It can’t give legal advice, AI-generated information is general in nature and can be wrong, and using it doesn’t create a lawyer-client relationship. Featured firms are listed first. Please don’t share confidential details.', from: 'From LawDB’s guides: ', general: 'General information, not legal advice.', quoted: 'From our guide', fit: 'Why it fits',
       view: 'View profile', call: 'Call', ask: 'Request consultation', why: 'Why this matches: ', loc: 'Use my location', browse: 'Browse all lawyers', featured: 'Featured', verified: 'Verified',
       err: 'I couldn’t reach the matcher just now. You can still search by case type and city.', nogeo: 'Your browser can’t share a location. Type your city instead.', denied: 'No problem. Type your city, or pick one of the cities above.', nudge: 'Need a lawyer? Ask LawDB AI', dismiss: 'Dismiss' },
-    fr: { greet: 'Bonjour! Racontez-moi ce qui se passe, dans vos propres mots, et où vous êtes. Je chercherai des cabinets d’avocats qui s’en occupent.', suggest: ['J’ai eu un accident de voiture à Montréal', 'Je cherche un avocat en divorce à Québec', 'J’ai été congédié sans préavis à Ottawa', 'Accusé de conduite avec facultés affaiblies à Laval'],
-      sub: 'Décrivez votre situation. Je trouverai les bons cabinets.', ph: 'p. ex. J’ai eu un accident à Montréal et je cherche un avocat', label: 'Décrivez votre situation juridique', launch: 'Demandez à LawDB AI', launchAria: 'Demandez à LawDB AI, l’assistant', close: 'Fermer le clavardage', toggle: 'EN', toggleAria: 'Switch to English',
-      note: 'LawDB AI vous met en relation avec des cabinets d’avocats. Il ne donne pas de conseils juridiques, l’information générée par l’IA est de nature générale et son utilisation ne crée pas de relation avocat-client. Les cabinets en vedette sont listés en premier. Veuillez ne pas partager de détails confidentiels.',
+    fr: { greet: 'Bonjour! Racontez-moi ce qui se passe, dans vos propres mots, et où vous êtes, et je chercherai des cabinets d’avocats qui s’en occupent. Vous pouvez aussi poser une question juridique générale.', suggest: ['J’ai eu un accident de voiture à Montréal', 'Je cherche un avocat en divorce à Québec', 'Qu’est-ce que l’homologation d’un testament?', 'Quel est le délai pour poursuivre quelqu’un?'],
+      sub: 'Décrivez votre situation ou posez une question juridique.', ph: 'p. ex. J’ai eu un accident à Montréal, ou : qu’est-ce que l’homologation?', label: 'Décrivez votre situation juridique', launch: 'Demandez à LawDB AI', launchAria: 'Demandez à LawDB AI, l’assistant', close: 'Fermer le clavardage', toggle: 'EN', toggleAria: 'Switch to English',
+      note: 'LawDB AI vous met en relation avec des cabinets d’avocats et répond aux questions générales à partir des guides de LawDB. Il ne donne pas de conseils juridiques, l’information générée par l’IA est de nature générale et peut être inexacte, et son utilisation ne crée pas de relation avocat-client. Les cabinets en vedette sont listés en premier. Veuillez ne pas partager de détails confidentiels.', from: 'Tiré des guides de LawDB (en anglais) : ', general: 'Information générale, pas un avis juridique.', quoted: 'Extrait de notre guide', fit: 'Pourquoi il convient',
       view: 'Voir le profil', call: 'Appeler', ask: 'Demander une consultation', why: 'Pourquoi cela correspond : ', loc: 'Utiliser ma position', browse: 'Voir tous les avocats', featured: 'En vedette', verified: 'Vérifié',
       err: 'Je n’ai pas pu joindre le moteur de recherche pour le moment. Vous pouvez toujours chercher par type de dossier et par ville.', nogeo: 'Votre navigateur ne peut pas partager la position. Tapez votre ville.', denied: 'Pas de souci. Tapez votre ville ou choisissez l’une des villes ci-dessus.', nudge: 'Besoin d’un avocat? Demandez à LawDB AI', dismiss: 'Fermer' },
   };
@@ -54,6 +55,18 @@
 
   // one renderer per kind of event; `still` is true when a saved chat is put back (no animation)
   function drawBubble(ev, still) { var b = el('div', 'aic-msg ' + (ev.w === 'me' ? 'aic-me' : 'aic-bot') + (still ? ' still' : ''), ev.t); log.appendChild(b); }
+  // a general answer: the words, a line saying it is general information, and the pages it came from (links to our own guides)
+  function drawAnswer(ev, still) {
+    var b = el('div', 'aic-msg aic-bot aic-ans' + (still ? ' still' : '')); b.appendChild(el('p', null, ev.t));
+    var g = el('small', 'aic-gen', t('general')); b.appendChild(g);
+    var src = (ev.sources || []).filter(function (x) { return /^\/[A-Za-z0-9\/_.-]*$/.test(x.url || ''); });
+    if (src.length) {
+      var w = el('div', 'aic-src'); w.appendChild(el('span', null, t('from')));
+      src.forEach(function (x, i) { var a = el('a', null, x.title); a.href = x.url; if (i) w.appendChild(document.createTextNode(' · ')); w.appendChild(a); });
+      b.appendChild(w);
+    }
+    log.appendChild(b);
+  }
   function drawSafety(ev) { var s = el('div', 'aic-safety', ev.t); s.setAttribute('role', 'alert'); log.appendChild(s); }
   function drawChips(ev) {
     var wrap = el('div', 'aic-chips' + (ev.used ? ' used' : ''));
@@ -72,6 +85,18 @@
     else l.textContent = initials(f.name);
     return l;
   }
+  function showFit(p, w, text) { p.textContent = ''; p.appendChild(el('b', null, t('fit') + ': ')); p.appendChild(document.createTextNode(text)); p.hidden = false; if (w) w.hidden = true; }
+  // one short sentence for each firm, written by the model from the firm's listed facts (and checked by the server); the cards are already on screen when it arrives
+  function fetchFits(ev) {
+    var c = S.ctx || {}; if (!c.caseType || !ev.list || !ev.list.length) return;
+    fetch('/api/ai/why', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slugs: ev.list.map(function (f) { return f.slug; }), caseType: c.caseType, city: c.city || '', province: c.province || '', lang: lang }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.fits) return;
+        ev.list.forEach(function (f) { var x = j.fits[f.slug]; if (typeof x !== 'string' || !x) return; f.fit = x; var h = ev._fit && ev._fit[f.slug]; if (h) { showFit(h.p, h.w, x); } });
+        save();
+      }).catch(function () {});
+  }
   function drawFirms(ev, still) {
     var wrap = el('div', 'aic-firms');
     ev.list.forEach(function (f) {
@@ -82,7 +107,10 @@
       var pills = el('div', 'aic-pills');
       if (f.verified) pills.appendChild(el('span', 'v', t('verified')));
       if (pills.childNodes.length) c.appendChild(pills);
-      if (f.why) c.appendChild(el('small', 'aic-why', t('why') + f.why));
+      var whyEl = f.why ? el('small', 'aic-why', t('why') + f.why) : null; if (whyEl) c.appendChild(whyEl);
+      var fitEl = el('p', 'aic-fit'); fitEl.hidden = true; c.appendChild(fitEl);
+      if (f.fit) showFit(fitEl, whyEl, f.fit);
+      (ev._fit = ev._fit || {})[f.slug] = { p: fitEl, w: whyEl };
       if (f.blurb) c.appendChild(el('p', null, f.blurb));
       var btns = el('div', 'aic-btns');
       var v = el('a', 'go', t('view')); v.href = '/' + encodeURIComponent(f.handle || f.slug); btns.appendChild(v);
@@ -92,7 +120,7 @@
     });
     log.appendChild(wrap);
   }
-  function draw(ev, still) { if (ev.k === 'b') drawBubble(ev, still); else if (ev.k === 'safe') drawSafety(ev); else if (ev.k === 'chips') drawChips(ev); else if (ev.k === 'firms') drawFirms(ev, still); }
+  function draw(ev, still) { if (ev.k === 'b') drawBubble(ev, still); else if (ev.k === 'ans') drawAnswer(ev, still); else if (ev.k === 'safe') drawSafety(ev); else if (ev.k === 'chips') drawChips(ev); else if (ev.k === 'firms') drawFirms(ev, still); }
   function add(ev) { S.events.push(ev); draw(ev, false); scroll(); save(); }
   function retire() { S.events.forEach(function (e) { if (e.k === 'chips' && !e.used) { e.used = true; if (e._el) e._el.classList.add('used'); } }); }
   function typing(on) {
@@ -107,8 +135,10 @@
     S.ctx = j.ctx || S.ctx;
     if (S.ctx.lang && S.ctx.lang !== lang) setLang(S.ctx.lang);
     if (j.safety) add({ k: 'safe', t: j.safety.text });
-    if (j.reply) add({ k: 'b', w: 'bot', t: j.reply });
-    if (j.firms && j.firms.length) add({ k: 'firms', list: j.firms, summary: (S.ctx && S.ctx.summary) || '' });
+    if (j.urgent) add({ k: 'safe', t: j.urgent });
+    if (j.reply && j.answer) add({ k: 'ans', t: j.reply, sources: j.answer.sources || [], via: j.answer.via });
+    else if (j.reply) add({ k: 'b', w: 'bot', t: j.reply });
+    if (j.firms && j.firms.length) { var fe = { k: 'firms', list: j.firms, summary: (S.ctx && S.ctx.summary) || '' }; add(fe); fetchFits(fe); }
     if (j.ask && j.ask.chips) add({ k: 'chips', list: j.ask.chips, locate: !!j.ask.locate });
     if (j.offerLang === 'fr') add({ k: 'chips', list: [{ label: 'Passer au fran\u00e7ais', pick: { lang: 'fr' } }] });
   }

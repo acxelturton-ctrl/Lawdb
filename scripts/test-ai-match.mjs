@@ -48,7 +48,8 @@ eq(nearestCity(43.7, -79.4, CITIES).city, 'Toronto'); eq(nearestCity(60, -135, C
 ok(nearestCity(43.9, -79.4, CITIES).d < 40, 'the distance is in km');
 
 // ---- the model's answer, cleaned
-eq(cleanModelOutput({ response: { case_type: 'injury', city: 'Toronto', province: 'on', summary: ' A person was in a car crash.  ' } }), { caseType: 'injury', city: 'Toronto', province: 'ON', lang: null, summary: 'A person was in a car crash.' });
+eq(cleanModelOutput({ response: { case_type: 'injury', city: 'Toronto', province: 'on', summary: ' A person was in a car crash.  ' } }), { caseType: 'injury', city: 'Toronto', province: 'ON', lang: null, summary: 'A person was in a car crash.', intent: null, questionEn: '' });
+eq(cleanModelOutput({ response: { case_type: null, city: null, province: null, summary: 'x', intent: 'legal_question', question_en: '  What is probate?  ' } }).intent, 'legal_question'); eq(cleanModelOutput({ response: { case_type: null, city: null, province: null, summary: 'x', intent: 'legal_question', question_en: '  What is probate?  ' } }).questionEn, 'What is probate?'); eq(cleanModelOutput({ response: { case_type: null, city: null, province: null, summary: 'x', intent: 'made_up' } }).intent, null);
 eq(cleanModelOutput({ response: '```json\n{"case_type":"made_up","city":null,"province":"ZZ","summary":"x"}\n```' }).caseType, null);
 eq(cleanModelOutput({ response: '{"case_type":"family","city":null,"province":null,"language":"fr","summary":"y"}' }).lang, 'fr');
 eq(cleanModelOutput('nonsense'), null); eq(cleanModelOutput(null), null);

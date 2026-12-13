@@ -112,6 +112,7 @@
     dir: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
     web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
     prof: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>',
+    share: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
     chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     prev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -124,6 +125,7 @@
     sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
     plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     minus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     go: '<svg class="gm-go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
   };
 
@@ -165,10 +167,96 @@
     if(!f.fl || !f.fl.length) return '';
     return '<div class="gm-sel-lawyers"><b>Featured lawyers</b>' + f.fl.map(function(l){ return '<a href="' + esc(ROOT + (l.a || l.s.replace(/-/g, ''))) + '">' + esc(l.n) + '</a>'; }).join('') + '</div>';
   }
+  /* The firm sheet (13 December 2026, the owner, after Google Maps: tap a pin, swipe up): the card and its buttons on top (that is what peeks), then tabs: Overview (about,
+     hours, contact, areas of law), Lawyers (the firm's Featured lawyers, only when there are some) and Reviews (the Google rating and a link to the reviews). On a phone a bar
+     with Call, Directions and Request a consultation stays along the bottom once the sheet is open. */
+  var selTab = 'ov';
+  var DAYF = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  /* Hours: the week, with today marked. The card above the tabs already says "Open" or "Closed" and when it changes, so the sheet only adds what the card cannot: every day. */
+  function hoursHtml(f){
+    var h = hours && hours[f.slug];
+    if(!h || !openInfo(f)) return '<p class="gm-muted gm-nohrs">Hours are not listed. Please call to confirm.</p>';
+    var today = nowIn(TZ[f.province] || 'America/Toronto').d, rows = '';
+    for(var d = 1; d <= 7; d++){
+      var r = h[d] || [];
+      rows += '<li' + (d === today ? ' class="now" aria-current="date"' : '') + '><span>' + DAYF[d] + (d === today ? ' <i>Today</i>' : '') + '</span><span>' + (r.length ? r.map(function(x){ return fmtT(x[0]) + ' – ' + fmtT(x[1]); }).join(', ') : 'Closed') + '</span></li>';
+    }
+    return '<div class="gm-hrs"><ul>' + rows + '</ul><p class="gm-muted">Hours are as published online. Please call to confirm.</p></div>';
+  }
+  /* Nearby firms to compare with: the nearest ones that also handle this firm's main area of law (within 40 km), nearest first, up to three. Nobody is put first for being Featured here:
+     it is a neutral comparison, the Featured label is only shown. With fewer than two of the same kind, the nearest firms of any kind within 15 km. */
+  function nearbyFirms(f){
+    var main = (f.caseTypes || [])[0], same = [], any = [], i, g, d;
+    for(i = 0; i < base.length; i++){
+      g = base[i]; if(g.slug === f.slug || !isFinite(g.lat) || !isFinite(g.lng)) continue;
+      d = km(f.lat, f.lng, g.lat, g.lng); if(d > 40) continue;
+      if(main && (g.caseTypes || []).indexOf(main) >= 0) same.push({ g: g, d: d });
+      if(d <= 15) any.push({ g: g, d: d });
+    }
+    var byD = function(a, b){ return a.d - b.d; };
+    if(same.length >= 2) return { title: 'Other ' + areaName(main, f.province).toLowerCase() + ' firms nearby', list: same.sort(byD).slice(0, 3) };
+    return any.length ? { title: 'Other firms nearby', list: any.sort(byD).slice(0, 3) } : null;
+  }
+  // short distances in metres ("0.0 km" was shown for firms in the same tower); under 150 m it just says they share the block
+  function fmtNear(d){ return d < 0.15 ? 'Same block' : d < 1 ? (Math.round(d * 100) * 10) + ' m away' : fmtKm(d) + ' away'; }
+  function nearbyHtml(f){
+    var n = nearbyFirms(f); if(!n) return '';
+    return '<div class="gm-sel-h">' + esc(n.title) + '</div><div class="gm-nbs">' + n.list.map(function(x){
+      var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
+      return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
+        '<span class="gm-nb-t"><b>' + esc(g.name) + '</b>' +
+        '<small><i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
+    }).join('') + '</div>';
+  }
+  /* The Overview shows what the card above the tabs does not already say. The card has the name, rating, main area and city, the full address, open or closed, and the Call, Directions
+     and Website buttons, so none of those are repeated here (the owner, 13 December 2026: "it's very similar information"). What it adds: every area of law, the week's hours, and
+     nearby firms to compare with. */
+  function overviewHtml(f){
+    var prof = ROOT + (f.handle || f.slug), tags = (f.caseTypes || []).slice(0, 8).map(function(c){ return '<span>' + esc(areaName(c, f.province)) + '</span>'; }).join('');
+    return (tags ? '<div class="gm-sel-h gm-first">Areas of law</div><div class="gm-sel-tags">' + tags + '</div>' : '') +
+      '<div class="gm-sel-h">Hours</div>' + hoursHtml(f) +
+      nearbyHtml(f) +
+      '<div class="gm-ov-acts"><a class="gm-act pri gm-ov-req" href="' + esc(prof + '#contact') + '">Request a consultation</a><a class="gm-act" href="' + esc(prof) + '">' + IC.prof + 'View full profile</a>' +
+        '<button type="button" class="gm-act" data-share="' + esc(prof) + '" data-name="' + esc(f.name) + '">' + IC.share + '<span>Share</span></button></div>';
+  }
+  function lawyersPane(f){
+    return '<div class="gm-lws">' + f.fl.map(function(l){
+      return '<a class="gm-lw" href="' + esc(ROOT + (l.a || l.s.replace(/-/g, ''))) + '"><span class="gm-lw-i">' + esc(initials(l.n)) + '</span><span><b>' + esc(l.n) + '</b><small>Featured lawyer</small></span>' + IC.go + '</a>';
+    }).join('') + '</div>';
+  }
+  function reviewsPane(f){
+    var pct = Math.max(0, Math.min(100, (f.rating || 0) / 5 * 100));
+    return '<div class="gm-rv"><div class="gm-rv-big"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><small>' + f.count + ' Google review' + (f.count === 1 ? '' : 's') + '</small></div>' +
+      '<p class="gm-muted">The rating and the number of reviews are from Google.</p>' +
+      (f.mapsUrl ? '<a class="gm-act" href="' + esc(f.mapsUrl) + '" target="_blank" rel="noopener">Read the reviews on Google</a>' : '') + '</div>';
+  }
   function detailHtml(f){
-    var tags = (f.caseTypes || []).slice(0, 6).map(function(c){ return '<span>' + esc(areaName(c, f.province)) + '</span>'; }).join('');
-    return '<div class="gm-sel-bar"><button class="gm-sel-back" type="button" data-back>' + IC.back + 'All results</button></div>' +
-      itemHtml(f, true) + lawyersHtml(f) + (tags ? '<div class="gm-sel-tags">' + tags + '</div>' : '');
+    var prof = ROOT + (f.handle || f.slug), lw = !!(f.fl && f.fl.length);
+    var tabs = [['ov', 'Overview']].concat(lw ? [['lw', 'Lawyers']] : [], [['rv', 'Reviews']]);
+    if(!tabs.some(function(t){ return t[0] === selTab; })) selTab = 'ov';
+    return '<div class="gm-sel-top"><div class="gm-sel-bar"><button class="gm-sel-back" type="button" data-back>' + IC.back + 'All results</button></div>' + itemHtml(f, true) + '</div>' +
+      '<div class="gm-tabs" role="tablist" aria-label="About this firm">' + tabs.map(function(t){
+        return '<button type="button" role="tab" class="gm-tab' + (t[0] === selTab ? ' on' : '') + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === selTab) + '">' + t[1] + '</button>';
+      }).join('') + '</div>' +
+      '<section class="gm-pane" data-pane="ov"' + (selTab === 'ov' ? '' : ' hidden') + '>' + overviewHtml(f) + '</section>' +
+      (lw ? '<section class="gm-pane" data-pane="lw"' + (selTab === 'lw' ? '' : ' hidden') + '>' + lawyersPane(f) + '</section>' : '') +
+      '<section class="gm-pane" data-pane="rv"' + (selTab === 'rv' ? '' : ' hidden') + '>' + reviewsPane(f) + '</section>' +
+      '<div class="gm-actbar">' + (f.phone ? '<a class="gm-act pri" href="tel:' + esc(f.phone) + '">' + IC.call + 'Call</a>' : '') +
+        '<a class="gm-act" href="' + esc(f.dirUrl) + '" target="_blank" rel="noopener">' + IC.dir + 'Directions</a>' +
+        '<a class="gm-act' + (f.phone ? '' : ' pri') + '" href="' + esc(prof + '#contact') + '">Request consultation</a></div>';
+  }
+  /* Share: the phone's own share sheet where there is one, otherwise the link is copied. The address shared is the firm's page on LawDB, nothing about the person sharing. */
+  function shareFirm(btn){
+    var url = new URL(btn.dataset.share, location.href).href, name = btn.dataset.name || 'Law firm', lab = btn.querySelector('span');
+    var done = function(t){ if(lab){ var old = lab.textContent; lab.textContent = t; setTimeout(function(){ lab.textContent = old; }, 1800); } };
+    if(navigator.share){ navigator.share({ title: name + ' on LawDB', url: url }).catch(function(){}); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ done('Link copied'); }, function(){ done('Copy the address bar'); }); }
+    else done('Copy the address bar');
+  }
+  function syncTabs(){
+    var ts = selEl.querySelectorAll('[data-tab]'), ps = selEl.querySelectorAll('[data-pane]'), i;
+    for(i = 0; i < ts.length; i++){ var on = ts[i].dataset.tab === selTab; ts[i].classList.toggle('on', on); ts[i].setAttribute('aria-selected', on ? 'true' : 'false'); }
+    for(i = 0; i < ps.length; i++) ps[i].hidden = ps[i].dataset.pane !== selTab;
   }
 
   /* ------------------------------------------------------------ filtering */
@@ -271,8 +359,8 @@
     syncChips();
   }
   function renderSel(){
-    if(!sel){ selEl.hidden = true; selEl.innerHTML = ''; app.classList.remove('has-sel'); return; }
-    selEl.innerHTML = detailHtml(sel); selEl.hidden = false; app.classList.add('has-sel');
+    if(!sel){ selEl.hidden = true; selEl.innerHTML = ''; app.classList.remove('has-sel'); document.body.classList.remove('gm-has-sel'); return; }
+    selEl.innerHTML = detailHtml(sel); selEl.hidden = false; app.classList.add('has-sel'); document.body.classList.add('gm-has-sel');
   }
 
   /* ------------------------------------------------------------ chips */
@@ -376,6 +464,7 @@
 
   /* ------------------------------------------------------------ selection */
   function select(f, fromMap){
+    if(!sel || sel.slug !== f.slug) selTab = 'ov';
     sel = f; renderSel(); setSelSource();
     var vi = view.indexOf(f);
     if(vi >= 0 && Math.floor(vi / PER) + 1 !== page){ page = Math.floor(vi / PER) + 1; renderPanel(); }
@@ -384,7 +473,7 @@
     scrollEl.scrollTop = 0;
     if(isMobile()) setState('sel');
     if(mapOK){
-      var off = isMobile() ? [0, -Math.round(Math.max(120, (selEl.offsetHeight + 26) / 2))] : [0, 0];
+      var off = isMobile() ? [0, -Math.round(Math.max(120, (selTopH() + 26) / 2))] : [0, 0];
       var opts = { center: [f.lng, f.lat], zoom: Math.max(map.getZoom(), 13), offset: off, duration: REDUCED ? 0 : 500 };
       userMoved = false; map.easeTo(opts);
     }
@@ -400,9 +489,11 @@
 
   /* ------------------------------------------------------------ bottom sheet (phones) */
   var curTy = 0;
+  // what peeks above the bottom of the screen when a firm is picked: the card and its buttons (the tabs and the rest are below the fold until the sheet is pulled up)
+  function selTopH(){ var t = selEl.querySelector('.gm-sel-top'); return (t ? t.offsetHeight : selEl.offsetHeight) + 0; }
   function snaps(){
     var H = panel.offsetHeight, A = app.clientHeight;
-    var selVis = 26 + (selEl.hidden ? 0 : selEl.offsetHeight) + 6;
+    var selVis = 26 + (selEl.hidden ? 0 : selTopH()) + 6;
     return { full: 0, half: Math.max(0, H - Math.round(A * 0.5)), peek: Math.max(0, H - 214), sel: Math.max(0, H - selVis) };
   }
   function setTy(ty, animate){
@@ -512,7 +603,7 @@
   };
 
   /* ------------------------------------------------------------ pins */
-  var LAWYER_PIN = '#2a2a2a'; // the Featured lawyer's pin (the colour is only here)
+  var LAWYER_PIN = '#ffffff'; // the Featured lawyer's pin: white with a gold edge and a gold dot, not black (the owner, 13 December 2026); the colour is only here
   function pinImage(fill, stroke, scale, gold, dot){
     var W = Math.round(34 * scale), H = Math.round(46 * scale);
     var c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
@@ -558,24 +649,36 @@
     FONTS = { bold: bold, reg: reg || any, any: any };
     return FONTS;
   }
-  function textField(feat){
+  function textField(feat, two){
     var F2 = pickFonts(), nm = { 'font-scale': 1, 'text-color': '#2a2a2a' }, sb = { 'font-scale': 0.88, 'text-color': '#5f5f5f' };
     if(F2.bold) nm['text-font'] = ['literal', F2.bold];
     if(F2.reg) sb['text-font'] = ['literal', F2.reg];
+    if(!two) return ['format', ['get', 'name'], nm];
     return ['format', ['get', 'name'], nm, '\n', {}, ['get', 'sub'], sb];
   }
-  function labelLayer(id, source, feat, filter){
+  // A name label sits beside its pin (its left edge is a little more than the pin's half width plus the padding from the pin's tip, so it does not collide with its own pin). The label layers are added BELOW the pin layers: the map places the top layer first, so the pins are placed first and a
+  // name that would land on a pin or on another name is simply left off (better-rated and Featured firms win), the way Google Maps does it.
+  // o.two: name and rating on two lines; o.min / o.max: the zoom range the layer is shown in (zoomed out only the name, close up the name and rating).
+  function labelLayer(id, source, feat, filter, o){
+    o = o || {};
     var F2 = pickFonts(), lay = {
-      'text-field': textField(feat), 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [feat ? 1.55 : 1.15, -1.75],
-      'text-max-width': 10, 'text-optional': true, 'text-allow-overlap': false, 'symbol-sort-key': ['get', 'prio']
+      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'left', 'text-offset': [feat ? 1.75 : 1.3, -1.3],
+      'text-max-width': 9, 'text-optional': true, 'text-allow-overlap': false, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
     };
+    // the name goes to the right of its pin, or to the left when there is no room on the right (the edge of the screen, another pin)
+    var dx = feat ? 1.75 : 1.3, flip = { 'text-variable-anchor-offset': ['left', [dx, -1.3], 'right', [-dx, -1.3]], 'text-justify': 'auto' };
     var font = F2.reg || F2.any; if(font) lay['text-font'] = font;
     var def = { id: id, type: 'symbol', source: source, layout: lay,
       paint: { 'text-color': '#2a2a2a', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8,
-        'text-opacity': feat ? 1 : ['interpolate', ['linear'], ['zoom'], 10.5, 0, 11.5, 1] } };
+        'text-opacity': (feat || o.two) ? 1 : ['interpolate', ['linear'], ['zoom'], 11, 0, 12, 1] } };
     if(filter) def.filter = filter;
+    if(o.min != null) def.minzoom = o.min;
+    if(o.max != null) def.maxzoom = o.max;
+    var plain = { 'text-anchor': lay['text-anchor'], 'text-offset': lay['text-offset'] };
+    delete lay['text-anchor']; delete lay['text-offset']; for(var k in flip) lay[k] = flip[k];
     try { map.addLayer(def); } catch(e){}
-    if(!map.getLayer(id)){ lay['text-field'] = ['concat', ['get', 'name'], '\n', ['get', 'sub']]; map.addLayer(def); }
+    if(!map.getLayer(id)){ for(var k2 in flip) delete lay[k2]; lay['text-anchor'] = plain['text-anchor']; lay['text-offset'] = plain['text-offset']; try { map.addLayer(def); } catch(e){} }
+    if(!map.getLayer(id)){ lay['text-field'] = o.two === false ? ['get', 'name'] : ['concat', ['get', 'name'], '\n', ['get', 'sub']]; map.addLayer(def); }
   }
   function install(){
     if(map.getSource('firms')) return;
@@ -585,10 +688,10 @@
     map.addSource('lawyers', { type: 'geojson', data: empty });
     map.addSource('firm-sel', { type: 'geojson', data: empty });
     map.addSource('me', { type: 'geojson', data: empty });
-    var IM = { 'gm-pin': ['#c9a050', '#ffffff', 1, false], 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel': ['#c9a050', '#ffffff', 1.35, false, '#e6d4a4'], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true], 'gm-pin-lawyer': [LAWYER_PIN, '#ffffff', 0.9, false, '#e2bd6a'] };
+    var IM = { 'gm-pin': ['#c9a050', '#ffffff', 1, false], 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel': ['#c9a050', '#ffffff', 1.35, false, '#e6d4a4'], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true], 'gm-pin-lawyer': [LAWYER_PIN, '#c9a050', 0.9, false, '#c9a050'] };
     Object.keys(IM).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, pinImage(IM[k][0], IM[k][1], IM[k][2], IM[k][3], IM[k][4]), { pixelRatio: 2 }); });
     var font = pickFonts(), tf = font.bold || font.any;
-    var size = ['interpolate', ['linear'], ['zoom'], 8, 0.55, 13, 0.8];
+    var size = ['interpolate', ['linear'], ['zoom'], 8, 0.4, 13, 0.58]; // small pins, like Google's
     var notCluster = ['!', ['has', 'point_count']];
 
     map.addLayer({ id: 'firm-cluster-halo', type: 'circle', source: 'firms', filter: ['has', 'point_count'],
@@ -601,26 +704,25 @@
     if(tf) cl['text-font'] = tf;
     map.addLayer({ id: 'firm-cluster-count', type: 'symbol', source: 'firms', filter: ['has', 'point_count'], layout: cl, paint: { 'text-color': '#2a2a2a' } });
 
+    // names first (they are under the pins; see labelLayer), then the pins. Zoomed out a Basic firm shows only its name (one line, so more of them fit), from street level its name and rating.
+    labelLayer('firm-label', 'firms', false, notCluster, { two: false, min: 11, max: 15 });
+    labelLayer('firm-label-2', 'firms', false, notCluster, { two: true, min: 15 });
+    labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9 });
+
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
       layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
-    labelLayer('firm-label', 'firms', false, notCluster);
 
-    // a Featured lawyer's own pin: dark with a gold dot, like the lawyer's initials badge; from street level, where a firm's lawyers can be told apart. It sits above the Basic
-    // firms' pins and under the Featured firm's: the LawDB pin is in front of every other pin, label and dot on the map
-    map.addLayer({ id: 'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 13,
-      layout: { 'icon-image': 'gm-pin-lawyer', 'icon-size': 0.72, 'icon-offset': ['array', 'number', 2, ['get', 'off']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+    // a Featured lawyer's own pin: white with a gold edge and dot; only from street level, where a firm's lawyers can be told apart (zoomed out it
+    // was clutter). It sits above the Basic firms' pins and under the Featured firm's: the LawDB pin is in front of every other pin and dot on the map
+    map.addLayer({ id: 'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 15,
+      layout: { 'icon-image': 'gm-pin-lawyer', 'icon-size': 0.5, 'icon-offset': ['array', 'number', 2, ['get', 'off']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
-    // Featured firms glow: a wide soft gold halo and a brighter core, centred on the head of the pin (the pin is anchored at its tip)
-    map.addLayer({ id: 'firm-feat-glow', type: 'circle', source: 'firms-feat',
-      paint: { 'circle-color': '#e2bd6a', 'circle-opacity': 0.8, 'circle-blur': 1, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 38, 13, 50], 'circle-translate': [0, -26], 'circle-translate-anchor': 'viewport', 'circle-pitch-alignment': 'viewport' } });
-    map.addLayer({ id: 'firm-feat-glow-core', type: 'circle', source: 'firms-feat',
-      paint: { 'circle-color': '#f4ecd8', 'circle-opacity': 0.85, 'circle-blur': 0.9, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 18, 13, 26], 'circle-translate': [0, -26], 'circle-translate-anchor': 'viewport', 'circle-pitch-alignment': 'viewport' } });
+    // Featured firms: the gold LawDB pin, a little larger than the others. There is no glow around it any more (it made the map busy); the pin and its name stand out on their own.
     map.addLayer({ id: 'firm-feat-pin', type: 'symbol', source: 'firms-feat',
-      layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 1.05], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
-    labelLayer('firm-feat-label', 'firms-feat', true, null);
+      layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.58, 13, 0.76], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
     map.addLayer({ id: 'firm-pin-sel', type: 'symbol', source: 'firm-sel',
-      layout: { 'icon-image': ['case', ['==', ['get', 'featured'], 1], 'gm-pin-sel-gold', 'gm-pin-sel'], 'icon-size': 0.82, 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+      layout: { 'icon-image': ['case', ['==', ['get', 'featured'], 1], 'gm-pin-sel-gold', 'gm-pin-sel'], 'icon-size': 0.7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
 
 
     // the person's own dot is under every pin (a pin is never hidden behind it)
@@ -648,12 +750,12 @@
     map.on('idle', hideClustersUnderFeatured);
     map.on('moveend', hideClustersUnderFeatured);
 
-    var tapLayers = ['firm-pin', 'firm-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel'];
+    var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel'];
     function pick(e){
       var f = e.features && e.features[0]; if(!f) return;
       var rec = mapDataList[f.properties.idx]; if(rec) select(rec, true);
     }
-    ['firm-pin', 'firm-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'].forEach(function(id){
+    ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'].forEach(function(id){
       map.on('click', id, pick);
       map.on('mouseenter', id, function(){ map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', id, function(){ map.getCanvas().style.cursor = ''; });
@@ -716,7 +818,7 @@
     buildChipsOnce(); renderQuery(); sizeApp(true);
     computeView(); renderPanel();
     if(isMobile()) setState('peek', true);
-    loadHours().then(function(){ if(F.open) computeView(); renderPanel(); if(mapOK) drawMap(false); });
+    loadHours().then(function(){ if(F.open) computeView(); renderPanel(); if(sel) renderSel(); if(mapOK) drawMap(false); });
     await ensureMap();
     install(); mapOK = true; updateMe();
     drawMap(true);
@@ -973,7 +1075,9 @@
     var top = app.getBoundingClientRect().top + (window.pageYOffset || 0);
     var h = Math.round(vh - Math.min(top, vh * 0.45) - (isMobile() ? 6 : 58));
     app.style.setProperty('--gm-h', Math.max(isMobile() ? 480 : 560, Math.min(h, 920)) + 'px');
-    if(isMobile()) setState(sel ? 'sel' : sheetState === 'sel' ? 'peek' : sheetState, true);
+    // a picked firm stays in whichever of its two states it is in (peeking, or pulled up to the whole sheet); it used to be forced back to the peek on every resize, which
+    // is why the sheet could not be held open once the firm sheet became taller than its card
+    if(isMobile()) setState(sel ? (sheetState === 'full' ? 'full' : 'sel') : sheetState === 'sel' ? 'peek' : sheetState, true);
     if(mapOK) map.resize();
   }
   /* ------------------------------------------------------------ DOM build */
@@ -1092,6 +1196,11 @@
         return;
       }
       if(e.target.closest('[data-back]')){ clearSel(); return; }
+      var tb = e.target.closest('[data-tab]'); if(tb && selEl.contains(tb)){ selTab = tb.dataset.tab; syncTabs(); return; }
+      var pk = e.target.closest('[data-pick]');
+      if(pk && selEl.contains(pk)){ for(var q = 0; q < base.length; q++) if(base[q].slug === pk.dataset.pick){ select(base[q], false); break; } return; }
+      var sh = e.target.closest('[data-share]');
+      if(sh && selEl.contains(sh)){ shareFirm(sh); return; }
       if(e.target.closest('[data-reset]')){
         if(areaB){ areaB = null; apply(true); }
         else { F.feat = F.top = F.rev = F.open = false; apply(true); }

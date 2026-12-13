@@ -92,6 +92,7 @@ const ROUTES = [
   route('GET', '/api/marketplace/consult/:token/calendar.ics', market.consultCalendar),
   route('POST', '/api/a', stats.collect),
   route('POST', '/api/ai/match', ai.match),
+  route('POST', '/api/ai/why', ai.why),
 
   route('POST', '/api/stripe/webhook', stripe.webhook),
 

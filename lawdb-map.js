@@ -629,11 +629,12 @@
 
   /* ------------------------------------------------------------ pins */
   var LAWYER_PIN = '#ffffff'; // the Featured lawyer's pin: white with a gold edge and a gold dot, not black (the owner, 13 December 2026); the colour is only here
+  var PIN_PX = 4; // pins are drawn at 4x (4K-sharp) and shown at pixelRatio 4, so they stay crisp on dense screens and when the map scales them
   function pinImage(fill, stroke, scale, gold, dot){
     var W = Math.round(34 * scale), H = Math.round(46 * scale);
-    var c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
-    var x = c.getContext('2d'); x.scale(2 * scale, 2 * scale);
-    x.shadowColor = 'rgba(42,42,42,0.35)'; x.shadowBlur = 3; x.shadowOffsetY = 1.5;
+    var c = document.createElement('canvas'); c.width = W * PIN_PX; c.height = H * PIN_PX;
+    var x = c.getContext('2d'); x.scale(PIN_PX * scale, PIN_PX * scale); x.imageSmoothingQuality = 'high';
+    x.shadowColor = 'rgba(42,42,42,0.35)'; x.shadowBlur = 1.5 * PIN_PX; x.shadowOffsetY = 0.75 * PIN_PX;
     x.beginPath(); x.moveTo(17, 44);
     x.bezierCurveTo(17, 44, 3, 28, 3, 16.5); x.arc(17, 16.5, 14, Math.PI, 0, false); x.bezierCurveTo(31, 28, 17, 44, 17, 44); x.closePath();
     // the Featured pin is a bright, light gold; the other pins keep the colour they are given
@@ -645,12 +646,14 @@
       x.fillStyle = '#ffffff';
       x.beginPath(); x.ellipse(17, 12.6, 6.2, 2.5, 0, 0, Math.PI * 2); x.fill();
       x.beginPath(); x.moveTo(10.8, 12.6); x.lineTo(10.8, 20.4); x.ellipse(17, 20.4, 6.2, 2.5, 0, Math.PI, 0, true); x.lineTo(23.2, 12.6); x.closePath(); x.fill();
+      // the two gold rings between the discs, clipped to the stack so their ends do not poke out of its sides
+      x.save(); x.beginPath(); x.rect(10.8, 10, 12.4, 14); x.clip();
       x.strokeStyle = '#eec45a'; x.lineWidth = 1; x.beginPath(); x.ellipse(17, 15.4, 6.2, 2.4, 0, 0, Math.PI); x.stroke();
-      x.beginPath(); x.ellipse(17, 18.1, 6.2, 2.4, 0, 0, Math.PI); x.stroke();
+      x.beginPath(); x.ellipse(17, 18.1, 6.2, 2.4, 0, 0, Math.PI); x.stroke(); x.restore();
     } else {
       x.beginPath(); x.arc(17, 16.5, 5.2, 0, Math.PI * 2); x.fillStyle = dot || '#ffffff'; x.fill();
     }
-    return { width: W * 2, height: H * 2, data: x.getImageData(0, 0, W * 2, H * 2).data };
+    return { width: W * PIN_PX, height: H * PIN_PX, data: x.getImageData(0, 0, W * PIN_PX, H * PIN_PX).data };
   }
   var FONTS = null;
   function pickFonts(){
@@ -709,7 +712,7 @@
     map.addSource('firm-sel', { type: 'geojson', data: empty });
     map.addSource('me', { type: 'geojson', data: empty });
     var IM = { 'gm-pin': ['#c9a050', '#ffffff', 1, false], 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel': ['#c9a050', '#ffffff', 1.35, false, '#e6d4a4'], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true], 'gm-pin-lawyer': [LAWYER_PIN, '#c9a050', 0.9, false, '#c9a050'] };
-    Object.keys(IM).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, pinImage(IM[k][0], IM[k][1], IM[k][2], IM[k][3], IM[k][4]), { pixelRatio: 2 }); });
+    Object.keys(IM).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, pinImage(IM[k][0], IM[k][1], IM[k][2], IM[k][3], IM[k][4]), { pixelRatio: PIN_PX }); });
     var font = pickFonts(), tf = font.bold || font.any;
     var size = ['interpolate', ['linear'], ['zoom'], 8, 0.4, 13, 0.58]; // small pins, like Google's
     var notCluster = ['!', ['has', 'point_count']];

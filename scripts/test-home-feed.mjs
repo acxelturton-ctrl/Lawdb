@@ -52,7 +52,7 @@ const three = rankPosts([...many.filter((r) => 'abc'.includes(r.firmSlug))], { n
 ok(three.length === 6 && three.every((r, i) => i === 0 || r.firmSlug !== three[i - 1].firmSlug), 'with only three firms no firm is ever straight after itself');
 ok(spread([{ firmSlug: 'a', id: 1 }, { firmSlug: 'a', id: 2 }, { firmSlug: 'b', id: 3 }]).map((r) => r.id).join() === '1,3,2' && spread([{ firmSlug: 'a', id: 1 }, { firmSlug: 'a', id: 2 }]).map((r) => r.id).join() === '1,2' && spread([]).length === 0, 'the spread keeps the order, moves a repeat back only when another firm can go there, and never loses a story');
 ok(/imageKey\(r\.image\)/.test(readFileSync(new URL('../src/lib/home-feed.js', import.meta.url), 'utf8')), 'the ranking compares each story\'s picture');
-ok(/\.lw-feed \.lw-bc-img\{[^}]*width:clamp\(140px,44%,240px\)[^}]*aspect-ratio:3\/2/.test(BLOG_CSS), 'the picture beside the headline is wider and bigger (140 to 240 pixels, 3 by 2)');
+ok(/\.lw-feed \.lw-bc-img\{[^}]*margin:0 16px[^}]*aspect-ratio:16\/9/.test(BLOG_CSS) && !/\.lw-feed \.lw-bc-img\{[^}]*(width:clamp|flex:none)/.test(BLOG_CSS) && !/\.lw-feed \.lw-bc-row\{[^}]*display:flex/.test(BLOG_CSS), 'the picture is the full width of the card under the headline, not a small one beside it');
 
 // the feed sits right under the "Get the right lawyer" banner and loads 15 at a time, like a social feed (13 December 2026)
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), route = readFileSync(new URL('../src/routes/home-news.js', import.meta.url), 'utf8');
@@ -70,7 +70,7 @@ const card = (ex) => cardHtml({ id: 1, title: 'A headline', url: 'https://x.exam
 const teaserOf = (html) => ((html.match(/<p class="lw-teaser">([^<]*)<\/p>/) || [])[1] || '');
 const longText = 'Performance improvement plans usually land without warning. Responding correctly shapes your legal options. In Ontario an employer must still act in good faith and give you a fair chance to meet the targets, and a plan cannot be used as a trap to build a case for dismissal without notice. Get advice before you sign anything that acknowledges the plan, and keep your own record of every meeting. '.repeat(2);
 const c1 = card(longText);
-ok(/<\/div>\s*<p class="lw-teaser">/.test(c1) && c1.indexOf('class="lw-bc-row"') < c1.indexOf('class="lw-teaser"') && !/<div class="lw-bc-in">[^]*lw-teaser[^]*<\/div>\s*<a class="lw-bc-img"/.test(c1), 'the summary sits under the headline and the picture, the full width of the card');
+ok(c1.indexOf('<h3>') > 0 && c1.indexOf('<h3>') < c1.indexOf('class="lw-bc-img"') && c1.indexOf('class="lw-bc-img"') < c1.indexOf('class="lw-teaser"') && /<\/div>\s*<a class="lw-bc-img"/.test(c1) && /<\/a>\s*<p class="lw-teaser">/.test(c1), 'the headline comes first, the picture is underneath it and the summary under the picture, each the full width of the card (13 December 2026: the picture was beside the headline and left empty space)');
 ok(teaserOf(c1).length > 300 && teaserOf(c1).length <= 430 && /\.\s\.\.\.$/.test(teaserOf(c1)), 'a long summary is cut at the end of a sentence near 420 characters, not after 200');
 ok(teaserOf(card('A short summary that is complete.')) === 'A short summary that is complete.', 'a short summary is shown whole, with no dots added');
 const stubbed = teaserOf(card('Ontario Family Law Rules now have a built-in screen for cases that should never have been brought. New Rule 1.4 was added\u2026 Continue Reading\u2026'));

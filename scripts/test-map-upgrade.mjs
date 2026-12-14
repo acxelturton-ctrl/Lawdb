@@ -32,6 +32,10 @@ ok(!/f\.blurb/.test(ov) && !/f\.address/.test(ov) && !/f\.phone/.test(ov) && !/f
 ok(/Areas of law/.test(ov) && /slice\(0, 8\)/.test(ov) && /Request a consultation/.test(ov) && /View full profile/.test(ov) && /prof \+ '#contact'/.test(ov) && /data-share/.test(ov), 'the Overview has every area of law, the way to request a consultation, the full profile and Share');
 ok(/\.gm-panel\[data-state="full"\] \.gm-ov-req\{ display:none; \}/.test(css), 'the Request button in the Overview steps aside on a phone when the bottom bar already has it');
 ok(/\.gm-sel \.gm-i-addr span\{ white-space:normal; overflow:visible; text-overflow:clip; \}/.test(css), 'the card shows the whole address in the sheet (it was cut off with three dots)');
+// the sheet fills the panel (the owner, 14 December 2026, a screenshot of the Reviews tab: "take this empty space away"): a short tab left a blank cream gap under the Call / Directions / Request bar
+ok(/\.gm-scroll\{ display:flex; flex-direction:column; \}/.test(css) && /\.gm-scroll > \*\{ flex:none; \}/.test(css), 'the sheet\'s scroll area is a column (its children keep their size)');
+ok(/\.gm-sel:not\(\[hidden\]\)\{ display:flex; flex-direction:column; flex:1 0 auto; border-bottom:0; \}/.test(css) && /\.gm-sel > \.gm-pane:not\(\[hidden\]\)\{ flex:1 0 auto; \}/.test(css) && /\.gm-sel > \.gm-actbar\{ margin-top:auto; \}/.test(css), 'the picked firm\'s sheet grows to the panel, the open tab takes the spare room and the action bar sits at the very bottom (no empty gap under a short tab)');
+ok(/\.gm-actbar\{ position:sticky; bottom:0;/.test(css), 'on a long tab the bar still sticks to the bottom');
 // the sections are closed until tapped, each with a one-line peek (the owner: "I want to click to expand them")
 ok(/function acc\(key, title, peek, body\)/.test(js) && /<details class="gm-acc" data-acc="/.test(js) && /\(accOpen\[key\] \? ' open' : ''\)/.test(js), 'the Overview sections are details rows that stay closed until tapped');
 ok(/acc\('areas', 'Areas of law'/.test(ov) && /acc\('hours', 'Hours'/.test(ov) && /nearbyHtml\(f\)/.test(ov) && /return acc\('near'/.test(js), 'Areas of law, Hours and the nearby firms are each a row to tap');
@@ -85,7 +89,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '11' && [...vCss][0] === '8', `all ${withMap} pages with the map load lawdb-map.js?v=11 and lawdb-map.css?v=8 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '11' && [...vCss][0] === '9', `all ${withMap} pages with the map load lawdb-map.js?v=11 and lawdb-map.css?v=9 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

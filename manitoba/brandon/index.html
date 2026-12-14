@@ -1043,7 +1043,7 @@ function showResults(skipScroll){
       return b.rating - a.rating;
     });
   const featuredMatches = firms.filter(f => f.featured && inProvince(f) && (!selectedRegion || f.region === selectedRegion) && (!selectedCase || f.caseTypes.includes(selectedCase)));
-  featuredMatches.sort(function(a,b){return (b.first?1:0)-(a.first?1:0);}); // partners first (src/lib/partners.js)
+  (function(){var lead=function(f){return !!(f.ff&&typeof selectedCase!=='undefined'&&selectedCase&&f.ff[selectedCase]&&typeof selectedCityName!=='undefined'&&selectedCityName&&f.ff[selectedCase].indexOf(selectedCityName)>=0);};firms.forEach(function(f){if(f.featured&&lead(f)&&featuredMatches.indexOf(f)<0)featuredMatches.push(f);});featuredMatches.sort(function(a,b){return (lead(b)?2:(b.first?1:0))-(lead(a)?2:(a.first?1:0));});})(); // partners first, and a partner first (and listed) for one kind of case in some cities (src/lib/partners.js)
   currentFeatured = featuredMatches;
 
   document.getElementById('matchCount').textContent = `${regional.length + featuredMatches.length} firm${(regional.length+featuredMatches.length)===1?'':'s'} shown`;

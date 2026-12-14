@@ -6,7 +6,7 @@
 // edits show up everywhere within the cache window. If the database fails for any reason, the static
 // file is served unchanged, so these pages can never go down because of the database.
 import { withHomeNews } from './home-news.js';
-import { isFirst } from '../lib/partners.js';
+import { isFirst, firstFor } from '../lib/partners.js';
 import { lawyersOf, lawyerHasPage } from '../lib/lawyers.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
 import { withFeaturedFirms } from './home-firms.js';
@@ -31,6 +31,7 @@ export const slimRow = (json, dir = null) => {
   if (fl.length) o.fl = fl;
   if (lp.length) o.lp = lp;
   if (o.featured && isFirst(o)) o.first = true; // a Featured partner the owner puts first (src/lib/partners.js); the Featured lists in the pages sort on it
+  if (o.featured && firstFor(o)) o.ff = firstFor(o); // a Featured firm that leads for one kind of case in some cities: { injury: ['Toronto', 'Aurora'] }
   return JSON.stringify(o);
 };
 

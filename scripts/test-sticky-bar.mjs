@@ -75,6 +75,9 @@ ok(page(firm).split('<script>(function(){var b=document.querySelector(\'.pf-stic
   ok(calls.length === 1 && calls[0].top === 0 && calls[0].behavior === 'smooth', 'tapping the round picture scrolls smoothly to the top');
 }
 
+// ---- the profile card's logo is small on a phone (the owner, 14 December 2026: "nice and small"); a computer keeps the big one
+ok(/@media \(max-width:719px\)\{\s*body\.pg-msp \.pf-card \.li-logo\{ width:68px; height:68px; margin-top:-38px; border-radius:18px;/.test(css), 'on a phone the logo on a profile card is 68px (it was 104px) and overlaps the cover by about half');
+ok(/body\.pg-msp \.pf-card \.li-logo\{ width:104px; height:104px; margin-top:-66px;/.test(css), 'a computer keeps the 104px logo');
 // ---- the styles
 ok(/\.pf-sticky\.sk-js\{ transform:translateY\(115%\); visibility:hidden;/.test(css) && /\.pf-sticky\.sk-js\.sk-on\{ transform:none; visibility:visible;/.test(css), 'the bar is hidden below the screen until it is switched on');
 ok(/\.pf-sticky a\.sk-av\{[^}]*border-radius:50%/.test(css) && /\.pf-sticky a\.sk-av-photo img\{ padding:0; object-fit:cover; \}/.test(css), 'the picture is a circle, and a face fills it');

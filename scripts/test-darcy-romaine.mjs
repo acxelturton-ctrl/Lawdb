@@ -80,5 +80,29 @@ const st = statSync('images/lawyers/darcy-romaine.jpg');
 const buf = readFileSync('images/lawyers/darcy-romaine.jpg');
 ok(buf[0] === 0xff && buf[1] === 0xd8 && st.size < 60000 && st.size > 5000, `the headshot is a small JPEG (${st.size} bytes)`);
 
+// ---- the firm's Google numbers (migration 0064: the Aurora listing's 4.9 from 40, the owner's choice), run against a real SQLite table
+{
+  const rsql = readFileSync('migrations/0064_boland_romaine_google.sql', 'utf8');
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE firms (slug TEXT PRIMARY KEY, status TEXT, rating REAL, review_count INTEGER, data TEXT, updated_at TEXT)');
+  const put = (slug, status, rating, count) => db.prepare('INSERT INTO firms VALUES (?,?,?,?,?,?)').run(slug, status, rating, count, JSON.stringify({ name: slug, address: '2300 Yonge St, Toronto, ON M4P 1E4', phone: '(416) 549-1404', rating, count, mapsUrl: 'old', blurb: 'keep me' }), '2026-12-14');
+  put(SLUG, 'live', 0, 0); put('other-firm', 'live', 0, 0);
+  db.exec(rsql);
+  const row = (s) => db.prepare('SELECT rating, review_count, data FROM firms WHERE slug = ?').get(s);
+  const r = row(SLUG), d = JSON.parse(r.data);
+  ok(r.rating === 4.9 && r.review_count === 40 && d.rating === 4.9 && d.count === 40 && /query_place_id=ChIJqbu31_7TKogRQjKZ4IK4hZA$/.test(d.mapsUrl), 'the migration sets 4.9 from 40 reviews and the Google listing link');
+  ok(d.address === '2300 Yonge St, Toronto, ON M4P 1E4' && d.phone === '(416) 549-1404' && d.blurb === 'keep me', 'the profile keeps its Toronto address and phone, and nothing else on the record changes');
+  ok(row('other-firm').rating === 0 && JSON.parse(row('other-firm').data).mapsUrl === 'old', 'no other firm is touched');
+  db.prepare('UPDATE firms SET rating = 4.7, review_count = 55 WHERE slug = ?').run(SLUG);
+  db.exec(rsql);
+  ok(row(SLUG).rating === 4.7 && row(SLUG).review_count === 55, 'run again, or after the weekly refresh has set a rating, it changes nothing');
+  const empty = new DatabaseSync(':memory:'); empty.exec('CREATE TABLE firms (slug TEXT PRIMARY KEY, status TEXT, rating REAL, review_count INTEGER, data TEXT, updated_at TEXT)'); empty.exec(rsql);
+  ok(empty.prepare('SELECT COUNT(*) AS n FROM firms').get().n === 0, 'where the firm is not there, it does nothing');
+  ok(!/review text|"text"|testimonial/i.test(rsql.replace(/^--.*$/gm, '')), 'no review text is saved');
+  // what the profile then shows
+  const rated = renderFirmPage({ firm: { ...rec, rating: 4.9, count: 40, mapsUrl: d.mapsUrl }, view: null });
+  ok(!!rated && /4\.9/.test(rated) && /40/.test(rated) && !/No reviews yet/.test(rated), 'the profile shows 4.9 from 40 Google reviews and no longer says "No reviews yet"');
+}
+
 if (bad) { console.error(`${bad} Darcy Romaine check(s) failed`); process.exit(1); }
 console.log('Darcy Romaine checks passed');

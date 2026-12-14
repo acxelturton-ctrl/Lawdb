@@ -319,6 +319,18 @@ button.gm-act{ font-family:inherit; }
 .gm-rv-big .gm-stars{ font-size:20px; }
 .gm-rv-big small{ flex-basis:100%; font-size:13.5px; color:var(--gm-sub); }
 .gm-rv .gm-muted{ margin:0 0 12px; }
+.gm-i-norate{ font-size:13.5px; color:var(--gm-sub); margin-top:2px; }
+.gm-rv-none{ padding:6px 0 12px; }
+.gm-rv-none b{ display:block; font:600 22px/1.2 'Source Serif 4',Georgia,serif; color:var(--gm-ink); }
+.gm-rv-none small{ display:block; margin-top:4px; font-size:13.5px; color:var(--gm-sub); }
+.gm-rv .gm-sel-h{ margin-top:20px; }
+.gm-cmt{ margin:0 0 10px; padding:12px 14px; border:1px solid var(--gm-line); border-left:3px solid #c9a050; border-radius:12px; background:#fff; }
+.gm-cmt blockquote{ margin:0; font-size:14.5px; line-height:1.55; color:var(--gm-ink); }
+.gm-cmt blockquote::before{ content:"\201C"; }
+.gm-cmt blockquote::after{ content:"\201D"; }
+.gm-cmt figcaption{ margin-top:8px; font-size:12.5px; font-weight:600; color:var(--gm-sub); }
+.gm-cmt-note{ margin:4px 0 0; }
+.gm-cmt-note a{ color:#c9a050; font-weight:600; }
 .gm-actbar{ position:sticky; bottom:0; z-index:4; display:flex; gap:8px; padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)); background:#fff; border-top:1px solid var(--gm-line); }
 .gm-actbar .gm-act{ flex:1; padding:0 10px; white-space:nowrap; }
 @media (max-width:899px){ .gm-panel:not([data-state="full"]) .gm-actbar{ display:none; } .gm-panel[data-state="full"] .gm-ov-req{ display:none; } }

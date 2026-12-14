@@ -85,7 +85,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '10' && [...vCss][0] === '7', `all ${withMap} pages with the map load lawdb-map.js?v=10 and lawdb-map.css?v=7 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '11' && [...vCss][0] === '8', `all ${withMap} pages with the map load lawdb-map.js?v=11 and lawdb-map.css?v=8 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

@@ -19,13 +19,19 @@ const withLogo = page({ ...firm, src: 'images/logos/firm-x.png' });
 let b = bar(withLogo);
 ok(/^<div class="pf-sticky" data-watch="\.pf-card \.pf-actions">/.test(b), 'the bar watches the header card\'s buttons, so it comes up once they are out of sight');
 ok(/<a class="sk-av" href="#top" aria-label="Back to the top of Firm X LLP"><img src="[^"]*images\/logos\/firm-x\.png" alt=""/.test(b), 'on a firm\'s page the round picture is the firm\'s logo, and it takes the visitor back to the top');
-ok(b.indexOf('class="sk-av') < b.indexOf('class="sk-call"') && b.indexOf('class="sk-call"') < b.indexOf('class="sk-msg"'), 'picture first, then Call, then Request a consultation');
-ok(/class="sk-call" href="tel:\+14165550123"/.test(b) && /class="sk-msg" href="#contact" data-open-contact>Request a consultation</.test(b), 'Call and Request a consultation are still there');
+ok(b.indexOf('class="sk-av') < b.indexOf('class="sk-web"') && b.indexOf('class="sk-web"') < b.indexOf('class="sk-msg"') && b.indexOf('class="sk-msg"') < b.indexOf('class="sk-call"'), 'picture first, then Website, then Contact, then the phone number (as on bestlawyers.com)');
+ok(/class="sk-web" href="https:\/\/www\.firm\.example" target="_blank" rel="noopener nofollow">Website<\/a>/.test(b), 'a Basic firm\'s Website button opens its site in a new tab, nofollow');
+ok(/class="sk-web"[^>]*rel="noopener sponsored"/.test(bar(page({ ...firm, featured: true }))), 'a Featured firm\'s Website button is marked sponsored instead');
+ok(/class="sk-msg" href="#contact" data-open-contact>Contact<\/a>/.test(b) && !/Request a consultation|>Call</.test(b), 'Contact opens the contact form (no more "Request a consultation" and "Call" in the bar)');
+ok(/class="sk-call" href="tel:\+14165550123" aria-label="Call Firm X LLP"><svg[^>]*>[\s\S]*?<\/svg><span>\(416\) 555&#8209;0123<\/span><\/a>/.test(b), 'the phone number is shown as a link that calls');
+ok(!/sk-web/.test(bar(page({ ...firm, website: '' }))) && /class="sk-msg"/.test(bar(page({ ...firm, website: '' }))), 'a firm with no website has no Website button');
+ok(!/sk-call/.test(bar(page({ ...firm, phone: '' }))) && /class="sk-web"/.test(bar(page({ ...firm, phone: '' }))), 'a firm with no phone number has no number in the bar');
+ok(!/sk-web/.test(bar(page({ ...firm, website: 'javascript:alert(1)' }))), 'a website that is not http(s) is never linked');
 // a logo on its own colour fills the circle
 ok(/<a class="sk-av sk-av-full" style="background:#2a2a2a"/.test(bar(page({ ...firm, src: 'images/logos/firm-x.png', logoBg: '#2a2a2a' }))), 'a logo drawn on its own colour fills the circle');
 // no logo: the letters, and a logo from the firm\'s website goes over them
 const noLogo = bar(page(firm));
-ok(/<a class="sk-av"[^>]*><b>FIR<\/b><\/a>/.test(noLogo) || /<a class="sk-av"[^>]*><b>[A-Z]{1,3}<\/b><\/a>/.test(noLogo), 'a firm with no logo shows its letters in the circle: ' + noLogo.slice(0, 160));
+ok(/<a class="sk-av"[^>]*><b>FX<\/b><\/a>/.test(noLogo), 'a firm with no logo shows the letters of its name in the circle (Firm X LLP -> FX): ' + noLogo.slice(0, 160));
 const remote = bar(page({ ...firm, logoUrl: 'https://www.firm.example/logo.png' }));
 ok(/<b>[A-Z]{1,3}<\/b><img src="https:\/\/www\.firm\.example\/logo\.png" alt="" [^>]*onerror="this\.remove\(\)"/.test(remote), 'a logo from the firm\'s website goes over the letters and disappears if it does not load');
 ok(!/javascript:|<script/.test(bar(page({ ...firm, name: 'A "quoted" <b>name</b>', initials: '<i>' }))) && !/<b>name<\/b>/.test(bar(page({ ...firm, name: 'A "quoted" <b>name</b>' }))), 'a name with markup in it cannot break the bar');
@@ -37,6 +43,9 @@ else {
   const lb = bar(lp);
   ok(/data-watch="\.lp-head"/.test(lb), 'on a lawyer\'s page the bar watches the lawyer\'s name block');
   ok(/<a class="sk-av sk-av-photo" href="#top" aria-label="Back to the top of Ann Lee"><img src="https:\/\/www\.firm\.example\/ann\.jpg"/.test(lb), 'on a lawyer\'s page the round picture is the lawyer\'s own photo');
+  ok(/class="sk-web" href="https:\/\/www\.firm\.example"/.test(lb), 'a lawyer with no site of their own gets the firm\'s Website button');
+  const lps = page({ ...firm, featured: true, lawyers: [{ ...lawyer, site: 'https://ann.example/about' }, other] }, { tab: 'lawyer', lawyer: 'ann-lee' });
+  ok(lps && /class="sk-web" href="https:\/\/ann\.example\/about"/.test(bar(lps)), 'a lawyer with a site of their own gets that one');
   const lp2 = page({ ...firm, featured: true, lawyers: [lawyer, other] }, { tab: 'lawyer', lawyer: 'ann-lee' });
   ok(lp2 && /<a class="sk-av"[^>]*aria-label="Back to the top of Ann Lee"><b>AL<\/b><\/a>/.test(bar(lp2)), 'a lawyer with no photo shows the letters of their name (AL)');
   ok(!/class="sk-av[^>]*Firm X/.test(lb) && /class="sk-call" href="tel:\+14165550123" aria-label="Call Firm X LLP"/.test(lb), 'the picture is the lawyer\'s; Call still rings the firm (the number the page has)');

@@ -558,12 +558,15 @@ body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
   .pf-sticky a.sk-av img{ position:absolute; inset:0; width:100%; height:100%; padding:5px; box-sizing:border-box; object-fit:contain; background:#fff; }
   .pf-sticky a.sk-av-full img{ padding:0; object-fit:cover; background:transparent; }
   .pf-sticky a.sk-av-photo img{ padding:0; object-fit:cover; }
-  .pf-sticky .sk-call{ flex:0 0 auto; padding:0 18px; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
-  .pf-sticky .sk-msg{ background:#c9a050; color:#2a2a2a; }
+  .pf-sticky .sk-web, .pf-sticky .sk-msg{ height:46px; }
+  .pf-sticky .sk-web{ flex:0 0 auto; padding:0 14px; border:1.5px solid #c9a050; color:#2a2a2a; background:#fff; }
+  .pf-sticky .sk-msg{ flex:1 1 auto; min-width:78px; background:#c9a050; color:#2a2a2a; }
+  .pf-sticky .sk-call{ flex:0 1 auto; justify-content:flex-start; gap:5px; height:auto; min-height:46px; max-width:108px; padding:0 2px; border:0; border-radius:0; background:none; color:#2a2a2a; font-size:13px; line-height:1.2; text-decoration:underline; text-underline-offset:2px; }
+  .pf-sticky .sk-call svg{ width:15px; height:15px; color:#c9a050; stroke:none; }
   .pf-sticky.sk-js{ transform:translateY(115%); visibility:hidden; transition:transform .25s ease, visibility 0s linear .25s; }
   .pf-sticky.sk-js.sk-on{ transform:none; visibility:visible; transition:transform .25s ease; }
   @media (prefers-reduced-motion:reduce){ .pf-sticky.sk-js, .pf-sticky.sk-js.sk-on{ transition:none; } }
-  @media (max-width:380px){ .pf-sticky a{ font-size:14px; } .pf-sticky .sk-call{ padding:0 12px; } }
+  @media (max-width:380px){ .pf-sticky{ gap:8px; } .pf-sticky a{ font-size:14px; } .pf-sticky .sk-web{ padding:0 10px; } .pf-sticky .sk-call{ font-size:12px; max-width:92px; } .pf-sticky .sk-call svg{ display:none; } }
   .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   body.pg-msp .wrap.pf-wrap{ padding-bottom:96px; }
 }

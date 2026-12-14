@@ -16,7 +16,7 @@ const P = PALETTE;
 const hexes = Object.values(P);
 // the dark panel is deliberately the same charcoal as the text (as on lawdb.ai); every other colour is listed once
 const { panel, ...others } = P;
-ok(new Set(Object.values(others)).size === Object.keys(others).length && panel === P.ink && hexes.length === 14, `${hexes.length} palette entries, 13 different colours`);
+ok(new Set(Object.values(others)).size === Object.keys(others).length && panel === P.ink && hexes.length === 19, `${hexes.length} palette entries, 18 different colours`);
 for (const [fg, bg, why] of [
   ['ink', 'cream', 'text on the page'], ['ink', 'white', 'text on a card'], ['slate', 'cream', 'secondary text on the page'], ['slate', 'white', 'secondary text on a card'],
   ['ink', 'gold', 'text on a gold button'], ['white', 'ink', 'white on charcoal'], ['white', 'panel', 'white on a dark panel'], ['white', 'ink2', 'white on a monogram'],

@@ -270,8 +270,6 @@ body{ animation:lwFade .4s ease both; }
 /* image fade-in */
 img.lz{ opacity:0; transition:opacity .45s ease; } img.lz.lz-in{ opacity:1; }
 /* back to top */
-.to-top{ position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); width:44px; height:44px; border-radius:50%; border:none; background:#2a2a2a; color:#fff; font-size:20px; line-height:1; cursor:pointer; box-shadow:0 6px 18px rgba(42,42,42,0.28); opacity:0; transform:translateY(12px); pointer-events:none; transition:opacity .25s ease, transform .25s ease, background .2s ease; z-index:600; }
-.to-top.show{ opacity:1; transform:none; pointer-events:auto; }
 /* Featured badge sheen */
 .lc-feat{ overflow:hidden; }
 .lc-feat::after{ content:''; position:absolute; top:0; bottom:0; width:40%; left:-60%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); animation:lwSheen 5s ease-in-out infinite; }
@@ -291,7 +289,6 @@ img.lz{ opacity:0; transition:opacity .45s ease; } img.lz.lz-in{ opacity:1; }
   .case-tile:hover{ transform:translateY(-5px); border-color:#c9a050; box-shadow:0 12px 26px rgba(226,189,106,0.18); }
   .compare-card:hover,.pillar:hover,.news-item:hover,.firm-card:hover{ transform:translateY(-4px); box-shadow:0 14px 30px rgba(42,42,42,0.12); border-color:#c9a050; }
   .cb-col li a:hover{ background:#f4ecd8; }
-  .to-top:hover{ background:#e2bd6a; }
   .menu-drawer a{ transition:padding-left .15s ease, color .15s ease; } .menu-drawer a:hover{ padding-left:10px; }
 }
 /* The desktop header has one more link now (Lead Marketplace). On narrower desktop screens the items sit closer together and the Request a Consultation button is a little
@@ -440,8 +437,8 @@ body.pg-msp .pf-slot:empty{ display:none; }
 body.pg-msp .pf-btn{ box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:9px; height:52px; padding:0 20px; margin:0; border-radius:14px; border:1.5px solid #ece6d3; background:#fff; color:#2a2a2a; font:600 15px/1 'Inter',system-ui,sans-serif; text-decoration:none; white-space:nowrap; cursor:pointer; flex:1 1 160px; transition:transform .15s,background .15s,border-color .15s; }
 body.pg-msp .pf-btn:hover{ border-color:#2a2a2a; background:#fff; color:#2a2a2a; text-decoration:none; transform:translateY(-1px); }
 body.pg-msp .pf-btn .ic{ width:18px; height:18px; flex:none; }
-body.pg-msp .pf-btn.pf-primary{ flex:2 1 260px; background:#2a2a2a; border-color:#2a2a2a; color:#fff; font-weight:700; box-shadow:0 14px 26px -14px rgba(42,42,42,.8); }
-body.pg-msp .pf-btn.pf-primary:hover{ background:#3a3a3a; border-color:#3a3a3a; color:#fff; }
+body.pg-msp .pf-btn.pf-primary{ flex:2 1 260px; background:#c9a050; border-color:#c9a050; color:#2a2a2a; font-weight:700; box-shadow:none; } /* gold, not black (the owner, 14 December 2026; charcoal on gold, never white on gold) */
+body.pg-msp .pf-btn.pf-primary:hover{ background:#e2bd6a; border-color:#e2bd6a; color:#2a2a2a; }
 body.pg-msp .pf-btn.pf-follow{ flex:0 1 auto; background:#fff; border-color:#2a2a2a; color:#2a2a2a; }
 body.pg-msp .pf-btn.lw-fbtn[aria-pressed="true"]{ background:#fff; border-color:#ece6d3; color:#5f5f5f; font-weight:600; }
 body.pg-msp .pf-btn.lw-fbtn[aria-pressed="true"]:hover{ border-color:#2a2a2a; color:#2a2a2a; }
@@ -546,13 +543,27 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 }
 body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
 
-/* phone: a bar that keeps Call and Request a consultation in reach, as on lawdb.ai (above the member tab bar when signed in) */
+/* phone: a bar that keeps Call and Request a consultation in reach, as on lawdb.ai (above the member tab bar when signed in). It starts with the round picture of the firm (its logo) or of the
+   lawyer on a lawyer's page, and, with JavaScript, it slides up only once the visitor has scrolled past the top of the profile, like bestlawyers.com (14 December 2026). */
 .pf-sticky{ display:none; }
 @media (max-width:719px){
   .pf-sticky{ display:flex; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:400; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); background:rgba(255,255,255,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #ece6d3; }
   .pf-sticky a{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:14px; font:700 15px 'Inter',system-ui,sans-serif; text-decoration:none; }
-  .pf-sticky .sk-call{ flex:0 0 38%; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
-  .pf-sticky .sk-msg{ background:linear-gradient(180deg,#e2bd6a,#c9a050); color:#2a2a2a; box-shadow:0 10px 22px -12px rgba(201,160,80,.9); }
+  .pf-sticky{ align-items:center; }
+  .pf-sticky a.sk-av{ flex:none; position:relative; overflow:hidden; width:46px; height:46px; padding:0; border-radius:50%; border:1.5px solid #e6d4a4; background:#fff; color:#c9a050; font:600 17px/1 'Source Serif 4',Georgia,serif; }
+  .pf-sticky a.sk-av b{ font:inherit; letter-spacing:.02em; }
+  .pf-sticky a.sk-av img{ position:absolute; inset:0; width:100%; height:100%; padding:5px; box-sizing:border-box; object-fit:contain; background:#fff; }
+  .pf-sticky a.sk-av-full img{ padding:0; object-fit:cover; background:transparent; }
+  .pf-sticky a.sk-av-photo img{ padding:0; object-fit:cover; }
+  .pf-sticky .sk-web, .pf-sticky .sk-msg{ height:46px; }
+  .pf-sticky .sk-web{ flex:0 0 auto; padding:0 14px; border:1.5px solid #c9a050; color:#2a2a2a; background:#fff; }
+  .pf-sticky .sk-msg{ flex:1 1 auto; min-width:78px; background:#c9a050; color:#2a2a2a; }
+  .pf-sticky .sk-call{ flex:0 1 auto; justify-content:flex-start; gap:5px; height:auto; min-height:46px; max-width:108px; padding:0 2px; border:0; border-radius:0; background:none; color:#2a2a2a; font-size:13px; line-height:1.2; text-decoration:underline; text-underline-offset:2px; }
+  .pf-sticky .sk-call svg{ width:15px; height:15px; color:#c9a050; stroke:none; }
+  .pf-sticky.sk-js{ transform:translateY(115%); visibility:hidden; transition:transform .25s ease, visibility 0s linear .25s; }
+  .pf-sticky.sk-js.sk-on{ transform:none; visibility:visible; transition:transform .25s ease; }
+  @media (prefers-reduced-motion:reduce){ .pf-sticky.sk-js, .pf-sticky.sk-js.sk-on{ transition:none; } }
+  @media (max-width:380px){ .pf-sticky{ gap:8px; } .pf-sticky a{ font-size:14px; } .pf-sticky .sk-web{ padding:0 10px; } .pf-sticky .sk-call{ font-size:12px; max-width:92px; } .pf-sticky .sk-call svg{ display:none; } }
   .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   body.pg-msp .wrap.pf-wrap{ padding-bottom:96px; }
 }

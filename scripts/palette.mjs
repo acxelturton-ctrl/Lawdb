@@ -19,6 +19,13 @@ export const PALETTE = {
   slate: '#5f5f5f',     // secondary text
   slate2: '#8c8c8c',    // placeholders and disabled text on a light page
   slate3: '#bdbdbd',    // muted text on a dark panel (7.6:1 on the panel)
+  // The bright gold of the map pins (the owner chose it, 13 to 14 December 2026: bright-gold circles for regular firms, the database teardrop for Featured firms). It is for the pins
+  // only (lawdb-map.js, firm-map.js and the selected-pin outline in site.css): text, buttons and lines keep the gold above. The recolour script never maps anything to these.
+  pinLight: '#f8e3a0',  // the top of a pin's gold
+  pinGold: '#f2cf68',   // the middle of a pin's gold
+  pinDeep: '#e8b93f',   // the bottom of a pin's gold
+  pinRing: '#eec45a',   // the rings drawn on the Featured teardrop
+  pinEdge: '#d9a82f',   // the outline of the selected pin
 };
 export const PALETTE_HEX = new Set(Object.values(PALETTE));
 

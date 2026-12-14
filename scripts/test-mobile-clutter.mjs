@@ -3,7 +3,7 @@
 //   node scripts/test-mobile-clutter.mjs
 //  - there is no member tab bar along the bottom of a phone, and nothing still makes room for one;
 //  - the AI hint waits, shows for a few seconds, fades by itself, is not shown again for a day, keeps quiet while something else is asking for attention,
-//    and sits beside the round button (never on it or on the scroll-to-top arrow);
+//    and sits beside the round button (never on it); on a phone the round button itself is tucked away and comes out for ten seconds about once a minute (test-ai-peek.mjs);
 //  - the map's caption is layered under the hero (where the search suggestions open), and the location question sits above the sign-in sheet.
 import { readFileSync } from 'node:fs';
 
@@ -26,7 +26,7 @@ ok(/NUDGE_DAY = 24 \* 3600 \* 1000/.test(ai) && /localStorage\.getItem\(NUDGE_AT
 ok(/remember\(\); \/\/ counted as shown now/.test(ai), 'it counts as shown the moment it appears, so a reload does not bring it back');
 ok(!/has-sheet/.test(ai) && /INPUT\|TEXTAREA\|SELECT/.test(ai) && tries >= 1 && tries <= 5, 'it keeps quiet while a field is being typed in (the home page sign-in sheet it used to avoid is gone), and tries again a few times at most');
 ok(/\.aic-nudge\{[^}]*right:calc\(18px \+ 60px \+ 10px\)/.test(aiCss) && /@media \(max-width:640px\)\{ \.aic-nudge\{ right:calc\(18px \+ 56px \+ 10px\)/.test(aiCss), 'the hint sits beside the round button (to its left), on a computer and on a phone');
-ok(!/\.aic-nudge\{[^}]*right:18px/.test(aiCss), 'it is no longer stacked above the button, where it covered the scroll-to-top arrow');
+ok(!/\.aic-nudge\{[^}]*right:18px/.test(aiCss), 'it is not stacked above the button');
 
 // ---- layers on the home page
 const z = (css, sel) => Number((css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{[^}]*?z-index:\\s*(\\d+)')) || [])[1]);

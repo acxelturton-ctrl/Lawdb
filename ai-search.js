@@ -214,6 +214,7 @@
     panel.classList.remove('open'); launch.setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('aic-lock');
     if (mount) { card.classList.remove('aic-float'); mount.appendChild(card); watch(); } else launch.classList.remove('hide');
     launch.focus({ preventScroll: true });
+    if (onPhone()) { clearTimeout(peekTimer); peekOut(); } // just closed the chat: the button stays out ten seconds, then tucks away
   }
   launch.addEventListener('click', open);
   if (window.__aiOpenPending) { window.__aiOpenPending = false; open(); } // the menu item was used before this file had loaded
@@ -235,11 +236,45 @@
   }
   if (mount) { launch.classList.add('hide'); watch(); }
 
+  /* peek:start */
+  // On a phone the round button does not sit on the page all the time (the owner, 14 December 2026: "there is too much going on"). It is tucked away, comes out about once a minute and stays
+  // out for ten seconds, then tucks away again. It stays out while the chat is open or a finger or the keyboard is on it, and it waits while a field is being typed in. On a computer it is
+  // always there, and with reduced motion it simply appears and goes without sliding (the stylesheet).
+  var PEEK_FIRST = 8000, PEEK_OUT = 10000, PEEK_CYCLE = 60000, PEEK_RETRY = 4000;
+  var phoneMq = window.matchMedia ? window.matchMedia('(max-width: 719px)') : null, peekTimer = 0, held = false;
+  function onPhone() { return !!phoneMq && phoneMq.matches; }
+  function typingNow() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  function peekOut() {
+    if (!onPhone()) return;
+    if (isOpen() || document.hidden || typingNow()) { peekTimer = setTimeout(peekOut, PEEK_RETRY); return; }
+    launch.classList.remove('away'); launch.classList.add('pop');
+    peekTimer = setTimeout(peekAway, PEEK_OUT);
+  }
+  function peekAway() {
+    if (held || isOpen()) { peekTimer = setTimeout(peekAway, PEEK_RETRY); return; }
+    launch.classList.add('away'); launch.classList.remove('pop');
+    peekTimer = setTimeout(peekOut, PEEK_CYCLE - PEEK_OUT);
+  }
+  function peekStart() {
+    clearTimeout(peekTimer); held = false;
+    if (!onPhone()) { launch.classList.remove('away'); launch.classList.remove('pop'); return; }
+    launch.classList.add('away');
+    peekTimer = setTimeout(peekOut, PEEK_FIRST);
+  }
+  var kbd = function () { try { return launch.matches(':focus-visible'); } catch (e) { return false; } };
+  launch.addEventListener('focus', function () { if (kbd()) { held = true; launch.classList.remove('away'); } });
+  launch.addEventListener('blur', function () { held = false; });
+  launch.addEventListener('touchstart', function () { held = true; }, { passive: true });
+  launch.addEventListener('touchend', function () { held = false; }, { passive: true });
+  if (phoneMq) { if (phoneMq.addEventListener) phoneMq.addEventListener('change', peekStart); else if (phoneMq.addListener) phoneMq.addListener(peekStart); }
+  peekStart();
+  /* peek:end */
+
   // A small hint on pages where the chat is not already in view. Calm on purpose (the owner did not want it popping up the moment a page opens, or every time):
   // it waits a while, stays a few seconds, fades by itself, and is not shown again for a day on this device. It also keeps quiet while anything else is asking for
   // attention (the location question, the sign-in sheet, a field being typed in) and tries again a little later, a few times at most.
   var NUDGE_AT = 'lawdb-ai-nudge-at', NUDGE_WAIT = 9000, NUDGE_SHOWN = 6000, NUDGE_RETRY = 5000, NUDGE_TRIES = 3, NUDGE_DAY = 24 * 3600 * 1000;
-  if (!mount) {
+  if (!mount && !onPhone()) { // on a phone the button coming out is the hint
     var seen = false;
     try { seen = sessionStorage.getItem(NUDGE) === '1' || S.events.length > 2 || Date.now() - Number(localStorage.getItem(NUDGE_AT) || 0) < NUDGE_DAY; } catch (e) {}
     var remember = function () { try { sessionStorage.setItem(NUDGE, '1'); localStorage.setItem(NUDGE_AT, String(Date.now())); } catch (er) {} };

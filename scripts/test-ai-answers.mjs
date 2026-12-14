@@ -235,7 +235,7 @@ ok(/\.aic\.aic-on\{[^}]*background:#fff/.test(css) && /\.aic-head\{[^}]*backgrou
 ok(/\.aic-ans/.test(css) && /\.aic-src a/.test(css) && /\.aic-fit/.test(css), 'the answer, its source links and the fit sentence are styled');
 ok(/\/api\/ai\/why/.test(js) && /k === 'ans'/.test(js) && /j\.answer/.test(js) && /j\.urgent/.test(js) && !/innerHTML/.test(js), 'the chat draws answers, the deadline note and the fit sentences, with textContent only');
 ok(/\/\^\\\/\[A-Za-z0-9\\\/_\.-\]\*\$\//.test(js), 'a source link must be a path on this site');
-ok(/ai-search\.js\?v=2/.test(site) && /ai-search\.css\?v=2/.test(site), 'the new script and styles are fetched fresh');
+ok(/ai-search\.js\?v=3/.test(site) && /ai-search\.css\?v=4/.test(site), 'the new script and styles are fetched fresh');
 ok(/\/api\/ai\/why/.test(worker), 'the route is registered');
 
 console.log(`ai-answers: ${n} checks passed`);

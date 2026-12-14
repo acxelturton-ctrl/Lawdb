@@ -469,11 +469,31 @@ function likeAside(nearby) {
 const CONTACT_JS = "<script>(function(){var bs=document.querySelectorAll('[data-open-contact]'),s=document.querySelector('.lead-slim');if(s)for(var i=0;i<bs.length;i++)bs[i].addEventListener('click',function(){s.classList.add('open');});var q=new URLSearchParams(location.search),a=(q.get('ask')||'').slice(0,240),m=document.querySelector('.lead-slim textarea[name=message]');if(a&&m&&s){if(!m.value)m.value=(q.get('lang')==='fr'?'Bonjour, j\\u2019ai trouv\\u00e9 votre cabinet gr\\u00e2ce \\u00e0 LawDB AI. (J\\u2019\\u00e9cris en fran\\u00e7ais.) ':'Hello, I found your firm through LawDB AI. ')+a;s.classList.add('open');}})();</script>";
 
 
-// On a phone a bar stays at the bottom with Call and Request a consultation, as on lawdb.ai. Another tab of the firm sends the button to the contact form on the Overview.
-function stickyBar(f, tab) {
-  const call = f.phone ? `<a class="sk-call" href="tel:${esc(f.phone)}" aria-label="Call ${esc(f.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Call</a>` : '';
-  const ask = tab === 'overview' ? '<a class="sk-msg" href="#contact" data-open-contact>Request a consultation</a>' : `<a class="sk-msg" href="${esc(firmPath(f))}#contact">Request a consultation</a>`;
-  return `<div class="pf-sticky">${call}${ask}</div>\n  `;
+// On a phone a bar comes up at the bottom once the visitor has scrolled past the top of the profile (the logo, the cover, the name and the buttons, which are already in reach until then),
+// like bestlawyers.com (the owner, 14 December 2026): the round picture of who the page is about (the firm's logo, or the lawyer's own photo on a lawyer's page), Call and Request a
+// consultation. The round picture takes the visitor back to the top. Another tab of the firm sends the button to the contact form on the Overview. With no JavaScript the bar is simply always there.
+// the letters of a firm's name when it has none of its own: the first two words that are not "Law", "LLP" and the like (Smith Jones LLP -> SJ)
+const nameLetters = (n) => { const w = String(n || '').replace(/[^\p{L} ]/gu, ' ').split(/\s+/).filter((x) => x && !/^(the|and|of|law|llp|lp|pc|inc|ltd)$/i.test(x)); return ((w[0] || String(n || '?'))[0] + ((w[1] || '')[0] || '')).toUpperCase(); };
+function stickyAvatar(f, lawyer) {
+  const mono = (t) => `<b>${esc(t)}</b>`;
+  if (lawyer) return lawyer.photo ? `<img src="${esc(lawyer.photo)}" alt="" width="46" height="46" referrerpolicy="no-referrer" decoding="async">` : mono(initialsOf(lawyer.name));
+  const src = safeUrl(f.src), remote = safeUrl(f.logoUrl), ini = (f.initials || nameLetters(f.name)).slice(0, 3).toUpperCase();
+  if (src) return `<img src="${esc(localImg(src))}" alt="" width="46" height="46" decoding="async">`;
+  if (remote) return mono(ini) + `<img src="${esc(remote)}" alt="" width="46" height="46" referrerpolicy="no-referrer" decoding="async" onerror="this.remove()">`;
+  return mono(ini);
+}
+const STICKY_JS = "<script>(function(){var b=document.querySelector('.pf-sticky'),s=b&&document.querySelector(b.getAttribute('data-watch'));if(!b||!s||!('IntersectionObserver' in window))return;var d=document.body.classList;b.classList.add('sk-js');d.add('sk-bar-js');new IntersectionObserver(function(e){var r=e[0],on=!r.isIntersecting&&r.boundingClientRect.bottom<=0;b.classList.toggle('sk-on',on);d.toggle('sk-bar-on',on);},{threshold:0}).observe(s);var a=b.querySelector('.sk-av');if(a)a.addEventListener('click',function(ev){ev.preventDefault();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});});})();</script>";
+function stickyBar(f, tab, lawyer) {
+  const who = lawyer ? lawyer.name : f.name, bg = lawyer ? '' : logoBgOf(f);
+  const av = `<a class="sk-av${lawyer && lawyer.photo ? ' sk-av-photo' : ''}${bg ? ' sk-av-full' : ''}"${bg ? ` style="background:${bg}"` : ''} href="#top" aria-label="Back to the top of ${esc(who)}">${stickyAvatar(f, lawyer)}</a>`;
+  // The buttons, as on bestlawyers.com (the owner picked these on 14 December 2026): Website, Contact, and the phone number as a link. The lawyer's own website when a lawyer's page has one,
+  // else the firm's; a button that has nothing to open is left out.
+  const own = lawyer && /^https:\/\/[^\s"'<>]+$/.test(lawyer.site || '') ? lawyer.site : '';
+  const site = own || (/^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '');
+  const web = site ? `<a class="sk-web" href="${esc(site)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">Website</a>` : '';
+  const ask = tab === 'overview' ? '<a class="sk-msg" href="#contact" data-open-contact>Contact</a>' : `<a class="sk-msg" href="${esc(firmPath(f))}#contact">Contact</a>`;
+  const call = f.phone ? `<a class="sk-call" href="tel:${esc(f.phone)}" aria-label="Call ${esc(f.name)}">${C.ICONS.phone}<span>${esc(showPhone(f.phone)).replace('-', '&#8209;')}</span></a>` : ''; // a hyphen that does not break: the number wraps after the area code, not in the middle
+  return `<div class="pf-sticky" data-watch="${lawyer ? '.lp-head' : '.pf-card .pf-actions'}">${av}${web}${ask}${call}</div>\n  ${STICKY_JS}\n  `;
 }
 // ---- the tabs of a firm's profile: Overview (the firm's own address) and Lawyers (/lawyers), and a page for each lawyer with enough to say (/lawyers/<lawyer>) ----
 const TABS_CSS = '<style>.pf-tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid #ece6d3;overflow-x:auto;scrollbar-width:none}.pf-tabs::-webkit-scrollbar{display:none}.pf-tabs a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:12px 16px;font:600 15px Inter,sans-serif;color:#5f5f5f;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}.pf-tabs a:hover{color:#2a2a2a}.pf-tabs a[aria-current="page"]{color:#2a2a2a;border-bottom-color:#c9a050}.pf-tabs .n{font:700 12px Inter,sans-serif;background:#f4ecd8;color:#c9a050;border-radius:999px;padding:2px 8px}' +
@@ -744,7 +764,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     carousel(f, nearby),
     tab === 'overview' ? '\n\n    ' + leadScript : '',
     tab === 'overview' ? '\n    ' + CONTACT_JS : '',
-    '\n   </div>' + likeAside(nearby) + '\n  </div>\n  ' + stickyBar(f, tab) + C.FOOTER,
+    '\n   </div>' + likeAside(nearby) + '\n  </div>\n  ' + stickyBar(f, tab, lawyer) + C.FOOTER,
   ].join('\n');
   // The saved page parts use addresses like ../site.css, written for /firms/<slug> (and /firm/<handle> is as deep); one level deeper they would point at the wrong folder, so they become absolute.
   return tab === 'overview' ? out : out.replace(/(href|src)="\.\.\//g, '$1="/');

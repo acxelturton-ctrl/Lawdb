@@ -29,6 +29,8 @@
     });
     return styleLoad;
   }
+  // a firm with no Google reviews yet has rating 0 and count 0: it shows "No reviews yet", never "0.0 (0)" with empty stars
+  function rated(f){ return !!f && f.count > 0 && f.rating > 0; }
   function fmtKm(d){ return (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km'; }
 
   var LAWYERS = {
@@ -151,7 +153,7 @@
       '<div class="gm-i-main">' +
         (f.featured ? '<span class="gm-i-badge"><i>' + IC.tick + '</i>Featured</span>' : '') +
         '<h3 class="gm-i-name"><a href="' + esc(prof) + '">' + esc(f.name) + '</a></h3>' +
-        '<div class="gm-i-rate"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><span>(' + f.count + ')</span></div>' +
+        (rated(f) ? '<div class="gm-i-rate"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><span>(' + f.count + ')</span></div>' : '<div class="gm-i-rate gm-i-norate">No reviews yet</div>') +
         '<div class="gm-i-meta">' + esc(firmArea(f)) + ' · ' + esc(f.city) + dist + '</div>' +
         (f.address ? '<div class="gm-i-addr">' + IC.pinS + '<span>' + esc(f.address) + '</span></div>' : '') +
         (oi ? '<div class="gm-i-hours"><span class="' + (oi.open ? 'o' : 'c') + '">' + (oi.open ? 'Open' : 'Closed') + '</span> · ' + esc(oi.text) + '</div>' : '') +
@@ -229,7 +231,7 @@
       var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
       return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
         '<span class="gm-nb-t"><b>' + esc(g.name) + '</b>' +
-        '<small><i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
+        '<small>' + (rated(g) ? '<i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' : 'No reviews yet · ') + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
     }).join('') + '</div>');
   }
   /* The Overview shows what the card above the tabs does not already say. The card has the name, rating, main area and city, the full address, open or closed, and the Call, Directions
@@ -249,11 +251,33 @@
       return '<a class="gm-lw" href="' + esc(ROOT + (l.a || l.s.replace(/-/g, ''))) + '"><span class="gm-lw-i">' + esc(initials(l.n)) + '</span><span><b>' + esc(l.n) + '</b><small>Featured lawyer</small></span>' + IC.go + '</a>';
     }).join('') + '</div>';
   }
+  /* Client comments, as the firm published them on its OWN website (the same ones as "What clients say" on its profile: up to three, found when a firm is approved, never from Google, Yelp,
+     Avvo or Facebook). The firm list carries them as `comments` ([{ text, author, url }]); a firm that turned them off (`commentsOff`) shows none. Everything is written as text. */
+  function quotesOf(f){
+    if(!f || f.commentsOff === true || !Array.isArray(f.comments)) return [];
+    var out = [];
+    for(var i = 0; i < f.comments.length && out.length < 3; i++){
+      var c = f.comments[i];
+      if(!c || typeof c.text !== 'string' || c.text.length < 20 || c.text.length > 700) continue;
+      out.push({ text: c.text, author: typeof c.author === 'string' ? c.author.slice(0, 40) : '', url: typeof c.url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(c.url) ? c.url : '' });
+    }
+    return out;
+  }
+  function quotesHtml(f){
+    var q = quotesOf(f); if(!q.length) return '';
+    return '<div class="gm-sel-h">What clients say</div>' + q.map(function(c){
+      return '<figure class="gm-cmt"><blockquote>' + esc(c.text) + '</blockquote>' + (c.author ? '<figcaption>' + esc(c.author) + '</figcaption>' : '') + '</figure>';
+    }).join('') + '<p class="gm-muted gm-cmt-note">Shown as the firm published them on its own website. LawDB has not verified these comments.' + (q[0].url ? ' <a href="' + esc(q[0].url) + '" target="_blank" rel="noopener nofollow">Read more on the firm’s website</a>' : '') + '</p>';
+  }
   function reviewsPane(f){
     var pct = Math.max(0, Math.min(100, (f.rating || 0) / 5 * 100));
-    return '<div class="gm-rv"><div class="gm-rv-big"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><small>' + f.count + ' Google review' + (f.count === 1 ? '' : 's') + '</small></div>' +
-      '<p class="gm-muted">The rating and the number of reviews are from Google.</p>' +
-      (f.mapsUrl ? '<a class="gm-act" href="' + esc(f.mapsUrl) + '" target="_blank" rel="noopener">Read the reviews on Google</a>' : '') + '</div>';
+    var top = rated(f)
+      ? '<div class="gm-rv-big"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><small>' + f.count + ' Google review' + (f.count === 1 ? '' : 's') + '</small></div>' +
+        '<p class="gm-muted">The rating and the number of reviews are from Google.</p>'
+      : '<div class="gm-rv-none"><b>No reviews yet</b><small>This firm has no Google rating to show yet.</small></div>';
+    return '<div class="gm-rv">' + top +
+      (f.mapsUrl ? '<a class="gm-act" href="' + esc(f.mapsUrl) + '" target="_blank" rel="noopener">' + (rated(f) ? 'Read the reviews on Google' : 'Look for reviews on Google') + '</a>' : '') +
+      quotesHtml(f) + '</div>';
   }
   function detailHtml(f){
     var prof = ROOT + (f.handle || f.slug), lw = !!(f.fl && f.fl.length);
@@ -422,7 +446,7 @@
   function props(f, i){
     var prio = (f.featured ? 0 : 10) - (f.rating || 0) - Math.min(f.count || 0, 500) / 1000;
     return { idx: i, name: f.name, featured: f.featured ? 1 : 0, prio: prio,
-      sub: '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' + firmArea(f) };
+      sub: (rated(f) ? '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' : '') + firmArea(f) };
   }
   function fc(list){ return { type: 'FeatureCollection', features: list }; }
   function pt(f, p){ return { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: p }; }

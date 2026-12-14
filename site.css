@@ -546,13 +546,24 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 }
 body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
 
-/* phone: a bar that keeps Call and Request a consultation in reach, as on lawdb.ai (above the member tab bar when signed in) */
+/* phone: a bar that keeps Call and Request a consultation in reach, as on lawdb.ai (above the member tab bar when signed in). It starts with the round picture of the firm (its logo) or of the
+   lawyer on a lawyer's page, and, with JavaScript, it slides up only once the visitor has scrolled past the top of the profile, like bestlawyers.com (14 December 2026). */
 .pf-sticky{ display:none; }
 @media (max-width:719px){
   .pf-sticky{ display:flex; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:400; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); background:rgba(255,255,255,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #ece6d3; }
   .pf-sticky a{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:14px; font:700 15px 'Inter',system-ui,sans-serif; text-decoration:none; }
-  .pf-sticky .sk-call{ flex:0 0 38%; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
-  .pf-sticky .sk-msg{ background:linear-gradient(180deg,#e2bd6a,#c9a050); color:#2a2a2a; box-shadow:0 10px 22px -12px rgba(201,160,80,.9); }
+  .pf-sticky{ align-items:center; }
+  .pf-sticky a.sk-av{ flex:none; position:relative; overflow:hidden; width:46px; height:46px; padding:0; border-radius:50%; border:1.5px solid #e6d4a4; background:#fff; color:#c9a050; font:600 17px/1 'Source Serif 4',Georgia,serif; }
+  .pf-sticky a.sk-av b{ font:inherit; letter-spacing:.02em; }
+  .pf-sticky a.sk-av img{ position:absolute; inset:0; width:100%; height:100%; padding:5px; box-sizing:border-box; object-fit:contain; background:#fff; }
+  .pf-sticky a.sk-av-full img{ padding:0; object-fit:cover; background:transparent; }
+  .pf-sticky a.sk-av-photo img{ padding:0; object-fit:cover; }
+  .pf-sticky .sk-call{ flex:0 0 auto; padding:0 18px; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
+  .pf-sticky .sk-msg{ background:#c9a050; color:#2a2a2a; }
+  .pf-sticky.sk-js{ transform:translateY(115%); visibility:hidden; transition:transform .25s ease, visibility 0s linear .25s; }
+  .pf-sticky.sk-js.sk-on{ transform:none; visibility:visible; transition:transform .25s ease; }
+  @media (prefers-reduced-motion:reduce){ .pf-sticky.sk-js, .pf-sticky.sk-js.sk-on{ transition:none; } }
+  @media (max-width:380px){ .pf-sticky a{ font-size:14px; } .pf-sticky .sk-call{ padding:0 12px; } }
   .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   body.pg-msp .wrap.pf-wrap{ padding-bottom:96px; }
 }

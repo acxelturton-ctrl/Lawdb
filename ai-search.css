@@ -111,6 +111,10 @@ html.aic-lock .to-top{ opacity:0 !important; pointer-events:none !important; }
   body.pg-firm .aic-launch{ bottom:calc(86px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm .aic-nudge{ bottom:calc(95px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm.aic-ready .to-top{ bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
+  /* the bar only comes up once the visitor has scrolled past the top of the profile: until then these sit low (only when the page's script says the bar is hidden) */
+  body.pg-firm.sk-bar-js:not(.sk-bar-on) .aic-launch{ bottom:calc(18px + env(safe-area-inset-bottom,0px)); }
+  body.pg-firm.sk-bar-js:not(.sk-bar-on) .aic-nudge{ bottom:calc(28px + env(safe-area-inset-bottom,0px)); }
+  body.pg-firm.sk-bar-js:not(.sk-bar-on).aic-ready .to-top{ bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
 }
 
 /* The home page's sign-in sheet sits along the bottom of a phone: the AI button, its nudge and the scroll-to-top button stack above it instead of covering its Sign in button. */

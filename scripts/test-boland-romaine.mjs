@@ -126,5 +126,33 @@ for (const f of ['tim-boland', 'darcy-romaine']) {
   ok(!!rated && /4\.9/.test(rated) && /40/.test(rated) && !/No reviews yet/.test(rated), 'the profile shows 4.9 from 40 Google reviews and no longer says "No reviews yet"');
 }
 
+// ---- the tags in the firm's description (migration 0065), run against a real SQLite table
+{
+  const tsql = readFileSync('migrations/0065_boland_romaine_tags.sql', 'utf8');
+  const about = "Boland Romaine LLP is an Ontario personal injury law firm representing injured individuals and their families across Toronto.\n\nThe firm's lawyers, including Tim Boland, Darcy Romaine and Michael Connolly, have experience representing individuals in complex personal injury litigation before Ontario courts.\n\nThe firm serves individuals seeking personal injury lawyers in Toronto, Aurora and other Ontario communities.";
+  const mkA = () => { const d = new DatabaseSync(':memory:'); d.exec('CREATE TABLE firms (slug TEXT PRIMARY KEY, status TEXT, about TEXT, data TEXT, updated_at TEXT)'); return d; };
+  const putA = (d, slug, status, a) => d.prepare('INSERT INTO firms VALUES (?,?,?,?,?)').run(slug, status, a, '{}', '2026-12-14');
+  const aboutOf = (d, slug = SLUG) => d.prepare('SELECT about FROM firms WHERE slug = ?').get(slug).about;
+  const d1 = mkA(); putA(d1, SLUG, 'live', about); putA(d1, 'other-firm', 'live', about); putA(d1, 'pending', 'pending', about);
+  d1.exec(tsql);
+  const a1 = aboutOf(d1);
+  ok(a1 === about.replace('Tim Boland, Darcy Romaine', '@tim-boland, @darcy-romaine'), 'the migration turns the two names into tags and changes nothing else in the description');
+  ok(/Michael Connolly/.test(a1) && !/@michael/.test(a1), 'Michael Connolly, who has no page, stays as the firm wrote him');
+  ok(aboutOf(d1, 'other-firm') === about && aboutOf(d1, 'pending') === about, 'no other firm, and no firm that is not live, is touched');
+  d1.exec(tsql); ok(aboutOf(d1) === a1, 'run again it changes nothing');
+  const d2 = mkA(); putA(d2, SLUG, 'live', 'A different description the firm wrote itself.'); d2.exec(tsql);
+  ok(aboutOf(d2) === "A different description the firm wrote itself.\n\nMeet the firm's partners: @tim-boland and @darcy-romaine.", 'where the firm\'s text no longer names them, one plain line with both tags is added at the end');
+  d2.exec(tsql); ok((aboutOf(d2).match(/@tim-boland/g) || []).length === 1, 'run again it does not add the line twice');
+  const d3 = mkA(); putA(d3, SLUG, 'live', ''); d3.exec(tsql); ok(aboutOf(d3) === '', 'a firm with no description is left without one');
+  const d4 = mkA(); d4.exec(tsql); ok(d4.prepare('SELECT COUNT(*) AS n FROM firms').get().n === 0, 'where the firm is not there it does nothing');
+  // what the profile shows: both names are links to their pages, Michael Connolly is plain text, and the stored text keeps the tags
+  const dbT = mk(); put(dbT, SLUG, 'live', firm); dbT.exec(sql);
+  const recT = get(dbT, SLUG);
+  const html = renderFirmPage({ firm: { ...recT, about: a1 }, view: { lawyerAddr: addr } });
+  ok(!!html && /<a href="\/timboland">Tim Boland<\/a>/.test(html) && /<a href="\/darcyromaine">Darcy Romaine<\/a>/.test(html), 'the profile shows Tim Boland and Darcy Romaine as links to their own pages');
+  ok(/including <a href="\/timboland">Tim Boland<\/a>, <a href="\/darcyromaine">Darcy Romaine<\/a> and Michael Connolly,/.test(html || ''), 'the sentence reads as the firm wrote it, with Michael Connolly as plain text');
+  ok(!/@tim-boland|@darcy-romaine/.test(html || ''), 'no stray tag text shows on the page');
+}
+
 if (bad) { console.error(`${bad} Boland Romaine check(s) failed`); process.exit(1); }
 console.log('Boland Romaine checks passed');

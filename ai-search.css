@@ -75,14 +75,20 @@
 @keyframes aicPulse{ 0%{ box-shadow:0 0 0 0 rgba(226,189,106,.65); } 100%{ box-shadow:0 0 0 18px rgba(226,189,106,0); } }
 @media (prefers-reduced-motion:reduce){ .aic-launch::after{ animation:none; } .aic-launch{ transition:none; } }
 @media (max-width:640px){ .aic-launch{ width:56px; height:56px; } .aic-launch svg{ width:26px; height:26px; } }
+/* on a phone the button is tucked away off the right edge, and slides out for ten seconds about once a minute (ai-search.js, the peek block); with reduced motion it just appears and goes */
+@media (max-width:719px){
+  .aic-launch{ transition:transform .35s ease, opacity .3s ease, box-shadow .2s; }
+  .aic-launch.away{ transform:translateX(calc(100% + 28px)); opacity:0; pointer-events:none; }
+  .aic-launch::after{ animation:none; }
+  .aic-launch.pop::after{ animation:aicPulse 2s ease-out .35s 2; }
+  @media (prefers-reduced-motion:reduce){ .aic-launch{ transition:none; } .aic-launch.pop::after{ animation:none; } }
+}
 /* the Find map's firm sheet, pulled up, has its own Call / Directions / Request consultation bar along the bottom: the round AI button and its hint step aside */
 body.gm-full .aic-launch, body.gm-full .aic-nudge{ opacity:0; pointer-events:none; }
 body.gm-has-sel .aic-nudge{ display:none; }
-/* keep clear of the other things that live at the bottom of a phone screen */
-body.aic-ready .to-top{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
 .aic-nudge{ position:fixed; right:calc(18px + 60px + 10px); bottom:calc(28px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:min(240px,calc(100vw - 110px)); background:#fff; border:1px solid #e6d4a4; border-radius:16px 6px 16px 16px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; transition:opacity .4s ease,transform .4s ease; }
 .aic-nudge.out{ opacity:0; transform:translateY(6px); pointer-events:none; }
-/* the hint sits BESIDE the round button (to its left), so it can never land on the button or on the scroll-to-top arrow above it */
+/* the hint sits BESIDE the round button (to its left), so it can never land on the button */
 @media (max-width:640px){ .aic-nudge{ right:calc(18px + 56px + 10px); bottom:calc(27px + env(safe-area-inset-bottom,0px)); } }
 .aic-nudge button{ flex:none; width:24px; height:24px; border:0; border-radius:50%; background:rgba(42,42,42,.08); color:#2a2a2a; font:400 16px/1 Inter,sans-serif; cursor:pointer; }
 
@@ -96,7 +102,6 @@ body.aic-ready .to-top{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
   .aic-panel .aic.aic-float{ border-radius:0; border:0; }
   html.aic-lock{ overflow:hidden; }
 }
-html.aic-lock .to-top{ opacity:0 !important; pointer-events:none !important; }
 
 /* language button, perk labels on the firm cards */
 .aic-lang{ flex:none; margin-left:auto; border:1px solid #e6d4a4; background:#fff; color:#2a2a2a; border-radius:999px; padding:6px 11px; font:700 12px Inter,sans-serif; letter-spacing:.06em; cursor:pointer; }
@@ -110,13 +115,7 @@ html.aic-lock .to-top{ opacity:0 !important; pointer-events:none !important; }
 @media (max-width:719px){
   body.pg-firm .aic-launch{ bottom:calc(86px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm .aic-nudge{ bottom:calc(95px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm.aic-ready .to-top{ bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
   /* the bar only comes up once the visitor has scrolled past the top of the profile: until then these sit low (only when the page's script says the bar is hidden) */
   body.pg-firm.sk-bar-js:not(.sk-bar-on) .aic-launch{ bottom:calc(18px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm.sk-bar-js:not(.sk-bar-on) .aic-nudge{ bottom:calc(28px + env(safe-area-inset-bottom,0px)); }
-  body.pg-firm.sk-bar-js:not(.sk-bar-on).aic-ready .to-top{ bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
-}
-
-/* The home page's sign-in sheet sits along the bottom of a phone: the AI button, its nudge and the scroll-to-top button stack above it instead of covering its Sign in button. */
-@media (max-width:760px){
 }

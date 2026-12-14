@@ -79,7 +79,7 @@ ok(page(firm).split('<script>(function(){var b=document.querySelector(\'.pf-stic
 ok(/\.pf-sticky\.sk-js\{ transform:translateY\(115%\); visibility:hidden;/.test(css) && /\.pf-sticky\.sk-js\.sk-on\{ transform:none; visibility:visible;/.test(css), 'the bar is hidden below the screen until it is switched on');
 ok(/\.pf-sticky a\.sk-av\{[^}]*border-radius:50%/.test(css) && /\.pf-sticky a\.sk-av-photo img\{ padding:0; object-fit:cover; \}/.test(css), 'the picture is a circle, and a face fills it');
 ok(!/pf-sticky \.sk-msg\{[^}]*gradient/.test(css), 'the Request button is plain gold (no gradient)');
-ok(/body\.pg-firm\.sk-bar-js:not\(\.sk-bar-on\) \.aic-launch\{ bottom:calc\(18px/.test(ai) && /ai-search\.css\?v=3/.test(sitejs), 'the round AI button stays low until the bar is up (and only when the page\'s script says the bar is hidden)');
+ok(/body\.pg-firm\.sk-bar-js:not\(\.sk-bar-on\) \.aic-launch\{ bottom:calc\(18px/.test(ai) && /ai-search\.css\?v=4/.test(sitejs), 'the round AI button stays low until the bar is up (and only when the page\'s script says the bar is hidden)');
 
 if (bad) { console.error(`${bad} sticky bar check(s) failed`); process.exit(1); }
 console.log('sticky bar checks passed');

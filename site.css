@@ -413,6 +413,11 @@ body.pg-msp .pf-card .li-cover,body.pg-msp .pf-card .li-cover.gen{ aspect-ratio:
 body.pg-msp .pf-card .li-body{ position:relative; padding:0 18px 20px; }
 body.pg-msp .pf-card .li-logo{ width:104px; height:104px; margin-top:-66px; border-radius:24px; border:0; background:#fff; box-shadow:0 14px 30px -12px rgba(42,42,42,.45),0 0 0 3px #c9a050; }
 body.pg-msp .pf-card .li-logo img{ padding:10px; }
+/* on a phone the logo on a profile card is small (the owner, 14 December 2026: "nice and small"): 68px instead of 104px, overlapping the cover by about half */
+@media (max-width:719px){
+  body.pg-msp .pf-card .li-logo{ width:68px; height:68px; margin-top:-38px; border-radius:18px; box-shadow:0 8px 18px -10px rgba(42,42,42,.4),0 0 0 2px #c9a050; }
+  body.pg-msp .pf-card .li-logo img{ padding:7px; }
+}
 body.pg-msp .pf-card .li-name{ font:700 clamp(28px,5.4vw,40px)/1.1 'Source Serif 4',Georgia,serif; letter-spacing:-.01em; margin:16px 0 4px; color:#2a2a2a; }
 body.pg-msp .pf-card .li-name svg{ vertical-align:-3px; }
 body.pg-msp .pf-handle{ margin:0 0 10px; font:600 12.5px/1.3 'Inter',system-ui,sans-serif; letter-spacing:.04em; color:#8c8c8c; }

@@ -11,7 +11,7 @@ import { searchSummary, runSearchConsole, inspectUrl, gscKey } from '../lib/gsc.
 import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, markVerified, removeVerification, pendingRequests } from '../lib/verification.js';
 import { ownerEmails } from '../lib/stripe.js';
-import { renameFirmSlug } from '../lib/firm-slug.js';
+import { renameFirmSlug, resolveListing } from '../lib/firm-slug.js';
 import { mergeFirms, sameNameListings, mergeSameName } from '../lib/firm-merge.js';
 import { listMultiLocation, mergeGroupOf, mergeAllSure } from '../lib/multi-location.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
@@ -136,12 +136,15 @@ export async function listFirms({ request, env, url }) {
 
 export async function getFirm({ request, env, params }) {
   await requireAdmin(env, request);
-  const row = await env.DB.prepare('SELECT rowid AS id, handle, data, hours, about, status, updated_at, enquiry_email FROM firms WHERE slug = ?').bind(params.slug).first();
+  const load = (s) => env.DB.prepare('SELECT rowid AS id, handle, data, hours, about, status, updated_at, enquiry_email FROM firms WHERE slug = ?').bind(s).first();
+  let slug = params.slug, row = await load(slug);
+  // the merge control looks a listing up by the username people see (@forumlawllp) as well as by page id; the answer carries the real page id
+  if (!row) { const ref = await resolveListing(env, params.slug).catch(() => null); if (ref) { slug = ref.slug; row = await load(slug); } }
   if (!row) throw new HttpError(404, 'Firm not found');
   const firm = { ...JSON.parse(row.data), about: row.about || '' };
-  const verified = (await getVerification(env, params.slug))?.status === 'verified';
-  const location = await mainOf(env, params.slug), locations = location ? [] : await locationsOf(env, params.slug); // office pages of a firm: which firm this page belongs to, or which pages belong to it
-  return reply({ id: row.id, slug: params.slug, handle: row.handle || '', status: row.status, firm, location, locations, hours: row.hours ? JSON.parse(row.hours) : null, updatedAt: row.updated_at, enquiryEmail: row.enquiry_email || '', strength: profileStrength(firm, { about: row.about, hours: row.hours, verified }) });
+  const verified = (await getVerification(env, slug))?.status === 'verified';
+  const location = await mainOf(env, slug), locations = location ? [] : await locationsOf(env, slug); // office pages of a firm: which firm this page belongs to, or which pages belong to it
+  return reply({ id: row.id, slug, handle: row.handle || '', status: row.status, firm, location, locations, hours: row.hours ? JSON.parse(row.hours) : null, updatedAt: row.updated_at, enquiryEmail: row.enquiry_email || '', strength: profileStrength(firm, { about: row.about, hours: row.hours, verified }) });
 }
 
 // Any firm's analytics, whatever its plan (the same report the firm sees), plus its free-month record.

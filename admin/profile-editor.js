@@ -293,7 +293,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
 
   // ---- merge a duplicate (admin only): keeps the OTHER listing, gives it this listing's owners and numbers, deletes this one and redirects its address
   function mergeControl() {
-    const input = h('input', { type: 'text', maxlength: 80, autocomplete: 'off', spellcheck: 'false', placeholder: 'preszler-injury-lawyers', 'aria-label': 'Address of the listing to keep' });
+    const input = h('input', { type: 'text', maxlength: 80, autocomplete: 'off', spellcheck: 'false', placeholder: '@username', 'aria-label': 'Username of the listing to keep' });
     const look = h('button', { type: 'button' }, 'Look up');
     const go = h('button', { type: 'button', class: 'danger', hidden: true }, 'Merge and delete this listing');
     const msg = h('div', { class: 'ed-out' });
@@ -301,21 +301,23 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     let keep = null;
     input.addEventListener('input', () => { keep = null; go.hidden = true; go.textContent = 'Merge and delete this listing'; msg.replaceChildren(); });
     look.addEventListener('click', async () => {
-      const into = input.value.trim().toLowerCase();
+      // what was typed may be a username (@forumlawllp), the address people see (lawdb.ca/forumlawllp) or the old page id; the server answers with the real page id
+      const into = input.value.trim().toLowerCase().replace(/[?#].*$/, '').replace(/^@/, '').replace(/^(?:https?:\/\/)?(?:www\.)?lawdb\.ca\/(?:firms?\/)?/, '').split('/')[0];
       go.hidden = true; msg.replaceChildren();
-      if (!into || into === slug) { msg.replaceChildren(note('msg-err', 'Type the address of the other listing, the one to keep.')); return; }
+      if (!into || into === slug || into === handle) { msg.replaceChildren(note('msg-err', 'Type the username of the other listing, the one to keep.')); return; }
       try {
         const r = await api('GET', `/api/admin/firms/${encodeURIComponent(into)}`);
-        keep = into;
-        msg.replaceChildren(h('p', { class: 'ed-hint' }, 'Keep: ', h('b', null, r.firm.name || into), ` (${[r.firm.city, r.firm.province].filter(Boolean).join(', ')}, ${r.status}). `,
+        if (r.slug === slug) { msg.replaceChildren(note('msg-err', 'That is this listing. Type the username of the other one, the one to keep.')); return; }
+        keep = r.slug;
+        msg.replaceChildren(h('p', { class: 'ed-hint' }, 'Keep: ', h('b', null, r.firm.name || into), ` (@${r.handle || r.slug}, ${[r.firm.city, r.firm.province].filter(Boolean).join(', ')}, ${r.status}). `,
           h('b', null, '@' + handle), ' will be deleted. Its owners, enquiries, followers, ratings, blog feed and numbers move to the kept listing, and ',
           h('b', null, `lawdb.ca/${handle}`), ' redirects there for good. This cannot be undone.'));
         go.hidden = false;
-      } catch (err) { msg.replaceChildren(note('msg-err', err.status === 404 ? `There is no listing with the page id "${into}".` : err.message)); }
+      } catch (err) { msg.replaceChildren(note('msg-err', err.status === 404 ? `There is no listing with the username or page id "${into}".` : err.message)); }
     });
     go.addEventListener('click', async () => {
       if (!keep) return;
-      if (go.dataset.sure !== keep) { go.dataset.sure = keep; go.textContent = 'Click again to confirm: delete @' + slug; return; }
+      if (go.dataset.sure !== keep) { go.dataset.sure = keep; go.textContent = 'Click again to confirm: delete @' + (handle || slug); return; }
       go.disabled = true;
       try {
         await api('POST', `/api/admin/firms/${slug}/merge`, { into: keep, asOffice: asOffice.checked });
@@ -324,8 +326,8 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
       } catch (err) { msg.replaceChildren(note('msg-err', err.message)); go.disabled = false; go.textContent = 'Merge and delete this listing'; delete go.dataset.sure; }
     });
     return h('details', { class: 'ed-addr' }, h('summary', null, 'Merge into another listing (duplicate)'),
-      h('p', { class: 'ed-hint' }, 'Use this when the same firm is listed twice. Enter the address of the listing to KEEP; this one is removed.'),
-      h('div', { class: 'row' }, h('span', { class: 'ed-prefix' }, 'Page id'), input, look),
+      h('p', { class: 'ed-hint' }, 'Use this when the same firm is listed twice. Enter the username of the listing to KEEP (for example @forumlawllp); this one is removed.'),
+      h('div', { class: 'row' }, h('span', { class: 'ed-prefix' }, 'Username'), input, look),
       h('label', { class: 'check' }, asOffice, ' This is the same firm in another city: keep its address, phone and website as an office of the profile to keep'),
       msg, h('div', { class: 'row' }, go));
   }
@@ -351,7 +353,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
         });
         inner.replaceChildren(
           h('p', { class: 'ed-hint' }, 'One company should have one profile. These listings have exactly this name, so they are probably other offices of this firm:'),
-          h('ul', null, listings.map((l) => h('li', null, h('a', { href: '#firms/edit/' + l.slug }, `${l.city}, ${l.province}`), ` (@${l.slug}, ${l.status})`))),
+          h('ul', null, listings.map((l) => h('li', null, h('a', { href: '#firms/edit/' + l.slug }, `${l.city}, ${l.province}`), ` (@${l.handle || l.slug}, ${l.status})`))),
           h('p', { class: 'ed-hint' }, 'Each one\'s address, phone and website are added to the Offices of this profile; its owners, enquiries and numbers move here; its pictures are deleted; and its address redirects here for good. This cannot be undone.'),
           h('div', { class: 'row' }, go), msg);
       } catch (err) { inner.replaceChildren(note('msg-err', err.message)); }

@@ -165,6 +165,8 @@ textarea.tall { min-height: 150px; }
 .two .card { margin-bottom: 0; }
 .traffic h2 { font-size: 18px; margin: 20px 0 10px; }
 .traffic .card h2 { font-size: 16px; margin: 0 0 4px; }
+.traffic .row + .card { margin-top: 14px; } /* the range buttons wrap on a phone, so the card under them must not touch them */
+.tx-export .row { gap: 8px; flex-wrap: wrap; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: break-word; vertical-align: top; }

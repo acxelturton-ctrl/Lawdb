@@ -24,6 +24,33 @@ export function cleanSlug(v) {
   return s;
 }
 
+// A listing as an admin types it: its username (@forumlawllp, or forumlawllp), the address people see (lawdb.ca/forumlawllp), or its page id, the old internal address
+// (forum-law-llp-edmonton, or lawdb.ca/firms/forum-law-llp-edmonton). `username` is true when what was typed says it is a username (an @ or a lawdb.ca address).
+export function listingText(raw) {
+  let s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  s = s.replace(/[?#].*$/, '');
+  let username = s.startsWith('@');
+  s = s.replace(/^@/, '');
+  const u = /^(?:https?:\/\/)?(?:www\.)?lawdb\.ca(?:\/(.*))?$/.exec(s);
+  if (u) { s = u[1] || ''; username = true; }
+  const parts = s.split('/').filter(Boolean);
+  if (parts[0] === 'firms' && parts[1]) return { text: parts[1], username: false };
+  if (parts[0] === 'firm' && parts[1]) return { text: parts[1], username: true };
+  return { text: parts[0] || '', username };
+}
+
+// The listing a typed username or page id points at: { slug, handle }, or null when there is none. A username is looked for as a username first and a page id second; anything
+// else the other way round. A word that is neither (spaces, capitals gone wrong, too short) is refused with 422, as a bad address always was.
+export async function resolveListing(env, raw) {
+  const { text, username } = listingText(raw);
+  if (!text) throw new HttpError(422, 'Type the username (for example @forumlawllp) or the page id of the listing.');
+  const id = cleanSlug(text);
+  const bySlug = () => env.DB.prepare('SELECT slug, handle FROM firms WHERE slug = ?').bind(id).first();
+  const byHandle = () => env.DB.prepare('SELECT slug, handle FROM firms WHERE handle = ?').bind(id).first();
+  const r = username ? (await byHandle()) || (await bySlug()) : (await bySlug()) || (await byHandle());
+  return r ? { slug: r.slug, handle: r.handle || '' } : null;
+}
+
 // Where an old address now lives (only when that firm is still listed), or null.
 export async function redirectTarget(env, oldSlug) {
   const r = await env.DB.prepare('SELECT r.new_slug AS slug FROM firm_redirects r JOIN firms f ON f.slug = r.new_slug WHERE r.old_slug = ?').bind(oldSlug).first();

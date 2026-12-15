@@ -144,22 +144,27 @@ export async function prune(env) {
 // ---- the owner's report
 const top = (rows, key = 'k1') => rows.map((r) => ({ label: r[key], n: r.n }));
 
-export async function trafficReport(env, days) {
+// `wide` is for the CSV export: longer top lists, so a 90-day file holds more than the on-screen top 15.
+const TOP = { pv: 15, entry: 15, ref: 12, dev: 3, geo: 12, utm: 10, search: 20, town: 20, noparse: 20, loc: 6, evf: 15, firms: 15 };
+const TOP_WIDE = { pv: 100, entry: 50, ref: 50, dev: 10, geo: 60, utm: 50, search: 100, town: 100, noparse: 100, loc: 20, evf: 50, firms: 50 };
+
+export async function trafficReport(env, days, { wide = false } = {}) {
+  const L = wide ? TOP_WIDE : TOP;
   const to = torontoDay();
   const from = torontoDay(new Date(Date.now() - (days - 1) * 86400000));
   const sum = (kind, limit, extra = '') => env.DB.prepare(`SELECT k1, k2, SUM(n) AS n FROM stats_daily WHERE kind = ? AND day >= ? ${extra} GROUP BY k1, k2 ORDER BY n DESC, k1 LIMIT ${limit}`).bind(kind, from);
   const [series, totals, pages, entries, refs, devices, geo, utm, events, eventFirms, searches, towns, noparse, firmPages, first, visits60, coverage, location] = await env.DB.batch([
-    env.DB.prepare("SELECT day, kind, SUM(n) AS n FROM stats_daily WHERE kind IN ('pv', 'visit') AND day >= ? GROUP BY day, kind ORDER BY day").bind(from),
+    env.DB.prepare("SELECT day, kind, SUM(n) AS n FROM stats_daily WHERE kind IN ('pv', 'visit', 'search', 'ev') AND day >= ? GROUP BY day, kind ORDER BY day").bind(from),
     env.DB.prepare("SELECT kind, SUM(n) AS n FROM stats_daily WHERE kind IN ('pv', 'visit', 'search', 'ev') AND day >= ? GROUP BY kind").bind(from),
-    sum('pv', 15), sum('entry', 15), sum('ref', 12), sum('dev', 3), sum('geo', 12), sum('utm', 10),
+    sum('pv', L.pv), sum('entry', L.entry), sum('ref', L.ref), sum('dev', L.dev), sum('geo', L.geo), sum('utm', L.utm),
     env.DB.prepare('SELECT k1, SUM(n) AS n FROM stats_daily WHERE kind = ? AND day >= ? GROUP BY k1 ORDER BY n DESC').bind('ev', from),
-    env.DB.prepare("SELECT k2 AS k1, k1 AS k2, SUM(n) AS n FROM stats_daily WHERE kind = 'ev' AND k1 IN ('call', 'website', 'directions', 'book', 'book-locked') AND day >= ? GROUP BY k2, k1 ORDER BY n DESC LIMIT 15").bind(from),
-    sum('search', 20), sum('town', 20), sum('noparse', 20),
-    env.DB.prepare("SELECT s.k1 AS k1, SUM(s.n) AS n FROM stats_daily s WHERE s.kind = 'pv' AND s.day >= ? AND (s.k1 LIKE '/firms/%' OR EXISTS (SELECT 1 FROM firms f WHERE '/' || f.handle = s.k1)) GROUP BY s.k1 ORDER BY n DESC LIMIT 15").bind(from),
+    env.DB.prepare("SELECT k2 AS k1, k1 AS k2, SUM(n) AS n FROM stats_daily WHERE kind = 'ev' AND k1 IN ('call', 'website', 'directions', 'book', 'book-locked') AND day >= ? GROUP BY k2, k1 ORDER BY n DESC LIMIT " + L.evf).bind(from),
+    sum('search', L.search), sum('town', L.town), sum('noparse', L.noparse),
+    env.DB.prepare("SELECT s.k1 AS k1, SUM(s.n) AS n FROM stats_daily s WHERE s.kind = 'pv' AND s.day >= ? AND (s.k1 LIKE '/firms/%' OR EXISTS (SELECT 1 FROM firms f WHERE '/' || f.handle = s.k1)) GROUP BY s.k1 ORDER BY n DESC LIMIT " + L.firms).bind(from),
     env.DB.prepare('SELECT MIN(day) AS d FROM stats_daily'),
     env.DB.prepare("SELECT day, SUM(n) AS n FROM stats_daily WHERE kind = 'visit' AND day >= ? GROUP BY day ORDER BY day").bind(torontoDay(new Date(Date.now() - 59 * 86400000))),
     env.DB.prepare("SELECT province, COUNT(*) AS firms FROM firms WHERE status = 'live' GROUP BY province ORDER BY firms DESC"),
-    sum('loc', 6),
+    sum('loc', L.loc),
   ]);
 
   const byDay = new Map();
@@ -167,7 +172,7 @@ export async function trafficReport(env, days) {
   const days_ = [];
   for (let i = days - 1; i >= 0; i--) {
     const d = torontoDay(new Date(Date.now() - i * 86400000));
-    days_.push({ day: d, visits: byDay.get(d)?.visit || 0, pageViews: byDay.get(d)?.pv || 0 });
+    days_.push({ day: d, visits: byDay.get(d)?.visit || 0, pageViews: byDay.get(d)?.pv || 0, searches: byDay.get(d)?.search || 0, clicks: byDay.get(d)?.ev || 0 });
   }
   const total = Object.fromEntries(totals.results.map((r) => [r.kind, r.n]));
 
@@ -203,4 +208,44 @@ export async function trafficReport(env, days) {
   report.forecast = forecast(series60);
   report.tips = growthTips(report, report.coverage);
   return report;
+}
+
+// ---------------------------------------------------------------- the Traffic tab as one spreadsheet file (the owner, 15 December 2026: "a CSV that I could send to ChatGPT so they could read my traffic for the past 90 days")
+// One tidy table, five columns (section, name, detail, metric, value), so a person or a chat assistant can read it without knowing the layout: every row is one number, and `section`
+// says which list of the Traffic tab it came from. Only the counts the tab already shows (no cookies, no IP addresses, no visitor ids), with longer top lists than the screen has.
+// A spreadsheet opens "=cmd..." cells as formulas; the labels go through the same guard as the other exports.
+const cell = (v) => { let s = v == null ? '' : String(v); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+const placeText = (k) => (!k ? '(no place given)' : k === 'near-me' ? 'Near me' : String(k).replace('|', ', '));
+const kaseText = (k) => k || '(any kind of lawyer)';
+
+export function trafficCsv(r, { generatedAt = new Date().toISOString() } = {}) {
+  const rows = [];
+  const add = (section, name, detail, metric, value) => rows.push([section, name, detail, metric, value]);
+  const note = (name, value) => add('about', name, '', 'note', value);
+  note('site', 'lawdb.ca, a directory of Canadian law firms');
+  note('period', `${r.from} to ${r.to} (${r.days} days, Toronto time; the last day is still counting, so it is lower than a full day)`);
+  note('counting_since', r.since || 'nothing counted yet');
+  note('generated_at', generatedAt);
+  note('visits', 'One per visit to the site. No cookies, IP addresses or visitor ids are kept, so a returning person is not recognised. Robots and visitors who send Do Not Track are left out, and so are the owner\'s own devices once they are set not to count.');
+  note('page_views', 'Every page opened, including several in one visit.');
+  note('searches', 'Searches made in the Find box (kind of lawyer and place).');
+  note('clicks', 'Clicks that matter: calls, website visits, directions, bookings, follows and the buttons that sell Featured.');
+  note('sections', 'totals, daily, top_pages, first_page, referrers, devices, location_country_region, campaigns, searches, towns_without_a_page, searches_matched_nothing, click_types, firm_pages, firm_clicks, province_coverage, location_answers');
+  for (const [name, value] of [['visits', r.totals.visits], ['page_views', r.totals.pageViews], ['searches', r.totals.searches], ['clicks', r.totals.clicks]]) add('totals', name, '', name, value);
+  for (const d of r.series) for (const [metric, value] of [['visits', d.visits], ['page_views', d.pageViews], ['searches', d.searches ?? 0], ['clicks', d.clicks ?? 0]]) add('daily', d.day, '', metric, value);
+  for (const x of r.pages) add('top_pages', x.label, '', 'page_views', x.n);
+  for (const x of r.entries) add('first_page', x.label, '', 'visits', x.n);
+  for (const x of r.refs) add('referrers', x.label, '', 'visits', x.n);
+  for (const x of r.devices) add('devices', x.label, '', 'visits', x.n);
+  for (const x of r.geo) add('location_country_region', x.label, '', 'visits', x.n);
+  for (const x of r.utm) add('campaigns', x.label, '', 'visits', x.n);
+  for (const x of r.searches) add('searches', kaseText(x.kase), placeText(x.place), 'searches', x.n);
+  for (const x of r.towns) add('towns_without_a_page', x.label, kaseText(x.kase), 'searches', x.n);
+  for (const x of r.noparse) add('searches_matched_nothing', x.label, '', 'searches', x.n);
+  for (const x of r.events) add('click_types', x.label, '', 'clicks', x.n);
+  for (const x of r.firms) add('firm_pages', x.label, x.path, 'page_views', x.n);
+  for (const x of r.eventFirms) add('firm_clicks', x.label, x.kind, 'clicks', x.n);
+  for (const x of r.coverage) add('province_coverage', x.province, '', 'firms_listed', x.firms);
+  for (const x of r.location) add('location_answers', x.label, '', 'answers', x.n);
+  return '\ufeff' + [['section', 'name', 'detail', 'metric', 'value'], ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }

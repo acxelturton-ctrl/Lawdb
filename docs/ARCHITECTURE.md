@@ -235,6 +235,12 @@ Workers Paid plan ($5/month) raises it to 10 million a month. Plain static pages
 - Mondays (every night when `DEV_ECHO_LINK=1`), the nightly job emails each approved owner whose firm had enquiries in the last 7 days a summary (`sendLeadDigests`; `firm_members.digest_at` stops repeats). Featured and Basic get different wording.
 - Enquiry details, including notes, are blanked after 12 months by the nightly housekeeping. Migration `0023_lead_inbox.sql`.
 
+## Traffic tab as a CSV (15 December 2026)
+
+- **What it is** (`trafficCsv` in `src/lib/stats.js`, `GET /api/admin/traffic.csv?days=90`, admin only, `stats.adminCsv` in `src/routes/stats.js`, the "Send this to ChatGPT or a spreadsheet" card on the admin Traffic tab, `scripts/test-traffic-csv.mjs`; the owner: *\"a CSV that I could send to my ChatGPT so they could read my traffic for the past 90 days\"*): the counts the Traffic tab already shows, as one tidy file of five columns (`section, name, detail, metric, value`), one number per row, with notes at the top that explain each number (the period, counting since, what a visit is). Sections: totals, daily (visits, page views, searches and clicks for every day), top pages, first page, referrers, devices, country and province, campaigns, searches, towns without a page, searches that matched nothing, click types, firm pages, clicks on firms' buttons, firms listed per province, location answers.
+- **Longer lists than the screen:** the export runs `trafficReport(env, days, { wide: true })` (top 100 pages, 50 referrers, 100 searches...), the screen keeps its top 15. The daily series now also carries `searches` and `clicks` for each day.
+- **Safe to hand to anyone:** only the counts (no cookies, IP addresses or visitor ids are kept at all). Labels go through the same formula guard as the other exports. The card has **Download 90 days (CSV)** and **Copy as text** (for pasting straight into a chat). Counts are kept 400 days and search words 90, so 90 days is complete.
+
 ## Blog cards ("Latest from the firm")
 
 - Source: the firm's public RSS/Atom feed, found automatically from its website (`<link rel="alternate">`, then common paths like `/feed`) or entered by hand.

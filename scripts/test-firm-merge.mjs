@@ -2,7 +2,7 @@
 //   node scripts/test-firm-merge.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { mergeFirms, mergeSameName, sameNameListings, withOffice, officeFrom, MERGE_MOVED, MERGE_DROPPED, MAX_OFFICES } from '../src/lib/firm-merge.js';
-import { SLUG_TABLES } from '../src/lib/firm-slug.js';
+import { SLUG_TABLES, listingText, resolveListing } from '../src/lib/firm-slug.js';
 
 let bad = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) bad++; };
@@ -38,6 +38,7 @@ function fakeEnv({ firms = {}, subs = 0, lawyerSubs = 0, pics = [], lawyerPics =
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => {
+      if (/FROM firms WHERE handle/.test(sql)) { const e = Object.entries(firms).find(([, f]) => f.handle === args[0]); return e ? { slug: e[0], handle: e[1].handle } : null; }
       if (/FROM firms WHERE slug/.test(sql)) return firms[args[0]] || null;
       if (/FROM firm_subscriptions/.test(sql)) return { n: subs };
       if (/FROM lawyer_subscriptions/.test(sql)) return { n: lawyerSubs };
@@ -59,6 +60,31 @@ const fail = async (env, from, into) => { try { await mergeFirms(env, { id: 1 },
 ok(await fail(fakeEnv({ firms }), 'dup', 'dup') === 422, 'a listing cannot be merged into itself');
 ok(await fail(fakeEnv({ firms }), 'nope', 'keep') === 404 && await fail(fakeEnv({ firms }), 'dup', 'nowhere') === 404, 'both listings must exist');
 ok(await fail(fakeEnv({ firms }), 'dup', 'Bad Address!') === 422, 'the address to keep must be a valid address');
+// the listing to keep can be typed as the username people see, as well as the old page id
+{
+  const lt = (s) => JSON.stringify(listingText(s));
+  ok(lt('@forumlawllp') === '{"text":"forumlawllp","username":true}' && lt(' @ForumLawLLP ') === '{"text":"forumlawllp","username":true}', 'a username is read with its @, in any case and with spaces round it');
+  ok(lt('lawdb.ca/forumlawllp') === '{"text":"forumlawllp","username":true}' && lt('https://www.lawdb.ca/forumlawllp/lawyers?x=1') === '{"text":"forumlawllp","username":true}', 'the address people see is read as a username, with or without https and www, and anything after the username is ignored');
+  ok(lt('forum-law-llp-edmonton') === '{"text":"forum-law-llp-edmonton","username":false}' && lt('https://lawdb.ca/firms/forum-law-llp-edmonton') === '{"text":"forum-law-llp-edmonton","username":false}', 'a page id, or an old /firms/ address, is read as a page id');
+  ok(lt('') === '{"text":"","username":false}' && lt(null) === '{"text":"","username":false}', 'nothing typed gives nothing');
+  const withHandles = { dup: { slug: 'dup', handle: 'forumlawllpcalgary', name: 'Forum Law LLP (Calgary)', data: '{}' }, 'forum-law-llp-edmonton': { slug: 'forum-law-llp-edmonton', handle: 'forumlawllp', name: 'Forum Law LLP', status: 'live', data: '{}' } };
+  const rs = async (t) => (await resolveListing(fakeEnv({ firms: withHandles }), t) || {}).slug || null;
+  ok(await rs('@forumlawllp') === 'forum-law-llp-edmonton' && await rs('forumlawllp') === 'forum-law-llp-edmonton' && await rs('lawdb.ca/forumlawllp') === 'forum-law-llp-edmonton', 'the username finds the listing, however it is typed');
+  ok(await rs('forum-law-llp-edmonton') === 'forum-law-llp-edmonton' && await rs('@forum-law-llp-edmonton') === 'forum-law-llp-edmonton', 'the old page id still finds it (also with an @ in front)');
+  ok(await rs('@nobody') === null && await rs('nobody-here') === null, 'a username or page id that belongs to no listing finds nothing');
+  let st = null; try { await resolveListing(fakeEnv({ firms: withHandles }), 'Bad Address!'); } catch (e) { st = e.status; }
+  ok(st === 422, 'something that is neither a username nor a page id is refused');
+  // a username that is also another listing's page id: the @ says which is meant
+  const clash = { smithlaw: { slug: 'smithlaw', handle: 'smithlawllp' }, 'smith-law-b': { slug: 'smith-law-b', handle: 'smithlaw' } };
+  ok(await (async () => (await resolveListing(fakeEnv({ firms: clash }), 'smithlaw')).slug)() === 'smithlaw' && await (async () => (await resolveListing(fakeEnv({ firms: clash }), '@smithlaw')).slug)() === 'smith-law-b', 'a name that is one listing\'s page id and another\'s username means the page id, unless it is written with an @');
+  // merging by username keeps the right listing and redirects the duplicate
+  const e = fakeEnv({ firms: withHandles });
+  const r = await mergeFirms(e, { id: 1 }, 'dup', '@forumlawllp');
+  ok(r.slug === 'forum-law-llp-edmonton' && e.log.some((x) => /INSERT OR REPLACE INTO firm_redirects/.test(x.sql) && x.args[0] === 'dup' && x.args[1] === 'forum-law-llp-edmonton') && e.log.every((x) => !/UPDATE (leads|firm_members)/.test(x.sql) || x.args.includes('forum-law-llp-edmonton')), 'merging into "@forumlawllp" keeps Edmonton and moves everything to its page id');
+  ok(await fail(fakeEnv({ firms: withHandles }), 'forum-law-llp-edmonton', '@forumlawllp') === 422, 'a listing cannot be merged into itself by its username either');
+  let st404 = null, msg404 = ''; try { await mergeFirms(fakeEnv({ firms: withHandles }), { id: 1 }, 'dup', '@nobody'); } catch (er) { st404 = er.status; msg404 = er.message; }
+  ok(st404 === 404 && /username/.test(msg404), 'an unknown username says so, and asks for a username');
+}
 ok(await fail(fakeEnv({ firms, subs: 1 }), 'dup', 'keep') === 409, 'a listing with a paid Featured subscription is not merged away');
 ok(await fail(fakeEnv({ firms, lawyerSubs: 1 }), 'dup', 'keep') === 409, 'nor is a listing where a lawyer pays for an individual plan');
 {
@@ -120,6 +146,7 @@ ok(env.log.some((s) => /INSERT OR REPLACE INTO firm_redirects/.test(s.sql) && s.
 
 // the wiring
 ok(/route\('POST', '\/api\/admin\/firms\/:slug\/merge', admin\.firmMerge\)/.test(read('src/worker.js')) && /export async function firmMerge[\s\S]*?requireAdmin/.test(read('src/routes/admin.js')), 'the route is registered and admin only');
+ok(/h\('span', \{ class: 'ed-prefix' \}, 'Username'\), input, look/.test(read('admin/profile-editor.js')) && /keep = r\.slug;/.test(read('admin/profile-editor.js')) && /\(@\$\{l\.handle \|\| l\.slug\}, \$\{l\.status\}\)/.test(read('admin/profile-editor.js')) && /resolveListing\(env, params\.slug\)/.test(read('src/routes/admin.js')), 'the merge control asks for a username, keeps the page id the server answers with, and the same-name list shows usernames, not page ids');
 ok(/Merge into another listing/.test(read('admin/profile-editor.js')) && /\/merge`/.test(read('admin/profile-editor.js')) && /asOffice: asOffice\.checked/.test(read('admin/profile-editor.js')), 'the admin Edit Profile page has the control, with the "same firm in another city" box');
 ok(/Same firm in other cities/.test(read('admin/profile-editor.js')) && /route\('GET', '\/api\/admin\/firms\/:slug\/same-name', admin\.firmSameName\)/.test(read('src/worker.js')) && /route\('POST', '\/api\/admin\/firms\/:slug\/merge-same-name', admin\.firmMergeSameName\)/.test(read('src/worker.js')) && /export async function firmMergeSameName[\s\S]*?requireAdmin/.test(read('src/routes/admin.js')) && /export async function firmSameName[\s\S]*?requireAdmin/.test(read('src/routes/admin.js')), 'the one-click merge has its panel and its admin-only routes');
 ok(/Listed ' \+ \(m\.sameName\.length \+ 1\)/.test(read('admin/admin.js')) && /sameName: others/.test(read('src/routes/admin.js')), 'a request for a firm listed in several cities is flagged in Approvals');

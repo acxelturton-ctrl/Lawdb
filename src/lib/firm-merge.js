@@ -17,7 +17,7 @@
 // Both of the duplicate's public addresses redirect to the kept page: /<slug> (the old address) and /<handle> (the current one).
 import { HttpError } from './http.js';
 import { audit } from './audit.js';
-import { cleanSlug } from './firm-slug.js';
+import { resolveListing } from './firm-slug.js';
 import { imageCacheKey } from './images.js';
 
 // Where every table that has a firm_slug column goes in a merge. scripts/test-firm-merge.mjs reads the migrations and fails if a table with such a
@@ -54,14 +54,17 @@ export function withOffice(kept, dup) {
 }
 
 export async function mergeFirms(env, admin, fromSlug, rawInto, { asOffice = false } = {}) {
-  const into = cleanSlug(rawInto);
-  if (into === fromSlug) throw new HttpError(422, 'A listing cannot be merged into itself. Enter the address of the listing to keep.');
+  // the listing to keep may be typed as its username (@forumlawllp, the address people see) or as its page id (the old internal address)
+  const ref = await resolveListing(env, rawInto);
+  if (!ref) throw new HttpError(404, `There is no listing with the username or page id "${String(rawInto ?? '').trim().slice(0, 80)}". Enter the username (for example @forumlawllp) of the listing to keep.`);
+  const into = ref.slug;
+  if (into === fromSlug) throw new HttpError(422, 'A listing cannot be merged into itself. Enter the username of the listing to keep.');
   const [from, keep] = await Promise.all([
     env.DB.prepare('SELECT slug, handle, name, data FROM firms WHERE slug = ?').bind(fromSlug).first(),
     env.DB.prepare('SELECT slug, name, status, data FROM firms WHERE slug = ?').bind(into).first(),
   ]);
   if (!from) throw new HttpError(404, 'Firm not found');
-  if (!keep) throw new HttpError(404, `There is no listing with the page id "${into}". Enter the page id of the listing to keep.`);
+  if (!keep) throw new HttpError(404, `There is no listing with the username or page id "${into}". Enter the username of the listing to keep.`);
 
   if (await env.DB.prepare('SELECT 1 FROM firm_locations WHERE main_slug = ?').bind(fromSlug).first()) throw new HttpError(409, 'This listing has office pages of its own. Unlink them first, then merge.');
   const subs = await env.DB.prepare("SELECT COUNT(*) AS n FROM firm_subscriptions WHERE firm_slug = ? AND status IN ('active', 'past_due')").bind(fromSlug).first();

@@ -69,5 +69,31 @@ ok(!!lawyers && /Benjamin Berry/.test(lawyers) && /href="\/benjaminberry"/.test(
 const overview = renderFirmPage({ firm: rec, view: null });
 ok(/class="pf-tabs"/.test(overview) && /Lawyers/.test(overview), 'the firm\'s page has a Lawyers tab now');
 
+// ---- the firm had already listed him itself (migration 0067 then adds nothing): 0068 adds only his picture and LinkedIn page to that record
+{
+  const photoSql = readFileSync('migrations/0068_benjamin_berry_photo.sql', 'utf8');
+  const own = { name: 'Benjamin Berry', slug: 'benjamin-berry', title: 'Co-founder and Principal Lawyer', callYear: 2017, languages: ['English'], bio: 'Ben is the principal lawyer at Ownright and was called to the Ontario bar in 2017.', confirmed: true, featured: true };
+  const ed = { name: 'Ed Carmichael', slug: 'ed-carmichael', title: 'Managing Lawyer', callYear: 2021, languages: ['English'], confirmed: true, featured: true };
+  const ari = { name: 'Ariana Serapiglia', slug: 'ariana-serapiglia', title: 'Associate Lawyer', callYear: 2022, languages: ['English'], confirmed: true, featured: true };
+  const mk2 = (lawyers) => { const d = mk(); put(d, SLUG, 'live', { ...firm, lawyers }); put(d, 'other-firm', 'live', { slug: 'other-firm', name: 'Other', lawyers: [{ name: 'Benjamin Berry', slug: 'benjamin-berry' }] }); return d; };
+  const d1 = mk2([ed, own, ari]);
+  d1.exec(sql);
+  ok(get(d1).lawyers.length === 3 && get(d1).lawyers.map((l) => l.slug).join() === 'ed-carmichael,benjamin-berry,ariana-serapiglia', 'migration 0067 adds nothing where the firm has already listed him');
+  d1.exec(photoSql);
+  const L = get(d1).lawyers, ben = L[1];
+  ok(ben.photo === '/images/lawyers/benjamin-berry.jpg' && ben.photoConfirmed === true && ben.linkedin === 'https://www.linkedin.com/in/benjamin-berry-b2b49280', 'his picture and LinkedIn page are added to his own record, wherever it is in the list');
+  ok(ben.title === own.title && ben.callYear === 2017 && ben.bio === own.bio && JSON.stringify(ben.languages) === '["English"]' && ben.confirmed === true, 'the firm\'s own text, year called and language on his record are not touched');
+  ok(JSON.stringify(L[0]) === JSON.stringify(ed) && JSON.stringify(L[2]) === JSON.stringify(ari) && get(d1).lawyersSolo === undefined, 'the other lawyers, and the firm record, are not touched');
+  ok(JSON.stringify(get(d1, 'other-firm').lawyers) === JSON.stringify([{ name: 'Benjamin Berry', slug: 'benjamin-berry' }]), 'no other firm is touched, even one with a lawyer of the same name');
+  const before = raw(d1); d1.exec(photoSql); ok(raw(d1) === before, 'run again it changes nothing');
+  const d2 = mk2([ed, { ...own, photo: '/img/aaaaaaaaaaaaaaaaaaaaaaaa', photoConfirmed: true, linkedin: 'https://www.linkedin.com/in/ben-own' }]); d2.exec(photoSql);
+  ok(get(d2).lawyers[1].photo === '/img/aaaaaaaaaaaaaaaaaaaaaaaa' && get(d2).lawyers[1].linkedin === 'https://www.linkedin.com/in/ben-own', 'a picture or LinkedIn page he added himself is never replaced');
+  const d3 = mk2([ed, ari]); d3.exec(photoSql); ok(raw(d3) === JSON.stringify({ ...firm, lawyers: [ed, ari] }), 'where he is not listed it does nothing');
+  const d4 = mk(); d4.exec(photoSql); ok(d4.prepare('SELECT COUNT(*) AS n FROM firms').get().n === 0, 'where the firm is not there it does nothing');
+  // what the page then shows: his picture and LinkedIn page, with the firm's own words
+  const page2 = renderFirmPage({ firm: get(d1), view: { tab: 'lawyer', lawyer: 'benjamin-berry', lawyerAddr: { 'benjamin-berry': 'benjaminberry', 'ed-carmichael': 'edcarmichael', 'ariana-serapiglia': 'arianaserapiglia' } } });
+  ok(!!page2 && /src="\/images\/lawyers\/benjamin-berry\.jpg"/.test(page2) && /href="https:\/\/www\.linkedin\.com\/in\/benjamin-berry-b2b49280"/.test(page2) && /called to the Ontario bar in 2017/.test(page2), 'his page shows the picture and the LinkedIn link, with the firm\'s own description');
+}
+
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }
 console.log('\nBenjamin Berry checks passed');

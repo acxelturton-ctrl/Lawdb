@@ -1,8 +1,8 @@
 // Benjamin Berry's lawyer page at Ownright (the owner, 17 December 2026: "make a page for Benjamin Berry and look him up"): the data migration puts his record on the firm, the page shows what the
-// firm's own website and press coverage say (role, that he has closed thousands of Ontario real estate transactions, how the business started) and nothing more: no year called, school or picture
-// (none was found), no "Verified by LawDB", no licence number.
+// firm's own website and press coverage say (role, that he has closed thousands of Ontario real estate transactions, how the business started), plus the picture and LinkedIn page the owner sent: no year called
+// or school (none was found), no "Verified by LawDB", no licence number.
 //   node --no-warnings scripts/test-benjamin-berry.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { renderFirmPage } from '../src/render/firm-page.js';
 import { lawyersOf, lawyerHasPage, cleanLawyers } from '../src/lib/lawyers.js';
@@ -23,7 +23,8 @@ const raw = (d) => d.prepare('SELECT data FROM firms WHERE slug = ?').get(SLUG).
   const r = get(db), b = (r.lawyers || [])[0] || {};
   ok(r.lawyers.length === 1 && r.lawyersSolo === true && r.name === 'Ownright' && r.phone === firm.phone && r.featured === true, 'the migration lists one lawyer on Ownright, marks the firm as having just the one, and leaves the rest of the record alone');
   ok(b.name === 'Benjamin Berry' && b.slug === 'benjamin-berry' && b.title === 'Co-founder & Principal Lawyer' && b.featured === true && b.confirmed === true, 'his name, role and the firm\'s own statement flags');
-  ok(['callYear', 'education', 'languages', 'linkedin', 'photo', 'photoConfirmed', 'verified'].every((k) => !(k in b)), 'no year called, school, language, LinkedIn page or picture is listed (none was found), and he is not marked verified');
+  ok(['callYear', 'education', 'languages', 'verified'].every((k) => !(k in b)), 'no year called, school or language is listed (none was found), and he is not marked verified');
+  ok(b.linkedin === 'https://www.linkedin.com/in/benjamin-berry-b2b49280' && b.photo === '/images/lawyers/benjamin-berry.jpg' && b.photoConfirmed === true, 'his LinkedIn page (without the share-link tracking) and the picture the owner sent are on the record, the picture confirmed');
   ok(get(db, 'other-firm').lawyers === undefined && get(db, 'pending').lawyers === undefined, 'no other firm, and no firm that is not live, is touched');
   const before = raw(db);
   db.exec(sql); ok(raw(db) === before, 'run again it changes nothing');
@@ -38,7 +39,7 @@ const raw = (d) => d.prepare('SELECT data FROM firms WHERE slug = ?').get(SLUG).
 const db = mk(); put(db, SLUG, 'live', firm); db.exec(sql);
 const rec = get(db);
 const lw = lawyersOf(rec);
-ok(lw.length === 1 && lawyerHasPage(lw[0]), 'the site accepts him as a lawyer with a page of his own');
+ok(lw.length === 1 && lawyerHasPage(lw[0]) && lw[0].photo === '/images/lawyers/benjamin-berry.jpg' && lw[0].linkedin === 'https://www.linkedin.com/in/benjamin-berry-b2b49280', 'the site accepts him as a lawyer with a page of his own, with his picture and LinkedIn page');
 {
   const c = cleanLawyers(rec.lawyers, 2026, null, { stored: true })[0] || {}, r = rec.lawyers[0];
   ok(c.title === r.title && c.bio === r.bio && JSON.stringify(c.achievements) === JSON.stringify(r.achievements) && r.achievements.length === 2, 'the site keeps his role and description as written, and both lines pass its rules');
@@ -54,9 +55,14 @@ if (page) {
   ok(/Co-founder &amp; Principal Lawyer/.test(page) && /Ownright/.test(page), 'it says what he does and where');
   ok(/closed thousands of real estate transactions/.test(page) && /Robert Saunders and Joel Fox/.test(page), 'it shows his description');
   ok(/renamed Ownright in 2025/.test(page) && /Co-founded Ownright in 2022/.test(page), 'it lists the two lines about the business');
-  ok(!/years in practice/.test(page) && !/images\/lawyers\//.test(page), 'it states no years in practice and shows no picture file');
+  ok(!/years in practice/.test(page), 'it states no number of years in practice (no year called was found)');
+  ok(/src="\/images\/lawyers\/benjamin-berry\.jpg"/.test(page) && /href="https:\/\/www\.linkedin\.com\/in\/benjamin-berry-b2b49280"/.test(page), 'it shows his picture and links his LinkedIn page');
   ok(!/Verified by LawDB/.test(page) && !/specialist/i.test(page), 'it does not say he is verified, and makes no specialist claim');
   ok(/"@type":\s*"Person"/.test(page) && /"name":\s*"Benjamin Berry"/.test(page), 'search engines get a Person for him');
+}
+{
+  const buf = readFileSync('images/lawyers/benjamin-berry.jpg'), st = statSync('images/lawyers/benjamin-berry.jpg');
+  ok(buf[0] === 0xff && buf[1] === 0xd8 && st.size < 60000 && st.size > 5000, `the headshot is a small JPEG (${st.size} bytes)`);
 }
 const lawyers = renderFirmPage({ firm: rec, view: { tab: 'lawyers', lawyerAddr: addr } });
 ok(!!lawyers && /Benjamin Berry/.test(lawyers) && /href="\/benjaminberry"/.test(lawyers), 'the firm\'s Lawyers page lists him and links his page');

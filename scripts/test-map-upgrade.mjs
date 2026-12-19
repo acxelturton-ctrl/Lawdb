@@ -20,7 +20,17 @@ ok(/'text-variable-anchor-offset': \['bottom', \[0, up\], 'right', \[1, 0\], 'le
 ok(/up = o\.up != null \? o\.up : -0\.9/.test(js) && /labelLayer\('firm-sel-label', 'firm-sel'/.test(js) && /labelLayer\('firm-sel-label-feat', 'firm-sel'/.test(js) && /labelLayer\('firm-feat-label', 'firms-feat', true, null, \{ two: true, min: 9, up: /.test(js), 'a name starts clear of its own pin, above it (its box is padded, so too small an offset made every name collide with its own pin and vanish); the selected firm and every Featured firm have a name above their pin');
 ok(/'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 15/.test(js), 'a Featured lawyer\'s own pin only shows from street level');
 ok(/'gm-pin-lawyer': \[0\.9, '#ffffff'\]/.test(js) && /function circleImage\(scale, edge\)/.test(js), 'the Featured lawyers\' pins are bright-gold circles with a white dot, like the other pins');
-ok(/tapLayers = \['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin'/.test(js) && /\['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'\]\.forEach/.test(js), 'a tap on any name or pin picks the firm');
+ok(/tapLayers = \['firm-pin', 'firm-label', 'firm-label-2', 'firm-top-pin', 'firm-top-label', 'firm-feat-pin'/.test(js) && /\['firm-pin', 'firm-label', 'firm-label-2', 'firm-top-pin', 'firm-top-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'\]\.forEach/.test(js), 'a tap on any name or pin picks the firm (the spotlight ones too)');
+
+// the SPOTLIGHT: the first five Basic firms of the list keep their name and rating on the map at every zoom (the owner, 19 December 2026: "the top 3 or top 5 should have their name, a rating")
+ok(/var SPOT = 5;/.test(js) && /for\(var q = 0; q < view\.length && nSpot < SPOT; q\+\+\)\{ if\(!view\[q\]\.featured\)/.test(js), 'the spotlight is the first five Basic (non-Featured) firms of the list, in list order, so it follows the sort');
+ok(/\(f\.featured \? ft : spot\[i\] \? tp : b\)\.push/.test(js) && /getSource\('firms-top'\)\.setData\(fc\(tp\)\)/.test(js), 'a spotlight firm leaves the clustered source (a bubble can never swallow it) and goes to its own source');
+ok(/addSource\('firms-top', \{ type: 'geojson', data: empty \}\)/.test(js), 'the spotlight source is not clustered');
+ok(/id: 'firm-top-pin'/.test(js) && /'gm-pin-top': \[1\.15, '#c9a050'\]/.test(js), 'a spotlight firm has a slightly larger gold circle with a deeper gold edge');
+ok(at("map.addLayer({ id: 'firm-top-pin'") > at("map.addLayer({ id: 'firm-pin', type: 'symbol'") && at("labelLayer('firm-top-label'") > at("map.addLayer({ id: 'firm-top-pin'"), 'the spotlight pin is above the Basic pins and its name above both, so the map places it before every other name');
+ok(/labelLayer\('firm-top-label', 'firms-top', false, null, \{ two: true, sub: 'rate', min: 8, up:/.test(js), 'the spotlight name shows from zoom 8, with a short second line: the stars and the review count (the Featured and Basic names keep the longer line)');
+ok(/rate: rated\(f\) \? '★ ' \+ f\.rating\.toFixed\(1\) \+ ' \(' \+ f\.count \+ '\)' : firmArea\(f\)/.test(js) && /\['get', key \|\| 'sub'\]/.test(js) && /\['get', o\.sub \|\| 'sub'\]/.test(js), 'the short rating line is a property of each point, and both the styled name and its plain fallback read it');
+ok(/map\.querySourceFeatures\('firms-feat'\)\.concat\(map\.querySourceFeatures\('firms-top'\)\)/.test(js), 'a bubble that lands under a spotlight pin is hidden, as it is under a Featured one');
 ok(/'icon-size': 0\.7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true \} \}\);/.test(js), 'the picked firm\'s pin is clearly larger than the rest');
 
 // ---- the firm sheet
@@ -89,7 +99,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '11' && [...vCss][0] === '9', `all ${withMap} pages with the map load lawdb-map.js?v=11 and lawdb-map.css?v=9 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '12' && [...vCss][0] === '9', `all ${withMap} pages with the map load lawdb-map.js?v=12 and lawdb-map.css?v=9 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

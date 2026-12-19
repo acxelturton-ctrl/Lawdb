@@ -56,6 +56,26 @@ function row(f) {
   return `<a class="frow" href="${firmPath(f)}"><span class="rname">${esc(f.name)}${f.featured ? '<span class="seo-feat">Featured</span>' : ''}</span><span class="rmeta">${meta}</span></a>`;
 }
 
+// A province hub's top-rated list shows each firm's logo (the owner, 19 December 2026: "the province pages need logos"). The logo sits LAST in the row's markup, so the row still begins with the firm's
+// name (the tests and the first-partner check read it that way), and the page's CSS puts it first. A firm with no logo file gets its initials in a gold tile, as on the practice pages.
+const initialsOf = (name) => {
+  let t = String(name).split(/[\s&,.\-/()]+/).filter((w) => /[A-Za-zÀ-ɏ]/.test(w) && !/^(the|and|of|law|llp|lp|pc|professional|corporation)$/i.test(w));
+  if (!t.length) t = String(name).split(/\s+/);
+  return ((t[0] || '?').charAt(0) + (t.length > 1 ? t[1].charAt(0) : '')).toUpperCase();
+};
+const logoOf = (f) => (f.type === 'logo' && /^(?:images\/logos\/[\w.-]+|img\/[\w-]+)$/.test(f.src || '') && (f.src.startsWith('img/') || existsSync(f.src)) ? f.src : '');
+function rowLogo(f) {
+  const src = logoOf(f), mono = initialsOf(f.name);
+  const tile = src
+    ? `<span class="rlogo"><img src="/${esc(src)}" alt="" width="56" height="56" loading="lazy" decoding="async" data-mono="${esc(mono)}"></span>`
+    : `<span class="rlogo rmono" aria-hidden="true"><b>${esc(mono)}</b></span>`;
+  // two lines under the name: the rating, then the focus areas and the address (the same facts as a city row, laid out for a card)
+  const tags = (f.tags || []).filter(Boolean).slice(0, 3);
+  const line1 = rated(f) ? `<span class="rstars" aria-hidden="true">${'★'.repeat(Math.max(1, Math.ceil(f.rating - 0.5)))}</span> ${f.rating.toFixed(1)} from ${f.count} Google reviews` : 'New on LawDB';
+  const line2 = [tags.length ? esc(tags.join(', ')) : '', f.address ? esc(f.address) : ''].filter(Boolean).join(' &middot; ');
+  return `<a class="frow" href="${firmPath(f)}"><span class="rname">${esc(f.name)}${f.featured ? '<span class="seo-feat">Featured</span>' : ''}</span><span class="rmeta"><span class="rrate">${line1}</span>${line2 ? `<span class="rsub">${line2}</span>` : ''}</span>${tile}</a>`;
+}
+
 // the street that several firms share ("Several firms are located on Carling Ave.")
 const streetOf = (a) => String(a || '').split(',')[0].replace(/\s+(?:#|Suite|Ste|Unit|Floor|Fl)\b.*$/i, '').replace(/^\d+[A-Za-z-]*\s+/, '').replace(/\s+\d+(st|nd|rd|th) Floor.*$/i, '').trim();
 function sharedStreets(list) {
@@ -153,7 +173,14 @@ function provincePage(file, province) {
   const tcs = byCount(typeCounts(list));
   html = html.replace(/(<h3>Browse by practice area<\/h3>\s*)<div class="seo-chips">[\s\S]*?<\/div>/, (_, h3) => h3 + chips(tcs.map((t) => (existsSync(`${dir}/${t.page}.html`) ? `<a class="seo-chip" href="/${dir}/${t.page}">${t.label} lawyers <span>${t.n}</span></a>` : `<span class="seo-chip off">${OFF_LABEL[t.k]} <span>${t.n}</span></span>`))));
 
-  html = html.replace(/(<div class="flist">)[\s\S]*?(<\/div>)/, (_, a, b) => a + ranked(list).slice(0, 20).map(row).join('') + b);
+  html = html.replace(/(<div class="flist">)[\s\S]*?(<\/div>)/, (_, a, b) => a + ranked(list).slice(0, 20).map(rowLogo).join('') + b);
+
+  // the page's own look (city-pages.css, .seo-prov): a light stats band, firm rows as logo cards, and a call to search the whole province
+  html = html.replace('<section class="seo-city" id="firms-list">', '<section class="seo-city seo-prov" id="firms-list">');
+  const cta = `<!--hub-cta--><div class="seo-cta"><p><b>Looking for a lawyer in ${provName}?</b> Search the map by city, practice area or firm name. Every firm shows its public Google rating, and none can pay to change it.</p><a class="seo-cta-btn" href="/find-lawyers?province=${province}">Search ${provName} lawyers</a></div><!--/hub-cta-->`;
+  html = /<!--hub-cta-->/.test(html)
+    ? html.replace(/<!--hub-cta-->[\s\S]*?<!--\/hub-cta-->/, () => cta)
+    : html.replace(/(<div class="seo-stats">[\s\S]*?<\/div><\/div>)/, (m) => m + '\n    ' + cta);
 
   const re = new RegExp(`LawDB lists \\d+ law firms across \\d+ cit(?:y|ies) in ${provName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
   html = html.replace(re, `LawDB lists ${s.n} law firms across ${cities} ${plural(cities, 'city', 'cities')} in ${provName}`);

@@ -3,7 +3,7 @@
    are scrolled to.
      - Case-type page (<body data-city data-prov data-type>): reads the baked table, then asks /api/firms for the city's current list, so a firm that
        listed itself, was renamed, got a logo or became Featured after the page was built shows up straight away. If that request fails the baked table is used.
-     - City hub (.seo-city): count-up numbers and fade-ins only.
+     - City hub (.seo-city): count-up numbers and fade-ins only (a province hub, .seo-prov, also turns a firm logo that fails to load into the firm's initials).
    The map is a drawing, not a surface map: each street that has two or more of the page's firms is a district, with the firms on it as pins; the rest
    share an "Other streets" district. Streets come from the firms' addresses (which are exact), not from their coordinates (many of which are approximate).
    Nothing here sends anything about the visitor. */
@@ -414,7 +414,23 @@
       reveal('.wrap > .seo-h, .wrap > .seo-text, .wrap > .seo-ul, .wrap > .seo-ol, .wrap > .seo-faq, .wrap > .seo-chips, .wrap > .cta-box, .wrap > .seo-note');
     } else if (D.querySelector('.seo-city')) {
       statCountUps();
-      reveal('.seo-city .seo-wrap > h3, .seo-city .seo-wrap > .seo-chips, .seo-city .flist, .seo-city .seo-all, .seo-city .seo-faq, .seo-city .seo-ul, .seo-city .seo-ol');
+      reveal('.seo-city .seo-wrap > h3, .seo-city .seo-wrap > .seo-chips, .seo-city .seo-wrap > .seo-cta, .seo-city .flist, .seo-city .seo-all, .seo-city .seo-faq, .seo-city .seo-ul, .seo-city .seo-ol');
+      /* a province hub's long list of city and practice-area pages starts folded to a dozen links; every link stays in the page for search engines */
+      Array.prototype.forEach.call(D.querySelectorAll('.seo-prov .seo-wrap > h3'), function (h) {
+        var list = h.nextElementSibling;
+        if (!/City and practice-area pages/i.test(h.textContent) || !list || !list.classList.contains('seo-chips') || list.children.length < 20) return;
+        var total = list.children.length, btn = D.createElement('button');
+        list.classList.add('seo-fold'); btn.type = 'button'; btn.className = 'seo-foldbtn'; btn.setAttribute('aria-expanded', 'false'); btn.textContent = 'Show all ' + total + ' pages';
+        btn.addEventListener('click', function () {
+          var open = list.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.textContent = open ? 'Show fewer' : 'Show all ' + total + ' pages';
+        });
+        list.insertAdjacentElement('afterend', btn);
+      });
+      /* a logo on a province hub's firm rows that fails to load turns into the firm's initials */
+      D.addEventListener('error', function (e) {
+        var im = e.target; if (!im || im.tagName !== 'IMG' || !im.closest || !im.closest('.rlogo')) return;
+        var b = D.createElement('b'); b.textContent = im.getAttribute('data-mono') || ''; im.parentNode.classList.add('rmono'); im.replaceWith(b);
+      }, true);
     }
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();

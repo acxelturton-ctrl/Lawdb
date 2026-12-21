@@ -30,8 +30,8 @@
   "region": "toronto",
   "address": "100 King St W #5600, Toronto, ON M5X 1C9",
   "phone": "(647) 931-0248",
-  "rating": 5.0,
-  "count": 46,
+  "rating": 5,
+  "count": 48,
   "caseTypes": [
    "criminal"
   ],
@@ -98,8 +98,8 @@
   "region": "toronto",
   "address": "17-268 Finch Avenue East, Toronto, Ontario M2N 0L3",
   "phone": "08557628529",
-  "rating": 0,
-  "count": 0,
+  "rating": 5,
+  "count": 1,
   "caseTypes": [
    "criminal",
    "realestate",
@@ -119,8 +119,8 @@
   "region": "ab-edmonton",
   "address": "6830 Ellerslie Rd SW #203 Edmonton, AB T6X 1A3, Canada",
   "phone": "+1 888-529-1070",
-  "rating": 5.0,
-  "count": 1139,
+  "rating": 5,
+  "count": 1151,
   "caseTypes": [
    "criminal",
    "family",

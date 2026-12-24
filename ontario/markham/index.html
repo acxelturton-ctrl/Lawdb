@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Markham, Ontario</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/ontario/">Ontario</a> &rsaquo; Markham</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Markham, Ontario</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Markham firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>23 law firms</b> in <strong>Markham, Ontario</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>4 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="ON" data-city="Markham"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Markham, Ontario</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <!-- SEO-CITY-BLOCK -->
 <section class="seo-city" id="firms-list">
@@ -457,7 +459,7 @@
     <h2>Law firms in Markham, Ontario</h2>
     <p class="seo-lede">LawDB lists 23 law firms in Markham, Ontario, with an average Google rating of 4.8 across 2,412 reviews. The practice areas with the most firms are real estate (7), wills and estates (7), litigation (4), business (4). The highest-rated is Jake Shen (5.0 stars from 241 reviews). Several firms are located on Woodbine Ave and Hwy 7. </p>
     <div class="seo-stats"><div><b>23</b><span>firms listed</span></div><div><b>4.8</b><span>average rating</span></div><div><b>2,412</b><span>Google reviews</span></div><div><b>22</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/ontario/markham/real-estate-lawyers">Real Estate lawyers <span>7</span></a><a class="seo-chip" href="/ontario/markham/wills-estate-lawyers">Wills & Estates lawyers <span>7</span></a><a class="seo-chip" href="/ontario/markham/litigation-lawyers">Litigation lawyers <span>4</span></a><a class="seo-chip" href="/ontario/markham/business-lawyers">Business lawyers <span>4</span></a><span class="seo-chip off">Family <span>2</span></span><span class="seo-chip off">Personal Injury <span>2</span></span><span class="seo-chip off">Employment <span>2</span></span><span class="seo-chip off">Criminal Defence <span>2</span></span><span class="seo-chip off">Immigration <span>1</span></span></div>
     <h3>Top-rated firms in Markham</h3>
     <div class="flist"><a class="frow" href="/jakeshen"><span class="rname">Jake Shen</span><span class="rmeta">★★★★★ 5.0 from 241 Google reviews &middot; Criminal Defence &middot; 3601 Hwy 7 Ste 515, Markham, ON L3R 0M3</span></a><a class="frow" href="/lukassociates"><span class="rname">Luk &amp; Associates</span><span class="rmeta">★★★★★ 5.0 from 236 Google reviews &middot; 3601 Hwy 7 Unit 803, Markham, ON L3R 0M3</span></a><a class="frow" href="/thevalawprofessionalcorporation"><span class="rname">Theva Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 139 Google reviews &middot; 3 Centre St Ste 208, Markham, ON L3P 3P9</span></a><a class="frow" href="/sureshlawprofessionalcorporation"><span class="rname">Suresh Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 134 Google reviews &middot; 9889 Markham Rd Ste 210, Markham, ON L6E 0B7</span></a><a class="frow" href="/lawofficeofjeanpierreung"><span class="rname">Law Office of Jean-Pierre Ung</span><span class="rmeta">★★★★★ 5.0 from 110 Google reviews &middot; 18 Crown Steel Dr #303, Markham, ON L3R 9X8</span></a><a class="frow" href="/sorbaralaw2"><span class="rname">SorbaraLaw (Markham)</span><span class="rmeta">★★★★★ 5.0 from 98 Google reviews &middot; 8789 Woodbine Ave Ste 111, Markham, ON L3R 9T6</span></a><a class="frow" href="/zaidilegalprofessionalcorporation"><span class="rname">Zaidi Legal Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 64 Google reviews &middot; 91 Anderson Ave #3B, Markham, ON L6E 1A5</span></a><a class="frow" href="/prudentialawprofessionalcorporation"><span class="rname">Prudentia Law Professional Corporation 普诚律师事务所</span><span class="rmeta">★★★★★ 5.0 from 42 Google reviews &middot; Family Law, Real Estate, Wills &amp; Estates &middot; 200 Town Centre Blvd Ste 302, Markham, ON L3R 8J5</span></a><a class="frow" href="/aimmslawprofessionalcorporation"><span class="rname">AIMMS Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 34 Google reviews &middot; 8971 Woodbine Ave 2nd Floor, Markham, ON L3R 0J9</span></a><a class="frow" href="/evremondelawprofessionalcorp"><span class="rname">Evremonde Law Professional Corp</span><span class="rmeta">★★★★★ 5.0 from 27 Google reviews &middot; Civil Litigation &middot; 7030 Woodbine Ave #500, Markham, ON L3R 6G2</span></a><a class="frow" href="/goldwynlawprofessionalcorporation"><span class="rname">Goldwyn Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 21 Google reviews &middot; Real Estate &middot; 7225 Woodbine Ave #1, Markham, ON L3R 1A3</span></a><a class="frow" href="/quantumbusinesslaw"><span class="rname">Quantum Business Law</span><span class="rmeta">★★★★★ 5.0 from 1 Google reviews &middot; Business Law, Wills &amp; Estates, Civil Litigation &middot; 220-60 Renfrew Dr, Markham, ON L3R 0E1</span></a><a class="frow" href="/rathorebaigprofessionalcorporation"><span class="rname">Rathore Baig Professional Corporation</span><span class="rmeta">★★★★★ 4.9 from 207 Google reviews &middot; 7393 Markham Rd #88, Markham, ON L3S 0B5</span></a><a class="frow" href="/kalfalaw"><span class="rname">Kalfa Law</span><span class="rmeta">★★★★★ 4.9 from 170 Google reviews &middot; Business Law &middot; 10 Aviva Way #200, Markham, ON L6G 0G1</span></a><a class="frow" href="/kunglojiallp"><span class="rname">Kung, Lo &amp; Jia LLP</span><span class="rmeta">★★★★★ 4.9 from 137 Google reviews &middot; 8920 Woodbine Ave Unit 304, Markham, ON L3R 9W9</span></a><a class="frow" href="/horrafamilylaw"><span class="rname">Horra Family Law</span><span class="rmeta">★★★★★ 4.8 from 186 Google reviews &middot; Family Law &middot; 500 Hood Rd Ste 400, Markham, ON L3R 9Z3</span></a><a class="frow" href="/mirianlawfirm"><span class="rname">Mirian Law Firm</span><span class="rmeta">★★★★★ 4.8 from 150 Google reviews &middot; Personal Injury &middot; 7191 Yonge St Unit 709, Thornhill, ON L3T 0C4</span></a><a class="frow" href="/rudnerlaw"><span class="rname">Rudner Law</span><span class="rmeta">★★★★★ 4.8 from 104 Google reviews &middot; Employment Law, HR Law, Workplace Law &middot; 15 Allstate Pkwy #600, Markham, ON L3R 5B4</span></a><a class="frow" href="/ayflawfirm"><span class="rname">AYF Law Firm</span><span class="rmeta">★★★★★ 4.8 from 47 Google reviews &middot; Immigration, Criminal Defence, Civil Litigation &middot; 3601 Hwy 7 Suite 1104, Markham, ON L3R 0M3</span></a><a class="frow" href="/landmarklaw"><span class="rname">Landmark Law</span><span class="rmeta">★★★★★ 4.7 from 57 Google reviews &middot; 7300 Warden Ave. Unit 301, Markham, ON L3R 3W2</span></a></div>
@@ -1340,7 +1342,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1352,7 +1354,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=70293c8c" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Writes two things into /find-lawyers (find-lawyers.html), each between markers, so the script can be re-run:
-//  1. the "Browse by province, city and case type" block at the bottom (<!--browse-links-->). The page builds its firm list in the browser, so
+//  1. the "Browse by province, city and case type" block at the bottom (<!--browse-links-->), folded to one row under the news. A folded link is still a link to a crawler. The page builds its firm list in the browser, so
 //     on its own it showed a crawler one sentence and no links to any city or case-type page. These are ordinary links (no script needed) to
 //     every province page, every city hub and every province case-type page that exists and is not marked noindex.
 //  2. the list of cities the search understands (/*city-seed*/). The firm list is no longer inside the page (it is fetched on demand), but the
@@ -31,7 +31,7 @@ function provinceBlock([dir, name]) {
   const cases = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith('-lawyers.html')).sort()) {
     const html = readFileSync(`${dir}/${f}`, 'utf8');
-    const h = html.match(/<h1[^>]*>([^<]+)<\/h1>/);
+    const h = html.replace(/<\/?em>/g, '').match(/<h1[^>]*>([^<]+)<\/h1>/);
     if (h && indexable(html)) cases.push({ label: unesc(h[1].trim()), href: `/${dir}/${f.replace(/\.html$/, '')}` });
   }
   const list = (items, text) => items.map((i) => `<a href="${i.href}">${esc(text(i))}</a>`);
@@ -41,10 +41,10 @@ function provinceBlock([dir, name]) {
 }
 
 const block = '<!--browse-links--><section class="browse" id="browse" aria-labelledby="browseH">'
-  + '<h2 id="browseH">Browse Canadian lawyers by province, city and case type</h2>'
+  + '<details><summary><h2 id="browseH">Browse by province, city and case type</h2></summary>'
   + '<p class="browse-lede">Each city page lists every law firm LawDB has there, A to Z, with its public Google rating. Each case-type page lists the firms that take that kind of case.</p>'
   + PROVINCES.map(provinceBlock).join('')
-  + '</section><!--/browse-links-->';
+  + '</details></section><!--/browse-links-->';
 
 // the firms the site lists: firms_data.json plus the released batches (same as refresh-hub-counts.mjs)
 function loadFirms() {

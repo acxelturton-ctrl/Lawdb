@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Toronto, Ontario</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/ontario/">Ontario</a> &rsaquo; Toronto</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Toronto, Ontario</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Toronto firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>194 law firms</b> in <strong>Toronto, Ontario</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>9 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="ON" data-city="Toronto"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Toronto, Ontario</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <section style="max-width:1100px;margin:0 auto;padding:0 20px 50px;">
   <h2 style="font-family:'Source Serif 4',serif;font-size:19px;margin:0 0 14px;">Related reading for Toronto</h2>
@@ -462,7 +464,7 @@
     <h2>Law firms in Toronto, Ontario</h2>
     <p class="seo-lede">LawDB lists 194 law firms in Toronto, Ontario, with an average Google rating of 4.7 across 39,342 reviews. The practice areas with the most firms are real estate (44), wills and estates (34), litigation (33), immigration (33). The highest-rated is 协成大律师楼 Yeung &amp; Associates Law Professional Corporation (5.0 stars from 902 reviews). Toronto is where the Court of Appeal for Ontario sits, at Osgoode Hall in the downtown core, and many of the larger firms are clustered around Bay Street. Several firms are located on Bay St and Bay St.. </p>
     <div class="seo-stats"><div><b>194</b><span>firms listed</span></div><div><b>4.7</b><span>average rating</span></div><div><b>39,342</b><span>Google reviews</span></div><div><b>172</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/ontario/toronto/real-estate-lawyers">Real Estate lawyers <span>44</span></a><a class="seo-chip" href="/ontario/toronto/wills-estate-lawyers">Wills & Estates lawyers <span>34</span></a><a class="seo-chip" href="/ontario/toronto/litigation-lawyers">Litigation lawyers <span>33</span></a><a class="seo-chip" href="/ontario/toronto/immigration-lawyers">Immigration lawyers <span>33</span></a><a class="seo-chip" href="/ontario/toronto/family-lawyers">Family lawyers <span>32</span></a><a class="seo-chip" href="/ontario/toronto/employment-lawyers">Employment lawyers <span>26</span></a><a class="seo-chip" href="/ontario/toronto/criminal-defence-lawyers">Criminal Defence lawyers <span>25</span></a><a class="seo-chip" href="/ontario/toronto/business-lawyers">Business lawyers <span>22</span></a><a class="seo-chip" href="/ontario/toronto/personal-injury-lawyers">Personal Injury lawyers <span>18</span></a><span class="seo-chip off">Traffic Tickets <span>2</span></span></div>
     <h3>Top-rated firms in Toronto</h3>
     <div class="flist"><a class="frow" href="/yeungandassociateslawprofessionalcorporation"><span class="rname">协成大律师楼 Yeung &amp; Associates Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 902 Google reviews &middot; Personal Injury &middot; 4022 Sheppard Ave E, Scarborough, ON M1S 1S6</span></a><a class="frow" href="/nextlaw"><span class="rname">NextLaw</span><span class="rmeta">★★★★★ 5.0 from 883 Google reviews &middot; 250 University Ave Suite 215, Toronto, ON M5H 3E5</span></a><a class="frow" href="/victorytraffictickets"><span class="rname">Victory Traffic Tickets</span><span class="rmeta">★★★★★ 5.0 from 427 Google reviews &middot; 645 King St W #203, Toronto, ON M5V 1M7</span></a><a class="frow" href="/kingwellimmigrationlaw"><span class="rname">Kingwell Immigration Law</span><span class="rmeta">★★★★★ 5.0 from 415 Google reviews &middot; Immigration &middot; 181 University Ave #2200, Toronto, ON M5H 2X7</span></a><a class="frow" href="/ordowerlawprofessionalcorporation"><span class="rname">Ordower Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 378 Google reviews &middot; Business Law &middot; 2 St Clair Ave W 18th Floor, Toronto, ON M4V 1L5</span></a><a class="frow" href="/battistamigrationlawgroup"><span class="rname">Battista Migration Law Group</span><span class="rmeta">★★★★★ 5.0 from 367 Google reviews &middot; Immigration, Refugee, LGBTQ+ Immigration &middot; 160 Bloor St E Suite 1000, Toronto, ON M4W 1B9</span></a><a class="frow" href="/abramovichimmigrationlaw"><span class="rname">Abramovich Immigration Law</span><span class="rmeta">★★★★★ 5.0 from 344 Google reviews &middot; Immigration &middot; 60 Bloor St W Ste 400, Toronto, ON M5R 3P5</span></a><a class="frow" href="/cliviolawprofessionalcorporation"><span class="rname">Clivio Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 286 Google reviews &middot; Immigration &middot; 920 Yonge St Ste 510, Toronto, ON M4W 3C7</span></a><a class="frow" href="/johncintosunlawprofessionalcorporation"><span class="rname">John Cintosun Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 266 Google reviews &middot; General Practice &middot; 700 Bay St. #405, Toronto, ON M5G 1Z6</span></a><a class="frow" href="/alexanderhuprofessionalcorporation"><span class="rname">Alexander Hu Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 229 Google reviews &middot; Real Estate &middot; 180 Dundas St W 25th Floor, Toronto, ON M5G 1Z8</span></a><a class="frow" href="/mandallimmigrationlaw"><span class="rname">Mandall Immigration Law</span><span class="rmeta">★★★★★ 5.0 from 229 Google reviews &middot; Immigration &middot; 763 Bay St. #3008, Toronto, ON M7A 1S5</span></a><a class="frow" href="/akmlaw"><span class="rname">AKM Law</span><span class="rmeta">★★★★★ 5.0 from 223 Google reviews &middot; Immigration Law, Deportation, Inadmissibility Issues &middot; 56 The Esplanade Ste 301, Toronto, ON M5E 1A7</span></a><a class="frow" href="/citadellaw"><span class="rname">Citadel Law</span><span class="rmeta">★★★★★ 5.0 from 221 Google reviews &middot; Criminal Defence, Family Law &middot; 1235 Bay St. Office 501, Toronto, ON M5R 3K4</span></a><a class="frow" href="/zacharysocciomarandola"><span class="rname">Zachary Soccio-Marandola</span><span class="rmeta">★★★★★ 5.0 from 187 Google reviews &middot; Real Estate, Wills &amp; Estates &middot; 1 Dundas St W Suite 2500, Toronto, ON M5G 1Z3</span></a><a class="frow" href="/vilkhovlawprofessionalcorporation"><span class="rname">Vilkhov Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 185 Google reviews &middot; General Practice &middot; 121 Richmond St W Suite 1100, Toronto, ON M5H 2K1</span></a><a class="frow" href="/smithimmigrationlaw"><span class="rname">Smith Immigration Law</span><span class="rmeta">★★★★★ 5.0 from 169 Google reviews &middot; Immigration &middot; 253 Danforth Ave Suite 200, Toronto, ON M4K 1N2</span></a><a class="frow" href="/danielbrownlawllp"><span class="rname">Daniel Brown Law LLP</span><span class="rmeta">★★★★★ 5.0 from 163 Google reviews &middot; Criminal Defence, Appeals &middot; 103 Church St #400, Toronto, ON M5C 2G3</span></a><a class="frow" href="/erangevantschniter"><span class="rname">Eran Gevantschniter</span><span class="rmeta">★★★★★ 5.0 from 161 Google reviews &middot; Real Estate &middot; 1 Dundas St W Ste #2500, Toronto, ON M5G 1Z3</span></a><a class="frow" href="/hummellaw"><span class="rname">Hummel Law</span><span class="rmeta">★★★★★ 5.0 from 122 Google reviews &middot; Immigration &middot; 2 St Clair Ave W #1703, Toronto, ON M4V 1L5</span></a><a class="frow" href="/landingsllp"><span class="rname">Landings LLP</span><span class="rmeta">★★★★★ 5.0 from 116 Google reviews &middot; Immigration &middot; 25 Adelaide St E Ste 1414, Toronto, ON M5C 3A1</span></a></div>
@@ -1345,7 +1347,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1357,7 +1359,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=70293c8c" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

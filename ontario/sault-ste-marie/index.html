@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Sault Ste. Marie, Ontario</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/ontario/">Ontario</a> &rsaquo; Sault Ste. Marie</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Sault Ste. Marie, Ontario</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Sault Ste. Marie firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>5 law firms</b> in <strong>Sault Ste. Marie, Ontario</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>2 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="ON" data-city="Sault Ste. Marie"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Sault Ste. Marie, Ontario</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <!-- SEO-CITY-BLOCK -->
 <section class="seo-city" id="firms-list">
@@ -457,7 +459,7 @@
     <h2>Law firms in Sault Ste. Marie, Ontario</h2>
     <p class="seo-lede">LawDB lists 5 law firms in Sault Ste. Marie, Ontario, with an average Google rating of 4.6 across 120 reviews. The practice areas with the most firms are real estate (3), wills and estates (3), personal injury (1). The highest-rated is AB Personal Injury Lawyer (4.9 stars from 32 reviews). Several firms are located on Queen St E. </p>
     <div class="seo-stats"><div><b>5</b><span>firms listed</span></div><div><b>4.6</b><span>average rating</span></div><div><b>120</b><span>Google reviews</span></div><div><b>4</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/ontario/sault-ste-marie/real-estate-lawyers">Real Estate lawyers <span>3</span></a><a class="seo-chip" href="/ontario/sault-ste-marie/wills-estate-lawyers">Wills & Estates lawyers <span>3</span></a><span class="seo-chip off">Personal Injury <span>1</span></span></div>
     <h3>Top-rated firms in Sault Ste. Marie</h3>
     <div class="flist"><a class="frow" href="/abpersonalinjurylawyer"><span class="rname">AB Personal Injury Lawyer</span><span class="rmeta">★★★★★ 4.9 from 32 Google reviews &middot; Personal Injury &middot; 510 Queen St E #24, Sault Ste. Marie, ON P6A 2A1</span></a><a class="frow" href="/spadaforajohnsonleporellp"><span class="rname">Spadafora Johnson Lepore LLP</span><span class="rmeta">★★★★★ 4.9 from 11 Google reviews &middot; 747 Queen St E Ste 202, Sault Ste. Marie, ON P6A 2A8</span></a><a class="frow" href="/provenzanolaw"><span class="rname">Provenzano Law</span><span class="rmeta">★★★★★ 4.8 from 22 Google reviews &middot; 369 Queen St E Ste 301, Sault Ste. Marie, ON P6A 1Z4</span></a><a class="frow" href="/skeggspacioccolawyersllp"><span class="rname">Skeggs Paciocco Lawyers LLP</span><span class="rmeta">★★★★★ 4.7 from 23 Google reviews &middot; 819 Queen St E, Sault Ste. Marie, ON P6A 2A8</span></a><a class="frow" href="/wishartlawfirm"><span class="rname">Wishart Law Firm</span><span class="rmeta">★★★★ 3.7 from 32 Google reviews &middot; 390 Bay St, Sault Ste. Marie, ON P6A 1X2</span></a></div>
@@ -1340,7 +1342,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1352,7 +1354,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=70293c8c" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

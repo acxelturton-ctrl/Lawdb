@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Vancouver, British Columbia</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/british-columbia/">British Columbia</a> &rsaquo; Vancouver</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Vancouver, British Columbia</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Vancouver firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>98 law firms</b> in <strong>Vancouver, British Columbia</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>9 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="BC" data-city="Vancouver"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Vancouver, British Columbia</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <section style="max-width:1100px;margin:0 auto;padding:0 20px 50px;">
   <h2 style="font-family:'Source Serif 4',serif;font-size:19px;margin:0 0 14px;">Related reading for Vancouver</h2>
@@ -462,7 +464,7 @@
     <h2>Law firms in Vancouver, British Columbia</h2>
     <p class="seo-lede">LawDB lists 98 law firms in Vancouver, British Columbia, with an average Google rating of 4.8 across 9,896 reviews. The practice areas with the most firms are family law (23), personal injury (21), wills and estates (18), immigration (15). The highest-rated is Vayeghan Litigation (5.0 stars from 281 reviews). The Supreme Court of British Columbia sits at the Vancouver Law Courts, and ICBC, the province&#x27;s public auto insurer, plays a central role in many injury claims. Several firms are located on W Georgia St and W Broadway. </p>
     <div class="seo-stats"><div><b>98</b><span>firms listed</span></div><div><b>4.8</b><span>average rating</span></div><div><b>9,896</b><span>Google reviews</span></div><div><b>97</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/british-columbia/vancouver/family-lawyers">Family lawyers <span>23</span></a><a class="seo-chip" href="/british-columbia/vancouver/personal-injury-lawyers">Personal Injury lawyers <span>21</span></a><a class="seo-chip" href="/british-columbia/vancouver/wills-estate-lawyers">Wills & Estates lawyers <span>18</span></a><a class="seo-chip" href="/british-columbia/vancouver/immigration-lawyers">Immigration lawyers <span>15</span></a><a class="seo-chip" href="/british-columbia/vancouver/litigation-lawyers">Litigation lawyers <span>11</span></a><a class="seo-chip" href="/british-columbia/vancouver/criminal-defence-lawyers">Criminal Defence lawyers <span>10</span></a><a class="seo-chip" href="/british-columbia/vancouver/real-estate-lawyers">Real Estate lawyers <span>8</span></a><a class="seo-chip" href="/british-columbia/vancouver/employment-lawyers">Employment lawyers <span>6</span></a><a class="seo-chip" href="/british-columbia/vancouver/business-lawyers">Business lawyers <span>4</span></a><span class="seo-chip off">Traffic Tickets <span>1</span></span></div>
     <h3>Top-rated firms in Vancouver</h3>
     <div class="flist"><a class="frow" href="/vayeghanlitigation"><span class="rname">Vayeghan Litigation</span><span class="rmeta">★★★★★ 5.0 from 281 Google reviews &middot; Criminal Defence, Family Law, Immigration &middot; 1055 W Hastings St #300, Vancouver, BC V6E 2E9</span></a><a class="frow" href="/rplelaw"><span class="rname">RPLE Law</span><span class="rmeta">★★★★★ 5.0 from 274 Google reviews &middot; Personal Injury, Medical Malpractice &middot; 980 Howe St Suite #820, Vancouver, BC V6Z 0C8</span></a><a class="frow" href="/vealelaw"><span class="rname">Veale Law</span><span class="rmeta">★★★★★ 5.0 from 157 Google reviews &middot; Personal Injury &middot; 1500 W Georgia St 13th floor, Vancouver, BC V6G 2Z6</span></a><a class="frow" href="/warnetthallenllp"><span class="rname">Warnett Hallen LLP</span><span class="rmeta">★★★★★ 5.0 from 153 Google reviews &middot; Personal Injury &middot; 720 Robson St 5th Floor, Vancouver, BC V6Z 1A1</span></a><a class="frow" href="/collinspetersonllp"><span class="rname">Collins Peterson LLP</span><span class="rmeta">★★★★★ 5.0 from 98 Google reviews &middot; Personal Injury &middot; 1040 W Georgia St #450, Vancouver, BC V6E 1A1</span></a><a class="frow" href="/binhimyarlawgroup"><span class="rname">BinHimyar Law Group</span><span class="rmeta">★★★★★ 5.0 from 93 Google reviews &middot; Immigration &middot; 595 Howe St #308, Vancouver, BC V6C 2T5</span></a><a class="frow" href="/westcoastwillsandestates"><span class="rname">Westcoast Wills &amp; Estates</span><span class="rmeta">★★★★★ 5.0 from 91 Google reviews &middot; Wills &amp; Estates &middot; 1401 W Broadway #601, Vancouver, BC V6H 1H6</span></a><a class="frow" href="/britannialaw"><span class="rname">Britannia Law</span><span class="rmeta">★★★★★ 5.0 from 64 Google reviews &middot; 34 W 7th Ave Unit 401, Vancouver, BC V5Y 1L6</span></a><a class="frow" href="/magnolialawcorporation"><span class="rname">Magnolia Law Corporation</span><span class="rmeta">★★★★★ 5.0 from 61 Google reviews &middot; General Practice &middot; 777 Richards St Suite 602, Vancouver, BC V6B 0M6</span></a><a class="frow" href="/jeffreyrhorrickslawcorporation"><span class="rname">Jeffrey R. Horricks Law Corporation</span><span class="rmeta">★★★★★ 5.0 from 59 Google reviews &middot; Wills &amp; Estates &middot; 777 Richards St Suite 602, Vancouver, BC V6B 0M6</span></a><a class="frow" href="/drnlawllp"><span class="rname">dRN Law LLP</span><span class="rmeta">★★★★★ 5.0 from 53 Google reviews &middot; Immigration &middot; 1021 W Hastings St 9th Floor, Vancouver, BC V6E 0C3</span></a><a class="frow" href="/oraclelaw"><span class="rname">Oracle Law</span><span class="rmeta">★★★★★ 5.0 from 47 Google reviews &middot; Real Estate, Business Law &middot; 777 Richards St Suite 602, Vancouver, BC V6B 0M6</span></a><a class="frow" href="/bislaw"><span class="rname">BisLaw</span><span class="rmeta">★★★★★ 5.0 from 46 Google reviews &middot; Personal Injury &middot; 808 Nelson St #1700, Vancouver, BC V6Z 2H2</span></a><a class="frow" href="/strolllawgroup"><span class="rname">Stroll Law Group</span><span class="rmeta">★★★★★ 5.0 from 46 Google reviews &middot; General Practice &middot; 1275 W 6th Ave 3rd floor, Vancouver, BC V6H 1A6</span></a><a class="frow" href="/luminalaw"><span class="rname">Lumina Law</span><span class="rmeta">★★★★★ 5.0 from 31 Google reviews &middot; Wills &amp; Estates &middot; 885 W Georgia St Suite 1480, Vancouver, BC V6C 3E8</span></a><a class="frow" href="/orrewinglawgroup"><span class="rname">Orr-Ewing Law Group</span><span class="rmeta">★★★★★ 5.0 from 31 Google reviews &middot; Personal Injury &middot; 999 W Hastings St Ste 1800, Vancouver, BC V6C 2W2</span></a><a class="frow" href="/lionsgatelawcorporation"><span class="rname">Lions Gate Law Corporation</span><span class="rmeta">★★★★★ 5.0 from 28 Google reviews &middot; Wills &amp; Estates &middot; 1188 W Georgia St #950, Vancouver, BC V6E 4A2</span></a><a class="frow" href="/stirlingllp"><span class="rname">Stirling LLP</span><span class="rmeta">★★★★★ 5.0 from 28 Google reviews &middot; Real Estate &middot; 701 W Georgia St #1460, Vancouver, BC V7Y 1E4</span></a><a class="frow" href="/matthewwjames"><span class="rname">Matthew W. James</span><span class="rmeta">★★★★★ 5.0 from 21 Google reviews &middot; Criminal Defence &middot; 207 W Hastings St Unit 801, Vancouver, BC V6B 1H7</span></a><a class="frow" href="/jhclawcorporation"><span class="rname">JHC Law Corporation</span><span class="rmeta">★★★★★ 5.0 from 20 Google reviews &middot; Family Law &middot; 601 W Broadway #400, Vancouver, BC V5Z 4C2</span></a></div>
@@ -1345,7 +1347,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1357,7 +1359,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=70293c8c" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

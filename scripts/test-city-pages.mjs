@@ -64,7 +64,7 @@ for (const [dirName, code] of Object.entries(PROV)) {
 }
 ok(pages > 100 && wrong.length === 0, `all ${pages} city practice pages know their city, province and case type and link the current files${wrong.length ? ': ' + wrong.slice(0, 3).join('; ') : ''}`);
 
-// the top bar and the photo behind the title
+// the top bar
 const NAV = /<nav class="desktop-nav"[^>]*>([\s\S]*?)<\/nav>/;
 let navBad = 0, photoPages = 0; const used = new Map();
 for (const [dirName] of Object.entries(PROV)) {
@@ -82,11 +82,7 @@ for (const [dirName] of Object.entries(PROV)) {
   }
 }
 ok(navBad === 0, 'every case-type page has the sign-in page\'s top bar: one Sign in button, no Join now, no consultation button; every photo it names exists');
-const files = existsSync('images/city-bg') ? readdirSync('images/city-bg').filter((f) => /\.(webp|jpe?g)$/i.test(f)) : [];
-const hashes = new Map(files.map((f) => [f, createHash('sha1').update(readFileSync(`images/city-bg/${f}`)).digest('hex')]));
-ok([...used.values()].every((pages) => pages.length === 1) && files.every((f) => used.has(`/images/city-bg/${f}`)), `each background photo belongs to exactly one page, and every photo file is used (${files.length} photos)`);
-ok(new Set(hashes.values()).size === hashes.size, 'no two background photos are the same picture');
-ok(files.every((f) => /^(ontario|quebec|british-columbia|alberta|manitoba)-[a-z0-9-]+-(business|criminal-defence|employment|family|immigration|litigation|personal-injury|real-estate|traffic-ticket|wills-estate)\.webp$/.test(f)), 'photo files are named <province>-<city>-<practice>.webp');
+ok(photoPages === 0, 'no page has a picture or a dark band behind its title: the compact top of a location page is plain white');
 
 // the script's promises
 const js = readFileSync('city-pages.js', 'utf8'), css = readFileSync('city-pages.css', 'utf8');

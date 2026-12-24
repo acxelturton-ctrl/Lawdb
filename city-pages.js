@@ -1,18 +1,16 @@
 /* City and case-type pages. Loaded with city-pages.css after site.js. The page is complete without this file (a table of firms, the numbers, the text);
-   this turns it into a list people can search and sort, with each firm's logo, next to a map of the streets the firms are on, and fades things in as they
-   are scrolled to.
+   this turns it into a list people can search and sort, with each firm's logo, and fades things in as they are scrolled to.
      - Case-type page (<body data-city data-prov data-type>): reads the baked table, then asks /api/firms for the city's current list, so a firm that
        listed itself, was renamed, got a logo or became Featured after the page was built shows up straight away. If that request fails the baked table is used.
-     - City hub (.seo-city): count-up numbers and fade-ins only (a province hub, .seo-prov, also turns a firm logo that fails to load into the firm's initials).
-   The map is a drawing, not a surface map: each street that has two or more of the page's firms is a district, with the firms on it as pins; the rest
-   share an "Other streets" district. Streets come from the firms' addresses (which are exact), not from their coordinates (many of which are approximate).
+     - Every location page: firms to swipe through, news from the area's firms and firm rows (place(), from /api/place).
+     - City hub (.seo-city): count-up numbers and fade-ins (a province hub, .seo-prov, also turns a firm logo that fails to load into the firm's initials).
+   The street buttons over the list come from the firms' addresses: each street with two or more of the page's firms.
    Nothing here sends anything about the visitor. */
 (function () {
   'use strict';
-  var D = document, B = D.body, NS = 'http://www.w3.org/2000/svg';
+  var D = document, B = D.body;
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var PAGE = 12;
-  var MAP_MIN = 5; /* fewer firms than this and the map adds nothing */
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var fmt = function (n) { return Number(n).toLocaleString('en-CA'); };
@@ -27,12 +25,6 @@
   };
   var rank = function (a, b) {
     return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.rating - a.rating || b.count - a.count || a.name.localeCompare(b.name);
-  };
-  var svgEl = function (name, attrs, parent) {
-    var e = D.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(e);
-    return e;
   };
 
   /* ---------- motion helpers ---------- */
@@ -124,13 +116,6 @@
     return zones;
   }
   /* where the districts sit on the drawing (viewBox 600 x 760), biggest first */
-  var LAYOUTS = {
-    1: [{ x: 300, y: 380, rx: 255, ry: 230 }],
-    2: [{ x: 300, y: 520, rx: 250, ry: 150 }, { x: 300, y: 215, rx: 250, ry: 125 }],
-    3: [{ x: 300, y: 500, rx: 250, ry: 140 }, { x: 165, y: 250, rx: 130, ry: 95 }, { x: 435, y: 250, rx: 130, ry: 95 }],
-    4: [{ x: 300, y: 600, rx: 250, ry: 125 }, { x: 165, y: 395, rx: 130, ry: 92 }, { x: 435, y: 395, rx: 130, ry: 92 }, { x: 300, y: 195, rx: 175, ry: 85 }],
-    5: [{ x: 300, y: 612, rx: 250, ry: 122 }, { x: 165, y: 385, rx: 130, ry: 90 }, { x: 435, y: 385, rx: 130, ry: 90 }, { x: 165, y: 185, rx: 130, ry: 85 }, { x: 435, y: 185, rx: 130, ry: 85 }]
-  };
 
   /* ---------- rendering ---------- */
   function stars(r) { return '<span class="cp-stars" role="img" aria-label="' + r.toFixed(1) + ' out of 5 stars"><i data-w="' + Math.round(r / 5 * 100) + '"></i></span>'; }
@@ -159,28 +144,6 @@
     [].forEach.call(root.querySelectorAll('[data-n]'), function (e) { e.style.setProperty('--n', e.getAttribute('data-n')); });
   }
 
-  /* the drawn skyline behind the title of a page that has no photo of its own (the shapes differ a little from city to city; Toronto gets its tower) */
-  function skyline(name) {
-    var s = svgEl('svg', { viewBox: '0 0 1440 400', preserveAspectRatio: 'xMidYMax slice' });
-    var seed = 7, i; for (i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 233280;
-    var rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    for (i = 0; i < 26; i++) svgEl('line', { x1: i * 58, y1: 0, x2: i * 58 - 60, y2: 400, class: 'cp-sk-g' }, s);
-    for (i = 0; i < 8; i++) svgEl('line', { x1: 0, y1: 40 + i * 52, x2: 1440, y2: 40 + i * 52, class: 'cp-sk-g' }, s);
-    var wm = svgEl('text', { x: 1410, y: 150, 'text-anchor': 'end', class: 'cp-sk-wm', 'font-size': Math.round(Math.min(190, 1250 / Math.max(5, name.length))) }, s); wm.textContent = name.toUpperCase();
-    var x = 760;
-    while (x < 1440) {
-      var w = 34 + rnd() * 54, h = 50 + rnd() * 150, q;
-      svgEl('rect', { x: x, y: 400 - h, width: w, height: h, class: rnd() > 0.5 ? 'cp-sk-b1' : 'cp-sk-b2' }, s);
-      for (q = 0; q < Math.floor(w * h / 520); q++) svgEl('rect', { x: (x + 5 + rnd() * (w - 12)).toFixed(1), y: (400 - h + 8 + rnd() * (h - 16)).toFixed(1), width: 3, height: 4, class: 'cp-sk-w', opacity: (0.15 + rnd() * 0.5).toFixed(2) }, s);
-      x += w + 3;
-    }
-    if (/^toronto$/i.test(name)) {
-      svgEl('path', { d: 'M1250 400 L1255 120 L1252 116 L1248 100 L1252 94 L1246 90 L1246 30 L1244 90 L1238 94 L1242 100 L1238 116 L1235 120 L1240 400Z', class: 'cp-sk-t' }, s);
-      svgEl('ellipse', { cx: 1245, cy: 126, rx: 22, ry: 6, class: 'cp-sk-t' }, s);
-    }
-    return s;
-  }
-
   function enhance() {
     var wrap = D.querySelector('.wrap'), tableWrap = D.querySelector('.seo-tablewrap'), h2 = tableWrap && tableWrap.previousElementSibling;
     if (!wrap || !tableWrap || !h2) return;
@@ -201,7 +164,6 @@
     var list = D.createElement('div'); list.className = 'cp-list';
     var more = D.createElement('button'); more.type = 'button'; more.className = 'cp-more'; more.hidden = true;
     left.appendChild(count); left.appendChild(list); left.appendChild(more); split.appendChild(left);
-    var mapBox = null;
     h2.id = h2.id || 'cp-firms';
     h2.insertAdjacentElement('afterend', tools);
     tools.insertAdjacentElement('afterend', split);
@@ -225,20 +187,6 @@
       var bar = floatEl.querySelector('.cp-seg');
       if (RM) bar.classList.add('on'); else setTimeout(function () { bar.classList.add('on'); }, 250);
     }
-    /* the photo (or the drawn skyline) behind the title, down to the middle of that card */
-    var band = D.createElement('div'), photo = B.getAttribute('data-bg');
-    band.className = 'cp-bg ' + (photo ? 'cp-photo' : 'cp-design'); band.setAttribute('aria-hidden', 'true');
-    if (photo) band.style.setProperty('--cp-img', 'url("' + photo.replace(/"/g, '%22') + '")'); else band.appendChild(skyline(city || ''));
-    wrap.insertBefore(band, wrap.firstChild); wrap.classList.add('cp-on');
-    var intro = wrap.querySelector('.seo-text'); if (intro) intro.classList.add('cp-intro');
-    function fitBand() {
-      var pt = parseFloat(getComputedStyle(wrap).paddingTop) || 0;
-      band.style.setProperty('--cp-pt', pt + 'px'); band.style.height = Math.round(floatEl.offsetTop + floatEl.offsetHeight * 0.42 + pt) + 'px';
-    }
-    window.addEventListener('resize', fitBand);
-    if (window.ResizeObserver) new ResizeObserver(fitBand).observe(floatEl);
-    if (D.fonts && D.fonts.ready) D.fonts.ready.then(fitBand);
-
     var q = tools.querySelector('input'), sel = tools.querySelector('select');
     var pillFeat = tools.querySelector('[data-f="feat"]'), zoneBox = tools.querySelector('.cp-zones');
 
@@ -272,79 +220,17 @@
       count.innerHTML = 'Showing <b>' + n + '</b> of <b>' + v.length + '</b> ' + (v.length === firms.length ? 'firms' : 'matching firms') + (v.length !== firms.length ? ' (out of ' + firms.length + ')' : '');
       more.hidden = n >= v.length;
       if (!more.hidden) more.textContent = 'Show ' + Math.min(PAGE, v.length - n) + ' more firm' + (Math.min(PAGE, v.length - n) === 1 ? '' : 's');
-      syncMap(v);
     }
 
-    /* ---- the map ---- */
-    var pins = {}, zoneEls = {}, tip = null;
-    function buildMap() {
+    /* the streets that have two or more of the page's firms, as buttons that narrow the list */
+    function buildStreets() {
       zones = zonesFor(firms);
-      var showMap = firms.length >= MAP_MIN && !!zones.length;
-      split.classList.toggle('cp-nomap', !showMap);
-      if (mapBox) { mapBox.remove(); mapBox = null; }
-      pins = {}; zoneEls = {};
-      /* zone chips */
-      var multi = zones.filter(function (z) { return z.key !== 'other'; }).length > 0;
+      var multi = zones.some(function (z) { return z.key !== 'other'; });
       zoneBox.innerHTML = multi ? '<button type="button" class="cp-pill cp-z" data-z="" aria-pressed="' + (st.zone === '') + '">All <span>' + firms.length + '</span></button>' + zones.map(function (z) {
         return '<button type="button" class="cp-pill cp-z" data-z="' + esc(z.key) + '" aria-pressed="' + (st.zone === z.key) + '">' + esc(z.label) + ' <span>' + z.items.length + '</span></button>';
       }).join('') : '';
       if (st.zone && !zones.some(function (z) { return z.key === st.zone; })) st.zone = '';
       pillFeat.hidden = !firms.some(function (f) { return f.featured; });
-      if (!showMap) return;
-      mapBox = D.createElement('aside'); mapBox.className = 'cp-map'; mapBox.setAttribute('aria-label', 'Map of the streets these firms are on');
-      var svg = svgEl('svg', { viewBox: '0 0 600 760', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' });
-      mapBox.appendChild(svg);
-      svgEl('text', { x: 300, y: 742, class: 'cp-city', 'text-anchor': 'middle' }, svg).textContent = city || '';
-      for (var i = 0; i < 12; i++) svgEl('line', { x1: 30 + i * 52, y1: 0, x2: i * 52 - 30, y2: 760, class: 'cp-st' }, svg);
-      for (var j = 0; j < 12; j++) svgEl('line', { x1: 0, y1: 40 + j * 62, x2: 600, y2: 40 + j * 62 + (j % 2 ? 8 : -8), class: 'cp-st' }, svg);
-      var slots = LAYOUTS[Math.min(zones.length, 5)];
-      zones.slice(0, slots.length).forEach(function (z, zi) {
-        var s = slots[zi], g = svgEl('g', {}, svg);
-        var e = svgEl('ellipse', { cx: s.x, cy: s.y, rx: s.rx, ry: s.ry, class: 'cp-zone' }, g);
-        var lab = svgEl('text', { x: s.x, y: s.y - s.ry + 22, 'text-anchor': 'middle', class: 'cp-zl' }, g); lab.textContent = z.label;
-        e.addEventListener('click', function () { setZone(st.zone === z.key ? '' : z.key); });
-        zoneEls[z.key] = { e: e, l: lab };
-        /* the firms, spread evenly through the district; the pins shrink as a district fills up */
-        var n = z.items.length, ax = s.rx * 0.74, ay = s.ry * 0.62, spacing = Math.sqrt(Math.PI * ax * ay / Math.max(1, n)) * 0.86;
-        var pr = Math.max(6, Math.min(19, spacing * 0.5)), withLogo = pr >= 12;
-        z.items.forEach(function (f, k) {
-          var rr = Math.sqrt((k + 0.5) / n), th = k * 2.39996;
-          var og = svgEl('g', { transform: 'translate(' + (s.x + Math.cos(th) * rr * ax).toFixed(1) + ' ' + (s.y + 12 + Math.sin(th) * rr * ay).toFixed(1) + ')' }, svg);
-          var pg = svgEl('g', { class: 'cp-pin' + (rated(f) ? '' : ' nr') }, og);
-          svgEl('circle', { r: pr + 9, class: 'cp-halo' }, pg);
-          svgEl('circle', { r: pr, class: 'cp-pb' }, pg);
-          if (withLogo && f.logo) svgEl('image', { href: f.logo, x: -pr * 0.7, y: -pr * 0.7, width: pr * 1.4, height: pr * 1.4, preserveAspectRatio: 'xMidYMid meet' }, pg);
-          else if (withLogo) svgEl('text', { y: 3.5, class: 'cp-pt' }, pg).textContent = initials(f.name);
-          og.addEventListener('mouseenter', function () { hot(f); });
-          og.addEventListener('mouseleave', function () { hot(null); });
-          og.addEventListener('click', function () { hot(f); var c = list.querySelector('[data-slug="' + f.slug + '"]'); if (c) c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); });
-          if (!RM) { og.style.opacity = '0'; setTimeout(function () { og.style.transition = 'opacity .5s'; og.style.opacity = '1'; }, 150 + (zi * 5 + k) * 45); }
-          pins[f.slug] = { og: og, pg: pg };
-        });
-      });
-      tip = D.createElement('div'); tip.className = 'cp-pop'; mapBox.appendChild(tip);
-      var chip = D.createElement('div'); chip.className = 'cp-chip'; mapBox.appendChild(chip);
-      var cta = D.createElement('a'); cta.className = 'cp-maplink'; cta.href = '/list-your-firm';
-      cta.innerHTML = 'Own a firm in ' + esc(city || 'this city') + '? <b>List it free &rarr;</b>'; mapBox.appendChild(cta);
-      split.appendChild(mapBox);
-    }
-    function syncMap(v) {
-      if (!mapBox) return;
-      var on = {}; v.forEach(function (f) { on[f.slug] = 1; });
-      Object.keys(pins).forEach(function (k) { pins[k].pg.classList.toggle('dim', !on[k]); });
-      Object.keys(zoneEls).forEach(function (k) { zoneEls[k].e.classList.toggle('on', st.zone === k); zoneEls[k].l.classList.toggle('on', st.zone === k); });
-      var chip = mapBox.querySelector('.cp-chip');
-      var zl = zones.filter(function (z) { return z.key === st.zone; })[0];
-      chip.innerHTML = '<b>' + v.length + '</b> firm' + (v.length === 1 ? '' : 's') + (zl && zl.key !== 'other' ? ' on ' + esc(zl.label) : (city ? ' in ' + esc(city) : ''));
-    }
-    function hot(f) {
-      Object.keys(pins).forEach(function (k) { pins[k].pg.classList.toggle('hot', !!f && f.slug === k); });
-      [].forEach.call(list.querySelectorAll('.cp-card'), function (c) { c.classList.toggle('hot', !!f && c.getAttribute('data-slug') === f.slug); });
-      if (!tip) return;
-      if (!f) { tip.classList.remove('on'); return; }
-      if (pins[f.slug]) pins[f.slug].og.parentNode.appendChild(pins[f.slug].og);
-      tip.innerHTML = logoTile(f) + '<div><div class="cp-street">' + esc(f._street || '') + '</div><h4>' + esc(f.name) + '</h4><p>' + (rated(f) ? f.rating.toFixed(1) + ' &#9733; from ' + fmt(f.count) + ' Google reviews' : 'New on LawDB') + (f.address ? '<br>' + esc(f.address) : '') + '</p></div>';
-      tip.classList.add('on');
     }
     function setZone(k) {
       st.zone = k; st.shown = PAGE;
@@ -375,8 +261,6 @@
         draw(false);
       }
     });
-    list.addEventListener('mouseover', function (e) { var c = e.target.closest('.cp-card'); if (c) { var f = firms.filter(function (x) { return x.slug === c.getAttribute('data-slug'); })[0]; if (f) hot(f); } });
-    list.addEventListener('mouseleave', function () { hot(null); });
     /* a logo that fails to load turns into the firm's initials */
     list.addEventListener('error', function (e) {
       var im = e.target; if (!im || im.tagName !== 'IMG') return;
@@ -384,7 +268,7 @@
     }, true);
     more.addEventListener('click', function () { st.shown += PAGE; draw(true); });
 
-    buildMap(); draw(false); renderCard(); fitBand();
+    buildStreets(); draw(false); renderCard();
 
     /* the live list: same city, same case type */
     if (!window.fetch || !prov || !city || !type) return;
@@ -403,12 +287,147 @@
           var by = {}; live.forEach(function (f) { by[f.slug] = f; });
           firms.forEach(function (f) { var l = by[f.slug]; f.tags = l.tags; f.logo = l.logo; });
         } else { firms = live; }
-        buildMap(); draw(false); renderCard(); fitBand();
+        buildStreets(); draw(false); renderCard();
       })
       .catch(function () { /* the baked list stays */ });
   }
 
+  /* ---------- the top of every location page (#place, scripts/lib/place-block.mjs): a small map, firms to swipe, the news of the area's firms, firm rows (src/routes/place.js) ----------
+     If the request fails the page is as it was: its title, its count, the link to the map and its own list. */
+  function ago(iso, now) {
+    var t = Date.parse(iso), m = Math.round((now - t) / 60000), one = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's') + ' ago'; };
+    if (!(t > 0)) return '';
+    if (m < 60) return m < 2 ? 'Just now' : one(m, 'minute');
+    if (m < 1440) return one(Math.round(m / 60), 'hour');
+    if (m < 20160) return one(Math.round(m / 1440), 'day');
+    if (m < 86400) return one(Math.round(m / 10080), 'week');
+    return new Date(t).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.6 6-11a6 6 0 1 0-12 0c0 5.4 6 11 6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+  var tile = function (f, cls) { return '<span class="pl-logo ' + cls + (f.logo ? '' : ' mono') + '">' + (f.logo ? '<img src="' + esc(f.logo) + '" alt="" loading="lazy" decoding="async" data-mono="' + esc(initials(f.name || f.firm)) + '">' : '<b>' + esc(initials(f.name || f.firm)) + '</b>') + '</span>'; };
+  var stars = function (r) { return '<span class="pl-stars" aria-hidden="true">' + new Array(Math.max(1, Math.round(r)) + 1).join('★') + '</span>'; };
+  var rate = function (f) { return f.rating > 0 ? '<p class="pl-rate"><b>' + f.rating.toFixed(1) + '</b> ' + stars(f.rating) + ' ' + fmt(f.count) + ' Google review' + (f.count === 1 ? '' : 's') + (f.featured ? '<span class="pl-feat">Featured</span>' : '') + '</p>' : f.featured ? '<p class="pl-rate"><span class="pl-feat">Featured</span></p>' : ''; };
+  var follow = function (f) { return '<button type="button" class="lw-fbtn pl-follow" data-follow="' + esc(f.slug) + '" aria-label="Follow ' + esc(f.name) + '">+ Follow</button>'; };
+  function cardHtml(f) {
+    return '<li class="pl-card"><a class="pl-cover' + (f.cover ? '' : ' plain') + '" href="' + esc(f.href) + '" tabindex="-1" aria-hidden="true">' + (f.cover ? '<img src="' + esc(f.cover) + '" alt="" loading="lazy" decoding="async">' : '') + '</a>' + tile(f, 'big') +
+      '<h3><a href="' + esc(f.href) + '">' + esc(f.name) + '</a></h3><p class="pl-tag">' + esc([f.tag, f.city].filter(Boolean).join(' · ')) + '</p>' + rate(f) + '</li>';
+  }
+  function rowHtml(f, prov) {
+    return '<li class="pl-row"><div class="pl-rtop">' + tile(f, 'mid') + '<div class="pl-who">' + (f.host ? '<span class="pl-site">' + esc(f.host) + '</span>' : '') + '<h3><a href="' + esc(f.href) + '">' + esc(f.name) + '</a></h3>' + (f.handle ? '<span class="pl-at">@' + esc(f.handle) + '</span>' : '') + '</div>' + follow(f) + '</div>' +
+      rate(f) + (f.text ? '<p class="pl-text">' + esc(f.text) + '</p>' : f.tag ? '<p class="pl-text">' + esc(f.tag) + '</p>' : '') + '<p class="pl-place">' + PIN + esc(f.city + ', ' + prov) + '</p></li>';
+  }
+  function newsHtml(n) {
+    return '<li class="pl-story"><p class="pl-from">' + tile(n, 'tiny') + '<a href="' + esc(n.firmHref) + '">' + esc(n.firm) + '</a> <span>- ' + esc(n.place) + '</span></p>' +
+      '<a class="pl-head" href="' + esc(n.href) + '"><span>' + esc(n.title) + '</span><img src="' + esc(n.image) + '" alt="" width="72" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>' +
+      '<time datetime="' + esc(n.at) + '">' + esc(ago(n.at, Date.now())) + '</time></li>';
+  }
+  /* a picture that does not load: a logo turns into the firm's initials, a cover or a story's picture just goes */
+  function mend(e) {
+    var im = e.target; if (!im || im.tagName !== 'IMG') return;
+    var t = im.closest('.pl-logo');
+    if (t) { var b = D.createElement('b'); b.textContent = im.getAttribute('data-mono') || ''; t.classList.add('mono'); im.replaceWith(b); } else { var c = im.closest('.pl-cover'); if (c) c.classList.add('plain'); im.remove(); }
+  }
+  function drawNews(box, news, ask) {
+    if (!news || !news.items || !news.items.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<h2>' + esc(news.lead) + '<b>' + esc(news.where) + '</b></h2><ul>' + news.items.map(newsHtml).join('') + '</ul>';
+    var next = news.next, ul = box.querySelector('ul');
+    if (next === null) return;
+    var btn = D.createElement('button'); btn.type = 'button'; btn.className = 'pl-more'; btn.textContent = 'Show more news'; box.appendChild(btn);
+    btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = 'Loading…';
+      ask('&news=' + next).then(function (d) {
+        var first = ul.children.length; ul.insertAdjacentHTML('beforeend', d.news.items.map(newsHtml).join('')); next = d.news.next;
+        btn.disabled = false; btn.textContent = 'Show more news'; if (next === null || !d.news.items.length) btn.remove();
+        var a = ul.children[first] && ul.children[first].querySelector('.pl-head'); if (a) a.focus({ preventScroll: true });
+      }).catch(function () { btn.disabled = false; btn.textContent = 'Try again'; });
+    });
+  }
+  /* the Find page: news from the firms in the list (lawdb-map.js writes which on the box), or from all of Canada before a search */
+  function findNews() {
+    var box = D.getElementById('findNews'); if (!box) return;
+    var now = null, wait;
+    var load = function () {
+      var q = box.getAttribute('data-q') || ''; if (q === now) return; now = q;
+      var ask = function (more) { return fetch('/api/firm-news?' + q + (more || ''), { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }); };
+      ask().then(function (d) { if (q === now) drawNews(box, d.news, ask); }).catch(function () { if (q === now) now = null; });
+    };
+    box.addEventListener('error', mend, true);
+    D.addEventListener('lawdb:firms', function () { clearTimeout(wait); wait = setTimeout(load, 250); });
+    /* the results are on their way when the address already holds a search: their firms' news comes instead of Canada's */
+    if (box.getAttribute('data-q') || !/[?&](case|city|province|near|firm|region|q)=/.test(location.search)) load();
+  }
+  function drawCards(box, cards, name) {
+    if (!cards.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<h2 class="pl-sr">Law firms in ' + esc(name) + '</h2><ul tabindex="0" aria-label="Law firms in ' + esc(name) + ', swipe for more">' + cards.map(cardHtml).join('') + '</ul><button type="button" class="pl-next" aria-label="More firms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+    var ul = box.querySelector('ul'), nx = box.querySelector('.pl-next');
+    nx.addEventListener('click', function () {
+      var end = ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 8;
+      ul.scrollTo({ left: end ? 0 : ul.scrollLeft + Math.max(240, ul.clientWidth * 0.8), behavior: RM ? 'auto' : 'smooth' });
+    });
+  }
+  /* the numbers written in the page when it was built follow the live ones, so one page never shows two counts */
+  function liveNumbers(n, hub) {
+    var c = D.querySelector('.pl-count b'), st = D.querySelectorAll('.seo-stats b'), l = D.querySelector(hub ? '.seo-lede' : '.wrap .seo-text p');
+    if (c) c.textContent = c.textContent.replace(/^[\d,]+/, fmt(n.firms)).replace(/firms?$/, n.firms === 1 ? 'firm' : 'firms');
+    if (l && l.firstChild && l.firstChild.nodeType === 3 && n.avg) l.firstChild.nodeValue = l.firstChild.nodeValue.replace(/lists [\d,]+/, 'lists ' + fmt(n.firms)).replace(/average Google rating of [\d.]+ across [\d,]+ reviews/, 'average Google rating of ' + n.avg + ' across ' + fmt(n.reviews) + ' reviews').replace(/[\d,]+ of them have/, fmt(n.top) + ' of them have');
+    if (hub && st.length === 4 && n.avg) [fmt(n.firms), n.avg, fmt(n.reviews), fmt(n.top)].forEach(function (v, i) { st[i]._t = v; if (st[i]._done || RM) st[i].textContent = v; });
+  }
+  /* On a phone the whole search map (lawdb-map.js) opens over the page from "Full map", and the phone's Back button or "Back to ..." closes it. On a computer it is part of the page. */
+  function fullMap(host, city) {
+    var phone = window.matchMedia('(max-width: 899px)'), res = D.getElementById('results'); if (!res) return;
+    var bar = D.createElement('button'); bar.type = 'button'; bar.className = 'pl-back'; bar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to ' + esc(city);
+    res.insertBefore(bar, res.firstChild);
+    /* the page opened at #map: the browser scrolls to the map and would push the bar off the top */
+    res.addEventListener('scroll', function () { if (res.scrollTop && B.classList.contains('pl-full')) res.scrollTop = 0; });
+    var sync = function () {
+      var on = phone.matches && location.hash === '#map', was = B.classList.contains('pl-full');
+      if (on === was) return;
+      B.classList.toggle('pl-full', on);
+      if (on) { D.dispatchEvent(new CustomEvent('lawdb:fullmap')); bar.focus({ preventScroll: true }); } else { var o = host.querySelector('.pl-open'); if (o) o.focus({ preventScroll: true }); }
+    };
+    host.addEventListener('click', function (e) { var a = e.target.closest('.pl-open'); if (!a) return; e.preventDefault(); history.pushState({ plMap: 1 }, '', '#map'); sync(); });
+    bar.addEventListener('click', function () { if (history.state && history.state.plMap) history.back(); else { history.replaceState(null, '', location.pathname + location.search); sync(); } });
+    window.addEventListener('popstate', sync); window.addEventListener('hashchange', sync);
+    if (phone.addEventListener) phone.addEventListener('change', sync);
+    /* a link to one firm (?firm=) opens on the map, where that firm is shown */
+    if (phone.matches && /[?&]firm=/.test(location.search) && location.hash !== '#map') history.replaceState(null, '', location.pathname + location.search + '#map');
+    sync();
+  }
+  function place() {
+    var host = D.getElementById('place'), map = D.getElementById('plMap'); if (!host || !map) return;
+    var hub = D.querySelector('.seo-city'), app = D.getElementById('results'), prov = map.getAttribute('data-prov'), city = map.getAttribute('data-city') || '', baked = map.getAttribute('data-type') || '';
+    var type = baked || (app && (location.search.match(/[?&]case=([a-z]+)/) || [])[1]) || '';
+    var keyOf = function (p, c, t) { return 'province=' + p + (c ? '&city=' + encodeURIComponent(c) : '') + (t ? '&type=' + t : ''); }, key = keyOf(prov, city, type);
+    var ask = function (more) { return fetch('/api/place?' + key + (more || ''), { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }); };
+    var cards = host.querySelector('.pl-cards'), news = host.querySelector('.pl-news'), rows = host.querySelector('.pl-rows');
+    var show = function (d) { host.classList.remove('pl-wait'); drawCards(cards, d.cards, d.name); drawNews(news, d.news, ask); };
+    if (type && !baked) map.setAttribute('data-type', type);
+    host.addEventListener('error', mend, true);
+    if (app) fullMap(host, city || D.querySelector('.pl-count strong').textContent);
+    ask().then(function (d) {
+      show(d);
+      var c = host.querySelector('.pl-count b');
+      if (type && !baked && d.what && c) { c.textContent = d.stats.firms + ' ' + d.what + ' law firm' + (d.stats.firms === 1 ? '' : 's'); host.querySelector('.pl-legend').lastChild.nodeValue = d.what.charAt(0).toUpperCase() + d.what.slice(1) + ' firms in ' + d.name; }
+      if (type === baked) liveNumbers(d.stats, !!hub);
+      if (!rows || !d.rows.length) return;
+      /* the page's own list of top firms (plain links, for search engines and for when scripts are off) gives way to the fuller rows, under the news */
+      var old = hub && hub.querySelector('.flist'), h = old && old.previousElementSibling; if (h && h.tagName !== 'H3') h = null;
+      rows.hidden = false; rows.innerHTML = '<h2>' + (type && !baked && d.what ? esc(d.what.charAt(0).toUpperCase() + d.what.slice(1)) + ' firms in ' + esc(d.name) : h ? esc(h.textContent) : 'Law firms in ' + esc(d.name)) + '</h2><ul>' + d.rows.map(function (f) { return rowHtml(f, d.province); }).join('') + '</ul>';
+      if (old) { old.hidden = true; if (h) h.hidden = true; }
+    }).catch(function () { host.classList.remove('pl-wait'); });
+    /* a new search on the page's full map (another kind of lawyer): the cards and the news follow it (lawdb-map.js) */
+    D.addEventListener('lawdb:place', function (e) {
+      var p = e.detail || {}, k = keyOf(p.province, p.city, p.type);
+      if (!p.province || k.toLowerCase() === key.toLowerCase()) return;
+      key = k; ask().then(function (d) { if (key === k) show(d); }).catch(function () {});
+    });
+    whenSeen([map], function () { var s = D.createElement('script'); s.src = '/place-map.js?v=1'; s.async = true; B.appendChild(s); }, { rootMargin: '200px 0px' });
+  }
+
   function init() {
+    place(); findNews();
     if (B.getAttribute('data-type') && B.getAttribute('data-city')) {
       enhance();
       reveal('.wrap > .seo-h, .wrap > .seo-text, .wrap > .seo-ul, .wrap > .seo-ol, .wrap > .seo-faq, .wrap > .seo-chips, .wrap > .cta-box, .wrap > .seo-note');

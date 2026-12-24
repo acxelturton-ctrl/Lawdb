@@ -6,6 +6,7 @@
 //   node scripts/refresh-hub-counts.mjs          rewrites the pages
 //   node scripts/refresh-hub-counts.mjs --check  fails if a page is out of date
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { placeBlock, PLACE_RE } from './lib/place-block.mjs';
 import { loadSiteFirms, rated } from './lib/site-firms.mjs';
 import { firmPath } from '../src/lib/firm-handle.js';
 
@@ -181,6 +182,16 @@ function provincePage(file, province) {
   html = /<!--hub-cta-->/.test(html)
     ? html.replace(/<!--hub-cta-->[\s\S]*?<!--\/hub-cta-->/, () => cta)
     : html.replace(/(<div class="seo-stats">[\s\S]*?<\/div><\/div>)/, (m) => m + '\n    ' + cta);
+
+  // the top of the page (24 December 2026, after MSPdatabase's location pages): how many firms, a way to the cities, the map (place-map.js), and the empty places that
+  // city-pages.js fills with firms to swipe, news and firm rows. The link inside the map's box is what shows until the map does, or if it cannot.
+  html = html.replace(/(?:<span id="cities" class="pl-jump"><\/span>)?<h3>Browse by city<\/h3>/, '<span id="cities" class="pl-jump"></span><h3>Browse by city</h3>');
+  const linked = cityCounts.filter((x) => cityLinks.has(x.c)).length;
+  const app = /<div class="results" id="results">/.test(html); // Alberta and Manitoba have the whole search map on the page
+  const top = placeBlock({ kind: 'prov', app, code: province, n: s.n, place: provName, full: app ? '#map' : `/find-lawyers?province=${province}`, browse: { href: '#cities', text: 'Browse by city', n: linked, one: 'city', many: 'cities' } });
+  html = html.replace(new RegExp(`<h1>Lawyers and Law Firms in (?:<em>)?${provName}(?:</em>)?</h1>`), `<h1>Lawyers and Law Firms in <em>${provName}</em></h1>`);
+  html = html.replace(/<div class="crumb">[^\n]*<\/div>\s*(?=<h1[^>]*>Find a Lawyer in )/, '').replace(new RegExp(`<h1([^>]*)>Find a Lawyer in (?:<em>)?${provName}(?:</em>)?</h1>`), (_, a) => `<div class="crumb"><a href="/">Home</a> &rsaquo; ${provName}</div>\n  <h1${a}>Find a Lawyer in <em>${provName}</em></h1>`);
+  html = html.replace(PLACE_RE, '\n').replace(/\n*(<section class="ab-wrap">|<!-- SEO-CITY-BLOCK -->)/, (_, next) => `\n${top}\n\n${next}`);
 
   const re = new RegExp(`LawDB lists \\d+ law firms across \\d+ cit(?:y|ies) in ${provName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
   html = html.replace(re, `LawDB lists ${s.n} law firms across ${cities} ${plural(cities, 'city', 'cities')} in ${provName}`);

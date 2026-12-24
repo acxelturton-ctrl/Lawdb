@@ -1,5 +1,5 @@
 import { json, cached, clampInt, HttpError, isEmail } from '../lib/http.js';
-import { mailInBackground, leadEmail, leadTeaserEmail, reportEmail, lawyerClaimEmail } from '../lib/email.js';
+import { mailInBackground, leadEmail, leadTeaserEmail, passOnEmail, reportEmail, lawyerClaimEmail } from '../lib/email.js';
 import { BASIC_GETS_ENQUIRY_EMAILS, TRIAL_DAYS } from '../lib/plans.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { adminEmails } from '../lib/auth.js';
@@ -152,6 +152,9 @@ export async function createLead({ request, env, url, exec }) {
 
   // Tell the firm's approved owners right away. Capped per firm per hour so a flood of fake
   // enquiries cannot turn into a flood of email (every enquiry is still saved and shown in the dashboard).
+  // `notified` is what the page tells the person who wrote: true only when somebody at the firm is emailed. When nobody can be (no approved owner other than the admin, and no
+  // enquiry address), the admin is emailed the whole message to pass on, and the page says so.
+  let notified;
   if (firm) {
     const [owners, sent] = await Promise.all([
       env.DB.prepare("SELECT u.email FROM firm_members m JOIN users u ON u.id = m.user_id WHERE m.firm_slug = ? AND m.status = 'approved' AND u.disabled = 0").bind(firm.slug).all(),
@@ -159,12 +162,16 @@ export async function createLead({ request, env, url, exec }) {
     ]);
     // The people who manage the listing, plus (a Featured benefit) the one address the firm chose for its enquiries, each only once.
     const to = [...new Set([...owners.results.map((o) => o.email), ...(firm.featured && firm.enquiry_email ? [firm.enquiry_email] : [])].map((e) => e.toLowerCase()))];
-    if (to.length && sent.n <= MAX_LEAD_EMAILS_PER_FIRM_HOUR) {
+    const admins = adminEmails(env);
+    notified = to.some((e) => !admins.has(e));
+    if (!notified) {
+      if (admins.size && sent.n <= MAX_LEAD_EMAILS_PER_FIRM_HOUR) mailInBackground(env, exec, { to: [...admins], ...passOnEmail(env.SITE_ORIGIN || url.origin, firm.name, JSON.parse(firm.data).phone || '', { name, email, phone, message }) });
+    } else if (sent.n <= MAX_LEAD_EMAILS_PER_FIRM_HOUR) {
       // A Featured firm (paid, or in its free week) gets the person's words. A Basic firm is only told that one arrived: the enquiry is saved and waits in its dashboard (plans.js, BASIC_GETS_ENQUIRY_EMAILS).
       const origin = env.SITE_ORIGIN || url.origin;
       mailInBackground(env, exec, { to, ...(firm.featured || BASIC_GETS_ENQUIRY_EMAILS ? leadEmail(origin, firm.name, { name, email, phone, message }) : leadTeaserEmail(origin, firm.name, { days: TRIAL_DAYS })) });
     }
   }
 
-  return json({ ok: true }, 201);
+  return json(firm ? { ok: true, notified } : { ok: true }, 201);
 }

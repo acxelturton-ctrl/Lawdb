@@ -169,6 +169,20 @@ export function leadTeaserEmail(origin, firmName, { days = 7 } = {}) {
   };
 }
 
+// Nobody at the firm can be told (no approved owner, and no enquiry address on a Featured page), so the admin gets the whole message and the firm's phone number, to pass it on.
+export function passOnEmail(origin, firmName, firmPhone, lead) {
+  const link = `${origin}/admin/#leads`;
+  const lines = [['Firm', firmName], ['Firm phone', firmPhone], ['Name', lead.name], ['Email', lead.email], ['Phone', lead.phone], ['Message', lead.message]].filter(([, v]) => v);
+  const why = `Nobody at ${firmName} manages its LawDB page, so the firm has not been told. Please pass this on: ${firmPhone ? 'call the firm and ask' : 'ask the firm'} where to send it, then mark it Contacted in Leads.`;
+  return {
+    subject: `Please pass on: a message for ${firmName}`,
+    text: `Someone wrote to ${firmName} through LawDB.\n\n${why}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nOpen Leads: ${link}`,
+    html: `<p>Someone wrote to <b>${esc(firmName)}</b> through LawDB.</p><p>${esc(why)}</p><table cellpadding="4" style="border-collapse:collapse">${lines
+      .map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`)
+      .join('')}</table>${button(link, 'Open Leads')}`,
+  };
+}
+
 export function leadDigestEmail(origin, { firmName, week, fresh, featured }) {
   const link = `${origin}/account/#leads`;
   const n = (c, w) => `${c} ${c === 1 ? w : w + 's'}`;

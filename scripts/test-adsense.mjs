@@ -46,7 +46,7 @@ const ppText = pp.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 ok(/Google AdSense/.test(ppText) && /third-party vendor/.test(ppText) && /advertising cookies/.test(ppText), 'the Privacy Policy names Google AdSense and says Google, as a third-party vendor, uses advertising cookies');
 ok(/https:\/\/adssettings\.google\.com/.test(pp) && /youradchoices\.ca/.test(pp) && /policies\.google\.com\/technologies\/partner-sites/.test(pp), "it links to Google's Ads Settings, the Canadian opt-out and Google's page on how it uses the information");
 ok(!/We do not use advertising cookies/.test(ppText) && !/the only counting is our own/.test(ppText), 'it no longer promises that no ad cookies or outside services are used');
-ok(/Last updated: December 13, 2026/.test(ppText), 'and its date is current');
+ok(/Last updated: December 24, 2026/.test(ppText), 'and its date is current');
 ok(/<a href="\/privacy-policy">/.test(read('index.html')) && /<a href="\/privacy-policy">/.test(read('about.html')), 'every page links to it from the footer (Google asks for that)');
 
 if (failed) { console.error(`\n${failed} FAILED`); process.exit(1); }

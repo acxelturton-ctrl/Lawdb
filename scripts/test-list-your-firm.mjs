@@ -2,7 +2,8 @@
 // no generated pictures, and no "$49 lawyer page" line in the selling copy.
 //   node --no-warnings scripts/test-list-your-firm.mjs
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { leadEmail, leadTeaserEmail } from '../src/lib/email.js';
+import { leadEmail, leadTeaserEmail, passOnEmail } from '../src/lib/email.js';
+import { LEAD_SCRIPT } from '../src/render/firm-chunks.generated.js';
 import { BASIC_GETS_ENQUIRY_EMAILS, TRIAL_DAYS } from '../src/lib/plans.js';
 import { join } from 'node:path';
 
@@ -63,7 +64,29 @@ const pub = read('src/routes/public.js');
 ok(/firm\.featured \|\| BASIC_GETS_ENQUIRY_EMAILS \? leadEmail\(/.test(pub) && /leadTeaserEmail\(origin, firm\.name/.test(pub), 'the enquiry handler sends the full email to Featured firms (paid or in the free week) and the notice to the others');
 ok(/A firm with a free Basic listing is only told that an inquiry arrived/.test(read('privacy-policy.html')), 'the privacy policy says so');
 const firmPages = readdirSync('firms').filter((f) => f.endsWith('.html'));
-ok(firmPages.length > 300 && firmPages.every((f) => { const t = read(join('firms', f)); return /has been notified\./.test(t) && !/will be in touch soon/.test(t); }), `what a person sees after sending an enquiry says the firm has been notified, not that it will be in touch (${firmPages.length} firm pages)`);
+ok(firmPages.length > 300 && firmPages.every((f) => { const t = read(join('firms', f)); return /Message sent to LawDB\. We will pass it on to /.test(t) && !/has been notified|will be in touch soon/.test(t); }), `the saved copies, which only reach LawDB, never say the firm was told (${firmPages.length} firm pages)`);
+
+// ---- what a person is told after writing to a firm: the live form is run against each answer the server can give (24 December 2026: firms nobody manages were never told, yet the page said they were)
+const formScript = LEAD_SCRIPT.replace(/<\/?script>/g, '').replaceAll('{{NAME}}', 'Sample Law').replaceAll('{{SLUG}}', 'sample-law');
+const sendForm = async (own, copy) => {
+  let submit; const status = { style: {} }, btn = {}, field = { style: {}, value: 'x' };
+  const form = { name: field, email: field, phone: field, message: field, botcheck: {}, addEventListener: (_, f) => { submit = f; }, querySelectorAll: () => [field] };
+  const answer = (a) => (a === null ? Promise.reject(new Error('offline')) : Promise.resolve({ ok: a.status < 300, json: async () => a.body }));
+  new Function('document', 'FormData', 'fetch', 'location', formScript)({ getElementById: (id) => (id.startsWith('leadForm') ? form : id.startsWith('leadStatus') ? status : btn) }, class {}, (u) => answer(u === '/api/leads' ? own : copy), { pathname: '/samplelaw' });
+  submit({ preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 5));
+  return { said: status.textContent, sent: field.style.display === 'none', again: btn.disabled === false };
+};
+const good = { status: 200, body: { success: true } }, saved = (notified) => ({ status: 201, body: { ok: true, notified } });
+const told = await sendForm(saved(true), good), nobody = await sendForm(saved(false), good), onlyCopy = await sendForm(null, good), noCopy = await sendForm(saved(false), null), neither = await sendForm({ status: 500, body: {} }, null);
+ok(told.sent && /Sample Law has been notified\./.test(told.said), 'when somebody at the firm is emailed, the person reads that the firm has been notified');
+ok(nobody.sent && !/notified/.test(nobody.said) && /does not manage its page here yet, so we will pass your message on/.test(nobody.said) && /call the firm/.test(nobody.said), 'when nobody at the firm can be emailed, the person reads that LawDB will pass the message on, and to call if it is urgent');
+ok(noCopy.said === nobody.said && noCopy.sent, 'a message we saved counts as sent even if the outside copy fails');
+ok(onlyCopy.sent && !/notified/.test(onlyCopy.said) && /We will pass it on to Sample Law/.test(onlyCopy.said), 'if only the outside copy went through, nothing is promised about the firm');
+ok(!neither.sent && neither.again && /Something went wrong/.test(neither.said), 'if nothing went through, the person can try again');
+const pass = passOnEmail('https://lawdb.ca', 'Sample <Law>', '613 555 0100', { name: 'Pat Lee', email: 'pat@example.com', phone: '613 555 0142', message: 'I need help <b>with</b> a lease' });
+ok(['Pat Lee', 'pat@example.com', '613 555 0142', '613 555 0100', 'has not been told', '/admin/#leads'].every((v) => pass.text.includes(v) && pass.html.includes(v)) && /^Please pass on/.test(pass.subject) && !/<b>with|<Law>/.test(pass.html), 'the alert to the admin carries the whole message and the firm\'s phone number, with the person\'s text escaped');
+ok(/If nobody at the firm manages its listing yet, the page tells you so, and LawDB reads your message/.test(read('privacy-policy.html')), 'the privacy policy says LawDB reads those messages');
 ok(!/enquiry emails carry on as before|Your enquiry emails keep coming either way/.test(read('src/lib/email.js')), 'no email still tells a Basic firm its enquiry emails carry on');
 
 // ---- the hamburger menu and the For Law Firms buttons

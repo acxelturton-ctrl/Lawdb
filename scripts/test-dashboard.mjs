@@ -1,6 +1,6 @@
-// The owner dashboard (account/): a charcoal sidebar beside a light page of cards, and a home screen with four cards (My firm, Analytics, Lead Marketplace,
-// Feed) built from the firm's own numbers. Checked without a browser: what the page links, what the sidebar offers, the routes, that nothing writes a style
-// attribute (the page's content security policy refuses them), that nothing from the server is inserted as HTML, and that the server sends what the cards need.
+// The owner dashboard (account/): a white sidebar beside a white page, and a home screen made of the headline, "On your docket", the stack (the firm's four numbers as the
+// discs of the LawDB logo), the marketplace leads as case files, and the feed. Checked without a browser: what the page links, what the sidebar offers, the routes, that nothing
+// writes a style attribute (the page's content security policy refuses them), that nothing from the server is inserted as HTML, and that the server sends what the screen needs.
 import { readFileSync } from 'node:fs';
 
 let bad = 0;
@@ -35,15 +35,28 @@ ok(/function pickedSlug\(\)/.test(acc) && /sessionStorage\.setItem\(PICK, v\)/.t
 ok(/Continue with Google/.test(acc) && /Continue with LinkedIn/.test(acc) && /\.\.\.social, social\.length \? h\('p', \{ class: 'auth-or' \}/.test(acc) && /forms, msg/.test(acc), 'the sign-in card still offers Google and LinkedIn, now with the email and password form always beneath them');
 
 // ---- the home screen
-for (const card of ['dxc-firm', 'dxc-analytics', 'dxc-market', 'dxc-feed']) ok(dash.includes(card) && css.includes(`.${card}`), `the ${card.slice(4)} card is built and styled`);
-ok(/api\('GET', `\$\{base\}\/analytics\?days=30`\)/.test(dash) && /\$\{base\}\/marketplace`/.test(dash) && /\/marketplace\/board\$\{local \? '\?local=1' : ''\}`/.test(dash) && /'\/api\/account\/feed'/.test(dash), 'the cards read the real endpoints: analytics, marketplace and its board (every lead, or only the firm\'s area when ticked), and the feed');
-ok(/lawdb\.mk\.local\.\$\{m\.slug\}/.test(dash) && /Only leads in my area/.test(dash), 'the Lead Marketplace card has an "only leads in my area" tick, remembered in the browser');
-ok(/d\.locked/.test(dash) && /sampleReport\(30\)/.test(dash) && /inert: true/.test(dash), 'a Basic firm sees its own four totals and a greyed, untouchable sample chart with the way to start the free week');
-ok(/info\.eligible/.test(dash) && /info\.reason/.test(dash) && /info\.open/.test(dash), 'a firm that cannot unlock yet is told why, and a closed marketplace says so');
-ok(/topUps/.test(dash) && /Add \$\{t\.credits\}/.test(dash) && /STEPS/.test(dash), 'the marketplace card shows the credit balance, one-tap top-ups and the three steps');
-ok(/replaceChildren\(\.\.\.\(r\.since === null/.test(dash) || !/replaceChildren\([^)]*: null\)/.test(dash), 'no empty piece is handed to replaceChildren (it would print the word "null")');
-ok(/function ring\(score\)/.test(dash) && /'stroke-dasharray'/.test(dash), 'the profile ring is drawn from the profile strength score');
+for (const part of ['dk-say', 'dk-docket', 'dk-stack', 'dk-market', 'dk-feed']) ok(dash.includes(part) && css.includes(`.${part}`), `the ${part.slice(3)} part is built and styled`);
+ok(/api\('GET', `\$\{base\}\/analytics\?days=30`\)/.test(dash) && /\$\{base\}\/marketplace`/.test(dash) && /\/marketplace\/board\$\{isLocal\(m\) \? '\?local=1' : ''\}`/.test(dash) && /'\/api\/account\/feed'/.test(dash), 'the parts read the real endpoints: analytics, marketplace, board and feed');
+ok(dash.split('/analytics?days=30`').length === 2 && dash.split('readMarket(m, base').length === 3, 'the analytics and the marketplace are each asked for once and shared by the parts that need them');
+ok(/lawdb\.mk\.local\.\$\{m\.slug\}/.test(dash) && /Only leads in my area/.test(dash), 'the leads have an "only leads in my area" tick, remembered in the browser');
+ok(/d\.locked/.test(dash) && /sampleReport\(30\)/.test(dash) && /inert: true/.test(dash) && /The chart behind this is a sample/.test(dash), 'a Basic firm sees its own four totals as discs and a greyed, untouchable chart that says it is a sample, with the way to start the free week');
+ok(/k\.eligible/.test(dash) && /k\.reason/.test(dash) && /k\.open/.test(dash), 'a firm that cannot unlock yet is told why, and a closed marketplace says so');
+ok(/topUps/.test(dash) && /Add \$\{t\.credits\}/.test(dash) && /STEPS/.test(dash), 'the leads show the credit balance, one-tap top-ups and, for a firm that has not started, the three steps');
+ok(!/replaceChildren\([^)]*: null\)/.test(dash), 'no empty piece is handed to replaceChildren (it would print the word "null")');
+ok(/R \* Math\.sqrt\(v \/ max\)/.test(dash), "a disc's area is its number (the radius is the square root), so the discs compare fairly");
+ok(/\['enquiries', 'Enquiries'\], \['clicks', 'Button clicks'\], \['visitors', 'Visitors'\], \['views', 'Page views'\]/.test(dash), 'the discs use the same four names as the Analytics page');
+ok(/'aria-pressed'/.test(dash) && /h\('button', \{ type: 'button', class: 'dk-row'/.test(dash), 'each number is a button that puts its own daily chart beside the discs, for the keyboard and screen readers too');
+{ // the rows are as tall as the discs: 58 per row and a 6 margin on top, in the drawing and in the stylesheet
+  const row = /ROW = (\d+)/.exec(dash)[1], wide = /WIDE = (\d+)/.exec(dash)[1];
+  ok(css.includes(`height: calc(${row}px * var(--k))`) && css.includes(`width: calc(${wide}px * var(--k))`) && /mid = 6 \+/.test(dash) && css.includes('padding-top: calc(6px * var(--k))'), 'each number sits beside its own disc: the drawing and the stylesheet use the same sizes');
+}
+ok(/m\.newLeads/.test(dash) && /waiting for you/.test(dash) && /came to your page in the last 30 days/.test(dash), 'the headline says what matters most: new messages first, then visitors');
 ok(/pending/.test(dash) && /Find or add my firm/.test(dash), 'a member with no firm sees how to claim one (or that the request is waiting)');
+ok(!/gradient\(/.test(css), 'no gradients (the owner)');
+{ // no dark panel and no cream page: the only charcoal is text, lines and a see-through backdrop or shadow
+  const dark = [...css.matchAll(/background(?:-color)?:\s*(#[0-9a-f]{3,6})/gi)].map((m) => m[1].toLowerCase()).filter((c) => ['#2a2a2a', '#3a3a3a', '#fffdf8', '#f7f1e0'].includes(c));
+  ok(dark.length === 0 && /body\.dash \{[^}]*background: #fff;/.test(css), 'the dashboard is white: no black panels and no cream background (the owner)');
+}
 
 // ---- safety
 ok(!/\bstyle\s*:/.test(dash) && !/setAttribute\(['"]style/.test(dash) && !/\.cssText/.test(dash) && !/ style=/.test(dash), 'dashboard.js sets no style attribute (the content security policy refuses them)');
@@ -52,9 +65,9 @@ ok(!/\bstyle=/.test(css) && !/@import/.test(css), 'dash.css has no inline styles
 ok(!/\bsrc: ['"]http:/.test(dash), 'no picture is loaded over plain http');
 
 // ---- the server and the chart helper
-ok(/json_extract\(f\.data, '\$\.type'\) = 'logo'/.test(route) && /AS logo/.test(route) && /done: s\.items\.filter\(\(i\) => i\.done\)/.test(route), '/api/account/me sends the firm logo and the profile steps already done');
+ok(/json_extract\(f\.data, '\$\.type'\) = 'logo'/.test(route) && /AS logo/.test(route) && /todo: s\.todo\.slice\(0, 3\)/.test(route), '/api/account/me sends the firm logo and the next three steps for the docket');
 ok(/export function trendChart\(box, report, key = 'views', height = 190\)/.test(fa) && /export function deltaChip/.test(fa) && /height = 232/.test(fa), 'the analytics chart can be drawn smaller for the dashboard, and its numbers chip is shared');
-ok(/prefers-reduced-motion/.test(css) && /@media \(max-width: 899px\)/.test(css) && /@media \(max-width: 1179px\)/.test(css), 'the layout has a phone, a tablet and a desktop form, and respects reduced motion');
+ok(/prefers-reduced-motion/.test(css) && /@media \(max-width: 899px\)/.test(css) && /@media \(max-width: 1179px\)/.test(css) && /@media \(max-width: 640px\)/.test(css), 'the layout has a phone, a tablet and a desktop form, and respects reduced motion');
 
 if (bad) { console.error(`${bad} check(s) failed`); process.exit(1); }
 console.log('Dashboard: all checks passed');

@@ -63,7 +63,7 @@ chunks.MAP_EMBED = tokenize(block(REF, '<div class="map-embed">'), refFirm);
   const to = must(s.indexOf('      });\n    })();', from), 'end of the submit handler');
   s = s.slice(0, from) + `var done = function(text){
           status.style.color = '#3a3a3a'; status.textContent = text;
-          form.querySelectorAll('input,textarea,button').forEach(function(el){ el.style.display='none'; });
+          form.querySelectorAll('label,input,textarea,button').forEach(function(el){ el.style.display='none'; });
         };
         var saved = fetch('/api/leads', { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({ form: 'firm-profile', name: form.name.value, email: form.email.value, phone: form.phone.value, message: form.message.value, shareWider: form.shareWider && form.shareWider.checked ? 'yes' : '', firm: '{{SLUG}}', firmName: '{{NAME}}', botcheck: form.botcheck.checked ? '1' : '', page: location.pathname }) })
           .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });

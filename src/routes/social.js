@@ -148,14 +148,14 @@ export async function network({ request, env }) {
   const provinces = [...new Set([profile?.province, ...mine.map((m) => m.province)].filter(Boolean))].slice(0, 10);
   const cm = cities.length ? marks(cities.length) : "''";
   const pm = provinces.length ? marks(provinces.length) : "''";
-  // Nearer firms first (same city as something you follow or your own city, then same province), then the best rated. Paid placement does not change the order.
+  // Nearer firms first (same city as something you follow or your own city, then same province), and among equally near ones Featured firms first (labelled Featured), then the best rated.
   const { results } = await env.DB.prepare(
     `SELECT f.slug, f.handle, f.name, f.city, f.province, f.featured, f.rating, f.review_count AS reviews, ${LOGO} AS logo,
        (CASE WHEN f.city IN (${cm}) THEN 2 ELSE 0 END + CASE WHEN f.province IN (${pm}) THEN 1 ELSE 0 END) AS near
      FROM firms f WHERE f.status = 'live' AND f.slug NOT IN (SELECT firm_slug FROM follows WHERE user_id = ?)
-     ORDER BY near DESC, COALESCE(f.review_count, 0) >= 10 DESC, f.rating DESC, f.review_count DESC, f.name LIMIT 12`
+     ORDER BY near DESC, f.featured DESC, COALESCE(f.review_count, 0) >= 10 DESC, f.rating DESC, f.review_count DESC, f.name LIMIT 12`
   ).bind(...cities, ...provinces, user.id).all();
-  return reply({ following: mine.map((m) => cardOf(m)), suggestions: results.map((r) => cardOf(r, { why: r.near >= 2 ? `In ${r.city}` : r.near === 1 ? 'In your province' : 'Top rated' })) });
+  return reply({ following: mine.map((m) => cardOf(m)), suggestions: results.map((r) => cardOf(r, { why: r.near >= 2 ? `In ${r.city}` : r.near === 1 ? 'In your province' : r.featured ? 'Featured firm' : 'Top rated' })) });
 }
 
 // A dot on the Feed tab: stories from followed firms newer than the last time the feed was opened.

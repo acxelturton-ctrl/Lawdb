@@ -82,7 +82,7 @@
       placesP=new Promise(function(res,rej){
         function go(){ window.LawdbPlaces.load(root).then(function(){ placesOK=true; res(); },rej); }
         if(window.LawdbPlaces) return go();
-        var sc=document.createElement('script'); sc.src=root+'lawdb-places.js?v=1'; sc.onload=go; sc.onerror=function(){ rej(new Error('places')); };
+        var sc=document.createElement('script'); sc.src=root+'lawdb-places.js?v=2'; sc.onload=go; sc.onerror=function(){ rej(new Error('places')); };
         document.head.appendChild(sc);
       }).catch(function(){ placesP=null; });
       return placesP;

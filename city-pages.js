@@ -343,6 +343,20 @@
       }).catch(function () { btn.disabled = false; btn.textContent = 'Try again'; });
     });
   }
+  /* the Find page: news from the firms in the list (lawdb-map.js writes which on the box), or from all of Canada before a search */
+  function findNews() {
+    var box = D.getElementById('findNews'); if (!box) return;
+    var now = null, wait;
+    var load = function () {
+      var q = box.getAttribute('data-q') || ''; if (q === now) return; now = q;
+      var ask = function (more) { return fetch('/api/firm-news?' + q + (more || ''), { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }); };
+      ask().then(function (d) { if (q === now) drawNews(box, d.news, ask); }).catch(function () { if (q === now) now = null; });
+    };
+    box.addEventListener('error', mend, true);
+    D.addEventListener('lawdb:firms', function () { clearTimeout(wait); wait = setTimeout(load, 250); });
+    /* the results are on their way when the address already holds a search: their firms' news comes instead of Canada's */
+    if (box.getAttribute('data-q') || !/[?&](case|city|province|near|firm|region|q)=/.test(location.search)) load();
+  }
   function drawCards(box, cards, name) {
     if (!cards.length) { box.hidden = true; return; }
     box.hidden = false;
@@ -413,7 +427,7 @@
   }
 
   function init() {
-    place();
+    place(); findNews();
     if (B.getAttribute('data-type') && B.getAttribute('data-city')) {
       enhance();
       reveal('.wrap > .seo-h, .wrap > .seo-text, .wrap > .seo-ul, .wrap > .seo-ol, .wrap > .seo-faq, .wrap > .seo-chips, .wrap > .cta-box, .wrap > .seo-note');

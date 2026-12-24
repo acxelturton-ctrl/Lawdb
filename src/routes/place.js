@@ -3,6 +3,7 @@
 //   GET /api/place?province=ON&city=toronto&type=injury          the numbers, 12 cards, 20 rows and the first news
 //   GET /api/place?...&news=10                                   the next stories only
 //   GET /api/place-pins?province=ON&city=toronto&type=injury     the pins of the page's small map
+//   GET /api/firm-news?firms=a-law,b-law&province=ON&type=family    news from the firms a search on the Find page listed (up to 40), or with nothing given, from all of Canada
 // city is a name or the word in the page's address ("st-catharines"). type is a practice area, or nothing. The pages are drawn by city-pages.js and place-map.js.
 import { json, HttpError } from '../lib/http.js';
 import { firmPath } from '../lib/firm-handle.js';
@@ -12,7 +13,7 @@ import { isFirst, firstFor } from '../lib/partners.js';
 import { PRACTICE, PROVINCE_PATH } from '../lib/practice.js';
 import { PROVINCES } from '../render/firm-page.js';
 
-export const NEWS = 10, CARDS = 12, ROWS = 20, MIN_NEWS = 3;
+export const NEWS = 10, CARDS = 12, ROWS = 20, MIN_NEWS = 3, LISTED = 40;
 const TTL = 600;
 
 const abs = (p) => { const s = String(p || ''); return !s ? '' : /^https?:\/\//.test(s) || s.startsWith('/') ? s : '/' + s; };
@@ -58,17 +59,19 @@ export async function placeFirms(env, { province, city, type }) {
   return { stats: { firms: stats.n, avg: stats.avg ? Number(stats.avg).toFixed(1) : '', reviews: stats.reviews || 0, top: stats.top || 0 }, firms };
 }
 
-// The news, and the words over it. A small town whose firms have written little gets its province's news, and the heading says so.
-export async function placeNews(env, place, offset = 0) {
-  const prov = PROVINCES[place.province] || place.province, area = place.type ? whatOf(place.type) : '';
-  const tries = [place, place.city && { ...place, city: '' }, place.type && { ...place, city: '', type: '' }].filter(Boolean);
-  let posts = [], used = place;
+// The news, and the words over it: the first of the places that has at least MIN_NEWS stories. A try is { firms: [...] }, { province, city, type } or {} (all of Canada).
+async function newsOf(env, tries, offset) {
+  let posts = [], used = {};
   for (const t of tries) { used = t; posts = placePosts(await loadCandidates(env, t), { type: t.type }); if (posts.length >= MIN_NEWS) break; }
   if (posts.length < MIN_NEWS) return { items: [], next: null };
   const items = posts.slice(offset, offset + NEWS).map((p) => ({ id: p.id, title: p.title, href: storyPath(p.firmSlug, p.id, p.title), image: p.image, at: String(p.publishedAt).replace(' ', 'T').replace(/Z?$/, 'Z'),
-    firm: p.firmName, firmHref: firmPath({ slug: p.firmSlug, handle: p.handle }), place: [p.city, prov].filter(Boolean).join(', '), logo: p.logoType === 'logo' ? abs(p.logo) : '' }));
-  return { lead: used.type ? `News from ${area} firms in ` : 'Law firm news in ', where: used.city || prov, items, next: offset + items.length < posts.length ? offset + items.length : null };
+    firm: p.firmName, firmHref: firmPath({ slug: p.firmSlug, handle: p.handle }), place: [p.city, PROVINCES[p.province] || p.province].filter(Boolean).join(', '), logo: p.logoType === 'logo' ? abs(p.logo) : '' }));
+  const words = used.firms ? ['News from ', 'the firms listed'] : [used.type ? `News from ${whatOf(used.type)} firms in ` : 'Law firm news in ', used.city || PROVINCES[used.province] || 'Canada'];
+  return { lead: words[0], where: words[1], items, next: offset + items.length < posts.length ? offset + items.length : null };
 }
+
+// A small town whose firms have written little gets its province's news, and the heading says so.
+export const placeNews = (env, place, offset = 0) => newsOf(env, [place, place.city && { ...place, city: '' }, place.type && { ...place, city: '', type: '' }].filter(Boolean), offset);
 
 async function edge(request, exec, env, build) {
   const ttl = Number(env.PUBLIC_CACHE_TTL ?? 60) === 0 ? 0 : TTL; // 0 is the local and test setting: nothing is kept
@@ -95,4 +98,11 @@ export const placePinsApi = ({ request, env, exec }) => edge(request, exec, env,
   const { results } = await env.DB.prepare(`SELECT slug, handle, name, city, rating, review_count AS count, featured, COALESCE(lat, json_extract(data, '$.lat')) AS lat, COALESCE(lng, json_extract(data, '$.lng')) AS lng FROM firms
      WHERE status = 'live' AND province = ?${city ? ' AND city = ?' : ''}${type ? " AND EXISTS (SELECT 1 FROM json_each(firms.data, '$.caseTypes') WHERE value = ?)" : ''} ORDER BY featured DESC, rating DESC, review_count DESC LIMIT 3000`).bind(...args).all();
   return results.filter((r) => Number(r.lat) && Number(r.lng)).map((r) => [Number(r.lng), Number(r.lat), r.name, firmPath(r), r.count > 0 ? Number(r.rating) || 0 : 0, r.count || 0, r.featured ? 1 : 0, r.city]);
+});
+
+export const firmNewsApi = ({ request, env, exec }) => edge(request, exec, env, async (q) => {
+  const firms = [...new Set(String(q.get('firms') || '').split(',').filter((s) => /^[\w-]{1,120}$/.test(s)))].slice(0, LISTED);
+  const province = PROVINCE_PATH[String(q.get('province') || '').toUpperCase()] ? q.get('province').toUpperCase() : '', type = isPracticeType(q.get('type') || '') ? q.get('type') : '';
+  const offset = Math.min(500, Math.max(0, Number.parseInt(q.get('news') || '0', 10) || 0));
+  return { news: await newsOf(env, [firms.length && { firms }, province && type && { province, type }, province && { province }, {}].filter(Boolean), offset) };
 });

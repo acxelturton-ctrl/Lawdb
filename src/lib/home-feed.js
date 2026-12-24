@@ -104,9 +104,9 @@ export function placePosts(rows, { type = '', now = Date.now() } = {}) {
 export const isPracticeType = (t) => Object.prototype.hasOwnProperty.call(PRACTICE, t);
 
 // Every visible article that has a picture, newest 600, with what is needed to rank its firm. The same visibility rule as LawDB News.
-// province and city keep it to one place's firms (the location pages, src/routes/place.js).
-export async function loadCandidates(env, { province = '', city = '' } = {}) {
-  const args = [province, city].filter(Boolean);
+// province and city keep it to one place's firms, firms to a list of them (the location pages and the Find page, src/routes/place.js).
+export async function loadCandidates(env, { province = '', city = '', firms = [] } = {}) {
+  const args = [province, city, ...firms].filter(Boolean);
   const stmt = env.DB.prepare(
     `SELECT p.id, p.firm_slug AS firmSlug, json_extract(f.data, '$.name') AS firmName, f.featured AS featured, ff.source AS source,
             p.title, p.url, p.published_at AS publishedAt, p.excerpt, p.image_url AS image, json_extract(f.data, '$.src') AS logo, json_extract(f.data, '$.type') AS logoType, f.handle AS handle, json_extract(f.data, '$.website') AS website, f.city AS city, f.province AS province,
@@ -115,7 +115,7 @@ export async function loadCandidates(env, { province = '', city = '' } = {}) {
             (json_extract(f.data, '$.heroImage') IS NOT NULL) AS hasCover, (f.hours IS NOT NULL) AS hasHours, json_extract(f.data, '$.caseTypes') AS ct
      FROM firm_posts p JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
      JOIN firms f ON f.slug = p.firm_slug AND f.status = 'live' AND (ff.page_only = 0 OR f.featured = 1)
-     WHERE p.image_url IS NOT NULL AND p.image_url != ''${province ? ' AND f.province = ?' : ''}${city ? ' AND f.city = ?' : ''}
+     WHERE p.image_url IS NOT NULL AND p.image_url != ''${province ? ' AND f.province = ?' : ''}${city ? ' AND f.city = ?' : ''}${firms.length ? ` AND p.firm_slug IN (${firms.map(() => '?').join(',')})` : ''}
      ORDER BY p.published_at DESC, p.id DESC LIMIT 600`
   );
   const { results } = await (args.length ? stmt.bind(...args) : stmt).all();

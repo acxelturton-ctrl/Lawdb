@@ -98,6 +98,12 @@ Workers Paid plan ($5/month) raises it to 10 million a month. Plain static pages
 - **The small map** groups pins into gold bubbles; one finger scrolls the page and two move the map, so it never traps a thumb.
 - The practice pages lost their black band, the drawn skyline or photo behind the title and the drawn "streets" map; everything is white and gold. Alberta and Manitoba lost a list that said "Every Alberta firm on LawDB" and named 26.
 
+**The Find page on a phone is one scroll** (`flow()` and `showFull()` in `lawdb-map.js`, the `.gm-flow` rules in `lawdb-map.css`, `findNews()` in `city-pages.js`, `GET /api/firm-news` in `src/routes/place.js`; 24 December 2026; the owner sent a recording of a thumb stuck at the end of the list: "look how hard it is to scroll here ... the 'browse canadian lawyers by' / lists, it should be the news from the firms listed that appears").
+- **Phone:** the search, a small map, the first 5 firms and "Show more firms" (10 more each time), then the news, all part of the page. The list used to scroll inside its own box over a full-screen map. "Full map", or a tap on a pin, opens that full-screen map and its pull-up sheet over the page (`body.pl-full`, `#map`, the same rules as a city page); "Back to results" or the phone's Back button closes it.
+- **Computer:** the list still scrolls beside the map, and at its end the wheel moves on to the page.
+- **News:** `lawdb-map.js` writes the first 40 listed firms on `#findNews` (`data-q`) and sends `lawdb:firms`; `city-pages.js` asks for their news and draws it the way a location page does. Fewer than 3 stories: the province's, then Canada's, and the heading says which. Before a search it is Canada's. `/api/news` and the text news inside the list are gone.
+- **The long lists** of cities and case types are folded into one row under the news. They stay in the page because they are how a crawler reaches the city and case-type pages.
+
 ## Firm owners (Phase B)
 
 - **Sign-up:** `/account/` is the owner area. The same one-time email link signs in or creates a plain `member` account

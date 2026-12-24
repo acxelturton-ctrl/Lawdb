@@ -2,6 +2,7 @@
 // into the pages that use it:
 //   - every city case-type page (<province>/<city>/<practice>-lawyers.html): the stylesheet, the script, and on <body> the page's city, province and case
 //     type (data-city, data-prov, data-type), which is how the script knows which live list to ask for;
+//   - the Find page (find-lawyers.html): the stylesheet and the script, for the news under its results;
 //   - every city hub (<province>/<city>/index.html) and province hub (<province>/index.html): the stylesheet and the script (numbers and fade-ins only).
 // Every page also gets the compact top of a location page (scripts/lib/place-block.mjs). On the case-type pages it swaps the top bar's two buttons for the sign-in page's single
 // outlined "Sign in" button.
@@ -89,6 +90,12 @@ for (const [dirName, code] of Object.entries(PROV)) {
       apply(`${dir}/${f}`, { css: CSS, js: JS, body: { city, code, type: type[0] }, top: caseTop({ code, city, type: type[0] }) });
     }
   }
+}
+// the Find page: the same two files, for the news under its results
+{
+  const old = readFileSync('find-lawyers.html', 'utf8'), html = old.replace(/city-pages\.css\?v=\w+/, `city-pages.css?v=${hash('city-pages.css')}`).replace(/city-pages\.js\?v=\w+/, `city-pages.js?v=${hash('city-pages.js')}`);
+  if (!/city-pages\.css\?v=/.test(html) || !/city-pages\.js\?v=/.test(html)) { console.error('find-lawyers.html: city-pages files are not linked'); stale++; }
+  if (html !== old) { if (CHECK) { stale++; console.error('out of date: find-lawyers.html'); } else writeFileSync('find-lawyers.html', html); }
 }
 if (CHECK) { if (stale) process.exit(1); console.log(`city page upgrade is wired in (${pages} pages)`); }
 else console.log(`city page upgrade wired into ${pages} pages`);

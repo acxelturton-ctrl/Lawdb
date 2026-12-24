@@ -4,7 +4,7 @@
 // its province's news and the heading says so; the owner's partners and Featured firms (labelled) lead the cards; the big map waits for a tap on phones.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { placeApi, placePinsApi, plain, whatOf, NEWS, CARDS, ROWS } from '../src/routes/place.js';
+import { placeApi, placePinsApi, firmNewsApi, plain, whatOf, NEWS, CARDS, ROWS } from '../src/routes/place.js';
 import { PLACE_PER_FIRM } from '../src/lib/home-feed.js';
 import { PROV, BY_SLUG } from './practice-pages-core.mjs';
 
@@ -72,6 +72,24 @@ const fails = async (q) => { try { await get(placeApi, q); return 0; } catch (e)
   const s = await get(placeApi, 'province=ON&city=St.%20Catharines'), s2 = await get(placeApi, 'province=ON&city=st-catharines'); ok(s.name === 'St. Catharines' && s2.name === s.name && s.news.lead === 'Law firm news in ' && s.news.where === 'Ontario', 'a small town (by name or by address) gets its province\'s news, and the heading says Ontario');
   ok((await fails('province=ON&city=nowhere')) === 404 && (await fails('province=XX')) === 404 && (await fails('')) === 404, 'an unknown place is a 404');
   const pins = await get(placePinsApi, 'province=ON&city=toronto&type=family'); ok(pins.length === 1 && pins[0][3] === '/alphalaw' && (await get(placePinsApi, 'province=ON')).length === 4, 'the small map has the pins of the page\'s own firms');
+}
+// ---- the Find page: news from the firms a search listed
+{
+  const words = (d) => d.news.lead + d.news.where, a = await get(firmNewsApi, 'firms=alpha-law,beta-law&province=ON'), all = await get(firmNewsApi, '');
+  ok(words(a) === 'News from the firms listed' && a.news.items.length > 3 && a.news.items.every((x) => ['alpha-law', 'beta-law'].includes(x.firm)), 'a search: the news is from the firms in its list, and only from them');
+  const few = await get(firmNewsApi, 'firms=gamma-law,hidden-law&province=ON'), typed = await get(firmNewsApi, 'firms=gamma-law&province=ON&type=injury');
+  ok(words(few) === 'Law firm news in Ontario' && words(typed) === 'News from personal injury firms in Ontario', 'firms with little news: the province\'s, and the heading says so');
+  ok(words(all) === 'Law firm news in Canada' && all.news.items.some((x) => x.firm === 'delta-law' && x.place === 'Montreal, Quebec') && !JSON.stringify(all).includes('hidden-law'), 'before a search: all of Canada, each story with its own province');
+  ok(words(await get(firmNewsApi, "firms=x'%20OR%201=1--,&province=ZZ&type=nope")) === words(all), 'anything odd in the address is ignored');
+  const p2 = await get(firmNewsApi, 'firms=&news=10'); ok(!p2.news.items.some((x) => all.news.items.some((y) => y.id === x.id)), '"Show more news" brings other stories');
+}
+{
+  const page = readFileSync('find-lawyers.html', 'utf8'), js = readFileSync('lawdb-map.js', 'utf8'), css = readFileSync('lawdb-map.css', 'utf8');
+  const at = (s) => page.indexOf(s); ok(at('id="results"') < at('id="findNews"') && at('id="findNews"') < at('id="resGuides"') && at('id="resGuides"') < at('id="browse"'), 'the Find page: results, then the news, then the guides, then the long lists');
+  ok(/<section class="browse"[^>]*><details><summary><h2 id="browseH">/.test(page) && (page.slice(at('id="browse"'), at('<!--/browse-links-->')).match(/<a href="\//g) || []).length > 100, 'the lists of cities and case types are folded, with every link still in the page');
+  ok(/html body\.gm-flow \.gm-panel\{ position:static;[^}]*touch-action:auto;/.test(css) && /html body\.gm-flow \.gm-scroll\{ overflow:visible; \}/.test(css) && js.includes('if(!isMobile() || flow() || e.touches.length !== 1) return;'), 'on a phone the list does not scroll inside its own box');
+  ok(/\.gm-scroll\{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; \}/.test(css), 'on a computer the wheel goes on to the page at the end of the list');
+  ok(js.includes("setProperty('--gm-top', $('gmTop').offsetHeight + 6 + 'px')"), 'the filters do not cover the heading of the pulled-up list');
 }
 ok(plain('See @tim-boland and a@b.ca') === 'See Tim Boland and a@b.ca' && whatOf('family') === 'family' && whatOf('business') === 'business' && whatOf('wills') === 'wills & estates', 'words: a lawyer tag becomes a name, an email address is left alone');
 

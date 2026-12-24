@@ -1,11 +1,10 @@
 // The LawDB News feed on the home page, right under the "Get the right lawyer" banner (ranking in src/lib/home-feed.js): the first 15 best-ranked cards
 // are put into the page when it is served, and the page asks for the next 15 each time the reader nears the bottom (or presses Load more):
 // GET /api/home-news?offset=15&type=. Picking a practice area starts the feed again for that area. The News page (/news) has everything.
-import { loadCandidates, rankPosts, placePosts, isPracticeType } from '../lib/home-feed.js';
+import { loadCandidates, rankPosts, isPracticeType } from '../lib/home-feed.js';
 import { newsCardsHtml, DIALOG_CSS, STORY_JS, dialogHtml } from '../render/news-page.js';
 import { BLOG_CSS } from '../render/blog-cards.js';
 import { storyPath } from '../lib/stories.js';
-import { cached } from '../lib/http.js';
 
 export const FIRST = 15; // cards in the page itself
 export const STEP = 15;  // cards per request, the same 15 every time
@@ -52,18 +51,4 @@ export async function withHomeNews(html, env) {
     .on('div#homeNewsGrid', { element(el) { el.setAttribute('data-next', first.next === null ? '' : String(first.next)); el.setInnerContent(first.html, { html: true }); } })
     .on('div#homeNewsDlg', { element(el) { el.setInnerContent(dialogHtml + '<script>' + STORY_JS + '</script><script src="/follow.js" defer></script>', { html: true }); } })
     .transform(new Response(html)).text();
-}
-
-// Articles from the firms in one city (that take one kind of case), for the Find page (under the results for a city search): GET /api/news?province=ON&city=Toronto&type=family.
-const dayOf = (d) => {
-  const t = d ? new Date(String(d).replace(' ', 'T') + 'Z') : null;
-  return t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
-};
-export async function newsNearApi({ url, env }) {
-  const province = (url.searchParams.get('province') || '').toUpperCase().slice(0, 3);
-  const city = (url.searchParams.get('city') || '').toLowerCase().slice(0, 80);
-  const type = isPracticeType(url.searchParams.get('type') || '') ? url.searchParams.get('type') : '';
-  if (!province || !city) return cached([], 300);
-  const posts = placePosts((await loadCandidates(env, { province })).filter((r) => String(r.city || '').toLowerCase() === city), { type }).slice(0, 8);
-  return cached(posts.map((r) => ({ title: r.title, image: r.image, firm: r.firmName, date: dayOf(r.publishedAt), href: storyPath(r.firmSlug, r.id, r.title) })), 300);
 }

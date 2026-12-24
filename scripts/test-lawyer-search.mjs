@@ -76,7 +76,7 @@ ok(rowsOf(await show('penzi')).length === 1, 'one match, one row');
 ok(!/>Lawyers<\/div>/.test(await show('')), 'an empty box shows no Lawyers group');
 
 // ---- the pages and the notes
-ok(/suggest\.js\?v=8/.test(read('index.html')) && /suggest\.js\?v=8/.test(read('find-lawyers.html')), 'the home page and the Find page load the new search script');
+ok(/suggest\.js\?v=9/.test(read('index.html')) && /suggest\.js\?v=9/.test(read('find-lawyers.html')), 'the home page and the Find page load the new search script');
 ok(/\.ls-pic\{/.test(read('lawdb-search.css')) && /lawdb-search\.css\?v=2/.test(read('index.html')) && /lawdb-search\.css\?v=2/.test(read('find-lawyers.html')), 'the lawyer row has its style, and the pages load the new stylesheet');
 ok(/lawyers by name|a lawyer's name finds the lawyer/i.test(read('docs/ARCHITECTURE.md')), 'the architecture notes describe lawyer search');
 

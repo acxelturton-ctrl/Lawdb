@@ -64,7 +64,7 @@ ok(/\.gm-acc\[open\] \.gm-acc-h small\{ display:none; \}/.test(css) && /\.gm-acc
 // nearby firms to compare with
 const nb = js.slice(js.indexOf('function nearbyFirms(f)'), js.indexOf('function nearbyHtml(f)'));
 ok(/d > 40/.test(nb) && /d <= 15/.test(nb) && /same\.length >= 2/.test(nb) && /slice\(0, 3\)/.test(nb) && /g\.slug === f\.slug/.test(nb), 'nearby firms: the nearest three that share the main area within 40 km (else any within 15 km), never the firm itself');
-ok(!/featured/.test(nb), 'the nearby comparison puts nobody first for being Featured (it is a neutral comparison; the label is only shown)');
+ok(/\(b\.g\.featured \? 1 : 0\) - \(a\.g\.featured \? 1 : 0\) \|\| a\.d - b\.d/.test(nb), 'Featured firms lead the nearby comparison too, with their label, then the nearest (the owner, 24 December 2026: "Featured firms always come up top")');
 ok(/function fmtNear\(d\)/.test(js) && /'Same block'/.test(js) && /fmtNear\(x\.d\)/.test(js), 'nearby distances are in metres under a kilometre and say "Same block" for firms in the same tower (never "0.0 km")');
 ok(/data-pick="/.test(js) && /e\.target\.closest\('\[data-pick\]'\)/.test(js) && /select\(base\[q\], false\)/.test(js), 'tapping a nearby firm opens it on the map');
 ok(/function shareFirm\(btn\)/.test(js) && /navigator\.share/.test(js) && /clipboard\.writeText/.test(js) && /Link copied/.test(js), 'Share uses the phone\'s share sheet or copies the link');
@@ -99,7 +99,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '14' && [...vCss][0] === '10', `all ${withMap} pages with the map load lawdb-map.js?v=14 and lawdb-map.css?v=10 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '15' && [...vCss][0] === '10', `all ${withMap} pages with the map load lawdb-map.js?v=14 and lawdb-map.css?v=10 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

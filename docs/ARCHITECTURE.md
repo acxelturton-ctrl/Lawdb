@@ -104,6 +104,10 @@ Workers Paid plan ($5/month) raises it to 10 million a month. Plain static pages
 - **News:** `lawdb-map.js` writes the first 40 listed firms on `#findNews` (`data-q`) and sends `lawdb:firms`; `city-pages.js` asks for their news and draws it the way a location page does. Fewer than 3 stories: the province's, then Canada's, and the heading says which. Before a search it is Canada's. `/api/news` and the text news inside the list are gone.
 - **The long lists** of cities and case types are folded into one row under the news. They stay in the page because they are how a crawler reaches the city and case-type pages.
 
+**Featured firms are always at the top** (the owner, 24 December 2026: "Featured firms always come up top"). Every public list of firms puts them first whatever it is sorted by, always with the Featured label: the map list (`featFirst()` in `lawdb-map.js`, all four sorts), city pages (`feat()` in `city-pages.js`), "near you" (`nearest()` with `featKm: 60` in `lawdb-places.js`: a Featured firm within 60 km joins the 40 even when 40 others are closer), nearby firms in the map card and on a profile, the search boxes, LawDB AI and My network suggestions (among equally near firms).
+- A firm that does not do the kind of law asked for is still left out: Featured changes the order, not who matches.
+- The line above the list says "Featured first", and the location pages say it too. Keep the words true if the order changes. Not reordered: the newest-firms page (by date) and the firm lookup an owner uses to claim a listing.
+
 ## Firm owners (Phase B)
 
 - **Sign-up:** `/account/` is the owner area. The same one-time email link signs in or creates a plain `member` account

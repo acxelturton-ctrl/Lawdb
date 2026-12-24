@@ -125,7 +125,7 @@ ok(/sessionStorage\.getItem\('lawdb\.near'\)/.test(sug) && /nearRow\(/.test(sug)
 ok(/html\+=nearRow\(null\)/.test(sug) && /Lawyers near me/.test(sug) && /Use my location/.test(sug), 'the empty search box offers "Lawyers near me / Use my location" first');
 ok(/var L=window\.LawdbLocation;\s*if\(L&&L\.request\) return L\.request\(\)/.test(sug), 'and that row asks through locate.js, so the answer is counted (with the search box\'s own prompt as a fallback if locate.js has not loaded)');
 ok(/function keptSpot\(\)/.test(find) && /startNear\(\{ lat: here\.lat, lng: here\.lng, label: 'you', me: true \}, p\.caseId\)/.test(find), 'a practice area alone on the Find page goes straight to the closest firms once the visitor has shared where they are');
-ok(/suggest\.js\?v=8/.test(home) && /suggest\.js\?v=8/.test(find), 'the pages load the new search script');
+ok(/suggest\.js\?v=9/.test(home) && /suggest\.js\?v=9/.test(find), 'the pages load the new search script');
 const policyText = policy.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 ok(/Your location \(only if you say yes\)/.test(policyText) && /not stored on our servers/.test(policyText) && /never a place/.test(policyText), 'the privacy policy says what is asked and what is kept');
 ok(!/small card/.test(policyText) && !/Not now/.test(policyText) && !/14 days \(90 days/.test(policyText) && !/location card/.test(policyText), 'and no longer describes the card, its Not now, or the 14 and 90 days it remembered');

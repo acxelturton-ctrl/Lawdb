@@ -369,8 +369,8 @@
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="lawdb-search.css?v=2">
-<script src="lawdb-places.js?v=1"></script>
-<script src="suggest.js?v=8"></script>
+<script src="lawdb-places.js?v=2"></script>
+<script src="suggest.js?v=9"></script>
 <style>
 </style>
 </head>
@@ -1175,9 +1175,9 @@ function showResults(skipScroll){
   // choosing a city or a region leaves "near a spot" mode
   if(selectedNear && (selectedCityName || selectedRegion)) selectedNear = null;
   // near a spot: the closest firms to it, whatever province or city they are in
-  const near = selectedNear ? LawdbPlaces.nearest(firms, selectedNear.lat, selectedNear.lng, { caseId: selectedCase, max: 40 }) : null;
+  const near = selectedNear ? LawdbPlaces.nearest(firms, selectedNear.lat, selectedNear.lng, { caseId: selectedCase, max: 40, featKm: 60 }) : null;
   const nearName = selectedNear ? (selectedNear.me ? 'you' : selectedNear.label) : '';
-  if(near && !selectedProvince && near.list.length) selectedProvince = near.list[0].f.province;
+  if(near && !selectedProvince && near.closest) selectedProvince = near.closest.f.province;
   setWizard(false);
   document.getElementById('results').classList.add('active');
   document.getElementById('casePill').textContent = selectedCase ? caseLabel(selectedCase, selectedProvince) : 'Any case type';
@@ -1618,8 +1618,8 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=14" defer></script>
-<script src="city-pages.js?v=70293c8c" defer></script>
+<script src="lawdb-map.js?v=15" defer></script>
+<script src="city-pages.js?v=deed09aa" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>

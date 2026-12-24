@@ -10,7 +10,7 @@ const js = readFileSync('lawdb-map.js', 'utf8');
 const css = readFileSync('lawdb-map.css', 'utf8');
 
 // every element the script looks up by id is made by the script (or is one of the page's own ids it moves into the card)
-const PAGE_IDS = new Set(['map', 'mapLoading', 'provinceNote', 'listBody', 'results']);
+const PAGE_IDS = new Set(['map', 'mapLoading', 'provinceNote', 'listBody', 'results', 'place']);
 const made = new Set([...js.matchAll(/\bid="(gm\w+)"|\.id = '(gm\w+)'/g)].map((m) => m[1] || m[2]));
 const used = new Set([...js.matchAll(/\$\('(\w+)'\)/g)].map((m) => m[1]));
 const missing = [...used].filter((id) => !made.has(id) && !PAGE_IDS.has(id));
@@ -47,9 +47,9 @@ ok(vs.size === 1 && !vs.has(undefined) && vc.size === 1 && !vc.has(undefined), `
 const noHero = [], odd = [];
 for (const p of withMap.filter((x) => x !== 'find-lawyers.html')) {
   const h = readFileSync(p, 'utf8');
-  const hero = (h.match(/<div class="city-hero"[^>]*>([\s\S]*?)<\/div>/) || [])[1];
+  const hero = (h.match(/<div class="city-hero"[^>]*>([\s\S]*?)<\/p>\s*<\/div>/) || [])[1];
   if (!hero) { noHero.push(p); continue; }
-  if (!/<h1[^>]*>Find a Lawyer in [^<]+<\/h1>/.test(hero) || (h.match(/<h1[\s>]/g) || []).length !== 1) odd.push(p);
+  if (!/<h1[^>]*>Find a Lawyer in <em>[^<]+<\/em><\/h1>/.test(hero) || (h.match(/<h1[\s>]/g) || []).length !== 1) odd.push(p);
 }
 ok(noHero.length === 0 && odd.length === 0, `every city and province page has one h1, "Find a Lawyer in …", in its .city-hero${noHero.length + odd.length ? ` (${[...noHero, ...odd].slice(0, 3).join(', ')})` : ''}`);
 

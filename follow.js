@@ -381,7 +381,7 @@
     // The lawyer search draws its result cards with script, so watch for new ones.
     if (window.MutationObserver) {
       var t = null;
-      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { if (decorate(document)) init(document); }, 150); }).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { if (decorate(document) || document.querySelector('[data-follow]:not([data-h])')) init(document); }, 150); }).observe(document.body, { childList: true, subtree: true });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

@@ -31,7 +31,7 @@ function provinceBlock([dir, name]) {
   const cases = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith('-lawyers.html')).sort()) {
     const html = readFileSync(`${dir}/${f}`, 'utf8');
-    const h = html.match(/<h1[^>]*>([^<]+)<\/h1>/);
+    const h = html.replace(/<\/?em>/g, '').match(/<h1[^>]*>([^<]+)<\/h1>/);
     if (h && indexable(html)) cases.push({ label: unesc(h[1].trim()), href: `/${dir}/${f.replace(/\.html$/, '')}` });
   }
   const list = (items, text) => items.map((i) => `<a href="${i.href}">${esc(text(i))}</a>`);

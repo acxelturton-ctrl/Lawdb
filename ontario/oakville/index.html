@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Oakville, Ontario</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/ontario/">Ontario</a> &rsaquo; Oakville</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Oakville, Ontario</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Oakville firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>22 law firms</b> in <strong>Oakville, Ontario</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>2 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="ON" data-city="Oakville"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Oakville, Ontario</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <!-- SEO-CITY-BLOCK -->
 <section class="seo-city" id="firms-list">
@@ -457,7 +459,7 @@
     <h2>Law firms in Oakville, Ontario</h2>
     <p class="seo-lede">LawDB lists 22 law firms in Oakville, Ontario, with an average Google rating of 4.9 across 1,712 reviews. The practice areas with the most firms are real estate (8), wills and estates (7), business (3), family law (3). The highest-rated is Brace Law Professional Corporation (5.0 stars from 132 reviews). Several firms are located on Oak Park Blvd and Speers Rd. </p>
     <div class="seo-stats"><div><b>22</b><span>firms listed</span></div><div><b>4.9</b><span>average rating</span></div><div><b>1,712</b><span>Google reviews</span></div><div><b>22</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/ontario/oakville/real-estate-lawyers">Real Estate lawyers <span>8</span></a><a class="seo-chip" href="/ontario/oakville/wills-estate-lawyers">Wills & Estates lawyers <span>7</span></a><span class="seo-chip off">Business <span>3</span></span><span class="seo-chip off">Family <span>3</span></span><span class="seo-chip off">Litigation <span>1</span></span><span class="seo-chip off">Personal Injury <span>1</span></span><span class="seo-chip off">Employment <span>1</span></span></div>
     <h3>Top-rated firms in Oakville</h3>
     <div class="flist"><a class="frow" href="/bracelawprofessionalcorporation"><span class="rname">Brace Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 132 Google reviews &middot; 2939 Portland Dr Unit 202, Oakville, ON L6H 5S4</span></a><a class="frow" href="/azanlaw"><span class="rname">Azan Law</span><span class="rmeta">★★★★★ 5.0 from 113 Google reviews &middot; 2578 Bristol Cir #6, Oakville, ON L6H 6Z7</span></a><a class="frow" href="/mansoorlaw"><span class="rname">Mansoor Law</span><span class="rmeta">★★★★★ 5.0 from 84 Google reviews &middot; Real Estate &middot; 216 Oak Park Blvd #114, Oakville, ON L6H 0T8</span></a><a class="frow" href="/lamalawrealestatelawyer"><span class="rname">Lama Law Real Estate Lawyer</span><span class="rmeta">★★★★★ 5.0 from 83 Google reviews &middot; Real Estate, Wills &amp; Estates &middot; 209 Speers Rd Unit 8, Oakville, ON L6K 0H5</span></a><a class="frow" href="/beffalaw"><span class="rname">Beffa Law</span><span class="rmeta">★★★★★ 5.0 from 80 Google reviews &middot; 84 Lakeshore Rd W, Oakville, ON L6K 1E1</span></a><a class="frow" href="/pkclawprofessionalcorporation"><span class="rname">PKC Law Professional Corporation</span><span class="rmeta">★★★★★ 5.0 from 69 Google reviews &middot; Real Estate &middot; 1939 Ironoak Wy #207, Oakville, ON L6H 3V7</span></a><a class="frow" href="/annagurevichprofessionallawcorporation"><span class="rname">Anna Gurevich Professional Law Corporation</span><span class="rmeta">★★★★★ 5.0 from 63 Google reviews &middot; 277 Lakeshore Rd E #408, Oakville, ON L6J 6J3</span></a><a class="frow" href="/khanlaw"><span class="rname">Khan Law</span><span class="rmeta">★★★★★ 5.0 from 42 Google reviews &middot; Real Estate, Wills &amp; Estates &middot; 3465 Rebecca St Ste 201, Oakville, ON L6L 6X9</span></a><a class="frow" href="/moniquejcharlebois"><span class="rname">Monique J. Charlebois</span><span class="rmeta">★★★★★ 5.0 from 25 Google reviews &middot; Wills &amp; Estates &middot; Suite 205, 1540 Cornwall Rd, Oakville, ON L6J 7W5</span></a><a class="frow" href="/lakeshorelaw"><span class="rname">Lakeshore Law</span><span class="rmeta">★★★★★ 5.0 from 20 Google reviews &middot; Business Law &middot; 277 Lakeshore Rd E #408, Oakville, ON L6J 6J3</span></a><a class="frow" href="/debousquetpc"><span class="rname">De Bousquet PC</span><span class="rmeta">★★★★★ 5.0 from 8 Google reviews &middot; Litigation, Employment &middot; 700 Third Line, Oakville, ON L6L 4B1</span></a><a class="frow" href="/macisaacgowllp"><span class="rname">MacIsaac Gow LLP</span><span class="rmeta">★★★★★ 4.9 from 296 Google reviews &middot; Personal Injury &middot; 1660 North Service Rd E Ste 102, Oakville, ON L6H 7G3</span></a><a class="frow" href="/jamesdeeplawprofessionalcorporation"><span class="rname">James Deep Law Professional Corporation</span><span class="rmeta">★★★★★ 4.9 from 196 Google reviews &middot; 209 Speers Rd Unit 7, Oakville, ON L6K 0H5</span></a><a class="frow" href="/mbainslegalprofessionalcorporation"><span class="rname">M. Bains Legal Professional Corporation</span><span class="rmeta">★★★★★ 4.9 from 151 Google reviews &middot; 1500 Upper Middle Rd W #117, Oakville, ON L6M 0C2</span></a><a class="frow" href="/srklawgroup"><span class="rname">SRK Law Group</span><span class="rmeta">★★★★★ 4.9 from 56 Google reviews &middot; 150 Oak Park Blvd Unit 4, Oakville, ON L6H 3P2</span></a><a class="frow" href="/serafiniandserafini"><span class="rname">Serafini &amp; Serafini</span><span class="rmeta">★★★★★ 4.9 from 45 Google reviews &middot; 447 Speers Rd #205, Oakville, ON L6K 3S7</span></a><a class="frow" href="/haxelllaw"><span class="rname">Haxell Law</span><span class="rmeta">★★★★★ 4.8 from 32 Google reviews &middot; Real Estate, Wills &amp; Estates &middot; 1276 Cornwall Rd C, Oakville, ON L6J 7W5</span></a><a class="frow" href="/morrisonwilliamsllp"><span class="rname">Morrison Williams LLP</span><span class="rmeta">★★★★★ 4.8 from 26 Google reviews &middot; Family Law &middot; 1400 Cornwall Rd Unit 6a, Oakville, ON L6J 7W5</span></a><a class="frow" href="/spadaforaandmurphyllp"><span class="rname">Spadafora &amp; Murphy LLP</span><span class="rmeta">★★★★★ 4.6 from 51 Google reviews &middot; Business Law &middot; 1540 Cornwall Rd Ste 106, Oakville, ON L6J 7W5</span></a><a class="frow" href="/roselawprofessionalcorporation"><span class="rname">Rose Law Professional Corporation</span><span class="rmeta">★★★★★ 4.6 from 46 Google reviews &middot; 231 Oak Park Blvd Ste 208, Oakville, ON L6H 7S8</span></a></div>
@@ -1340,7 +1342,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1352,7 +1354,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=923f6288" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

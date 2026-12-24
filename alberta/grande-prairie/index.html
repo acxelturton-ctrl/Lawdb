@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Grande Prairie, Alberta</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/alberta/">Alberta</a> &rsaquo; Grande Prairie</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Grande Prairie, Alberta</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Grande Prairie firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>4 law firms</b> in <strong>Grande Prairie, Alberta</strong>.</p><div class="pl-map" id="plMap" data-prov="AB" data-city="Grande Prairie"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Grande Prairie, Alberta</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <!-- SEO-CITY-BLOCK -->
 <section class="seo-city" id="firms-list">
@@ -457,7 +459,7 @@
     <h2>Law firms in Grande Prairie, Alberta</h2>
     <p class="seo-lede">LawDB lists 4 law firms in Grande Prairie, Alberta, with an average Google rating of 4.6 across 333 reviews. The practice areas with the most firms are real estate (2), wills and estates (1), litigation (1), family law (1). The highest-rated is Grande Peace Law (4.9 stars from 12 reviews). Several firms are located on Resources Rd. </p>
     <div class="seo-stats"><div><b>4</b><span>firms listed</span></div><div><b>4.6</b><span>average rating</span></div><div><b>333</b><span>Google reviews</span></div><div><b>4</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><span class="seo-chip off">Real Estate <span>2</span></span><span class="seo-chip off">Wills & Estates <span>1</span></span><span class="seo-chip off">Litigation <span>1</span></span><span class="seo-chip off">Family <span>1</span></span></div>
     <h3>Top-rated firms in Grande Prairie</h3>
     <div class="flist"><a class="frow" href="/grandepeacelaw"><span class="rname">Grande Peace Law</span><span class="rmeta">★★★★★ 4.9 from 12 Google reviews &middot; 9856 97 Ave Unit 106, Grande Prairie, AB T8V 7K2</span></a><a class="frow" href="/riglerlaw"><span class="rname">Rigler Law</span><span class="rmeta">★★★★★ 4.6 from 88 Google reviews &middot; Real Estate &middot; 9505 Resources Rd, Grande Prairie, AB T8V 8C2</span></a><a class="frow" href="/hayesfrylaw"><span class="rname">Hayes Fry Law</span><span class="rmeta">★★★★ 4.5 from 177 Google reviews &middot; Family Law, Real Estate, Wills &amp; Estates &middot; 8805 Resources Rd #106, Grande Prairie, AB T8V 3A6</span></a><a class="frow" href="/dobkoandwheaton"><span class="rname">Dobko &amp; Wheaton</span><span class="rmeta">★★★★ 4.5 from 56 Google reviews &middot; 10022 102 Ave, Grande Prairie, AB T8V 0Z7</span></a></div>
@@ -1339,7 +1341,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1351,7 +1353,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=923f6288" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

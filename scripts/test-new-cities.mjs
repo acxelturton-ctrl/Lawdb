@@ -43,7 +43,7 @@ for (const c of cfg.cities) {
   ok(existsSync(`${dir}/index.html`), `${c.city}: the page exists`);
   const html = read(`${dir}/index.html`);
   ok(html.includes(`<h2>Law firms in ${c.city.replace('&', '&amp;')}, ${code === 'BC' ? 'British Columbia' : code === 'AB' ? 'Alberta' : 'Manitoba'}</h2>`) && html.includes(`https://lawdb.ca/${dir}/`) && html.includes(`selectedRegion = "${c.region}"`) && html.includes(`selectedProvince = "${code}"`), `${c.city}: the heading, the address, the region and the province are its own`);
-  const visible = [html.match(/<title>[^<]*<\/title>/)[0], html.match(/<h1[^>]*>[^<]*<\/h1>/)[0], (html.match(/<!-- SEO-CITY-BLOCK -->[\s\S]*?<!-- \/SEO-CITY-BLOCK -->/) || [''])[0].replace(/<h3>Nearby cities<\/h3>[\s\S]*?<\/div>/, '')].join('\n');
+  const visible = [html.match(/<title>[^<]*<\/title>/)[0], html.match(/<h1[^>]*>[\s\S]*?<\/h1>/)[0].replace(/<\/?em>/g, ''), (html.match(/<!-- SEO-CITY-BLOCK -->[\s\S]*?<!-- \/SEO-CITY-BLOCK -->/) || [''])[0].replace(/<h3>Nearby cities<\/h3>[\s\S]*?<\/div>/, '')].join('\n');
   const stats = html.match(/<div class="seo-stats"><div><b>(\d+)<\/b>/);
   ok(stats && Number(stats[1]) === mine.length && !/Kamloops/.test(visible), `${c.city}: the numbers are its own firms' and the text does not name the page it was copied from`);
   ok(!/\b(North) \1\b/.test(html) && !/Law Society of British Columbia|Legal Aid BC/.test(code === 'BC' ? '' : html), `${c.city}: no repeated name, no other province's regulator`);

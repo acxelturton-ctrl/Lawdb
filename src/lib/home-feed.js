@@ -82,21 +82,43 @@ export function rankPosts(rows, { type = '', now = Date.now() } = {}) {
   return spread(kept);
 }
 
+// A place's news (the location pages): newest first, the way people read news, with the feed's two house rules kept: a picture shows once, and a firm's stories are
+// not side by side. At most PLACE_PER_FIRM stories a firm, nothing older than two years, nothing dated in the future.
+export const PLACE_PER_FIRM = 5, PLACE_DAYS = 730;
+export function placePosts(rows, { type = '', now = Date.now() } = {}) {
+  const at = (r) => Date.parse(String(r.publishedAt || '').replace(' ', 'T') + (/[zZ]$/.test(String(r.publishedAt)) ? '' : 'Z'));
+  const pics = new Set(), per = new Map();
+  const kept = rows
+    .filter((r) => (!type || (r.caseTypes || []).includes(type)) && at(r) <= now + 3600000 && now - at(r) <= PLACE_DAYS * 86400000)
+    .sort((a, b) => at(b) - at(a) || b.id - a.id)
+    .filter((r) => {
+      const key = imageKey(r.image), n = (per.get(r.firmSlug) || 0) + 1;
+      if (pics.has(key) || n > PLACE_PER_FIRM) return false;
+      pics.add(key); per.set(r.firmSlug, n); return true;
+    });
+  // two other stories between a firm's own where that works; where it would leave a pair side by side at the end (two busy firms and little else), one other story
+  const wide = spread(kept, 2);
+  return wide.some((r, i) => i && wide[i - 1].firmSlug === r.firmSlug) ? spread(kept, 1) : wide;
+}
+
 export const isPracticeType = (t) => Object.prototype.hasOwnProperty.call(PRACTICE, t);
 
 // Every visible article that has a picture, newest 600, with what is needed to rank its firm. The same visibility rule as LawDB News.
-export async function loadCandidates(env) {
-  const { results } = await env.DB.prepare(
+// province and city keep it to one place's firms (the location pages, src/routes/place.js).
+export async function loadCandidates(env, { province = '', city = '' } = {}) {
+  const args = [province, city].filter(Boolean);
+  const stmt = env.DB.prepare(
     `SELECT p.id, p.firm_slug AS firmSlug, json_extract(f.data, '$.name') AS firmName, f.featured AS featured, ff.source AS source,
-            p.title, p.url, p.published_at AS publishedAt, p.excerpt, p.image_url AS image, json_extract(f.data, '$.src') AS logo, json_extract(f.data, '$.website') AS website, f.city AS city, f.province AS province,
+            p.title, p.url, p.published_at AS publishedAt, p.excerpt, p.image_url AS image, json_extract(f.data, '$.src') AS logo, json_extract(f.data, '$.type') AS logoType, f.handle AS handle, json_extract(f.data, '$.website') AS website, f.city AS city, f.province AS province,
             f.rating AS rating, f.review_count AS reviewCount, f.about AS about,
             (json_extract(f.data, '$.details') IS NOT NULL) AS hasDetails, (json_extract(f.data, '$.src') IS NOT NULL) AS hasLogo,
             (json_extract(f.data, '$.heroImage') IS NOT NULL) AS hasCover, (f.hours IS NOT NULL) AS hasHours, json_extract(f.data, '$.caseTypes') AS ct
      FROM firm_posts p JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
      JOIN firms f ON f.slug = p.firm_slug AND f.status = 'live' AND (ff.page_only = 0 OR f.featured = 1)
-     WHERE p.image_url IS NOT NULL AND p.image_url != ''
+     WHERE p.image_url IS NOT NULL AND p.image_url != ''${province ? ' AND f.province = ?' : ''}${city ? ' AND f.city = ?' : ''}
      ORDER BY p.published_at DESC, p.id DESC LIMIT 600`
-  ).all();
+  );
+  const { results } = await (args.length ? stmt.bind(...args) : stmt).all();
   const seen = new Set();
   return dedupeSameSite(results)
     .filter((r) => !isPlaceholderTitle(r.title))

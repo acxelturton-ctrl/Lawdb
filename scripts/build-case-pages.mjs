@@ -31,7 +31,7 @@ function pagesFor(slug, id, name) {
     const h1Of = (file) => {
       if (!existsSync(file)) return null;
       const html = readFileSync(file, 'utf8');
-      const h = html.match(/<h1[^>]*>([^<]+)<\/h1>/);
+      const h = html.replace(/<\/?em>/g, '').match(/<h1[^>]*>([^<]+)<\/h1>/);
       return h && indexable(html) ? unesc(h[1].trim()) : null;
     };
     const prov = h1Of(`${dir}/${slug}.html`);

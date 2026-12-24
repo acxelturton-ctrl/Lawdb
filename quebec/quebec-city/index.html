@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Quebec City, Quebec</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/quebec/">Quebec</a> &rsaquo; Quebec City</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Quebec City, Quebec</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Quebec City firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>26 law firms</b> in <strong>Quebec City, Quebec</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>4 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="QC" data-city="Quebec City"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Quebec City, Quebec</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <section style="max-width:1100px;margin:0 auto;padding:0 20px 50px;">
   <h2 style="font-family:'Source Serif 4',serif;font-size:19px;margin:0 0 14px;">Related reading for Quebec City</h2>
@@ -462,7 +464,7 @@
     <h2>Law firms in Quebec City, Quebec</h2>
     <p class="seo-lede">LawDB lists 26 law firms in Quebec City, Quebec, with an average Google rating of 4.8 across 1,877 reviews. The practice areas with the most firms are litigation (6), family law (5), immigration (5), criminal defence (4). The highest-rated is Briand S.A. Avocats (5.0 stars from 91 reviews). Quebec City is the provincial capital, and the city is home to the National Assembly and a large number of public-sector employers, so many firms here act in civil and administrative matters. Services are primarily in French. Several firms are located on Bd Jean-Lesage and Rue Saint-Paul. </p>
     <div class="seo-stats"><div><b>26</b><span>firms listed</span></div><div><b>4.8</b><span>average rating</span></div><div><b>1,877</b><span>Google reviews</span></div><div><b>25</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/quebec/quebec-city/litigation-lawyers">Litigation lawyers <span>6</span></a><a class="seo-chip" href="/quebec/quebec-city/family-lawyers">Family lawyers <span>5</span></a><a class="seo-chip" href="/quebec/quebec-city/immigration-lawyers">Immigration lawyers <span>5</span></a><a class="seo-chip" href="/quebec/quebec-city/criminal-defence-lawyers">Criminal Defence lawyers <span>4</span></a><span class="seo-chip off">Business <span>2</span></span><span class="seo-chip off">Personal Injury <span>1</span></span><span class="seo-chip off">Traffic Tickets <span>1</span></span></div>
     <h3>Top-rated firms in Quebec City</h3>
     <div class="flist"><a class="frow" href="/briandsaavocats"><span class="rname">Briand S.A. Avocats</span><span class="rmeta">★★★★★ 5.0 from 91 Google reviews &middot; Immigration &middot; 2590 Boulevard Laurier, Tour Belle Cour, Quebec, QC G1V 5C1</span></a><a class="frow" href="/jalbertlamarreavocats"><span class="rname">Jalbert Lamarre Avocats</span><span class="rmeta">★★★★★ 5.0 from 80 Google reviews &middot; Civil Litigation &middot; 2238 Bd Bastien Ste 2, Quebec City, QC G2B 1B6</span></a><a class="frow" href="/francoisleducavocat"><span class="rname">François Leduc avocat</span><span class="rmeta">★★★★★ 5.0 from 26 Google reviews &middot; 1130 3e Ave, Québec City, Quebec G1L 2X6</span></a><a class="frow" href="/agirlegalinc"><span class="rname">Agir Legal Inc.</span><span class="rmeta">★★★★★ 5.0 from 17 Google reviews &middot; Family Law &middot; 1020 Rue Bouvier Bureau 400, Quebec City, QC G2K 0H3</span></a><a class="frow" href="/beaudryroussinavocats"><span class="rname">Beaudry Roussin Avocats</span><span class="rmeta">★★★★★ 5.0 from 17 Google reviews &middot; Criminal Defence &middot; 555 Rue du Prince-Édouard, Québec, QC G1K 2M9</span></a><a class="frow" href="/leblanchurtubiselarocheavocats"><span class="rname">Leblanc Hurtubise Laroche Avocats</span><span class="rmeta">★★★★★ 5.0 from 11 Google reviews &middot; Family Law &middot; 686 Grande Allée E 1er étage, Québec, QC G1R 3N8</span></a><a class="frow" href="/samanthabouchardavocate"><span class="rname">Samantha Bouchard Avocate</span><span class="rmeta">★★★★★ 4.9 from 62 Google reviews &middot; Tour 1, 2828 Boul Laurier bur. 700, Québec, QC G1V 0B9</span></a><a class="frow" href="/barakattavocat"><span class="rname">Barakatt Avocat</span><span class="rmeta">★★★★★ 4.9 from 40 Google reviews &middot; 285 Rue Saint-Paul, Québec, QC G1K 3W6</span></a><a class="frow" href="/siroisavocat"><span class="rname">Sirois Avocat</span><span class="rmeta">★★★★★ 4.9 from 37 Google reviews &middot; Immigration, Civil Litigation &middot; 2828 Boul Laurier Bureaux 700, Québec City, Quebec G1V 0B9</span></a><a class="frow" href="/bellemareavocats"><span class="rname">Bellemare Avocats</span><span class="rmeta">★★★★★ 4.8 from 393 Google reviews &middot; Personal Injury, Workplace Injury &middot; 455 Rue du Marais, Quebec, QC G1M 3A2</span></a><a class="frow" href="/blouinavocats"><span class="rname">Blouin Avocats</span><span class="rmeta">★★★★★ 4.8 from 202 Google reviews &middot; Immigration &middot; 2829 Boul Laurier, Québec, QC G1V 2L9</span></a><a class="frow" href="/immigrationrhavocatsinc"><span class="rname">Immigration Rh Avocats Inc.</span><span class="rmeta">★★★★★ 4.8 from 137 Google reviews &middot; Immigration &middot; 650 Rue Graham Bell #206, Québec City, Quebec G1N 4H5</span></a><a class="frow" href="/gendreaucabinetjuridique"><span class="rname">Gendreau Cabinet Juridique</span><span class="rmeta">★★★★★ 4.8 from 42 Google reviews &middot; 1330 Av. Maguire Bur 204, Québec, QC G1T 1Z3</span></a><a class="frow" href="/melaurentpoulinavocatcriminaliste"><span class="rname">Me Laurent Poulin Avocat criminaliste</span><span class="rmeta">★★★★★ 4.8 from 32 Google reviews &middot; Criminal Defence &middot; 137 Rue Saint-Paul, Québec, QC G1K 3V8</span></a><a class="frow" href="/patrickjacquesavocatdroitcriminel"><span class="rname">Patrick Jacques Avocat Droit Criminel</span><span class="rmeta">★★★★★ 4.8 from 25 Google reviews &middot; Criminal Defence, Civil Litigation &middot; 425 Boulevard René-Lévesque O, Québec, QC G1S 1S2</span></a><a class="frow" href="/emyfaucheravocate"><span class="rname">Emy Faucher, Avocate</span><span class="rmeta">★★★★★ 4.8 from 17 Google reviews &middot; General Practice &middot; 400 Bd Jean-Lesage #520, Québec, QC G1K 8W1</span></a><a class="frow" href="/maximelapointeassociesinc"><span class="rname">Maxime Lapointe &amp; Associes inc.</span><span class="rmeta">★★★★★ 4.7 from 136 Google reviews &middot; Immigration &middot; 760 Boulevard Honore-Mercier #109, Quebec City, QC G1R 0B7</span></a><a class="frow" href="/mastavocatsquebec"><span class="rname">MAST Avocats Quebec</span><span class="rmeta">★★★★★ 4.7 from 112 Google reviews &middot; 5600 Bd des Galeries #410, Quebec, QC G2K 2H6</span></a><a class="frow" href="/steinmonast"><span class="rname">Stein Monast</span><span class="rmeta">★★★★★ 4.7 from 18 Google reviews &middot; Business Law &middot; 70 Rue Dalhousie, Quebec, QC G1K 4B2</span></a><a class="frow" href="/doyonavocats"><span class="rname">Doyon Avocats</span><span class="rmeta">★★★★★ 4.6 from 133 Google reviews &middot; Criminal Defence &middot; 400 Bd Jean-Lesage Ste 115, Quebec, QC G1K 8W1</span></a></div>
@@ -1345,7 +1347,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1357,7 +1359,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=923f6288" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

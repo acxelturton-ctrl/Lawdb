@@ -370,21 +370,29 @@
     if(document.activeElement !== q) q.value = t;
     q.title = t;
   }
-  /* Articles from the firms in the city the visitor searched, shown under the lawyers (fetched once per city). */
-  var newsKey = '', newsList = null;
+  /* Articles from the firms in the city the visitor searched (and that take that kind of case), shown under the lawyers (fetched once per search).
+     On a city page the news has its own section under the map (city-pages.js), so here the page is only told what was searched. */
+  var newsKey = '', newsList = null, toldKey = '';
+  function tellPlace(){
+    if(!selectedProvince || nearSel()) return;
+    var k = selectedProvince + '|' + (selectedCityName || '') + '|' + (selectedCase || '');
+    if(k === toldKey) return;
+    toldKey = k;
+    document.dispatchEvent(new CustomEvent('lawdb:place', { detail: { province: selectedProvince, city: selectedCityName || '', type: selectedCase || '' } }));
+  }
   function placeNews(){
-    if(!selectedCityName || !selectedProvince) return '';
-    var key = selectedCityName + '|' + selectedProvince;
+    if(!selectedCityName || !selectedProvince || document.querySelector('.seo-city')) return '';
+    var key = selectedCityName + '|' + selectedProvince + '|' + (selectedCase || '');
     if(newsKey !== key){
       newsKey = key; newsList = null;
-      fetch(ROOT + 'api/news?province=' + encodeURIComponent(selectedProvince) + '&city=' + encodeURIComponent(selectedCityName))
+      fetch(ROOT + 'api/news?province=' + encodeURIComponent(selectedProvince) + '&city=' + encodeURIComponent(selectedCityName) + (selectedCase ? '&type=' + encodeURIComponent(selectedCase) : ''))
         .then(function(r){ return r.ok ? r.json() : []; })
         .then(function(list){ if(newsKey === key){ newsList = list; renderPanel(); } })
         .catch(function(){ if(newsKey === key) newsList = []; });
     }
     if(!newsList || !newsList.length) return '';
     return '<section class="gm-news"><h3>Latest from firms in ' + esc(selectedCityName) + '</h3>' +
-      newsList.map(function(n){ return '<a class="gm-news-i" href="' + esc(n.href) + '"><b>' + esc(n.title) + '</b><span>' + esc(n.firm) + ' · ' + esc(n.date) + '</span></a>'; }).join('') +
+      newsList.map(function(n){ return '<a class="gm-news-i" href="' + esc(n.href) + '">' + (n.image ? '<img src="' + esc(n.image) + '" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<b>' + esc(n.title) + '</b><span>' + esc(n.firm) + ' · ' + esc(n.date) + '</span></a>'; }).join('') +
       '</section>';
   }
   function renderPanel(){
@@ -404,6 +412,7 @@
       html = view.slice((page - 1) * PER, page * PER).map(function(f){ return itemHtml(f); }).join('') + pagerHtml(pages);
     }
     listEl.innerHTML = note + html + (view.length ? placeNews() : '');
+    tellPlace();
     var lb = $('listBody'); if(lb) lb.style.display = base.length ? 'none' : '';
     syncChips();
   }
@@ -921,6 +930,7 @@
 
   /* ------------------------------------------------------------ page hooks */
   renderMap = async function(list){
+    if(!app) return; // not opened yet (a city page on a phone)
     base = (list || []).slice();
     // the search "near a spot": the spot is where distances are measured from, and the nearest firm is listed first
     var nr = nearSel();
@@ -1184,9 +1194,10 @@
     var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight, vw = window.innerWidth;
     if(!force && vw === lastW && Math.abs(vh - lastH) < 120) return;
     lastW = vw; lastH = vh;
-    var top = app.getBoundingClientRect().top + (window.pageYOffset || 0);
-    var h = Math.round(vh - Math.min(top, vh * 0.45) - (isMobile() ? 6 : 58));
-    app.style.setProperty('--gm-h', Math.max(isMobile() ? 480 : 560, Math.min(h, 920)) + 'px');
+    var over = document.body.classList.contains('pl-full'); // open over the page: all of the screen under the "Back" bar
+    var top = app.getBoundingClientRect().top + (over ? 0 : window.pageYOffset || 0);
+    var h = Math.round(vh - Math.min(top, vh * 0.45) - (over ? 0 : isMobile() ? 6 : 58));
+    app.style.setProperty('--gm-h', Math.max(isMobile() ? 480 : 560, over ? h : Math.min(h, 920)) + 'px');
     // a picked firm stays in whichever of its two states it is in (peeking, or pulled up to the whole sheet); it used to be forced back to the peek on every resize, which
     // is why the sheet could not be held open once the firm sheet became taller than its card
     if(isMobile()) setState(sel ? (sheetState === 'full' ? 'full' : 'sel') : sheetState === 'sel' ? 'peek' : sheetState, true);
@@ -1333,10 +1344,18 @@
 
   /* an earlier version of the page may already have started its own map: restart cleanly */
   if(mapReady){ try { map.remove(); } catch(e){} map = null; mapReady = null; }
-  if(!build()) return;
-  sizeApp(true); setState('peek', true);
-  var res = $('results');
-  if(res && res.classList.contains('active')){
-    try { showResults(true); } catch(e){}
+  function start(){
+    if(app || !build()) return;
+    sizeApp(true); setState('peek', true);
+    var res = $('results');
+    if(res && res.classList.contains('active')){
+      try { showResults(true); } catch(e){}
+    }
   }
+  /* a city page on a phone opens on its small map, firms and news (city-pages.js): this map is built when "Full map" is tapped, or when the window becomes a computer's */
+  if(isMobile() && $('place')){
+    document.addEventListener('lawdb:fullmap', function(){ if(app) sizeApp(true); else start(); });
+    var wide = function(){ if(!isMobile()) start(); };
+    if(MQ.addEventListener) MQ.addEventListener('change', wide); else if(MQ.addListener) MQ.addListener(wide);
+  } else start();
 })();

@@ -68,7 +68,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" />
-<link rel="stylesheet" href="../../lawdb-map.css?v=9">
+<link rel="stylesheet" href="../../lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -324,7 +324,7 @@
 </style>
 <link rel="stylesheet" href="../../desktop.css">
 <link rel="stylesheet" href="../../site.css">
-<link rel="stylesheet" href="../../city-pages.css?v=d3cd632e">
+<link rel="stylesheet" href="../../city-pages.css?v=31a44fd2">
 </head>
 <body class="pg-results">
 
@@ -381,7 +381,8 @@
 
 
 <div class="city-hero" style="max-width:1100px;margin:0 auto;padding:36px 20px 4px;">
-  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in Longueuil, Quebec</h1>
+  <div class="crumb"><a href="/">Home</a> &rsaquo; <a href="/quebec/">Quebec</a> &rsaquo; Longueuil</div>
+  <h1 style="font-family:'Source Serif 4',serif;font-size:28px;margin:0 0 8px;color:var(--ink);">Find a Lawyer in <em>Longueuil, Quebec</em></h1>
   <p style="color:var(--ink-soft);font-size:14.5px;margin:0;">Every Longueuil firm in our directory, Featured and Basic, shown together on the map and ranked by rating. Narrow it down by practice area below.</p>
 </div>
 <div class="wizard" id="wizard" style="display:none;">
@@ -450,6 +451,7 @@
     </div>
   </div>
 </div>
+<!--place--><div class="pl pl-city pl-app pl-wait" id="place"><div class="pl-top"><p class="pl-count">Listing <b>11 law firms</b> in <strong>Longueuil, Quebec</strong>.</p><a class="pl-browse" href="#areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span>Browse by practice area</span><b>2 areas</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><div class="pl-map" id="plMap" data-prov="QC" data-city="Longueuil"><a class="pl-open" href="#map">Full map</a></div><p class="pl-legend"><i></i>Law firms in Longueuil, Quebec</p></div><section class="pl-cards"></section><section class="pl-news"></section><section class="pl-rows" hidden></section></div><!--/place-->
 
 <!-- SEO-CITY-BLOCK -->
 <section class="seo-city" id="firms-list">
@@ -457,7 +459,7 @@
     <h2>Law firms in Longueuil, Quebec</h2>
     <p class="seo-lede">LawDB lists 11 law firms in Longueuil, Quebec, with an average Google rating of 4.8 across 427 reviews. The practice areas with the most firms are criminal defence (5), traffic ticket (3), business (2), family law (1). The highest-rated is Horizon Légal (5.0 stars from 23 reviews). Several firms are located on Ch. de Chambly and Pl. Charles-Le Moyne. </p>
     <div class="seo-stats"><div><b>11</b><span>firms listed</span></div><div><b>4.8</b><span>average rating</span></div><div><b>427</b><span>Google reviews</span></div><div><b>11</b><span>rated 4.5+</span></div></div>
-    <h3>Browse by practice area</h3>
+    <span id="areas" class="pl-jump"></span><h3>Browse by practice area</h3>
     <div class="seo-chips"><a class="seo-chip" href="/quebec/longueuil/criminal-defence-lawyers">Criminal Defence lawyers <span>5</span></a><a class="seo-chip" href="/quebec/longueuil/traffic-ticket-lawyers">Traffic Tickets lawyers <span>3</span></a><span class="seo-chip off">Business <span>2</span></span><span class="seo-chip off">Family <span>1</span></span></div>
     <h3>Top-rated firms in Longueuil</h3>
     <div class="flist"><a class="frow" href="/horizonlegal"><span class="rname">Horizon Légal</span><span class="rmeta">★★★★★ 5.0 from 23 Google reviews &middot; 385 Rue Le Moyne O, Longueuil, QC J4H 1W7</span></a><a class="frow" href="/ericlamontagneavocat"><span class="rname">Éric Lamontagne, Avocat</span><span class="rmeta">★★★★★ 5.0 from 18 Google reviews &middot; General Practice &middot; 1160 Rue Saint-Laurent O #100, Longueuil, QC J4K 1E3</span></a><a class="frow" href="/strategiajuridique"><span class="rname">Strategia Juridique</span><span class="rmeta">★★★★★ 5.0 from 7 Google reviews &middot; Business Law, Commercial &middot; 3135 Bd Moise-Vincent #307, Longueuil, QC J3Z 0G7</span></a><a class="frow" href="/ioannalianisavocate"><span class="rname">Ioanna Lianis Avocate</span><span class="rmeta">★★★★★ 4.9 from 16 Google reviews &middot; Criminal Defence &middot; 45 Pl. Charles-Le Moyne #100, Longueuil, Quebec J4K 5G5</span></a><a class="frow" href="/memelaniebrochuavocate"><span class="rname">Me Melanie Brochu, Avocate</span><span class="rmeta">★★★★★ 4.8 from 69 Google reviews &middot; Criminal Defence &middot; 2127 Ch. de Chambly, Longueuil, QC J4J 3Y9</span></a><a class="frow" href="/dagenaismaynardavocats"><span class="rname">Dagenais Maynard Avocats</span><span class="rmeta">★★★★★ 4.8 from 57 Google reviews &middot; Criminal Defence &middot; 365 Rue Saint-Jean #3737, Longueuil, QC J4H 2X6</span></a><a class="frow" href="/mevalerielamadeleineavocate"><span class="rname">Me Valerie La Madeleine, Avocate</span><span class="rmeta">★★★★★ 4.8 from 19 Google reviews &middot; Criminal Defence, Tickets &middot; 45 Pl. Charles-Le Moyne #100, Longueuil, QC J4K 5G5</span></a><a class="frow" href="/nancycouvrettelawyer"><span class="rname">Nancy Couvrette lawyer</span><span class="rmeta">★★★★★ 4.6 from 70 Google reviews &middot; Family Law &middot; 155 Rue Saint-Charles O, Longueuil, QC J4H 1C7</span></a><a class="frow" href="/bernardbrassardavocatsdaffaires"><span class="rname">Bernard &amp; Brassard, Avocats d&#x27;Affaires</span><span class="rmeta">★★★★★ 4.6 from 65 Google reviews &middot; Business Law &middot; 2265 Bd Fernand-Lafontaine bureau 300, Longueuil, QC J4G 2R8</span></a><a class="frow" href="/desrochersdevostsencrl"><span class="rname">Desrochers Devost S.E.N.C.R.L.</span><span class="rmeta">★★★★★ 4.6 from 40 Google reviews &middot; 1070 Rue Sainte-Hélène, Longueuil, QC J4K 3R9</span></a><a class="frow" href="/noncoupable"><span class="rname">Non Coupable</span><span class="rmeta">★★★★ 4.5 from 43 Google reviews &middot; Criminal Defence &middot; 785 Ch. de Chambly #201, Longueuil, Quebec J4H 1V1</span></a></div>
@@ -1340,7 +1342,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../../lawdb-map.js?v=13"></script>
+<script src="../../lawdb-map.js?v=14"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>
@@ -1352,7 +1354,7 @@ async function renderMap(list){
 })();
 </script>
 <script src="../../site.js" defer></script>
-<script src="../../city-pages.js?v=afe13ff6" defer></script>
+<script src="../../city-pages.js?v=923f6288" defer></script>
 <script src="/follow.js" defer></script>
 </body>
 </html>

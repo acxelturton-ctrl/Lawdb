@@ -4,6 +4,7 @@
 // src/routes/   public.js (no login), auth.js (sign in/out), account.js (firm owners), admin.js (admins only)
 
 import * as homeNews from './routes/home-news.js';
+import * as place from './routes/place.js';
 import { mapPoints } from './routes/map.js';
 import { json, HttpError, assertSameOrigin } from './lib/http.js';
 import * as pub from './routes/public.js';
@@ -80,6 +81,8 @@ const ROUTES = [
   route('GET', '/api/map', mapPoints),
   route('GET', '/api/home-news', homeNews.homeNewsApi),
   route('GET', '/api/news', homeNews.newsNearApi),
+  route('GET', '/api/place', place.placeApi),
+  route('GET', '/api/place-pins', place.placePinsApi),
   route('POST', '/api/leads', pub.createLead),
   route('GET', '/api/marketplace/status', market.status),
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),

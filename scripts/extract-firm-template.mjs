@@ -57,11 +57,29 @@ chunks.MAP_EMBED = tokenize(block(REF, '<div class="map-embed">'), refFirm);
   const a = must(REF.indexOf("<script>\n    (function(){\n      var form = document.getElementById('leadForm-"), 'lead script');
   let s = REF.slice(a, REF.indexOf('</script>', a) + 9);
   s = tokenize(s, refFirm);
-  // Also keep a copy in our own database (best effort: Web3Forms email stays the source of truth).
-  const hook = "fetch('https://api.web3forms.com/submit'";
-  must(s.indexOf(hook) >= 0 ? 1 : -1, 'web3forms hook');
-  s = s.replace(hook,
-    "try{ fetch('/api/leads', { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({ form: 'firm-profile', name: form.name.value, email: form.email.value, phone: form.phone.value, message: form.message.value, shareWider: form.shareWider && form.shareWider.checked ? 'yes' : '', firm: '{{SLUG}}', firmName: '{{NAME}}', botcheck: form.botcheck.checked ? '1' : '', page: location.pathname }) }).catch(function(){}); }catch(_){}\n        " + hook);
+  // The message is saved in our own database, and Web3Forms sends a copy by email. What the person reads comes from our own answer (createLead in src/routes/public.js): `notified` is true
+  // only when somebody at the firm was emailed. If our save fails, the Web3Forms copy still counts as sent, and the wording promises nothing about the firm.
+  const from = must(s.indexOf("fetch('https://api.web3forms.com/submit'"), 'web3forms hook');
+  const to = must(s.indexOf('      });\n    })();', from), 'end of the submit handler');
+  s = s.slice(0, from) + `var done = function(text){
+          status.style.color = '#3a3a3a'; status.textContent = text;
+          form.querySelectorAll('input,textarea,button').forEach(function(el){ el.style.display='none'; });
+        };
+        var saved = fetch('/api/leads', { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({ form: 'firm-profile', name: form.name.value, email: form.email.value, phone: form.phone.value, message: form.message.value, shareWider: form.shareWider && form.shareWider.checked ? 'yes' : '', firm: '{{SLUG}}', firmName: '{{NAME}}', botcheck: form.botcheck.checked ? '1' : '', page: location.pathname }) })
+          .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+        var copy = fetch('https://api.web3forms.com/submit', { method: 'POST', headers: {'Accept':'application/json'}, body: formData })
+          .then(function(r){ return r.json(); }).catch(function(){ return {}; });
+        saved.then(function(own){
+          if(own && own.notified === true) return done('Message sent \\u2014 {{NAME}} has been notified.');
+          if(own && own.notified === false) return done('Message sent to LawDB. {{NAME}} does not manage its page here yet, so we will pass your message on. If it is urgent, please call the firm.');
+          return copy.then(function(data){
+            if(own || data.success) return done('Message sent to LawDB. We will pass it on to {{NAME}}.');
+            status.style.color = '#e2bd6a';
+            status.textContent = 'Something went wrong. Please try again or call directly.';
+            btn.disabled = false; btn.textContent = 'Send Message';
+          });
+        });
+` + s.slice(to);
   chunks.LEAD_SCRIPT = s;
 }
 {

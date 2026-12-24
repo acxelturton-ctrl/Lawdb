@@ -716,6 +716,28 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const note1 = `Please call me about my case ${run}`;
   ok((await call('POST', '/api/leads', { name: 'Client One', email: `client-${run}@example.com`, phone: '613 555 0111', message: note1, form: 'firm-profile', firm: 'achkar-law', firmName: 'Achkar Law' })).status === 201, 'a visitor sends an enquiry from the firm\'s page');
   ok((await call('POST', '/api/leads', { name: 'Stray', email: `stray-${run}@example.com`, form: 'firm-profile', firm: 'no-such-firm' })).status === 201, 'an enquiry naming an unknown firm is still saved');
+  // a firm nobody manages: the page is told the truth and the admin gets the message to pass on (24 December 2026)
+  {
+    const alone = 'miller-thomson-llp', passMail = `pass-${run}@example.com`;
+    const sentTo = async (subject) => { as(adminJar); return (await call('GET', '/api/admin/audit?limit=300&action=mail.dev')).data.entries.filter((e) => e.detail?.subject === subject).map((e) => String(e.entity_id)); };
+    const waiting = async () => { as(adminJar); return (await call('GET', '/api/admin/leads?passOn=1&limit=100')).data.leads; };
+    const aloneName = (await call('GET', `/api/firms/${alone}`)).data.name || (await call('GET', `/api/firms/${alone}`)).data.firm?.name;
+    cookie = '';
+    const toNobody = await call('POST', '/api/leads', { name: 'Nobody Told', email: passMail, message: 'Is anyone there?', form: 'firm-profile', firm: alone }, { 'cf-connecting-ip': freshIp() });
+    ok(toNobody.status === 201 && toNobody.data.notified === false, 'writing to a firm nobody manages: the answer says the firm was not told');
+    ok((await sentTo(`Please pass on: a message for ${aloneName}`)).some((to) => to.includes(ADMIN)), 'the admin is emailed the message to pass on');
+    const w = (await waiting()).find((l) => l.email === passMail);
+    ok(!!w && w.passOn === true && w.firmName === aloneName && !!w.firmPhone, 'it is under "Needs passing on" in Leads, with the firm\'s phone number');
+    await call('PATCH', `/api/admin/leads/${w.id}`, { status: 'contacted' });
+    ok(!(await waiting()).some((l) => l.email === passMail), 'marked contacted, it leaves that list');
+    cookie = '';
+    const managedMail = `managed-${run}@example.com`;
+    const toManaged = await call('POST', '/api/leads', { name: 'Firm Told', email: managedMail, message: 'Hello there', form: 'firm-profile', firm: 'achkar-law', firmName: 'Achkar Law' }, { 'cf-connecting-ip': freshIp() });
+    ok(toManaged.status === 201 && toManaged.data.notified === true && !(await waiting()).some((l) => l.email === managedMail) && (await sentTo('Please pass on: a message for Achkar Law')).length === 0, 'writing to a firm with an owner: the firm is told, and the admin is not asked to pass it on');
+    cookie = '';
+    ok(!('notified' in (await call('POST', '/api/leads', { name: 'Plain', email: `plain-${run}@example.com`, message: 'Hi', form: 'contact' }, { 'cf-connecting-ip': freshIp() })).data), 'a message to LawDB itself says nothing about a firm');
+    cookie = '';
+  }
   as(o1.jar);
   // a Basic firm gets every enquiry by email but cannot read or manage them in the dashboard (that is a Featured benefit)
   const locked = await call('GET', '/api/account/firms/achkar-law/leads');

@@ -333,7 +333,7 @@
         }).then(function(r){ return r.json(); }).then(function(data){
           if(data.success){
             status.style.color = '#3a3a3a';
-            status.textContent = 'Message sent \u2014 Miller Thomson LLP has been notified.';
+            status.textContent = 'Message sent to LawDB. We will pass it on to Miller Thomson LLP.';
             form.querySelectorAll('input,textarea,button').forEach(function(el){ el.style.display='none'; });
           } else {
             status.style.color = '#e2bd6a';

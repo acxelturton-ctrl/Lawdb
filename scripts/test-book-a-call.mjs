@@ -12,7 +12,9 @@ ok(/data-url="https:\/\/calendly\.com\/lawdb-info\/30min\?hide_event_type_detail
 ok(/<section class="bk-card" id="booked"[^>]* hidden>/.test(main), 'the "You\'re booked" card is hidden until a time is booked');
 ok(main.includes('href="/request-a-lawyer"'), 'someone looking for a lawyer is sent to the right page');
 ok(!/lwa--dark|--dark\)/.test(main) && !/gradient\(/.test(page.slice(page.indexOf('.bk{'), page.indexOf('.site-footer{'))) && /body\.pg-book\{ background:#ffffff; \}/.test(page), 'the page is plain white and gold: no dark panel, no gradients');
-ok(!/guarantee(?!.*\bNo,)/i.test(main.replace(/Can you guarantee more clients\?/, '')) , 'no promise of clients');
+ok(!/guarantee/i.test(main) && /Can you promise we’ll be first on Google\?<\/summary><p>No,/.test(main), 'no promise of clients or of a place on Google');
+ok(/<h1>Get Your Law Firm Found on Google<\/h1>/.test(main) && /Is this about SEO\?<\/summary><p>Yes\./.test(main) && main.includes('We’ll tell you the price on the call'), 'the page is about being found on Google, and is straight about SEO being a paid service');
+for (const p of ['for-firms.html', 'list-your-firm.html']) ok(!/no pitch/i.test(readFileSync(p, 'utf8')), `${p} does not say the call has no pitch`);
 for (const p of ['for-firms.html', 'list-your-firm.html']) ok(/<a[^>]*href="\/book-a-call">Book a free call<\/a>/.test(readFileSync(p, 'utf8')), `${p} links to it as "Book a free call"`);
 
 // the page's own script, run against a small stand-in page

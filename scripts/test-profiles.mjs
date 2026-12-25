@@ -42,12 +42,13 @@ ok(!hostile.includes('<script>alert(1)') && !hostile.includes('data-profiles'), 
 
 // Offices: every office is listed with its address as a link to directions, and the by-appointment note shows; a firm with no offices gets no section.
 const withOffices = renderFirmPage({ firm: { name: 'Foo Law', city: 'Surrey', province: 'BC', address: '1 Main St, Surrey, BC V3S 1A1', offices: [{ name: 'Surrey', address: '1 Main St, Surrey, BC V3S 1A1' }, { name: 'Vancouver', address: '#1300 - 1500 West Georgia Street, Vancouver, BC V6G 2Z6' }], appointmentOnly: true, slug: 'foo-law', type: 'mono' }, hours: null, images: [], posts: [], nearby: [], origin: 'https://lawdb.ca', stats: null });
-const officeBlock = (withOffices.match(/<section class="offices"[\s\S]*?<\/section>/) || [''])[0];
-ok(officeBlock.includes('<span class="office-name">Vancouver</span>') && (officeBlock.match(/<li>/g) || []).length === 2, 'both offices are listed under Offices');
-ok((officeBlock.match(/href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=/g) || []).length === 2, 'each office address is a link to directions');
+const officeBlock = (withOffices.match(/<section class="pf-loc offices"[\s\S]*?<\/section>/) || [''])[0];
+ok(officeBlock.includes('<span class="office-name">Vancouver</span>') && (officeBlock.match(/<li /g) || []).length === 2, 'both offices are listed, and the address that is also the firm\'s own is there once');
+ok(officeBlock.includes('<h2>2 offices in British Columbia</h2>'), 'the heading says how many offices and where');
+ok((officeBlock.match(/href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=/g) || []).length === 2, 'each office has a directions button');
 ok(officeBlock.includes('All offices are by appointment only.'), 'the by-appointment note shows under the offices');
 const noOffices = renderFirmPage({ firm: { name: 'Bar Law', city: 'Surrey', province: 'BC', address: '2 Main St, Surrey, BC V3S 1A1', slug: 'bar-law', type: 'mono' }, hours: null, images: [], posts: [], nearby: [], origin: 'https://lawdb.ca', stats: null });
-ok(!noOffices.includes('<section class="offices"'), 'a firm with no offices gets no Offices section');
+ok(!noOffices.includes('id="pfOffices"') && noOffices.includes('class="pf-addr"'), 'a firm with no offices gets no Offices section');
 
 // The contact form sits directly under the description and above the photos; a firm with no description keeps it in the same place, under its header card.
 const formIdx = (h) => h.indexOf('<div class="lead-slim">');

@@ -43,7 +43,7 @@ const nearby = [
 const hours = { 1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']] };
 const html = renderFirmPage({ firm: base, hours, nearby });
 const data = JSON.parse((html.match(/<script type="application\/json" id="pfMapData">([^<]*)<\/script>/) || [])[1] || 'null');
-ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=3" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
+ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=4" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
 ok(data.pins.length === 4 && data.pins[0].s === 'samfiru-tumarkin-llp' && data.pins[0].sel === 1 && data.pins[0].r === 4.8 && data.pins[0].h === '/ontario/toronto/', "the first pin is this firm, with its rating and its city page");
 ok(data.pins.slice(1).map((p) => p.s).join() === 'a-close,b-close,c-close', 'then the three nearest firms, nearest first (not the far one, the one with approximate coordinates, or the one with no position)');
 ok(data.pins[2].r === 0 && data.pins[1].r === 4.5 && data.pins[2].s === 'b-close', 'a firm with no rating has none on its pin');

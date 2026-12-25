@@ -1,5 +1,6 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
+import { officeList, officesTitle } from '../lib/offices.js';
 import { cleanDetails } from '../lib/details.js';
 import { guideHtml } from '../lib/firm-guide.js';
 import { lawyersOf, lawyerHasPage, lawyerLead, inPractice } from '../lib/lawyers.js';
@@ -225,7 +226,8 @@ function verifiedHtml(v) {
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
-const OFFICES_CSS = '<style>.offices{margin:22px 0}.offices h2{font-size:18px;margin:0 0 10px}.offices ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}.offices li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.offices .office-name{font-weight:700;color:#2a2a2a}.offices .office-tel,.offices .office-site{font-size:14px;white-space:nowrap}.offices a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.offices a:hover{text-decoration-color:#2a2a2a}.offices-note{margin:10px 0 0;font-size:14px;color:#5f5f5f}</style>';
+const DIR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 3.5 10.6l7.2 2.7 2.7 7.2z"/></svg>';
+const OFFICES_CSS = "<style>.offices h2{font:700 18px/1.3 'Inter',system-ui,sans-serif;margin:0;padding:15px 16px 13px;color:#2a2a2a}.offices .pf-map .firm-map{height:250px;cursor:default}.offices ul{margin:0;padding:0;list-style:none}.offices li{position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #ece6d3}.offices .of-t{flex:1 1 auto;min-width:0}.offices .of-pick{display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font:inherit;color:#2a2a2a}.offices button.of-pick{cursor:pointer;-webkit-tap-highlight-color:transparent}.offices .office-name{font:700 15.5px/1.35 'Inter',system-ui,sans-serif;color:#2a2a2a}.offices .of-a{display:block;margin-top:2px;font:400 14px/1.45 'Inter',system-ui,sans-serif;color:#5f5f5f}@media(hover:hover){.offices button.of-pick:hover .office-name{text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}}.offices .of-a span{white-space:nowrap}.offices button.of-pick:focus-visible{outline:2px solid #c9a050;outline-offset:4px;border-radius:6px}.offices li.is-on::before{content:\"\";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#c9a050}.offices .of-near{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #c9a050;border-radius:999px;font:600 12px/1.5 'Inter',system-ui,sans-serif;color:#2a2a2a;white-space:nowrap;vertical-align:1px}.offices .of-l{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px;font-size:14px}.offices .of-l a{color:#2a2a2a;font-weight:600;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px;line-height:1.9}.offices .of-go{flex:none;display:flex;gap:8px}.offices .of-go a{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;height:44px;border:1px solid #e6d4a4;border-radius:999px;background:#fff;color:#2a2a2a;text-decoration:none;font:600 14px/1 'Inter',system-ui,sans-serif;white-space:nowrap}.offices .of-go a:hover{border-color:#c9a050;background:#f4ecd8}.offices .of-go a:focus-visible{outline:2px solid #c9a050;outline-offset:2px}.offices .of-go svg{width:19px;height:19px;flex:none;color:#c9a050}.offices .office-tel span{display:none}.offices .of-more{border-top:1px solid #ece6d3}.offices .of-more>summary{display:flex;align-items:center;justify-content:center;min-height:48px;font:600 14.5px/1 'Inter',system-ui,sans-serif;color:#2a2a2a;cursor:pointer;list-style:none}.offices .of-more>summary::-webkit-details-marker{display:none}.offices .of-more[open]>summary{display:none}.offices .of-more li:first-child{border-top:0}.offices .of-all{position:absolute;z-index:3;top:12px;right:12px;height:38px;padding:0 15px;border:1px solid #ece6d3;border-radius:999px;background:#fff;color:#2a2a2a;font:700 13px/1 'Inter',system-ui,sans-serif;box-shadow:0 4px 12px rgba(42,42,42,.25);cursor:pointer}.offices .of-all[hidden]{display:none}.offices .pf-pin{width:26px;height:35px;margin:0;padding:0;border:0;background:none;cursor:pointer}.offices .pf-pin.is-dot{height:26px}.offices .pf-pin b{font-size:12px;padding:3px 8px}.offices .pf-pin.is-sel{width:34px;height:46px}.offices .pf-pin.is-sel.is-dot{height:34px}.offices .pf-pin.no-label:not(.is-sel) b{display:none}.offices-note{margin:0;padding:12px 16px 14px;border-top:1px solid #ece6d3;font-size:14px;color:#5f5f5f}@media(min-width:700px){.offices h2{padding:16px 20px 14px}.offices li{padding:13px 20px}.offices .pf-map .firm-map{height:290px}.offices .office-tel{padding:0 16px 0 13px}.offices .office-tel span{display:inline}.offices-note{padding:12px 20px 14px}}</style>";
 const COMMENTS_CSS = `<style>
 .cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#2a2a2a;background:#fff;border:1px solid #ece6d3;box-shadow:0 18px 40px -30px rgba(42,42,42,.35)}
 .cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#f4ecd8;pointer-events:none}
@@ -319,30 +321,31 @@ function glanceHtml(f) {
   return rows.length ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
 }
 
-// Every office of the firm, each address a link to directions. Shown only when the record has offices (most firms have one address).
-function officesHtml(f) {
-  const offices = (Array.isArray(f.offices) ? f.offices : []).filter((o) => o && typeof o.address === 'string' && o.address.trim()).slice(0, 8);
-  if (!offices.length) return '';
-  const items = offices.map((o) => {
-    const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.trim()).replace(/%20/g, '+')}`;
-    // each office can have its own phone and website (a firm with offices in several cities is ONE profile with each office listed in it)
+// The offices of a firm with more than one, in ONE card in place of the location card (the owner, 25 December 2026: MSPdatabase's list of locations, "come up with a better design"):
+// a map with a pin and the city's name for every office, and under it a row per office with its address, a call button and a directions button, so nothing has to be opened first. Tapping a
+// row moves the map to that office (firm-map.js), and a visitor who already shared their location sees which office is nearest. More than five: the rest are behind "Show N more".
+const siteKey = (u) => String(u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[/?#]+$/, '');
+// the address as it is read: no "Canada" at the end, and the postal code is never split over two lines
+const shortAddress = (a) => esc(a.replace(/,?\s*Canada\s*$/i, '')).replace(/\b([A-Z]\d[A-Z] ?\d[A-Z]\d)$/, '<span>$1</span>');
+function officesHtml(f, list) {
+  const row = (o, i) => {
+    const dir = o.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address).replace(/%20/g, '+')}` : '';
     const digits = typeof o.phone === 'string' && /^\+?[0-9 ()\-.]{7,30}$/.test(o.phone) ? o.phone.replace(/\D/g, '') : '';
     const national = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     const shown = national.length === 10 ? `(${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6)}` : o.phone;
-    const tel = digits ? `<a class="office-tel" href="tel:+${esc(digits.length === 10 ? '1' + digits : digits)}">${esc(shown)}</a>` : '';
-    const site = typeof o.website === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(o.website) ? `<a class="office-site" href="${esc(o.website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">Website</a>` : '';
-    return `<li>${o.name ? `<span class="office-name">${esc(o.name)}</span>` : ''}<a href="${esc(dir)}" target="_blank" rel="noopener">${esc(o.address.trim())}</a>${tel}${site}</li>`;
-  }).join('');
+    const tel = digits ? `<a class="office-tel" href="tel:+${esc(digits.length === 10 ? '1' + digits : digits)}" aria-label="Call the ${esc(o.city)} office, ${esc(shown)}">${C.ICONS.phone}<span>${esc(shown)}</span></a>` : '';
+    const go = dir ? `<a class="office-dir" href="${esc(dir)}" target="_blank" rel="noopener" aria-label="Directions to the ${esc(o.city)} office">${DIR_SVG}</a>` : '';
+    // an office's website is shown only when it is not the firm's own, which is already at the top of the page
+    const own = typeof o.website === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(o.website) && siteKey(o.website) !== siteKey(f.website);
+    const links = [o.slug ? `<a href="${esc(firmPath(o))}">See this office's page</a>` : '', own && !o.here ? `<a class="office-site" href="${esc(o.website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">Website</a>` : ''].filter(Boolean).join('');
+    const text = `<span class="office-name">${esc(o.city)}</span>${o.address ? `<span class="of-a">${shortAddress(o.address)}</span>` : ''}`;
+    return `<li data-office="${i}"><div class="of-t">${o.lat ? `<button type="button" class="of-pick">${text}</button>` : `<div class="of-pick">${text}</div>`}${links ? `<div class="of-l">${links}</div>` : ''}</div><div class="of-go">${tel}${go}</div></li>`;
+  };
+  const cut = list.length > 5 ? 4 : list.length;
+  const rows = list.map(row);
+  const more = rows.length > cut ? `<details class="of-more"><summary>Show ${rows.length - cut} more offices</summary><ul>${rows.slice(cut).join('')}</ul></details>` : '';
   const note = f.appointmentOnly ? '<p class="offices-note">All offices are by appointment only.</p>' : '';
-  return `\n    <section class="offices" aria-label="${esc(f.name)} offices"><h2>Offices</h2><ul>${items}</ul>${note}</section>`;
-}
-
-// The firm's other office pages (a firm with an office in several cities has one page per office): links to the other live pages, main page first.
-function locationsHtml(f, locations) {
-  const list = (Array.isArray(locations) ? locations : []).filter((l) => l && l.slug && l.slug !== f.slug).slice(0, 12);
-  if (!list.length) return '';
-  const items = list.map((l) => `<li><a href="${esc(firmPath(l))}" class="office-name">${esc(l.name)}</a><span>${esc([l.city, PROVINCES[l.province] ? l.province : ''].filter(Boolean).join(', '))}</span></li>`).join('');
-  return `\n    <section class="offices other-locations" aria-label="Other ${esc(f.name)} locations"><h2>Other locations</h2><ul>${items}</ul></section>`;
+  return `<section class="pf-loc offices" id="pfOffices" aria-label="Offices of ${esc(f.name)}">\n      <h2>${officesTitle(list)}</h2>${officesMapHtml(f, list)}<ul>${rows.slice(0, cut).join('')}</ul>${more}${note}\n    </section>`;
 }
 
 // "199 Bay St #5300, Toronto, ON M5L 1B9" -> street, and postal code, the way schema.org wants them.
@@ -416,10 +419,25 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
     `      ${expand}${card}\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=3" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=4" defer></script>\n    </div>';
 }
 
-function locationHtml(f, { dir, withMap, hours, nearby }) {
+// The map of the offices: the same still map as above, one pin per office with its city under it; a tap on a pin or a row moves to that office (firm-map.js, `offices` in the data block).
+function officesMapHtml(f, list) {
+  const pins = list.map((o, i) => (o.lat ? { i, n: String(o.city || ''), lat: o.lat, lng: o.lng, ...(o.approx ? { a: 1 } : {}), ...(f.featured ? { f: 1 } : {}) } : null)).filter(Boolean);
+  if (!pins.length) return '';
+  const data = JSON.stringify({ offices: 1, pins }).replace(/</g, '\\u003c');
+  return `<div class="pf-map no-link" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
+    '      <script src="/map-style.js?v=2" defer></script>\n' +
+    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of the offices of ${esc(f.name)}"></div>\n` +
+    '      <button type="button" class="of-all" id="ofAll" hidden>All offices</button>\n' +
+    `      <script type="application/json" id="pfMapData">${data}</script>\n` +
+    '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
+    '      <script src="/firm-map.js?v=4" defer></script>\n    </div>';
+}
+
+function locationHtml(f, { dir, withMap, hours, nearby, offices = [] }) {
+  if (offices.length) return officesHtml(f, offices);
   const addr = f.address ? `<div class="pf-addr">${C.ICONS.pin}<span><b>${esc(f.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` : '';
   const map = withMap ? firmMapHtml(f, { hours, nearby }) : '';
   if (!map && !addr) return '';
@@ -738,12 +756,12 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
   const guide = guideHtml(f);
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
-  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby });
+  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby, offices: officeList(f, locations) });
   // The lead script is JavaScript, so the name goes in as a JS-safe string, not HTML.
   const jsName = String(f.name).replace(/[\\'"<>&\n\r]/g, ' ');
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });
 
-  const overviewRest = '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (LAWDB_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '') + profilesHtml + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + (hoursHtml ? '\n    ' + hoursHtml : '') + (guide ? '\n    ' + guide : '');
+  const overviewRest = '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + (LAWDB_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '') + profilesHtml + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + (hoursHtml ? '\n    ' + hoursHtml : '') + (guide ? '\n    ' + guide : '');
   const out = [
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n' + ADSENSE_HEAD + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${title}</title>`,

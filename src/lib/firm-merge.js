@@ -39,7 +39,8 @@ export function officeFrom(f) {
   const name = String(f.city || '').trim().slice(0, 80);
   const phone = /^\+?[0-9 ()\-.]{7,30}$/.test(String(f.phone || '').trim()) ? String(f.phone).trim() : '';
   const website = /^https?:\/\/[^\s]+$/i.test(String(f.website || '').trim()) && String(f.website).trim().length <= 300 ? String(f.website).trim() : '';
-  return { ...(name ? { name } : {}), address, ...(phone ? { phone } : {}), ...(website ? { website } : {}) };
+  const spot = Number(f.lat) && Number(f.lng) ? { lat: Number(f.lat), lng: Number(f.lng), ...(f.approxCoords ? { approx: true } : {}) } : {}; // its pin, for the map of offices
+  return { ...(name ? { name } : {}), address, ...(phone ? { phone } : {}), ...(website ? { website } : {}), ...spot };
 }
 
 // The kept profile's offices with the duplicate's added. Returns { offices, added } (added is false when the address is already listed, or the duplicate has none).

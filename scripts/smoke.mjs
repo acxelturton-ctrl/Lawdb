@@ -390,7 +390,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await ed({ social: { facebook: 'https://evil.example.com/x' } })).status === 422 && (await ed({ social: { myspace: 'https://myspace.com/x' } })).status === 422, 'a social profile must be a real profile address on that network');
   ok((await ed({ social: { facebook: 'https://www.facebook.com/alphalaw?utm_source=x', instagram: '' }, offices: [{ name: 'Branch', address: '5 Rideau St, Ottawa, ON' }, { address: '' }], appointmentOnly: true })).status === 200, 'social profiles, other offices and appointment-only can be saved');
   const alphaPg = (await getRaw(await firmAt(alpha))).text;
-  ok(alphaPg.includes('data-profiles') && alphaPg.includes('https://www.facebook.com/alphalaw"') && !alphaPg.includes('utm_source') && alphaPg.includes('class="offices"') && alphaPg.includes('5 Rideau St') && alphaPg.includes('by appointment only'), 'the page shows the profiles box and the other offices');
+  ok(alphaPg.includes('data-profiles') && alphaPg.includes('https://www.facebook.com/alphalaw"') && !alphaPg.includes('utm_source') && alphaPg.includes('id="pfOffices"') && alphaPg.includes('5 Rideau St') && alphaPg.includes('by appointment only'), 'the page shows the profiles box and the other offices');
   ok((await ed({ offices: Array.from({ length: 9 }, (_, i) => ({ address: `${i} Main St` })) })).status === 422 && (await ed({ appointmentOnly: 'yes' })).status === 422, 'at most 8 other offices, and appointment-only is a yes or no');
   const audit1 = (await call('GET', '/api/admin/audit?limit=20')).data.entries.find((e) => e.action === 'firm.update' && e.entity_id === alpha && e.detail && e.detail.social);
   ok(audit1 && (await call('POST', `/api/admin/audit/${audit1.id}/revert`)).status === 200 && Object.keys((await call('GET', `/api/admin/firms/${alpha}`)).data.firm.social || {}).length === 0, 'undoing an edit of social profiles puts them back');
@@ -2689,7 +2689,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     ok(offs.length === 2 && offs.some((o) => o.name === 'Calgary' && /1122 4 St SW/.test(o.address) && o.phone === '+18888961352' && o.website === 'https://calgary.example/') && offs.some((o) => o.name === 'Halifax' && o.phone === '+18777148282' && o.website === 'https://example.com'), 'each city is now an office inside the one profile, with its own address, phone and website');
     cookie = '';
     const page = await getRaw(await firmAt(mainS));
-    ok(page.status === 200 && page.text.includes('<h2>Offices</h2>') && page.text.includes('1122 4 St SW') && page.text.includes('(888) 896-1352') && page.text.includes('5670 Spring Garden Rd') && page.text.includes('calgary.example'), 'the profile page lists the offices with their phone numbers and websites');
+    ok(page.status === 200 && /<h2>\d offices/.test(page.text) && page.text.includes('1122 4 St SW') && page.text.includes('(888) 896-1352') && page.text.includes('5670 Spring Garden Rd') && page.text.includes('calgary.example'), 'the profile page lists the offices with their phone numbers and websites');
     ok((await call('GET', '/api/firms/' + calS)).status === 404 && (await call('GET', '/api/firms/' + halS)).status === 404, 'the other listings are gone');
     ok(!(await call('GET', '/api/firms?limit=500')).data.some((f) => f.slug === calS || f.slug === halS) && (await call('GET', '/api/firms/' + otherS)).status === 200, 'they are not in the public list, and a firm with a different name is untouched');
     const hop = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: new URL(r.headers.get('location') || '/x', BASE).pathname }; };
@@ -2743,7 +2743,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     // the pages link to each other, and the links survive a change of address
     const pageOf = async (slug) => (await getRaw(await firmAt(slug))).text;
     const mainPage = await pageOf(mainS), offPage = await pageOf(offS);
-    ok(mainPage.includes('Other locations') && mainPage.includes(`href="${await firmAt(offS)}"`) && offPage.includes(`href="${await firmAt(mainS)}"`), "each page links to the firm's other pages");
+    ok(mainPage.includes('id="pfOffices"') && mainPage.includes(`href="${await firmAt(offS)}"`) && offPage.includes(`href="${await firmAt(mainS)}"`), "each page links to the firm's other pages");
     const mainNew = `office-main-new-${run}`;
     ok((await call('PUT', `/api/admin/firms/${mainS}/slug`, { slug: mainNew })).status === 200 && (await call('GET', `/api/admin/firms/${offS}`)).data.location?.slug === mainNew && (await call('GET', `/api/admin/firms/${mainNew}`)).data.locations.length === 1, 'changing the main address keeps its office pages linked');
     ok((await pageOf(offS)).includes(`href="${await firmAt(mainNew)}"`), 'and the office page links to the new address');

@@ -10,6 +10,7 @@ import { cleanBookingUrl } from './booking.js';
 import { PROVINCES } from '../render/firm-page.js';
 import { NETWORKS, cleanSocialUrl } from './social.js';
 import { placeFor } from './geocode.js';
+import { keepPositions, placeOffices } from './offices.js';
 import { trialAdminChanged } from './trial.js';
 import { mainOf, syncLocationFeatured } from './locations.js';
 import { uniqueHandleFor } from './firm-handle.js';
@@ -206,7 +207,8 @@ export async function applyFirmEdit(env, actor, slug, body, { admin }) {
     if (nextJson !== row.hours) { changes.hours = { from: row.hours ? JSON.parse(row.hours) : null, to: next }; hoursJson = nextJson; }
   }
   for (const k of keys.filter((k) => fieldKeys.includes(k))) {
-    const next = FIRM_FIELDS[k](body[k]);
+    let next = FIRM_FIELDS[k](body[k]);
+    if (k === 'offices') next = keepPositions(next, firm.offices);
     if (JSON.stringify(firm[k]) !== JSON.stringify(next)) {
       if (k === 'featured') { const ofMain = await mainOf(env, slug); if (ofMain) throw new HttpError(409, `Featured follows ${ofMain.name}, this firm's main listing. Change it there.`); }
       if (CUSTOMIZING[k] && next && !customizing) throw new HttpError(403, `${CUSTOMIZING[k]} ${FEATURED_LOCK}`);
@@ -227,6 +229,8 @@ export async function applyFirmEdit(env, actor, slug, body, { admin }) {
       firm.lat = place.lat; firm.lng = place.lng; delete firm.approxCoords;
     }
   }
+  // A new or moved office gets its pin for the map on the profile.
+  if ('offices' in changes) await placeOffices(env, firm.offices);
   // Derived: the directions link follows the address; the region follows the city, so the directory filters and hub pages group the firm correctly.
   if ('address' in changes) firm.dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(firm.address || `${firm.name} ${firm.city}`).replace(/%20/g, '+')}`;
   if ('city' in changes || 'province' in changes) {

@@ -108,6 +108,8 @@ Workers Paid plan ($5/month) raises it to 10 million a month. Plain static pages
 - A firm that does not do the kind of law asked for is still left out: Featured changes the order, not who matches.
 - The line above the list says "Featured first", and the location pages say it too. Keep the words true if the order changes. Not reordered: the newest-firms page (by date) and the firm lookup an owner uses to claim a listing.
 
+**A search for one kind of law lists only the firms that do it** (24 December 2026; `cityFiltering` in `find-lawyers.html` and the location pages; `scripts/test-case-search.mjs`). Before, only a city search was filtered: a province listed the matching firms first and then everyone else, so personal injury in Ontario said "834 lawyers" when 116 do it. If no firm there does it, everyone is listed and the Find page says so. `goToCity()` passes `?case=` on to the city page, which the 111 links from the case-type pages rely on. A city list also has firms from the towns around it; it then says "and nearby".
+
 ## Firm owners (Phase B)
 
 - **Sign-up:** `/account/` is the owner area. The same one-time email link signs in or creates a plain `member` account

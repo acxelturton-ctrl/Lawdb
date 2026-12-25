@@ -392,7 +392,7 @@
     var pages = Math.max(1, Math.ceil(view.length / PER));
     if(page > pages) page = pages;
     $('gmCount').textContent = view.length + ' lawyer' + (view.length === 1 ? '' : 's') + (areaB ? ' in this area' : '');
-    $('gmSub').innerHTML = (areaB ? 'Showing the current map area · <button type="button" id="gmAll">Show all</button>' : esc(placeLabel()) + (view.length && view[0].featured && !view[view.length - 1].featured ? ' · Featured first' : '')) + (pages > 1 && !flow() ? ' · <span class="gm-pgno">Page ' + page + ' of ' + pages + '</span>' : '');
+    $('gmSub').innerHTML = (areaB ? 'Showing the current map area · <button type="button" id="gmAll">Show all</button>' : esc(placeLabel()) + (selectedCityName && !nearSel() && view.some(function(f){ return f.city !== selectedCityName; }) ? ' and nearby' : '') + (view.length && view[0].featured && !view[view.length - 1].featured ? ' · Featured first' : '')) + (pages > 1 && !flow() ? ' · <span class="gm-pgno">Page ' + page + ' of ' + pages + '</span>' : '');
     $('gmSortName').textContent = sortName();
     var note = '';
     if(F.open) note = '<p class="gm-note">Only firms with listed hours are shown. Hours are as published online, so please call to confirm.</p>';

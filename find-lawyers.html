@@ -670,7 +670,7 @@ function cityPageUrl(c){
 
 function goToCity(cityMatch, skipGate, caseId, inline){
   var pageUrl = inline ? null : cityPageUrl(cityMatch);
-  if(pageUrl){ window.location.href = pageUrl; return; }
+  if(pageUrl){ window.location.href = pageUrl + (caseId ? '?case=' + encodeURIComponent(caseId) : ''); return; }
   selectedCase = caseId || null;
   selectedProvince = cityMatch.province;
   selectedRegion = cityMatch.region;
@@ -1220,20 +1220,15 @@ function showResults(skipScroll){
   // never surface Ontario firms, and vice versa.
   const inProvince = f => !selectedProvince || f.province === selectedProvince;
 
-  // The Basic list always shows the FULL roster of firms in the chosen region
-  // (or the whole province, if no region was picked) - case type is used to
-  // sort the closest matches to the top, not to hide everyone else. Practice-
-  // area tags are inferred, not firm-confirmed, so being strict about them
-  // would hide perfectly good local options.
-  // Exception: the city-refine chips are an explicit, deliberate narrow/broaden
-  // action the person just took on a specific city, so there we actually
-  // filter rather than just reorder - picking "Any case type" undoes it instantly.
+  // A kind of case narrows the list to the firms that do it, in a city, a region or a
+  // whole province, so the count is true. "Any case type" shows everyone again. Only
+  // when no firm there does it is everyone listed.
   const regionFirms = firms.filter(f => !f.featured && inProvince(f) && (!selectedRegion || f.region === selectedRegion));
-  let cityFiltering = selectedCityName && selectedCase;
+  let cityFiltering = !!selectedCase;
   let widenedNote = '';
-  if(cityFiltering && !regionFirms.some(f => f.caseTypes.includes(selectedCase))){
+  if(cityFiltering && !firms.some(f => inProvince(f) && (!selectedRegion || f.region === selectedRegion) && f.caseTypes.includes(selectedCase))){
     cityFiltering = false;
-    widenedNote = `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedProvince).toLowerCase()}</strong> in ${selectedCityName} yet, so these are all the lawyers we list there. Featured partners for this case type appear above when available.`;
+    widenedNote = `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedProvince).toLowerCase()}</strong> in ${selectedCityName || (typeof REGION_LABEL !== 'undefined' && REGION_LABEL[selectedRegion]) || PROVINCE_LABEL[selectedProvince] || 'Canada'} yet, so these are all the lawyers we list there.`;
   }
   let regional = regionFirms
     .filter(f => !cityFiltering || f.caseTypes.includes(selectedCase))
@@ -1618,7 +1613,7 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=15" defer></script>
+<script src="lawdb-map.js?v=16" defer></script>
 <script src="city-pages.js?v=deed09aa" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>

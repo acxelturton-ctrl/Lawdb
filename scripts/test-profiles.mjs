@@ -45,7 +45,7 @@ const withOffices = renderFirmPage({ firm: { name: 'Foo Law', city: 'Surrey', pr
 const officeBlock = (withOffices.match(/<section class="pf-loc offices"[\s\S]*?<\/section>/) || [''])[0];
 ok(officeBlock.includes('<span class="office-name">Vancouver</span>') && (officeBlock.match(/<li /g) || []).length === 2, 'both offices are listed, and the address that is also the firm\'s own is there once');
 ok(officeBlock.includes('<h2>2 offices in British Columbia</h2>'), 'the heading says how many offices and where');
-ok((officeBlock.match(/href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=/g) || []).length === 2, 'each office has a directions button');
+ok((officeBlock.match(/<a class="of-row" href="\/foo-law\/offices\/(surrey|vancouver)">/g) || []).length === 2, 'each office is a link to its page');
 ok(officeBlock.includes('All offices are by appointment only.'), 'the by-appointment note shows under the offices');
 const noOffices = renderFirmPage({ firm: { name: 'Bar Law', city: 'Surrey', province: 'BC', address: '2 Main St, Surrey, BC V3S 1A1', slug: 'bar-law', type: 'mono' }, hours: null, images: [], posts: [], nearby: [], origin: 'https://lawdb.ca', stats: null });
 ok(!noOffices.includes('id="pfOffices"') && noOffices.includes('class="pf-addr"'), 'a firm with no offices gets no Offices section');

@@ -1,7 +1,9 @@
 // A firm's offices, in one list: the page's own address, the offices written in the profile (`offices`: [{ name, address, phone?, website?, lat?, lng?, approx? }])
-// and the firm's other pages on LawDB (firm_locations). The profile page draws them as one card, a map with a pin per office over a list (src/render/firm-page.js).
+// and the firm's other pages on LawDB (firm_locations). The profile page draws them as one card, a map with a pin per office over a list (src/render/firm-page.js), and every
+// office has a page of its own that its pin and its row lead to: /<handle>/offices/<city>, or, for an office that is a listing itself, that listing's page.
 // `lat`/`lng` are never typed or sent by the browser: they are looked up when the office is saved (placeOffices), or come from the listing that was merged into the profile.
 import { geocode } from './geocode.js';
+import { firmPath, slugify } from './firm-handle.js';
 
 export const PROV_NAMES = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const PROV_RE = new RegExp(`(?:,\\s*([^,]+?))?,\\s*(${Object.keys(PROV_NAMES).join('|')}|${Object.values(PROV_NAMES).join('|')}|Québec)(?![A-Za-z])`, 'g');
@@ -18,27 +20,44 @@ export function placeOfAddress(address) {
   return { city: (m[1] || '').trim(), province };
 }
 
-// Every office, this page's own first, each address once: [{ city, province, address, phone, website, here?, slug?, handle?, lat?, lng?, approx? }]. Fewer than two: [].
+// Every office, this page's own first, each address once: [{ city, town, province, address, phone, website, key, href, here?, slug?, handle?, lat?, lng?, approx? }]. `city` is what the office
+// is called (its city, or the name the firm gave it), `town` the city in its address, `key` its part of the address of its page and `href` that page. Fewer than two: [].
 export function officeList(f, locations = []) {
   const all = [];
   const add = (o) => {
     const k = spotKey(o.address), same = k && all.find((x) => spotKey(x.address) === k);
     if (same) { if (o.slug && !same.here) { same.slug = o.slug; same.handle = o.handle; } return; }
+    if (!o.here && !(typeof o.phone === 'string' && /^\+?[0-9 ()\-.]{7,30}$/.test(o.phone))) o.phone = ''; // a phone that is not a phone is not shown (the page shows the firm's)
+    if (!o.here && !(typeof o.website === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(o.website))) o.website = '';
     if (!inCanada(o.lat, o.lng)) { delete o.lat; delete o.lng; delete o.approx; }
     all.push(o);
   };
-  if (typeof f.address === 'string' && f.address.trim()) add({ here: true, city: f.city, province: f.province, address: f.address.trim(), phone: f.phone, website: f.website, lat: Number(f.lat), lng: Number(f.lng), ...(f.approxCoords ? { approx: true } : {}) });
+  if (typeof f.address === 'string' && f.address.trim()) add({ here: true, city: f.city, town: f.city, province: f.province, address: f.address.trim(), phone: f.phone, website: f.website, lat: Number(f.lat), lng: Number(f.lng), ...(f.approxCoords ? { approx: true } : {}) });
   for (const o of (Array.isArray(f.offices) ? f.offices : []).filter((x) => x && typeof x.address === 'string' && x.address.trim()).slice(0, 8)) {
     const at = placeOfAddress(o.address), name = String(o.name || '').trim();
     // an office named after the firm itself says nothing about where it is: its city does
     const own = name && name.toLowerCase() !== String(f.name || '').trim().toLowerCase();
-    add({ city: own ? name : at.city || 'Office', province: at.province, address: o.address.trim(), phone: o.phone, website: o.website, lat: o.lat, lng: o.lng, ...(o.approx ? { approx: true } : {}) });
+    add({ city: own ? name : at.city || 'Office', town: at.city || name, province: at.province, address: o.address.trim(), phone: o.phone, website: o.website, lat: o.lat, lng: o.lng, ...(o.approx ? { approx: true } : {}) });
   }
   for (const l of (Array.isArray(locations) ? locations : []).filter((x) => x && x.slug && x.slug !== f.slug).slice(0, 12)) {
-    add({ city: l.city || l.name, province: l.province, address: typeof l.address === 'string' ? l.address.trim() : '', phone: l.phone, website: l.website, slug: l.slug, handle: l.handle, lat: l.lat, lng: l.lng, ...(l.approx ? { approx: true } : {}) });
+    add({ city: l.city || l.name, town: l.city, province: l.province, address: typeof l.address === 'string' ? l.address.trim() : '', phone: l.phone, website: l.website, slug: l.slug, handle: l.handle, lat: l.lat, lng: l.lng, ...(l.approx ? { approx: true } : {}) });
   }
-  return all.some((o) => !o.here) && all.length > 1 ? all : [];
+  if (all.length < 2) return [];
+  const used = new Set();
+  for (const o of all) {
+    if (o.slug) { o.href = firmPath(o); continue; }
+    const base = slugify(o.city).slice(0, 60) || 'office';
+    let key = base; for (let i = 2; used.has(key); i++) key = `${base}-${i}`; // two offices in one city: calgary, calgary-2
+    used.add(key); o.key = key; o.href = firmPath(f, `offices/${key}`);
+  }
+  return all;
 }
+
+// The office a page is about, from the last part of its address; null when the firm has no such office (the route answers 404).
+export const officeAt = (f, locations, key) => officeList(f, locations).find((o) => o.key && o.key === key) || null;
+
+// "Calgary" -> "Calgary office"; a name that already says what it is ("Downtown Branch") stays as it is
+export const officeName = (o) => (/\b(office|branch|location|centre|center)\b/i.test(o.city) ? o.city : `${o.city} office`);
 
 // "4 offices in 3 provinces", "2 offices in Ontario", "3 offices" when one of them is in no province we know
 export function officesTitle(list) {

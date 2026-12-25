@@ -1,6 +1,6 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
-import { officeList, officesTitle } from '../lib/offices.js';
+import { PROV_NAMES, officeAt, officeList, officeName, officesTitle } from '../lib/offices.js';
 import { cleanDetails } from '../lib/details.js';
 import { guideHtml } from '../lib/firm-guide.js';
 import { lawyersOf, lawyerHasPage, lawyerLead, inPractice } from '../lib/lawyers.js';
@@ -136,7 +136,8 @@ function carousel(f, nearby) {
 }
 
 function tagline(f) {
-  const prov = PROVINCES[f.province] || f.province;
+  const prov = PROVINCES[f.province] || PROV_NAMES[f.province] || f.province;
+  if (!prov) return `${esc((f.tags || []).filter(Boolean).slice(0, 2).join(' and ')) || 'Law'}${(f.tags || []).filter(Boolean).length ? ' lawyers' : ' firm'} in ${esc(f.city)}.`;
   const tags = (f.tags || []).filter(Boolean).slice(0, 2);
   if (!tags.length) return `Law firm serving ${esc(f.city)}, ${esc(prov)}.`;
   return `${esc(tags.join(' and '))} lawyers serving ${esc(f.city)}, ${esc(prov)}.`;
@@ -226,8 +227,8 @@ function verifiedHtml(v) {
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
-const DIR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 3.5 10.6l7.2 2.7 2.7 7.2z"/></svg>';
-const OFFICES_CSS = "<style>.offices h2{font:700 18px/1.3 'Inter',system-ui,sans-serif;margin:0;padding:15px 16px 13px;color:#2a2a2a}.offices .pf-map .firm-map{height:250px;cursor:default}.offices ul{margin:0;padding:0;list-style:none}.offices li{position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #ece6d3}.offices .of-t{flex:1 1 auto;min-width:0}.offices .of-pick{display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font:inherit;color:#2a2a2a}.offices button.of-pick{cursor:pointer;-webkit-tap-highlight-color:transparent}.offices .office-name{font:700 15.5px/1.35 'Inter',system-ui,sans-serif;color:#2a2a2a}.offices .of-a{display:block;margin-top:2px;font:400 14px/1.45 'Inter',system-ui,sans-serif;color:#5f5f5f}@media(hover:hover){.offices button.of-pick:hover .office-name{text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}}.offices .of-a span{white-space:nowrap}.offices button.of-pick:focus-visible{outline:2px solid #c9a050;outline-offset:4px;border-radius:6px}.offices li.is-on::before{content:\"\";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#c9a050}.offices .of-near{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #c9a050;border-radius:999px;font:600 12px/1.5 'Inter',system-ui,sans-serif;color:#2a2a2a;white-space:nowrap;vertical-align:1px}.offices .of-l{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px;font-size:14px}.offices .of-l a{color:#2a2a2a;font-weight:600;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px;line-height:1.9}.offices .of-go{flex:none;display:flex;gap:8px}.offices .of-go a{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;height:44px;border:1px solid #e6d4a4;border-radius:999px;background:#fff;color:#2a2a2a;text-decoration:none;font:600 14px/1 'Inter',system-ui,sans-serif;white-space:nowrap}.offices .of-go a:hover{border-color:#c9a050;background:#f4ecd8}.offices .of-go a:focus-visible{outline:2px solid #c9a050;outline-offset:2px}.offices .of-go svg{width:19px;height:19px;flex:none;color:#c9a050}.offices .office-tel span{display:none}.offices .of-more{border-top:1px solid #ece6d3}.offices .of-more>summary{display:flex;align-items:center;justify-content:center;min-height:48px;font:600 14.5px/1 'Inter',system-ui,sans-serif;color:#2a2a2a;cursor:pointer;list-style:none}.offices .of-more>summary::-webkit-details-marker{display:none}.offices .of-more[open]>summary{display:none}.offices .of-more li:first-child{border-top:0}.offices .of-all{position:absolute;z-index:3;top:12px;right:12px;height:38px;padding:0 15px;border:1px solid #ece6d3;border-radius:999px;background:#fff;color:#2a2a2a;font:700 13px/1 'Inter',system-ui,sans-serif;box-shadow:0 4px 12px rgba(42,42,42,.25);cursor:pointer}.offices .of-all[hidden]{display:none}.offices .pf-pin{width:26px;height:35px;margin:0;padding:0;border:0;background:none;cursor:pointer}.offices .pf-pin.is-dot{height:26px}.offices .pf-pin b{font-size:12px;padding:3px 8px}.offices .pf-pin.is-sel{width:34px;height:46px}.offices .pf-pin.is-sel.is-dot{height:34px}.offices .pf-pin.no-label:not(.is-sel) b{display:none}.offices-note{margin:0;padding:12px 16px 14px;border-top:1px solid #ece6d3;font-size:14px;color:#5f5f5f}@media(min-width:700px){.offices h2{padding:16px 20px 14px}.offices li{padding:13px 20px}.offices .pf-map .firm-map{height:290px}.offices .office-tel{padding:0 16px 0 13px}.offices .office-tel span{display:inline}.offices-note{padding:12px 20px 14px}}</style>";
+const CHEV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
+const OFFICES_CSS = "<style>.offices h1,.offices h2{font:700 18px/1.3 'Inter',system-ui,sans-serif;margin:0;padding:15px 16px 13px;color:#2a2a2a}.offices h1{font-size:20px}.offices .pf-map .firm-map{height:250px;cursor:default}.offices ul{margin:0;padding:0;list-style:none}.offices li,.offices .of-full{border-top:1px solid #ece6d3}.offices .of-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 14px 12px 16px;color:#2a2a2a;text-decoration:none;-webkit-tap-highlight-color:transparent}.offices .of-row:active{background:#f4ecd8}@media(hover:hover){.offices .of-row:hover{background:#fffdf8}.offices .of-row:hover svg{transform:translateX(3px)}}.offices .of-row:focus-visible{outline:2px solid #c9a050;outline-offset:-3px;border-radius:12px}.offices .of-row svg{flex:none;width:20px;height:20px;color:#c9a050;transition:transform .15s}.offices .of-t{flex:1 1 auto;min-width:0}.offices .of-full{min-height:50px;font:600 14.5px/1.35 'Inter',system-ui,sans-serif}.offices .office-name{font:700 15.5px/1.35 'Inter',system-ui,sans-serif;color:#2a2a2a}.offices .of-a{display:block;margin-top:2px;font:400 14px/1.45 'Inter',system-ui,sans-serif;color:#5f5f5f}.offices .of-a span,.offices .pf-addr b span{white-space:nowrap}.offices .of-near{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #c9a050;border-radius:999px;font:600 12px/1.5 'Inter',system-ui,sans-serif;color:#2a2a2a;white-space:nowrap;vertical-align:1px}.offices .of-more{border-top:1px solid #ece6d3}.offices .of-more>summary{display:flex;align-items:center;justify-content:center;min-height:48px;font:600 14.5px/1 'Inter',system-ui,sans-serif;color:#2a2a2a;cursor:pointer;list-style:none}.offices .of-more>summary::-webkit-details-marker{display:none}.offices .of-more[open]>summary{display:none}.offices .of-more li:first-child{border-top:0}.offices .pf-pin{width:28px;height:38px}.offices .pf-pin.is-dot{height:28px}.offices .pf-pin b{font-size:12px;padding:3px 8px}.offices .pf-pin.no-label b{display:none}.offices .pf-pin.is-sel b{display:flex}.offices-note{margin:0;padding:12px 16px 14px;border-top:1px solid #ece6d3;font-size:14px;color:#5f5f5f}@media(min-width:700px){.offices h1,.offices h2{padding:16px 20px 14px}.offices .of-row{padding:13px 18px 13px 20px}.offices .pf-map .firm-map{height:290px}.offices-note{padding:12px 20px 14px}}</style>";
 const COMMENTS_CSS = `<style>
 .cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#2a2a2a;background:#fff;border:1px solid #ece6d3;box-shadow:0 18px 40px -30px rgba(42,42,42,.35)}
 .cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#f4ecd8;pointer-events:none}
@@ -321,31 +322,34 @@ function glanceHtml(f) {
   return rows.length ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
 }
 
-// The offices of a firm with more than one, in ONE card in place of the location card (the owner, 25 December 2026: MSPdatabase's list of locations, "come up with a better design"):
-// a map with a pin and the city's name for every office, and under it a row per office with its address, a call button and a directions button, so nothing has to be opened first. Tapping a
-// row moves the map to that office (firm-map.js), and a visitor who already shared their location sees which office is nearest. More than five: the rest are behind "Show N more".
-const siteKey = (u) => String(u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[/?#]+$/, '');
-// the address as it is read: no "Canada" at the end, and the postal code is never split over two lines
-const shortAddress = (a) => esc(a.replace(/,?\s*Canada\s*$/i, '')).replace(/\b([A-Z]\d[A-Z] ?\d[A-Z]\d)$/, '<span>$1</span>');
-function officesHtml(f, list) {
-  const row = (o, i) => {
-    const dir = o.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address).replace(/%20/g, '+')}` : '';
-    const digits = typeof o.phone === 'string' && /^\+?[0-9 ()\-.]{7,30}$/.test(o.phone) ? o.phone.replace(/\D/g, '') : '';
-    const national = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
-    const shown = national.length === 10 ? `(${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6)}` : o.phone;
-    const tel = digits ? `<a class="office-tel" href="tel:+${esc(digits.length === 10 ? '1' + digits : digits)}" aria-label="Call the ${esc(o.city)} office, ${esc(shown)}">${C.ICONS.phone}<span>${esc(shown)}</span></a>` : '';
-    const go = dir ? `<a class="office-dir" href="${esc(dir)}" target="_blank" rel="noopener" aria-label="Directions to the ${esc(o.city)} office">${DIR_SVG}</a>` : '';
-    // an office's website is shown only when it is not the firm's own, which is already at the top of the page
-    const own = typeof o.website === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(o.website) && siteKey(o.website) !== siteKey(f.website);
-    const links = [o.slug ? `<a href="${esc(firmPath(o))}">See this office's page</a>` : '', own && !o.here ? `<a class="office-site" href="${esc(o.website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">Website</a>` : ''].filter(Boolean).join('');
-    const text = `<span class="office-name">${esc(o.city)}</span>${o.address ? `<span class="of-a">${shortAddress(o.address)}</span>` : ''}`;
-    return `<li data-office="${i}"><div class="of-t">${o.lat ? `<button type="button" class="of-pick">${text}</button>` : `<div class="of-pick">${text}</div>`}${links ? `<div class="of-l">${links}</div>` : ''}</div><div class="of-go">${tel}${go}</div></li>`;
-  };
-  const cut = list.length > 5 ? 4 : list.length;
-  const rows = list.map(row);
-  const more = rows.length > cut ? `<details class="of-more"><summary>Show ${rows.length - cut} more offices</summary><ul>${rows.slice(cut).join('')}</ul></details>` : '';
+// The offices of a firm with more than one, in ONE card in place of the location card (the owner, 25 December 2026: MSPdatabase's list of locations, "come up with a better design", then "remove
+// the call and directions buttons and make them all clickable, linking to the office pages"): a map with a pin and the city's name for every office, and under it a row per office with its
+// address. Every pin and every row is a link to that office's page. A visitor who already shared their location sees which office is nearest. More than five: the rest are behind "Show N more".
+const shortAddress = (a) => esc(a.replace(/,?\s*Canada\s*$/i, '')).replace(/\b([A-Z]\d[A-Z] ?\d[A-Z]\d)$/, '<span>$1</span>'); // no "Canada" at the end, and the postal code is never split over two lines
+function officeRows(list) {
+  const rows = list.map((o) => `<li data-office="${o.i}"><a class="of-row" href="${esc(o.href)}"><span class="of-t"><span class="office-name">${esc(o.city)}</span>${o.address ? `<span class="of-a">${shortAddress(o.address)}</span>` : ''}</span>${CHEV_SVG}</a></li>`);
+  const cut = rows.length > 5 ? 4 : rows.length;
+  return `<ul>${rows.slice(0, cut).join('')}</ul>` + (rows.length > cut ? `<details class="of-more"><summary>Show ${rows.length - cut} more offices</summary><ul>${rows.slice(cut).join('')}</ul></details>` : '');
+}
+function officesHtml(f, all) {
+  const list = all.map((o, i) => ({ ...o, i }));
   const note = f.appointmentOnly ? '<p class="offices-note">All offices are by appointment only.</p>' : '';
-  return `<section class="pf-loc offices" id="pfOffices" aria-label="Offices of ${esc(f.name)}">\n      <h2>${officesTitle(list)}</h2>${officesMapHtml(f, list)}<ul>${rows.slice(0, cut).join('')}</ul>${more}${note}\n    </section>`;
+  return `<section class="pf-loc offices" id="pfOffices" aria-label="Offices of ${esc(f.name)}">\n      <h2>${officesTitle(list)}</h2>${officesMapHtml(f, list)}${officeRows(list)}${note}\n    </section>`;
+}
+
+// One office's page, /<handle>/offices/<city>: where it is on the map, its address with directions, and the firm's other offices. Its phone and website are in the profile card above and the bar
+// at the bottom, which are filled in for this office (officeFirm). What is known only for the firm as a whole (hours, rating, description) is not repeated as if it were this office's.
+function officePageHtml(f, office, all) {
+  const others = all.map((o, i) => ({ ...o, i })).filter((o) => o.key !== office.key || o.slug);
+  const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(office.address).replace(/%20/g, '+')}`;
+  return `<section class="pf-loc offices" aria-label="${esc(officeName(office))} of ${esc(f.name)}">\n      <h1>${esc(officeName(office))}</h1>${officesMapHtml(f, [{ ...office, i: 0, href: '' }])}` +
+    `<div class="pf-addr">${C.ICONS.pin}<span><b>${shortAddress(office.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` +
+    `<a class="of-row of-full" href="${esc(firmPath(f))}"><span class="of-t">See the full ${esc(f.name)} profile</span>${CHEV_SVG}</a>\n    </section>\n    ` +
+    `<section class="pf-loc offices" id="pfOffices" aria-label="Other offices of ${esc(f.name)}">\n      <h2>${others.length === 1 ? 'Other office' : 'Other offices'}</h2>${officeRows(others)}\n    </section>`;
+}
+// The firm as this office's page shows it: the office's own place, phone and website; the firm's where the office gave none.
+function officeFirm(f, o) {
+  return { ...f, city: o.town || o.city, province: o.province || '', region: '', address: o.address, phone: o.phone || f.phone, website: o.website || f.website, lat: o.lat, lng: o.lng, approxCoords: o.approx || undefined, rating: 0, count: 0 };
 }
 
 // "199 Bay St #5300, Toronto, ON M5L 1B9" -> street, and postal code, the way schema.org wants them.
@@ -419,21 +423,20 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
     `      ${expand}${card}\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=4" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=5" defer></script>\n    </div>';
 }
 
-// The map of the offices: the same still map as above, one pin per office with its city under it; a tap on a pin or a row moves to that office (firm-map.js, `offices` in the data block).
+// The map of the offices: the same still map as above, one pin per office with its city under it, each a link to that office's page (firm-map.js, `offices` in the data block).
 function officesMapHtml(f, list) {
-  const pins = list.map((o, i) => (o.lat ? { i, n: String(o.city || ''), lat: o.lat, lng: o.lng, ...(o.approx ? { a: 1 } : {}), ...(f.featured ? { f: 1 } : {}) } : null)).filter(Boolean);
+  const pins = list.map((o, i) => (o.lat ? { i: o.i ?? i, n: String(o.city || ''), h: o.href || '', lat: o.lat, lng: o.lng, ...(o.approx ? { a: 1 } : {}), ...(f.featured ? { f: 1 } : {}) } : null)).filter(Boolean);
   if (!pins.length) return '';
   const data = JSON.stringify({ offices: 1, pins }).replace(/</g, '\\u003c');
   return `<div class="pf-map no-link" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
     '      <script src="/map-style.js?v=2" defer></script>\n' +
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of the offices of ${esc(f.name)}"></div>\n` +
-    '      <button type="button" class="of-all" id="ofAll" hidden>All offices</button>\n' +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=4" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=5" defer></script>\n    </div>';
 }
 
 function locationHtml(f, { dir, withMap, hours, nearby, offices = [] }) {
@@ -464,8 +467,7 @@ function breadcrumb(f, prov, extra = []) {
   const sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>';
   return '<nav class="pf-crumb" aria-label="Breadcrumb">' +
     `<a class="pf-crumb-home" href="/" aria-label="LawDB home"><img src="/images/logo-icon.png" alt="" width="20" height="20"></a>${sep}` +
-    `<a href="/find-lawyers">Canada</a>${sep}` +
-    (ps ? `<a href="/${ps}/">${esc(prov)}</a>` : `<span>${esc(prov)}</span>`) + sep +
+    (prov ? `<a href="/find-lawyers">Canada</a>${sep}` + (ps ? `<a href="/${ps}/">${esc(prov)}</a>` : `<span>${esc(prov)}</span>`) + sep : '') + // an office outside Canada: only its city
     (ps && CITY_HUBS.has(`${ps}/${cs}`) ? `<a href="/${ps}/${cs}/">${esc(f.city)}</a>` : `<span>${esc(f.city)}</span>`) +
     (extra.length ? sep + `<a href="${esc(firmPath(f))}">${esc(f.name)}</a>` + extra.map(([label, href]) => sep + (href ? `<a href="${esc(href)}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join('') : '') +
     '</nav>';
@@ -625,17 +627,22 @@ function lawyerPageHtml(f, lw, l, prov) {
 }
 
 export function renderFirmPage({ firm: f, hours, images = [], articles = [], jobs = [], nearby = [], locations = [], origin = 'https://lawdb.ca', stats = null, verified = null, view = null, managed = false }) {
-  const prov = PROVINCES[f.province] || f.province;
+  // One office's page (/<handle>/offices/<city>): from here on the page is about that office's place, phone and website. An office the firm does not have has no page.
+  const allOffices = officeList(f, locations);
+  const office = view && view.tab === 'office' ? officeAt(f, locations, view.office) : null;
+  if (view && view.tab === 'office' && !office) return null;
+  if (office) f = officeFirm(f, office);
+  const prov = PROVINCES[f.province] || PROV_NAMES[f.province] || f.province;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
   const ogImage = customCover ? `${origin}/${f.heroImage}` : `${origin}/images/og-lawdb.jpg`;
   // Which page of the profile: the Overview, the Lawyers page, or one lawyer's page. null when that page has nothing to show (the route answers 404, never an empty page).
   const lw = lawyersOf(f).map((l) => ({ ...l, addr: (view && view.lawyerAddr && view.lawyerAddr[l.slug]) || l.slug.replace(/-/g, '') })); // addr: the lawyer's own page is /<addr>
   const tabs = profileTabs(f, lw, articles, jobs);
-  const tab = view && view.tab === 'lawyers' ? 'lawyers' : view && view.tab === 'lawyer' ? 'lawyer' : view && view.tab === 'articles' ? 'articles' : view && view.tab === 'jobs' ? 'jobs' : 'overview';
+  const tab = view && view.tab === 'lawyers' ? 'lawyers' : view && view.tab === 'lawyer' ? 'lawyer' : view && view.tab === 'articles' ? 'articles' : view && view.tab === 'jobs' ? 'jobs' : office ? 'office' : 'overview';
   const lawyer = tab === 'lawyer' ? lw.find((x) => x.slug === view.lawyer) : null;
   if ((tab === 'lawyers' && !lw.length) || (tab === 'lawyer' && !(lawyer && lawyerHasPage(lawyer))) || (tab === 'articles' && !articlesTabOn(articles)) || (tab === 'jobs' && !jobsTabOn(jobs))) return null;
   const base = `${origin}${firmPath(f)}`;
-  const url = tab === 'overview' ? base : tab === 'lawyers' ? `${base}/lawyers` : tab === 'articles' ? `${base}/articles` : tab === 'jobs' ? `${base}/jobs` : `${origin}/${lawyer.addr}`;
+  const url = tab === 'overview' ? base : tab === 'lawyers' ? `${base}/lawyers` : tab === 'articles' ? `${base}/articles` : tab === 'jobs' ? `${base}/jobs` : tab === 'office' ? `${origin}${office.href}` : `${origin}/${lawyer.addr}`;
   const about = typeof f.about === 'string' ? f.about.trim() : '';
   // @tags of lawyers in the description (src/lib/lawyer-tags.js): the page shows each lawyer's name, linked to their page when they have one; search descriptions and structured data get plain names
   const tagLawyers = lw.map((l) => ({ slug: l.slug, addr: l.addr, name: l.name, hasPage: lawyerHasPage(l) }));
@@ -674,15 +681,20 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     const tries = [`${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${where}: ${names.join('; ')}. Apply on the firm's site.`, `${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${where}. Apply on the firm's site.`, `Jobs at ${where}.`];
     return tries.find((d) => d.length <= 160) || tries[2].slice(0, 160);
   };
-  const desc = tab === 'overview' ? metaFromAbout(aboutPlain) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
-  const title = tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : tab === 'jobs' ? `${esc(f.name)} \u2013 Jobs in ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
+  const officeDesc = () => {
+    const who = `The ${officeName(office)} of ${f.name}`;
+    const tries = [`${who}: ${office.address}.${office.phone ? ` Phone ${showPhone(office.phone)}.` : ''} Map, directions and the firm's other offices on LawDB.`, `${who}: ${office.address}. Map and directions on LawDB.`, `${who}. Map and directions on LawDB.`];
+    return tries.find((d) => d.length <= 160) || tries[2].slice(0, 160);
+  };
+  const desc = tab === 'office' ? officeDesc() : tab === 'overview' ? metaFromAbout(aboutPlain) || description(f) : tab === 'lawyers' ? lawyersDesc() : tab === 'articles' ? articlesDesc() : tab === 'jobs' ? jobsDesc() : lawyerDesc();
+  const title = tab === 'office' ? `${esc(f.name)} \u2013 ${esc(officeName(office))} | LawDB` : tab === 'overview' ? esc(firmTitle(f)) : tab === 'lawyers' ? `${esc(f.name)} \u2013 Lawyers in ${esc(f.city)} | LawDB` : tab === 'articles' ? `${esc(f.name)} \u2013 Articles from ${esc(f.city)} | LawDB` : tab === 'jobs' ? `${esc(f.name)} \u2013 Jobs in ${esc(f.city)} | LawDB` : `${esc(lawyer.name)}${lawyer.title ? ` \u2013 ${esc(lawyer.title)}` : ''} at ${esc(f.name)} | LawDB`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
 
   const glance = cleanDetails(f.details);
   // The same trail as the visible breadcrumb (Canada, province, city when it has a page, the firm), so search engines can show it under the result.
   const ps = PROV_SLUG[f.province], cs = citySlug(f.city);
-  const trail = [['LawDB', `${origin}/`], ['Canada', `${origin}/find-lawyers`], ...(ps ? [[prov, `${origin}/${ps}/`]] : []), ...(ps && CITY_HUBS.has(`${ps}/${cs}`) ? [[f.city, `${origin}/${ps}/${cs}/`]] : []), [f.name, base], ...(tab === 'lawyers' || tab === 'lawyer' ? [['Lawyers', `${base}/lawyers`]] : tab === 'articles' ? [['Articles', `${base}/articles`]] : tab === 'jobs' ? [['Jobs', `${base}/jobs`]] : []), ...(tab === 'lawyer' ? [[lawyer.name, url]] : [])];
+  const trail = [['LawDB', `${origin}/`], ['Canada', `${origin}/find-lawyers`], ...(ps ? [[prov, `${origin}/${ps}/`]] : []), ...(ps && CITY_HUBS.has(`${ps}/${cs}`) ? [[f.city, `${origin}/${ps}/${cs}/`]] : []), [f.name, base], ...(tab === 'lawyers' || tab === 'lawyer' ? [['Lawyers', `${base}/lawyers`]] : tab === 'articles' ? [['Articles', `${base}/articles`]] : tab === 'jobs' ? [['Jobs', `${base}/jobs`]] : tab === 'office' ? [[officeName(office), url]] : []), ...(tab === 'lawyer' ? [[lawyer.name, url]] : [])];
   const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) };
   // No aggregateRating here on purpose: the rating on the page is Google's, collected on Google, and Google's structured data rules say ratings that are
   // marked up must come from the site itself (a business's own reviews of itself are not eligible either). The visible Google rating stays, named as Google's.
@@ -690,15 +702,16 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     '@context': 'https://schema.org',
     '@type': 'LegalService',
     name: f.name,
-    description: aboutPlain || desc,
-    address: postal(f),
+    description: tab === 'office' ? desc : aboutPlain || desc,
+    address: tab === 'office' && !f.province ? f.address : postal(f),
     ...(f.phone ? { telephone: f.phone } : {}),
     ...(num(f.lat) && num(f.lng) && !f.approxCoords ? { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } } : {}),
-    url: base,
+    url: tab === 'office' ? url : base,
+    ...(tab === 'office' ? { parentOrganization: { '@type': 'LegalService', name: f.name, url: base } } : {}),
     ...(customCover ? { image: ogImage } : {}),
     ...(tab === 'lawyers' ? { employee: lw.map((l) => ({ '@type': 'Person', name: l.name, ...(l.title ? { jobTitle: l.title } : {}), ...(lawyerHasPage(l) ? { url: `${origin}/${l.addr}` } : {}) })) } : {}),
     ...(website ? { sameAs: [website] } : {}),
-    ...(glance ? { ...(glance.founded ? { foundingDate: String(glance.founded) } : {}), ...(glance.languages ? { knowsLanguage: glance.languages } : {}), ...(glance.serving ? { areaServed: glance.serving } : {}) } : {}),
+    ...(glance && tab !== 'office' ? { ...(glance.founded ? { foundingDate: String(glance.founded) } : {}), ...(glance.languages ? { knowsLanguage: glance.languages } : {}), ...(glance.serving ? { areaServed: glance.serving } : {}) } : {}),
   };
 
   // The Articles page is a list of the firm's articles (their LawDB story pages)
@@ -731,7 +744,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
 
   // The icon row up top is only where the firm is and its website (the Google rating, availability and virtual consultations live in "At a glance"; the follow button is in the actions below, and no follower count is shown anywhere).
   const meta =
-    `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${esc(f.city)}, ${esc(prov)}, Canada</span>` +
+    `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${prov ? `${esc(f.city)}, ${esc(prov)}, Canada` : esc(f.city)}</span>` +
     (website ? `<a class="pf-mi" href="${esc(website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">${IC.link}${esc(hostOf(website))}</a>` : '') +
     // The LawDB member rating, apart from the Google one: the Worker's script (follow.js) fills in the average and count, or invites the first rating. Hidden for now (src/lib/features.js).
     (LAWDB_RATINGS ? `<a class="pf-mi pf-lrate" href="#rate" data-lawdb-rating="${esc(f.slug)}">${C.ICONS.star}<span>Rate this firm on LawDB</span></a>` : '') +
@@ -756,7 +769,7 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
   const guide = guideHtml(f);
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
-  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby, offices: officeList(f, locations) });
+  const locHtml = locationHtml(f, { dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords), hours, nearby, offices: allOffices });
   // The lead script is JavaScript, so the name goes in as a JS-safe string, not HTML.
   const jsName = String(f.name).replace(/[\\'"<>&\n\r]/g, ' ');
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });
@@ -776,9 +789,9 @@ export function renderFirmPage({ firm: f, hours, images = [], articles = [], job
     `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${esc(f.name)}, ${esc(f.city)}, ${esc(f.province)}">`,
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     ...[tab === 'lawyer' ? personLd : ld, ...(collectionLd ? [collectionLd] : []), crumbLd].map((o) => `<script type="application/ld+json">\n${jsonForHtml(o)}\n</script>`),
-    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS + OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tab === 'overview' ? PHOTO_CSS + GLANCE_CSS : '') + ((tab === 'overview' && allOffices.length) || tab === 'office' ? OFFICES_CSS : '') + (tabs.length > 1 ? TABS_CSS : '') + (tab === 'overview' && commentsHtml(f) ? COMMENTS_CSS : '') + (verified ? VERIFIED_CSS : '') + (tab === 'overview' && f.block && f.block.image ? BLOCK_CSS : '') + (tab === 'overview' && practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
-    '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, tab === 'overview' ? [] : tab === 'lawyers' ? [['Lawyers', null]] : tab === 'articles' ? [['Articles', null]] : tab === 'jobs' ? [['Jobs', null]] : [['Lawyers', firmPath(f, 'lawyers')], [lawyer.name, null]]) + card + tabsHtml(f, tabs, tab) + (tab === 'lawyers' ? lawyersTabHtml(f, lw, prov) : tab === 'articles' ? articlesPageHtml(f, articles, prov) : tab === 'jobs' ? jobsPageHtml(f, jobs, prov) : tab === 'lawyer' ? lawyerPageHtml(f, lw, lawyer, prov) : aboutHtml + practiceHtml(f, cards) + lawyersTeaser(f, lw) + commentsHtml(f) + overviewRest),
+    '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, tab === 'overview' ? [] : tab === 'lawyers' ? [['Lawyers', null]] : tab === 'articles' ? [['Articles', null]] : tab === 'jobs' ? [['Jobs', null]] : tab === 'office' ? [[officeName(office), null]] : [['Lawyers', firmPath(f, 'lawyers')], [lawyer.name, null]]) + card + tabsHtml(f, tabs, tab) + (tab === 'lawyers' ? lawyersTabHtml(f, lw, prov) : tab === 'articles' ? articlesPageHtml(f, articles, prov) : tab === 'jobs' ? jobsPageHtml(f, jobs, prov) : tab === 'office' ? '\n    ' + officePageHtml(f, office, allOffices) + '\n' : tab === 'lawyer' ? lawyerPageHtml(f, lw, lawyer, prov) : aboutHtml + practiceHtml(f, cards) + lawyersTeaser(f, lw) + commentsHtml(f) + overviewRest),
     carousel(f, nearby),
     tab === 'overview' ? '\n\n    ' + leadScript : '',
     tab === 'overview' ? '\n    ' + CONTACT_JS : '',

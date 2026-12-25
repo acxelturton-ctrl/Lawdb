@@ -30,8 +30,8 @@ ok(anchors(paid, 'zubic.example').length > 0 && anchors(paid, 'zubic.example').e
   const b = renderFirmPage({ firm: { ...firm, offices } }), p = renderFirmPage({ firm: { ...firm, offices, featured: true } });
   ok(anchors(b, 'calgary.example').length === 1 && anchors(b, 'calgary.example').every((a) => /\bnofollow\b/.test(relOf(a)) && /\bnoopener\b/.test(relOf(a))), "an office's own website link is nofollow on a free firm");
   ok(anchors(p, 'calgary.example').length === 1 && anchors(p, 'calgary.example').every((a) => /\bsponsored\b/.test(relOf(a))), "and sponsored on a Featured firm");
-  ok(b.includes('href="tel:+18888961352">(888) 896-1352</a>') && b.includes('href="tel:+18777148282">(877) 714-8282</a>'), "each office shows its own phone, as a call link, written the usual way");
-  const section = b.slice(b.indexOf('<section class="offices"'), b.indexOf('</section>', b.indexOf('<section class="offices"')));
+  ok(/href="tel:\+18888961352"[^>]*>[\s\S]{0,900}?<span>\(888\) 896-1352<\/span><\/a>/.test(b) && /href="tel:\+18777148282"[^>]*>[\s\S]{0,900}?<span>\(877\) 714-8282<\/span><\/a>/.test(b), "each office shows its own phone, as a call link, written the usual way");
+  const section = b.slice(b.indexOf('id="pfOffices"'), b.indexOf('</section>', b.indexOf('id="pfOffices"')));
   const badRow = section.slice(section.indexOf('>Bad<'));
   ok(badRow.includes('1 X St') && !badRow.includes('office-tel') && !badRow.includes('office-site') && !badRow.includes('javascript:'), 'a phone that is not a phone, or a website that is not a web address, is not shown');
   ok(b.indexOf('Calgary') > -1 && b.indexOf('Halifax') > b.indexOf('Calgary'), 'the offices are listed in the profile, in order');

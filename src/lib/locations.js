@@ -28,7 +28,7 @@ export async function siblingsOf(env, slug) {
   const main = await mainOf(env, slug);
   const root = main ? main.slug : slug;
   return (await env.DB.prepare(
-    `SELECT slug, handle, name, city, province FROM firms
+    `SELECT slug, handle, name, city, province, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, lat, lng, json_extract(data, '$.approxCoords') AS approx FROM firms
      WHERE status = 'live' AND slug != ? AND (slug = ? OR slug IN (SELECT location_slug FROM firm_locations WHERE main_slug = ?))
      ORDER BY (slug = ?) DESC, province, city, name`
   ).bind(slug, root, root, root).all()).results;

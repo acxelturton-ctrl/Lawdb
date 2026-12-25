@@ -773,7 +773,7 @@ function cityPageUrl(c){
 
 function goToCity(cityMatch, skipGate){
   var pageUrl = cityPageUrl(cityMatch);
-  if(pageUrl){ window.location.href = pageUrl; return; }
+  if(pageUrl){ window.location.href = pageUrl + (selectedCase ? '?case=' + encodeURIComponent(selectedCase) : ''); return; }
   selectedCase = null;
   selectedProvince = cityMatch.province;
   selectedRegion = cityMatch.region;
@@ -1132,16 +1132,11 @@ function showResults(skipScroll){
   // never surface Ontario firms, and vice versa.
   const inProvince = f => !selectedProvince || f.province === selectedProvince;
 
-  // The Basic list always shows the FULL roster of firms in the chosen region
-  // (or the whole province, if no region was picked) - case type is used to
-  // sort the closest matches to the top, not to hide everyone else. Practice-
-  // area tags are inferred, not firm-confirmed, so being strict about them
-  // would hide perfectly good local options.
-  // Exception: the city-refine chips are an explicit, deliberate narrow/broaden
-  // action the person just took on a specific city, so there we actually
-  // filter rather than just reorder - picking "Any case type" undoes it instantly.
+  // A kind of case narrows the list to the firms that do it, in a city, a region or a
+  // whole province, so the count is true. "Any case type" shows everyone again. Only
+  // when no firm there does it is everyone listed.
   const regionFirms = firms.filter(f => !f.featured && inProvince(f) && (!selectedRegion || f.region === selectedRegion));
-  const cityFiltering = selectedCityName && selectedCase;
+  const cityFiltering = !!selectedCase && (!!selectedCityName || firms.some(f => inProvince(f) && (!selectedRegion || f.region === selectedRegion) && f.caseTypes.includes(selectedCase)));
   const regional = regionFirms
     .filter(f => !cityFiltering || f.caseTypes.includes(selectedCase))
     .slice()
@@ -1513,7 +1508,7 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="../lawdb-map.js?v=15"></script>
+<script src="../lawdb-map.js?v=16"></script>
 <!-- LAWDB-MAP-END -->
 
 <script>

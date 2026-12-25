@@ -42,7 +42,7 @@ ok(/route\('GET', '\/api\/account\/firms\/:slug\/locations', account\.locationsG
 ok(/status: 'pending', createdBy: user\.id/.test(account.slice(account.indexOf('export async function locationAdd'))) , 'a new office page waits for approval like any new listing');
 
 // the pages and the screens
-ok(/function locationsHtml/.test(read('src/render/firm-page.js')) && /locations: await siblingsOf/.test(read('src/routes/firm-page.js')), "each page links to the firm's other pages");
+ok(/officeList\(f, locations\)/.test(read('src/render/firm-page.js')) && /locations: await siblingsOf/.test(read('src/routes/firm-page.js')), "each page links to the firm's other pages");
 const editor = read('admin/profile-editor.js');
 ok(/function locationControl/.test(editor) && /function locationsPanel/.test(editor) && /\/location`/.test(editor), 'the admin editor and the owner editor have the controls');
 ok(/mainSlug/.test(read('admin/admin.js')), 'Approvals says which firm a new office page belongs to');

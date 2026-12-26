@@ -2,6 +2,7 @@
 // Needs .dev.vars containing:  ADMIN_EMAILS=smoke-admin@example.com  and  DEV_ECHO_LINK=1
 //   BASE=http://localhost:8799 npm run smoke
 import { DROPPED_FIELDS } from '../src/routes/dynamic.js';
+import { officesForSearch } from '../src/lib/firm-groups.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { createPublicKey, createVerify, createHash } from 'node:crypto';
 import zlib from 'node:zlib';
@@ -94,10 +95,16 @@ ok((await call('POST', '/api/health')).status === 405, 'wrong method is 405');
 // --- public pages and data files are served from the database, identical to the static files
 // The firm list sent to browsers leaves out a few fields nobody reads (see DROPPED_FIELDS in src/routes/dynamic.js); everything else is identical.
 const slim = (list) => list.map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => !DROPPED_FIELDS.includes(k))));
+const oneFirm = officesForSearch(staticFile('firms_data.json')); // the whole list also says which listings are one firm (`of`, `om`: src/lib/firm-groups.js)
+const withOffices = (list) => list.map((f) => ({ ...f, ...oneFirm.get(f.slug) }));
 for (const f of ['firms_data.json', 'blog_data.json', 'firms_hours.json']) {
   const r = await getRaw('/' + f);
   ok(r.status === 200 && r.headers.get('x-lawdb-source') === 'database', `${f} comes from the database`);
-  ok(isDeepStrictEqual(JSON.parse(r.text), f === 'firms_data.json' ? slim(staticFile(f)) : staticFile(f)), `${f} is identical to the static file${f === 'firms_data.json' ? ' (less the unused fields)' : ''}`);
+  ok(isDeepStrictEqual(JSON.parse(r.text), f === 'firms_data.json' ? withOffices(slim(staticFile(f))) : staticFile(f)), `${f} is identical to the static file${f === 'firms_data.json' ? ' (less the unused fields)' : ''}`);
+}
+{
+  const r = await getRaw('/api/search-index'), ix = JSON.parse(r.text);
+  ok(r.status === 200 && r.headers.get('x-lawdb-source') === 'database' && ix.guides.length === staticFile('blog_data.json').length && Array.isArray(ix.people) && Array.isArray(ix.areas) && ix.people.every((p) => ix.firms[p[1]]), 'the search box\'s index is served, with every guide (the test firms name no lawyers; those are in test-search-brain.mjs)');
 }
 const staticOrder = staticFile('firms_data.json').map((f) => f.slug);
 ok(isDeepStrictEqual((JSON.parse((await getRaw('/firms_data.json')).text)).map((f) => f.slug), staticOrder), 'firm order is preserved');
@@ -122,7 +129,7 @@ for (const path of ['/ontario/ottawa/', '/manitoba/', '/quebec/quebec-city/']) {
   ok(r.text.length < 150000, `/find-lawyers is a light page (${Math.round(r.text.length / 1000)} KB)`);
   ok(r.text.includes("fetch('/firms_data.json')") && r.text.includes('function loadFirms()') && r.text.includes('firms: loadFirms,'), '/find-lawyers fetches the firm list on demand, and the search box shares that download');
   const all = JSON.parse((await getRaw('/firms_data.json')).text);
-  ok(isDeepStrictEqual(all, slim(staticFile('firms_data.json'))) && !all.some((f) => 'social' in f), '/firms_data.json carries every firm, without the unused social links');
+  ok(isDeepStrictEqual(all, withOffices(slim(staticFile('firms_data.json')))) && !all.some((f) => 'social' in f), '/firms_data.json carries every firm, without the unused social links');
 }
 // the totals typed into the home page and For Law Firms (and the Browse-by-city counts) are today's numbers from the database, not the typed ones
 {
@@ -242,7 +249,7 @@ ok((await call('PATCH', `/api/admin/firms/${slug}`, { website: 'javascript:alert
 ok((await call('PATCH', `/api/admin/firms/${slug}`, { blurb: 'x'.repeat(501) })).status === 422, 'overlong text refused');
 await call('PATCH', `/api/admin/firms/${slug}`, { blurb: before.blurb, featured: !!before.featured });
 ok((await call('GET', `/api/firms/${slug}`)).data.blurb === before.blurb, 'edit reverted');
-ok(isDeepStrictEqual(JSON.parse((await getRaw('/firms_data.json')).text), slim(staticFile('firms_data.json'))), 'the public firm list returns to the original after reverting');
+ok(isDeepStrictEqual(JSON.parse((await getRaw('/firms_data.json')).text), withOffices(slim(staticFile('firms_data.json')))), 'the public firm list returns to the original after reverting');
 
 const log = await call('GET', '/api/admin/audit?limit=20');
 const actions = log.data.entries.map((e) => e.action);

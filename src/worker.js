@@ -83,6 +83,7 @@ const ROUTES = [
   route('GET', '/api/place', place.placeApi),
   route('GET', '/api/place-pins', place.placePinsApi),
   route('GET', '/api/firm-news', place.firmNewsApi),
+  route('GET', '/api/search-index', dyn.searchIndexJson),
   route('POST', '/api/leads', pub.createLead),
   route('GET', '/api/marketplace/status', market.status),
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),

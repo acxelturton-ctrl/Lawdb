@@ -10,6 +10,8 @@ import { isFirst, firstFor } from '../lib/partners.js';
 import { lawyersOf, lawyerHasPage } from '../lib/lawyers.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
 import { withFeaturedFirms } from './home-firms.js';
+import { officesForSearch, linksOf } from '../lib/firm-groups.js';
+import { searchIndexBody } from '../lib/search-index.js';
 
 const cacheSeconds = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -19,9 +21,9 @@ const cacheSeconds = (env) => {
 // What the browser needs to list and map a firm. These stay in the database (and on the firm's own page) but are not sent with the
 // directory list: a Maps link nobody reads, a one-line blurb, the picture files of the firm's own page, the Directions link, which the
 // page rebuilds from the address (see SHIM), and the social links, which only the firm's own page shows (about a sixth of the list).
-export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social', 'comments', 'commentsOff', 'faqs', 'faqsOff', 'lawyers', 'lawyersOff', 'lawyersLocked', 'lawyersSolo', 'lawyerPhotos'];
-export const slimRow = (json, dir = null) => {
-  const o = JSON.parse(json);
+export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social', 'comments', 'commentsOff', 'faqs', 'faqsOff', 'lawyers', 'lawyersOff', 'lawyersLocked', 'lawyersSolo', 'lawyerPhotos', 'offices'];
+export const slimRow = (json, dir = null, offices = null) => {
+  const o = typeof json === 'string' ? JSON.parse(json) : json;
   // The Featured lawyers of a Featured firm, and any lawyer on an individual plan (each has a page of their own) travel as `fl`, a name, the lawyer's slug (s) and the address of the page (a, /<a>) each: the map gives each one a pin of their own.
   const fl = Array.isArray(o.lawyers) && (o.featured ? o.lawyers.some((l) => l && l.featured === true) : o.lawyers.some((l) => l && l.featured === true && l.solo === true)) ? lawyersOf(o).filter(lawyerHasPage).slice(0, 12).map((l) => ({ n: l.name, s: l.slug, a: ((dir && dir.byFirm.get(o.slug)) || {})[l.slug] || l.slug })) : [];
   // Every lawyer that has a page of their own (a Featured lawyer at a Featured firm, a lawyer on an individual plan, a lawyer LawDB has verified), so the search box can find a lawyer by name: `lp`, a name (n), the address of the page (a, /<a>) and the role (t) each. A lawyer with no address in the directory is left out, so a suggestion never links to a page that is not there.
@@ -30,6 +32,7 @@ export const slimRow = (json, dir = null) => {
   for (const k of DROPPED_FIELDS) delete o[k];
   if (fl.length) o.fl = fl;
   if (lp.length) o.lp = lp;
+  if (offices) Object.assign(o, offices); // `of`, the firm's offices, or `om`, the listing that has them: one row per firm in the search boxes (src/lib/firm-groups.js)
   if (o.featured && isFirst(o)) o.first = true; // a Featured partner the owner puts first (src/lib/partners.js); the Featured lists in the pages sort on it
   if (o.featured && firstFor(o)) o.ff = firstFor(o); // a Featured firm that leads for one kind of case in some cities: { injury: ['Toronto', 'Aurora'] }
   return JSON.stringify(o);
@@ -41,7 +44,11 @@ async function firmsBody(env, province = null) {
   const dir = await lawyerDirectory(env).catch((err) => { console.error('lawyer pages for the firm list failed', err); return null; });
   const st = env.DB.prepare("SELECT data FROM firms WHERE status = 'live'" + (province ? ' AND province = ?' : '') + ' ORDER BY rowid');
   const { results } = await (province ? st.bind(province) : st).all();
-  return '[' + results.map((r) => slimRow(r.data, dir)).join(',') + ']';
+  if (province) return '[' + results.map((r) => slimRow(r.data, dir)).join(',') + ']'; // lawdb-map.js takes the offices from the whole list
+  const firms = results.map((r) => JSON.parse(r.data));
+  let offices = new Map();
+  try { offices = officesForSearch(firms, await linksOf(env)); } catch (err) { console.error('offices for the firm list failed', err); } // the list never fails because of them
+  return '[' + firms.map((f) => slimRow(f, dir, offices.get(f.slug))).join(',') + ']';
 }
 
 // A city page or province hub lists one province; anything else gets everything.
@@ -122,6 +129,8 @@ async function serveData({ request, env, ctx }, build) {
 }
 
 export const firmsJson = (c) => serveData(c, () => firmsBody(c.env));
+// What the search box needs beyond the firm list, fetched once someone types (src/lib/search-index.js)
+export const searchIndexJson = (c) => serveData(c, () => searchIndexBody(c.env));
 export const blogJson = (c) => serveData(c, () => blogBody(c.env));
 export const hoursJson = (c) => serveData(c, () => hoursBody(c.env));
 

@@ -48,7 +48,7 @@ const FIRMS = [
 // the box draws into the element it was given: hold on to the input and the box
 const input = el(), out = el();
 const api = win.LawdbSuggest(input, out, { firms: FIRMS, root: '/' });
-async function show(text) { input.value = text; api.render(); await new Promise((r) => setTimeout(r, 5)); return out.innerHTML; }
+async function show(text) { input.value = text; api.render(); await new Promise((r) => setTimeout(r, 5)); return out.innerHTML.replace(/<\/?mark>/g, ''); } // <mark>: the letters that were typed
 const rowsOf = (h) => [...h.matchAll(/<(?:a|div) class="ls-i[^"]*"[^>]*>/g)].map((m) => m[0]);
 
 const h1 = await show('peace penzi');
@@ -76,8 +76,8 @@ ok(rowsOf(await show('penzi')).length === 1, 'one match, one row');
 ok(!/>Lawyers<\/div>/.test(await show('')), 'an empty box shows no Lawyers group');
 
 // ---- the pages and the notes
-ok(/suggest\.js\?v=9/.test(read('index.html')) && /suggest\.js\?v=9/.test(read('find-lawyers.html')), 'the home page and the Find page load the new search script');
-ok(/\.ls-pic\{/.test(read('lawdb-search.css')) && /lawdb-search\.css\?v=2/.test(read('index.html')) && /lawdb-search\.css\?v=2/.test(read('find-lawyers.html')), 'the lawyer row has its style, and the pages load the new stylesheet');
+ok(/suggest\.js\?v=10/.test(read('index.html')) && /suggest\.js\?v=10/.test(read('find-lawyers.html')), 'the home page and the Find page load the new search script');
+ok(/\.ls-pic\{/.test(read('lawdb-search.css')) && /lawdb-search\.css\?v=3/.test(read('index.html')) && /lawdb-search\.css\?v=3/.test(read('find-lawyers.html')), 'the lawyer row has its style, and the pages load the new stylesheet');
 ok(/lawyers by name|a lawyer's name finds the lawyer/i.test(read('docs/ARCHITECTURE.md')), 'the architecture notes describe lawyer search');
 
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }

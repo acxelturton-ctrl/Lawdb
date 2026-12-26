@@ -83,6 +83,9 @@ html body.gm-on .gm-head p{ font-size:15.5px !important; line-height:1.55; color
 .gm-sug-t{ min-width:0; display:flex; flex-direction:column; }
 .gm-sug-t b{ font-size:14.5px; font-weight:600; color:var(--gm-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gm-sug-t small{ font-size:12.5px; color:var(--gm-sub); }
+.gm-offs{ display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 10px 60px; }
+.gm-sug-i.gm-off{ padding:7px 12px; border:1px solid #ece6d3; border-radius:999px; background:#fff; font-size:12.5px; font-weight:600; color:var(--gm-ink); }
+.gm-sug-i.gm-off.on, .gm-sug-i.gm-off:hover{ background:#f4ecd8; border-color:#c9a050; }
 .gm-sug-empty{ padding:16px; font-size:14px; color:var(--gm-sub); line-height:1.45; }
 
 .gm-chips{

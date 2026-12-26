@@ -1064,9 +1064,37 @@
     }).catch(function(){ placesP = null; });
     return placesP;
   }
+  /* the brain of the site's search box (LawdbSearch in suggest.js): firms and lawyers by name, one row per firm with its offices, and spelling. Built the first time the box is used. */
+  var brain = null, brainP = null;
+  function loadBrain(){
+    if(brainP) return brainP;
+    var script = window.LawdbSearch ? Promise.resolve() : new Promise(function(res, rej){
+      var sc = document.createElement('script'); sc.src = ROOT + 'suggest.js?v=10'; sc.onload = res; sc.onerror = function(){ rej(new Error('search')); }; document.head.appendChild(sc);
+    });
+    brainP = Promise.all([script, ensureAllFirms()]).then(function(){
+      brain = window.LawdbSearch(firms);
+      return fetch(ROOT + 'api/search-index').then(function(r){ return r.ok ? r.json() : null; }).then(function(ix){ if(ix) brain.learn(ix); }).catch(function(){});
+    }).catch(function(){ brainP = null; });
+    return brainP;
+  }
+  function named(q, add){
+    if(!brain) return;
+    if(placesReady) brain.places = true;
+    var bp = brain.parse(q); if(brain.weakNames(bp)) return;
+    var fh = brain.byName(bp);
+    brain.byPerson(bp).filter(function(h){ return h.sure || (h.off === 0 && !fh.length); }).slice(0, 3).forEach(function(h){
+      add({ kind: 'person', id: h.f.slug + h.l.n, icon: 'person', main: h.l.n, sub: 'Lawyer · ' + h.f.name + ', ' + h.f.city, t: { href: h.l.a || h.f.handle || h.f.slug } });
+    });
+    fh.slice(0, 4).forEach(function(e){
+      var f = e.f, of = f.of, at = of && e.at && e.at.length === 1 ? e.at[0] : null, spot = function(o){ return o.s ? { slug: o.s } : { href: o.a }; };
+      add({ kind: 'firm', id: f.slug, icon: 'firm', main: f.name, sub: at ? at.c + ', ' + at.p + ' · 1 of ' + of.length + ' offices' : of ? 'Law firm · ' + of.length + ' offices' : 'Law firm · ' + f.city + ', ' + f.province, t: at ? spot(at) : { slug: f.slug } });
+      if(of && !at) of.slice(0, 6).forEach(function(o, i){ add({ kind: 'office', id: f.slug + i, main: o.c + ', ' + o.p, t: spot(o) }); });
+    });
+  }
   function suggestions(q){
-    var items = [], seen = {}, p = parseQ(q), cur = curTarget();
-    function add(it){ var k = it.kind + '|' + it.main; if(seen[k]) return; seen[k] = 1; items.push(it); }
+    if(brain && q){ if(placesReady) brain.places = true; q = brain.parse(q).fixed || q; }
+    var items = [], seen = {}, p = parseQ(q), cur = curTarget(), offices = 0;
+    function add(it){ if(it.kind === 'office') offices++; var k = it.kind + '|' + (it.id || it.main); if(seen[k]) return; seen[k] = 1; items.push(it); }
     var nearIt = function(kase){ return { kind: 'near', icon: 'near', main: 'Lawyers near me', sub: 'Use my location', t: { near: true, caseId: kase || selectedCase || null } }; };
     if(!p.n){
       add(nearIt());
@@ -1095,18 +1123,16 @@
         });
       }
     }
-    var fq = p.n.replace(STOP, ' ').replace(/\s+/g, ' ').trim();
-    if(fq.length >= 3){
-      var fm = firms.filter(function(f){ return norm(f.name).indexOf(fq) >= 0; }).sort(function(a, b){ var sa = (a.city === selectedCityName ? 2 : 0) + (a.province === selectedProvince ? 1 : 0), sb = (b.city === selectedCityName ? 2 : 0) + (b.province === selectedProvince ? 1 : 0); return ((b.featured ? 1 : 0) - (a.featured ? 1 : 0)) || (sb - sa) || (b.count - a.count); }).slice(0, 4);
-      fm.forEach(function(f){ add({ kind: 'firm', icon: 'firm', main: f.name, sub: 'Law firm · ' + f.city + ', ' + f.province, t: { slug: f.slug } }); });
-    }
-    return items.slice(0, 9);
+    var before = items.length; named(q, add);
+    if(items.length > before && (!p.kase || !(p.city || p.prov))) items = items.slice(before).concat(items.slice(0, before)); // a firm or a lawyer that was named comes first
+    return items.slice(0, 9 + offices);
   }
   var SUGICO = {
     search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     near: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e2bd6a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>',
-    firm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>'
+    firm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>',
+    person: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'
   };
   var sugItems = [], sugIdx = -1;
   function drawSug(){
@@ -1117,6 +1143,7 @@
       box.innerHTML = '<div class="gm-sug-empty">No match yet. Try a city or a practice area, like <b>family lawyer in Ottawa</b>.</div>';
     } else {
       box.innerHTML = (val ? '' : '<div class="gm-sug-h">Try</div>') + sugItems.map(function(it, i){
+        if(it.kind === 'office') return (sugItems[i - 1].kind === 'office' ? '' : '<div class="gm-offs">') + '<div class="gm-sug-i gm-off" role="option" id="gmSug' + i + '" data-i="' + i + '">' + esc(it.main) + '</div>' + (sugItems[i + 1] && sugItems[i + 1].kind === 'office' ? '' : '</div>');
         return '<div class="gm-sug-i" role="option" id="gmSug' + i + '" data-i="' + i + '"><span class="gm-sug-ico">' + SUGICO[it.icon] + '</span><span class="gm-sug-t"><b>' + esc(it.main) + '</b><small>' + esc(it.sub) + '</small></span></div>';
       }).join('');
     }
@@ -1135,6 +1162,7 @@
   }
   function go(t){
     var kase = Object.prototype.hasOwnProperty.call(t, 'caseId') ? t.caseId : selectedCase;
+    if(t.href){ location.href = ROOT + t.href; return; }
     if(t.place){
       var spot = { lat: t.place.lat, lng: t.place.lng, label: t.place.label, prov: t.place.prov, me: false };
       if(!IS_FIND || typeof selectedNear === 'undefined'){ location.href = ROOT + 'find-lawyers?near=' + encodeURIComponent(spot.label) + (kase ? '&case=' + encodeURIComponent(kase) : ''); return; }
@@ -1179,9 +1207,9 @@
     if(typeof LAWDB_SCOPE === 'undefined') return Promise.resolve();
     if(allFirms) return allFirms;
     allFirms = fetch(ROOT + 'firms_data.json').then(function(r){ return r.json(); }).then(function(list){
-      var have = {}; firms.forEach(function(f){ have[f.slug] = 1; });
+      var have = {}; firms.forEach(function(f){ have[f.slug] = f; });
       list.forEach(function(f){
-        if(have[f.slug]) return;
+        if(have[f.slug]){ if(f.of) have[f.slug].of = f.of; if(f.om) have[f.slug].om = f.om; return; } // which listings are one firm: only the whole list knows
         f.dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(f.address || f.name).replace(/%20/g, '+');
         firms.push(f);
       });
@@ -1190,7 +1218,7 @@
   }
   function wireSearch(){
     var q = $('gmQ'), box = $('gmSug');
-    q.addEventListener('focus', function(){ typing = true; setTimeout(function(){ try { q.select(); } catch(e){} }, 0); drawSug(); if(isMobile() && !sel) setState('peek'); ensureAllFirms().then(function(){ if(document.activeElement === q) drawSug(); }); });
+    q.addEventListener('focus', function(){ typing = true; setTimeout(function(){ try { q.select(); } catch(e){} }, 0); drawSug(); if(isMobile() && !sel) setState('peek'); loadBrain().then(function(){ if(document.activeElement === q) drawSug(); }); });
     q.addEventListener('input', function(){ drawSug(); if(q.value.length >= 3 && !placesReady) loadPlacesLib().then(function(){ if(document.activeElement === q) drawSug(); }); });
     q.addEventListener('blur', function(){ setTimeout(function(){ typing = false; closeSug(); renderQuery(); sizeApp(true); }, 160); });
     q.addEventListener('keydown', function(e){

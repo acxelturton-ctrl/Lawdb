@@ -8,6 +8,7 @@
 import { HttpError } from './http.js';
 import { audit } from './audit.js';
 import { cleanSlug } from './firm-slug.js';
+import { sisterSlugs } from './firm-groups.js';
 
 export const MAX_LOCATIONS = 5; // extra office pages one firm may have (the admin can link more by hand)
 
@@ -23,15 +24,17 @@ export async function locationsOf(env, mainSlug) {
   ).bind(mainSlug).all()).results.map((r) => ({ ...r, featured: !!r.featured }));
 }
 
-// The other LIVE pages of the same firm (the main and the other locations), for the links on each page.
+// The other LIVE pages of the same firm (the main and the other locations), for the links on each page: the linked ones, and listings of the same firm that nobody has linked
+// (src/lib/firm-groups.js). The second kind share nothing but the links: each keeps its own plan and its own owner.
 export async function siblingsOf(env, slug) {
   const main = await mainOf(env, slug);
   const root = main ? main.slug : slug;
+  const sisters = await sisterSlugs(env, slug).catch((err) => { console.error('sister listings lookup failed', slug, err); return []; });
   return (await env.DB.prepare(
     `SELECT slug, handle, name, city, province, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, lat, lng, json_extract(data, '$.approxCoords') AS approx FROM firms
-     WHERE status = 'live' AND slug != ? AND (slug = ? OR slug IN (SELECT location_slug FROM firm_locations WHERE main_slug = ?))
+     WHERE status = 'live' AND slug != ? AND (slug = ? OR slug IN (SELECT location_slug FROM firm_locations WHERE main_slug = ?) OR slug IN (SELECT value FROM json_each(?)))
      ORDER BY (slug = ?) DESC, province, city, name`
-  ).bind(slug, root, root, root).all()).results;
+  ).bind(slug, root, root, JSON.stringify(sisters), root).all()).results;
 }
 
 async function writeFeatured(env, slug, value, actor, why) {

@@ -2,6 +2,7 @@
 // Needs .dev.vars containing:  ADMIN_EMAILS=smoke-admin@example.com  and  DEV_ECHO_LINK=1
 //   BASE=http://localhost:8799 npm run smoke
 import { DROPPED_FIELDS } from '../src/routes/dynamic.js';
+import { officesForSearch } from '../src/lib/firm-groups.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { createPublicKey, createVerify, createHash } from 'node:crypto';
 import zlib from 'node:zlib';
@@ -94,10 +95,16 @@ ok((await call('POST', '/api/health')).status === 405, 'wrong method is 405');
 // --- public pages and data files are served from the database, identical to the static files
 // The firm list sent to browsers leaves out a few fields nobody reads (see DROPPED_FIELDS in src/routes/dynamic.js); everything else is identical.
 const slim = (list) => list.map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => !DROPPED_FIELDS.includes(k))));
+const oneFirm = officesForSearch(staticFile('firms_data.json')); // the whole list also says which listings are one firm (`of`, `om`: src/lib/firm-groups.js)
+const withOffices = (list) => list.map((f) => ({ ...f, ...oneFirm.get(f.slug) }));
 for (const f of ['firms_data.json', 'blog_data.json', 'firms_hours.json']) {
   const r = await getRaw('/' + f);
   ok(r.status === 200 && r.headers.get('x-lawdb-source') === 'database', `${f} comes from the database`);
-  ok(isDeepStrictEqual(JSON.parse(r.text), f === 'firms_data.json' ? slim(staticFile(f)) : staticFile(f)), `${f} is identical to the static file${f === 'firms_data.json' ? ' (less the unused fields)' : ''}`);
+  ok(isDeepStrictEqual(JSON.parse(r.text), f === 'firms_data.json' ? withOffices(slim(staticFile(f))) : staticFile(f)), `${f} is identical to the static file${f === 'firms_data.json' ? ' (less the unused fields)' : ''}`);
+}
+{
+  const r = await getRaw('/api/search-index'), ix = JSON.parse(r.text);
+  ok(r.status === 200 && r.headers.get('x-lawdb-source') === 'database' && ix.people.length > 0 && ix.areas.length > 0 && ix.guides.length > 0 && ix.people.every((p) => ix.firms[p[1]]), 'the search box\'s index lists lawyers, areas of law and guides, each lawyer with a firm');
 }
 const staticOrder = staticFile('firms_data.json').map((f) => f.slug);
 ok(isDeepStrictEqual((JSON.parse((await getRaw('/firms_data.json')).text)).map((f) => f.slug), staticOrder), 'firm order is preserved');

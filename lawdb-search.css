@@ -55,6 +55,18 @@
 .ls-feat{ flex:0 0 auto; font:700 9.5px/1 Inter,system-ui,sans-serif; font-style:normal; text-transform:uppercase; letter-spacing:.05em; background:#c9a050; color:#2a2a2a; border-radius:99px; padding:3px 7px; }
 .ls-empty{ padding:14px 20px 10px; font:400 14px/1.5 Inter,system-ui,sans-serif; color:#5f5f5f; }
 .ls-empty b{ color:#2a2a2a; font-weight:600; }
+/* the letters that were typed */
+.ls-sug mark{ background:none; color:inherit; text-decoration:underline; text-decoration-color:#c9a050; text-decoration-thickness:2px; text-underline-offset:3px; }
+.ls-t b > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+/* a firm's offices, under its row */
+.ls-offs{ display:flex; flex-wrap:wrap; gap:8px; padding:0 20px 10px 64px; }
+.ls-offs .ls-i.ls-pill{ padding:6px 12px; font-size:12.5px; }
+.ls-hx{ display:flex; align-items:center; justify-content:space-between; }
+.ls-clear{ border:0; background:none; margin:-6px -8px; padding:6px 8px; font:600 12.5px Inter,system-ui,sans-serif; color:#5f5f5f; cursor:pointer; text-transform:none; letter-spacing:0; }
+.ls-clear:hover{ color:#2a2a2a; text-decoration:underline; }
+.ls-fix{ padding:8px 20px 6px; font:400 13px/1.4 Inter,system-ui,sans-serif; color:#5f5f5f; }
+.ls-fix b{ color:#2a2a2a; font-weight:600; }
+.ls-note{ padding:4px 20px 10px; font:400 12.5px/1.45 Inter,system-ui,sans-serif; color:#5f5f5f; }
 .ls-pills{ display:flex; flex-wrap:wrap; gap:8px; padding:4px 20px 12px; }
 .ls-i.ls-pill{ display:inline-flex; padding:7px 14px; border:1px solid #ece6d3; border-radius:999px; font:600 13px Inter,system-ui,sans-serif; background:#fff; }
 .ls-i.ls-pill:hover, .ls-i.ls-pill.is-active{ background:#f4ecd8; border-color:#c9a050; }
@@ -67,4 +79,7 @@
   .ls-r:not(.ls-rate){ display:none; }
   .ls-sug{ max-height:min(420px, 56vh); }
   .ls-pills{ padding-left:16px; padding-right:16px; }
+  .ls-offs{ padding:0 16px 10px 60px; }
+  .ls-offs .ls-i.ls-pill{ padding:8px 13px; }
+  .ls-fix, .ls-note{ padding-left:16px; padding-right:16px; }
 }

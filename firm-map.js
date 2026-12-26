@@ -153,78 +153,38 @@
     return bd <= 300 ? best : null;
   }
 
-  // A firm with several offices: every office is a pin with its city under it, and the rows under the map (li[data-office]) and the pins move the map to one office. "All offices" goes back.
+  // The offices of a firm: every office is a pin with its city under it and a link to that office's page (the rows under the map are ordinary links to the same pages). On an office's own page
+  // there is one pin, close up, with nowhere to go.
   function startOffices(win, D) {
-    var doc = win.document, box = doc.getElementById('pfOffices'), el = doc.getElementById('firmMap'), all = doc.getElementById('ofAll');
-    if (!box) return;
-    var map = null, on = -1, marks = {}, bounds = null;
-    var row = function (i) { return box.querySelector('li[data-office="' + i + '"]'); };
-    var pinOf = function (i) { return D.pins.filter(function (p) { return p.i === i; })[0]; };
-
+    var doc = win.document, box = doc.getElementById('pfOffices'), el = doc.getElementById('firmMap');
     try {
-      var me = JSON.parse(win.sessionStorage.getItem('lawdb.near') || 'null'), near = nearestOffice(D.pins, me), nr = near && row(near.i);
-      if (nr) { var tag = doc.createElement('span'); tag.className = 'of-near'; tag.textContent = 'Nearest to you'; nr.querySelector('.office-name').after(tag); }
+      var me = JSON.parse(win.sessionStorage.getItem('lawdb.near') || 'null'), near = nearestOffice(D.pins, me), nr = near && box && box.querySelector('li[data-office="' + near.i + '"] .office-name');
+      if (nr) { var tag = doc.createElement('span'); tag.className = 'of-near'; tag.textContent = 'Nearest to you'; nr.after(tag); }
     } catch (e) { /* no shared position */ }
-
-    // two cities close together on the screen: only the first keeps its name (the other shows its own when it is picked or the map is closer)
-    function labels() {
-      var kept = [];
-      D.pins.forEach(function (p) {
-        var m = marks[p.i]; if (!m) return;
-        var q = map.project([p.lng, p.lat]), w = p.n.length * 7 + 20;
-        var hit = kept.some(function (k) { return Math.abs(k.x - q.x) < (k.w + w) / 2 && Math.abs(k.y - q.y) < 27; });
-        m.classList.toggle('no-label', hit);
-        if (!hit) kept.push({ x: q.x, y: q.y, w: w });
-      });
-    }
-    function show() {
-      D.pins.forEach(function (p) { var r = row(p.i), sel = p.i === on; if (marks[p.i]) marks[p.i].classList.toggle('is-sel', sel); if (r) { r.classList.toggle('is-on', sel); var b = r.querySelector('button.of-pick'); if (b) b.setAttribute('aria-pressed', sel ? 'true' : 'false'); } });
-      if (all) all.hidden = on < 0;
-    }
-    function fit(quick) {
-      if (!map) return;
-      if (D.pins.length > 1) map.fitBounds(bounds, { padding: { top: 40, left: 56, right: 56, bottom: 52 }, maxZoom: 13, duration: quick ? 0 : 700 });
-      else map.jumpTo({ center: [D.pins[0].lng, D.pins[0].lat], zoom: 12 });
-    }
-    function pick(i) {
-      var p = pinOf(i); if (!p) return;
-      if (i === on) { on = -1; show(); fit(); return; }
-      on = i; show();
-      if (map) map.flyTo({ center: [p.lng, p.lat], zoom: p.a ? 11 : 14.5, duration: 1100 });
-      // a row far down a long list: bring the map back into view
-      var r = el.getBoundingClientRect();
-      if (r.bottom < 140) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    box.addEventListener('click', function (e) {
-      if (!e.target || !e.target.closest) return;
-      if (e.target.closest('#ofAll')) { on = -1; show(); fit(); return; }
-      var b = e.target.closest('button.of-pick'), li = b && b.closest('li[data-office]');
-      if (li) pick(Number(li.getAttribute('data-office')));
-    });
 
     win.addEventListener('load', function () {
       if (!win.maplibregl) return;
       var styled = win.LawdbMapStyle ? win.LawdbMapStyle.load('bright') : Promise.resolve('https://tiles.openfreemap.org/styles/bright');
       styled.then(function (style) {
-        bounds = new win.maplibregl.LngLatBounds();
+        var one = D.pins.length === 1, bounds = new win.maplibregl.LngLatBounds();
         D.pins.forEach(function (p) { bounds.extend([p.lng, p.lat]); });
-        map = new win.maplibregl.Map({ container: el, style: style, center: bounds.getCenter(), zoom: 3, interactive: false, attributionControl: false, dragRotate: false });
+        var map = new win.maplibregl.Map({ container: el, style: style, center: bounds.getCenter(), zoom: one ? (D.pins[0].a ? 11 : 14.5) : 3, interactive: false, attributionControl: false, dragRotate: false });
         map.addControl(new win.maplibregl.AttributionControl({ compact: true }), 'top-left');
         var fold = function () { var c = el.querySelector('.maplibregl-ctrl-attrib'); if (c) { c.removeAttribute('open'); c.classList.remove('maplibregl-compact-show'); } };
         map.once('load', fold); map.once('idle', fold);
+        if (!one) map.fitBounds(bounds, { padding: { top: 40, left: 56, right: 56, bottom: 52 }, maxZoom: 13, duration: 0 });
+        var kept = [];
         D.pins.forEach(function (p) {
-          var a = doc.createElement('button'), b = doc.createElement('b');
-          a.type = 'button'; a.className = 'pf-pin of-pin' + (p.f ? ' is-feat' : ' is-dot');
-          a.setAttribute('aria-label', 'Show the ' + p.n + ' office on the map');
+          var a = doc.createElement(p.h ? 'a' : 'span'), b = doc.createElement('b');
+          a.className = 'pf-pin of-pin' + (p.f ? ' is-feat' : ' is-dot') + (one ? ' is-sel' : '');
+          if (p.h) { a.setAttribute('href', p.h); a.setAttribute('aria-label', 'The ' + p.n + ' office'); }
           a.appendChild(pinSvg(doc, !!p.f));
           b.textContent = p.n; a.appendChild(b);
-          a.addEventListener('click', function () { pick(p.i); });
-          marks[p.i] = a;
+          // two cities close together on the screen: only the first keeps its name (the row below has it)
+          var q = map.project([p.lng, p.lat]), w = p.n.length * 7 + 20;
+          if (kept.some(function (k) { return Math.abs(k.x - q.x) < (k.w + w) / 2 && Math.abs(k.y - q.y) < 27; })) a.classList.add('no-label'); else kept.push({ x: q.x, y: q.y, w: w });
           new win.maplibregl.Marker({ element: a, anchor: p.f ? 'bottom' : 'center' }).setLngLat([p.lng, p.lat]).addTo(map);
         });
-        fit(true); labels(); show();
-        map.on('moveend', labels);
-        if (on >= 0) { var i = on; on = -1; pick(i); }
       });
     });
   }

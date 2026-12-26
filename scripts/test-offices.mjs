@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
-import { officeList, officesTitle, placeOfAddress, keepPositions, placeOffices, spotKey } from '../src/lib/offices.js';
+import { officeList, officeAt, officeName, officesTitle, placeOfAddress, keepPositions, placeOffices, spotKey } from '../src/lib/offices.js';
 import { officeFrom } from '../src/lib/firm-merge.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -28,6 +28,12 @@ eq(officeList({ ...firm, offices: [O[2]] }), [], 'the same address twice is one 
 eq(officeList({ ...firm, lat: null, offices: [{ ...O[0], lat: 0, lng: 0 }] }).map((o) => 'lat' in o), [false, false], 'a position outside Canada is not used');
 const sib = officeList(firm, [{ slug: 'foo-calgary', handle: 'foocalgary', name: 'Foo Law Calgary', city: 'Calgary', province: 'AB', address: '9 St, Calgary, AB', lat: 51, lng: -114 }, { slug: 'foo-law', city: 'x' }]);
 ok(sib.length === 2 && sib[1].slug === 'foo-calgary' && sib[1].lat === 51, "the firm's other pages are in the same list");
+eq(list.map((o) => o.href), ['/foo-law/offices/halifax', '/foo-law/offices/moncton', '/foo-law/offices/toronto'], 'every office has the address of its page');
+ok(sib[1].href === '/foocalgary' && !sib[1].key, "an office that is a listing itself leads to that listing's page");
+const twin = officeList({ ...firm, offices: [{ name: 'Calgary', address: '1 A St, Calgary, AB' }, { name: 'Calgary', address: '2 B St, Calgary, AB' }] });
+eq(twin.map((o) => o.key), ['halifax', 'calgary', 'calgary-2'], 'two offices in one city have two addresses');
+ok(officeAt({ ...firm, offices: O }, [], 'moncton').phone === '+15065550101' && officeAt({ ...firm, offices: O }, [], 'nowhere') === null && officeAt(firm, [], 'halifax') === null, 'an office is found by its address; one the firm does not have is not');
+ok(officeName({ city: 'Calgary' }) === 'Calgary office' && officeName({ city: 'Downtown Branch' }) === 'Downtown Branch', 'the name of an office reads naturally');
 ok(officesTitle(list) === '3 offices in 3 provinces' && officesTitle([{ province: 'ON' }, { province: 'ON' }]) === '2 offices in Ontario' && officesTitle([{ province: 'ON' }, {}]) === '2 offices', 'the heading counts offices and provinces, and says neither more nor less than is known');
 
 const page = renderFirmPage({ firm: { ...firm, offices: O }, locations: [{ slug: 'foo-calgary', handle: 'foocalgary', name: 'Foo', city: 'Calgary', province: 'AB', address: '9 Main St, Calgary, AB T2P 1A1', phone: '4035550100', lat: 51, lng: -114 }] });
@@ -35,12 +41,28 @@ const card = page.slice(page.indexOf('<section class="pf-loc offices"'), page.in
 ok((page.match(/class="pf-loc/g) || []).length === 1 && !page.includes('class="pf-addr"') && !page.includes('class="pmc"'), 'one card takes the place of the location card: no second map and no second address');
 ok(!page.includes('Other locations') && (card.match(/<li data-office=/g) || []).length === 4, 'offices and office pages are in that one card');
 const data = JSON.parse((card.match(/id="pfMapData">([\s\S]*?)<\/script>/) || [])[1]);
-eq([data.offices, data.pins.map((p) => [p.i, p.n])], [1, [[0, 'Halifax'], [1, 'Moncton'], [3, 'Calgary']]], 'a pin for every office with a position, tied to its row');
-ok((card.match(/<button type="button" class="of-pick">/g) || []).length === 3 && (card.match(/<div class="of-pick">/g) || []).length === 1, 'only an office with a pin is a button');
-ok((card.match(/class="office-site"/g) || []).length === 1 && card.includes('https://toronto.example/x'), "an office's website is shown only when it is not the firm's own");
-ok(card.includes('aria-label="Call the Moncton office, (506) 555-0101"') && card.includes('aria-label="Directions to the Moncton office"'), 'the icon buttons say what they do');
-ok(card.includes('See this office') && card.includes('href="/foocalgary"'), "an office with its own page on LawDB links to it");
+eq([data.offices, data.pins.map((p) => [p.i, p.n, p.h])], [1, [[0, 'Halifax', '/foo-law/offices/halifax'], [1, 'Moncton', '/foo-law/offices/moncton'], [3, 'Calgary', '/foocalgary']]], 'a pin for every office with a position, tied to its row and leading to its page');
+eq([...card.matchAll(/<a class="of-row" href="([^"]+)">/g)].map((m) => m[1]), ['/foo-law/offices/halifax', '/foo-law/offices/moncton', '/foo-law/offices/toronto', '/foocalgary'], 'every row is a link to that office (the owner: "make them all clickable")');
+ok(!card.includes('tel:') && !card.includes('maps/dir') && !card.includes('<button') && !card.includes('toronto.example'), 'no call or directions buttons in the list');
 ok(card.includes('3 King St, Toronto, ON <span>M5L 1B9</span></span>'), 'the address drops "Canada" and keeps the postal code in one piece');
+
+// one office's page
+const at = (o, x = {}) => renderFirmPage({ firm: { ...firm, about: 'A long description of the firm.', rating: 4.9, count: 80, offices: [...O.slice(0, 2), { name: 'Chandigarh', address: '516, Sector 11-B, Chandigarh 160011', phone: '09875950786' }], ...x }, hours: { monday: { open: '09:00', close: '17:00' } }, view: { tab: 'office', office: o } });
+const mon = at('moncton'), tor = at('toronto'), chd = at('chandigarh');
+ok(/<title>Foo Law \u2013 Moncton office \| LawDB<\/title>/.test(mon) && mon.includes('<link rel="canonical" href="https://lawdb.ca/foo-law/offices/moncton">') && (mon.match(/<h1/g) || []).length === 1 && mon.includes('<h1>Moncton office</h1>'), "an office's page has its own title, address and one heading");
+ok(mon.includes('href="tel:+15065550101"') && !mon.includes('tel:9025550100') && mon.includes('Moncton, New Brunswick, Canada') && mon.includes('destination=2+Main+St'), "it shows the office's own phone, place and directions");
+ok(tor.includes('href="tel:9025550100"') && tor.includes('toronto.example'), "an office with no phone of its own shows the firm's");
+ok(!mon.includes('A long description') && !mon.includes('Google reviews') && !mon.includes('hours-card') && !/4\.9/.test(mon.slice(mon.indexOf('<body'))), "what is known only for the firm (description, rating, hours) is not shown as the office's");
+const mc = mon.slice(mon.indexOf('id="pfOffices"')); const mr = [...mc.matchAll(/class="of-row" href="([^"]+)"/g)].map((m) => m[1]);
+eq(mr, ['/foo-law/offices/halifax', '/foo-law/offices/toronto', '/foo-law/offices/chandigarh'], 'it links the other offices, not itself');
+ok(mon.includes('class="of-row of-full" href="/foo-law"') && mon.includes('href="/foo-law#contact"'), 'and the full profile and its contact form');
+eq(JSON.parse(mon.match(/id="pfMapData">([\s\S]*?)<\/script>/)[1]).pins, [{ i: 0, n: 'Moncton', h: '', lat: 46.08, lng: -64.78 }], 'its map is that one office');
+const mld = JSON.parse(mon.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1]);
+ok(mld.address.addressLocality === 'Moncton' && mld.telephone === '+15065550101' && mld.parentOrganization.url === 'https://lawdb.ca/foo-law' && mld.url.endsWith('/offices/moncton'), 'search engines are told the same thing');
+ok(!chd.includes('Chandigarh, ,') && !/undefined|, , Canada/.test(chd.slice(chd.indexOf('<body'))) && !chd.includes('>Canada</a>') && !chd.includes('id="pfMap"'), 'an office outside Canada has no province, no "Canada" and no map');
+ok(at('nowhere') === null && renderFirmPage({ firm, view: { tab: 'office', office: 'halifax' } }) === null, 'an office the firm does not have has no page');
+const route = read('src/routes/firm-page.js'), worker = read('src/worker.js');
+ok(/offices\\\/\[a-z0-9\]/.test(route) && /view\?\.tab === 'office' \|\|/.test(route) && /offices\\\/\[\^\/\]\+\$/.test(worker), 'the address is routed, and the short page is kept out of search engines');
 const eight = Array.from({ length: 8 }, (_, i) => ({ name: 'Town ' + i, address: `${i + 5} Main St, Town ${i}, ON` }));
 const long = renderFirmPage({ firm: { ...firm, offices: eight } });
 ok(long.includes('<summary>Show 5 more offices</summary>') && (long.match(/<li data-office=/g) || []).length === 9, 'a long list shows four, and the rest are in the page behind one tap');
@@ -75,8 +97,8 @@ put('fasken', [{ name: 'Calgary', address: 'moved somewhere else' }]);
 put('dentons-canada-llp', []);
 const sql = read('migrations/0071_office_positions.sql');
 db.exec(sql); db.exec(sql);
-const at = (s) => JSON.parse(db.prepare('SELECT data FROM firms WHERE slug = ?').get(s).data).offices;
-ok(at('torys-llp')[0].lat === 51.0452732 && at('torys-llp')[0].name === 'Calgary' && !('lat' in at('fasken')[0]) && at('dentons-canada-llp').length === 0, 'the migration fills in a position, leaves a changed address alone and adds no office');
+const rowsOf = (s) => JSON.parse(db.prepare('SELECT data FROM firms WHERE slug = ?').get(s).data).offices;
+ok(rowsOf('torys-llp')[0].lat === 51.0452732 && rowsOf('torys-llp')[0].name === 'Calgary' && !('lat' in rowsOf('fasken')[0]) && rowsOf('dentons-canada-llp').length === 0, 'the migration fills in a position, leaves a changed address alone and adds no office');
 ok((sql.match(/^UPDATE /gm) || []).length === 36 && (sql.match(/IS NULL;$/gm) || []).length === 36, 'every line is guarded');
 
 console.log(`${n - bad}/${n} office checks passed`);

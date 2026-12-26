@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { coreName, groupFirms, officesForSearch } from '../src/lib/firm-groups.js';
 import { buildSearchIndex } from '../src/lib/search-index.js';
-import { slimRow } from '../src/routes/dynamic.js';
+import { searchIndexJson, slimRow } from '../src/routes/dynamic.js';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
@@ -98,6 +98,17 @@ store['lawdb.recent'] = JSON.stringify([{ t: '<img src=x>' }]);
 ok(/Recent/.test(await show('')) && /&lt;img src=x&gt;/.test(out.innerHTML) && !/<img src=x>/.test(out.innerHTML), 'and are written out as text');
 const map = read('lawdb-map.js'), pages = ['index.html', 'find-lawyers.html'].map(read);
 ok(/window\.LawdbSearch\(firms\)/.test(map) && map.includes(`suggest.js?v=${pages[0].match(/suggest\.js\?v=(\d+)/)[1]}`) && pages.every((h) => h.includes(`suggest.js?v=${pages[0].match(/suggest\.js\?v=(\d+)/)[1]}`)), 'the map\'s box uses the same brain, in the same version');
+// the live site keeps a copy of the answer (the end-to-end test runs with that off): called the way src/worker.js calls an /api route
+{
+  const kept = new Map(), later = [], was = globalThis.caches;
+  globalThis.caches = { default: { match: async (k) => { const r = kept.get(k.url); return r && r.clone(); }, put: async (k, r) => { kept.set(k.url, r); } } };
+  let reads = 0;
+  const env = { PUBLIC_CACHE_TTL: '60', ASSETS: { fetch: async () => new Response('', { status: 404 }) }, DB: { prepare: (q) => ({ all: async () => { reads++; return { results: /blog_posts/.test(q) ? [{ data: '{"slug":"a","title":"A guide"}' }] : RECORDS.map((r) => ({ slug: r.slug, handle: null, featured: 0, data: JSON.stringify(r) })) }; }, bind() { return this; } }) } };
+  const call = () => searchIndexJson({ request: new Request('https://lawdb.test/api/search-index'), env, exec: (p) => later.push(p) });
+  const first = await call(), body = await first.json(), n = reads; await Promise.all(later); const second = await call();
+  ok(first.status === 200 && body.people.length === 2 && second.status === 200 && reads === n && later.length === 1, 'the index is served and a copy of it is kept, as on the live site');
+  globalThis.caches = was;
+}
 ok(/route\('GET', '\/api\/search-index', dyn\.searchIndexJson\)/.test(read('src/worker.js')), 'the index has its address');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall search checks passed');

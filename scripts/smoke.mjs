@@ -91,6 +91,10 @@ const firms = await call('GET', '/api/firms?limit=3');
 ok(firms.status === 200 && firms.data.length === 3, 'public firms list');
 ok((await call('GET', '/api/firms/does-not-exist')).status === 404, 'unknown firm is 404');
 ok((await call('POST', '/api/health')).status === 405, 'wrong method is 405');
+{ // the Book a call page's own calendar: without a Calendly key it says so, and the page shows Calendly's
+  const t = await call('GET', '/api/book-call/times'), b = await call('POST', '/api/book-call', { start: new Date(Date.now() + 864e5).toISOString(), name: 'Smoke Test', email: 'smoke@example.com' });
+  ok(t.status === 200 && t.data.ready === false && b.status === 503 && b.data.code === 'off', 'the booking calendar steps aside when there is no Calendly key');
+}
 
 // --- public pages and data files are served from the database, identical to the static files
 // The firm list sent to browsers leaves out a few fields nobody reads (see DROPPED_FIELDS in src/routes/dynamic.js); everything else is identical.

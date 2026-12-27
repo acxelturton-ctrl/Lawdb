@@ -135,7 +135,7 @@ export async function prune(env) {
   const [a, b, c, d] = await env.DB.batch([
     env.DB.prepare(`DELETE FROM stats_daily WHERE day < date('now', '-${RETENTION_DAYS.counts} days')`),
     env.DB.prepare(`DELETE FROM stats_daily WHERE kind IN ('town', 'noparse') AND day < date('now', '-${RETENTION_DAYS.searchText} days')`),
-    env.DB.prepare(`DELETE FROM stats_daily WHERE kind = 'ai-visitor' AND day < date('now', '-${RETENTION_DAYS.aiThrottle} days')`), // LawDB AI's per-visitor hourly throttle (a scrambled code, no address): two days
+    env.DB.prepare(`DELETE FROM stats_daily WHERE kind IN ('ai-visitor', 'book-visitor') AND day < date('now', '-${RETENTION_DAYS.aiThrottle} days')`), // the per-visitor limits of LawDB AI and of booking a call (a scrambled code, no address): two days
     env.DB.prepare(`DELETE FROM firm_stats_daily WHERE day < date('now', '-${RETENTION_DAYS.counts} days')`), // each firm's own counters, same 400 days
   ]);
   return (a.meta?.changes ?? 0) + (b.meta?.changes ?? 0) + (c.meta?.changes ?? 0) + (d.meta?.changes ?? 0);

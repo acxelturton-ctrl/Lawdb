@@ -110,7 +110,24 @@
   .bk-who span{ display:block; color:#5f5f5f; font-size:15px; line-height:1.45; }
   .bk-logo{ display:flex; align-items:center; justify-content:center; gap:8px; margin:22px -20px 0; padding:18px 20px; border-top:1px solid #ece6d3; font-size:18px; font-weight:800; letter-spacing:-0.01em; }
   .bk-logo img{ height:26px; width:auto; } .bk-logo span{ color:#c9a050; margin-left:-8px; }
-  .bk-cal{ margin:0 -20px; } .bk-cal .calendly-inline-widget{ min-width:280px; height:680px; }
+  .bk-cal{ margin:0 -20px; } #calendlyWidget{ min-width:280px; height:680px; } .bk [hidden]{ display:none !important; }
+  .bk-book{ margin-top:20px; scroll-margin-top:calc(72px + var(--bar) + 14px); } .bk .bk-wait{ text-align:center; color:#5f5f5f; padding:40px 0; }
+  .bk .bk-note{ border:1px solid #c9a050; border-radius:10px; padding:12px 14px; font-size:15px; margin-bottom:16px; }
+  .bk h3{ margin:0; font-family:'Inter',sans-serif; font-size:17px; font-weight:700; }
+  .bk-month{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .bk-month button{ width:44px; height:44px; border:1px solid #ece6d3; border-radius:50%; background:#ffffff; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+  .bk-month button:disabled{ opacity:0.35; cursor:default; } .bk-month svg{ width:20px; height:20px; stroke:#2a2a2a; stroke-width:2; }
+  .bk-week, .bk-days{ display:grid; grid-template-columns:repeat(7,1fr); justify-items:center; } .bk-week{ font-size:12px; font-weight:600; color:#5f5f5f; padding:6px 0; }
+  .bk-days{ row-gap:4px; } .bk-day{ width:44px; height:44px; max-width:100%; display:flex; align-items:center; justify-content:center; font:500 15px 'Inter',sans-serif; color:#8c8c8c; }
+  button.bk-day{ border:1.5px solid #c9a050; border-radius:50%; background:#ffffff; color:#2a2a2a; font-weight:700; cursor:pointer; padding:0; } button.bk-day[aria-pressed="true"]{ background:#c9a050; }
+  .bk-zone{ display:block; margin-top:14px; font-size:14px; color:#5f5f5f; } .bk-zone select{ font:600 14px 'Inter',sans-serif; color:#2a2a2a; background:#ffffff; border:0; border-bottom:2px solid #c9a050; padding:6px 2px; max-width:100%; }
+  .bk-slots{ margin-top:22px; padding-top:20px; border-top:1px solid #ece6d3; } .bk .bk-part{ font-size:13px; font-weight:600; color:#5f5f5f; margin:14px 0 8px; }
+  .bk-times{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .bk-time{ min-height:46px; border:1.5px solid #e6d4a4; border-radius:10px; background:#ffffff; color:#2a2a2a; font:600 14.5px 'Inter',sans-serif; cursor:pointer; padding:0 4px; }
+  .bk-form{ display:grid; gap:16px; } .bk .bk-chosen{ display:flex; align-items:center; justify-content:space-between; gap:14px; border:1.5px solid #c9a050; border-radius:10px; padding:12px 14px; line-height:1.4; }
+  .bk-chosen button{ flex:none; background:none; border:0; border-bottom:2px solid #c9a050; padding:6px 0; font:600 15px 'Inter',sans-serif; color:#2a2a2a; cursor:pointer; }
+  .bk-form label{ display:block; font-size:15px; font-weight:600; } .bk-form label input{ display:block; width:100%; margin-top:6px; min-height:48px; border:1px solid #bdbdbd; border-radius:10px; padding:0 14px; font:400 16px 'Inter',sans-serif; color:#2a2a2a; background:#ffffff; }
+  .bk-trap{ position:absolute; left:-9999px; } .bk .bk-form .bk-go{ width:100%; margin-top:4px; border:0; justify-content:center; font-family:'Inter',sans-serif; cursor:pointer; } .bk .bk-go:disabled{ opacity:0.6; cursor:default; }
+  .bk-book button:focus-visible, .bk-book select:focus-visible{ outline:3px solid #2a2a2a; outline-offset:2px; } .bk-form label input:focus, .bk-form label input:focus-visible{ outline:2px solid #c9a050; outline-offset:0; border-color:#c9a050; box-shadow:none; } #bkChosen:focus{ outline:none; }
   .bk .bk-small{ font-size:13.5px; color:#5f5f5f; margin-top:12px; }
   .bk-faq{ margin-top:40px; } .bk-faq h2{ margin-bottom:6px; }
   .faq-item{ border-bottom:1px solid #ece6d3; padding:16px 0; }
@@ -122,6 +139,7 @@
   @media (min-width:640px){
     .bk{ padding-top:52px; } .bk h1{ font-size:44px; } .bk h2{ font-size:22px; } .bk-pills{ flex-direction:row; justify-content:center; flex-wrap:wrap; }
     .bk .bk-step{ font-size:13.5px; } .bk-card{ padding:28px 30px; } .bk-logo{ margin:26px -30px 0; } .bk-cal{ margin:0 -30px; }
+    .bk-pick{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:28px; } .bk-slots{ margin-top:0; padding:4px 0 0 28px; border-top:0; border-left:1px solid #ece6d3; max-height:430px; overflow-y:auto; } .bk-times{ grid-template-columns:repeat(2,1fr); padding-right:6px; } .bk .bk-form .bk-go{ width:fit-content; }
   }
   @media (min-width:900px){ .bk-bar{ top:92px; } .bk-card{ scroll-margin-top:calc(92px + var(--bar) + 14px); } }
   @media (prefers-reduced-motion:reduce){ .bk-line i, .bk-dot{ transition:none; } }
@@ -248,13 +266,36 @@
       <li>Already on LawDB? We’d love to see our <a href="/badge">LawDB badge</a> on your website. That part is optional.</li>
     </ul>
     <div class="bk-logo"><img src="/images/logo-icon.png" alt="">Law<span>DB</span></div>
-    <div class="bk-cal"><div class="calendly-inline-widget" id="calendlyWidget" data-url="https://calendly.com/lawdb-info/30min?hide_event_type_details=1&amp;background_color=ffffff&amp;text_color=2a2a2a&amp;primary_color=c9a050"></div></div>
-    <p class="bk-small">Calendar not showing? <a href="https://calendly.com/lawdb-info/30min" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
+    <div class="bk-book" id="bkCal">
+      <p class="bk-wait" id="bkWait">Loading open times…</p>
+      <p class="bk-note" id="bkNote" role="status" hidden></p>
+      <div class="bk-pick" id="bkPick" hidden>
+        <div>
+          <div class="bk-month"><button type="button" id="bkPrev" aria-label="Earlier month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="bkMonth" aria-live="polite"></h3><button type="button" id="bkNext" aria-label="Later month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <div class="bk-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+          <div class="bk-days" id="bkDays"></div>
+          <label class="bk-zone">Times shown in <select id="bkZone"></select></label>
+        </div>
+        <div class="bk-slots" id="bkSlots"></div>
+      </div>
+      <form class="bk-form" id="bkForm" hidden>
+        <p class="bk-chosen"><b id="bkChosen" tabindex="-1"></b><button type="button" id="bkBack">Change</button></p>
+        <label>Your name<input name="name" type="text" autocomplete="name" maxlength="100" required></label>
+        <label>Your email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label id="bkAbout">Your firm’s website or name<input name="about" type="text" maxlength="300" placeholder="So we can look you up before the call"></label>
+        <input class="bk-trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="bk-go" id="bkSend" type="submit">Book my call</button>
+      </form>
+    </div>
+    <div class="bk-cal"><div id="calendlyWidget" hidden data-url="https://calendly.com/lawdb-info/30min?hide_event_type_details=1&amp;background_color=ffffff&amp;text_color=2a2a2a&amp;primary_color=c9a050"></div></div>
+    <p class="bk-small" id="bkAlt" hidden>Calendar not showing? <a href="https://calendly.com/lawdb-info/30min" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
+    <noscript><p class="bk-small"><a href="https://calendly.com/lawdb-info/30min">Pick a time for your call</a></p></noscript>
     <p class="bk-small">By booking, you agree that LawDB may contact you about your call. See our <a href="/terms">Terms</a> and <a href="/privacy-policy">Privacy Policy</a>.</p>
   </section>
 
   <section class="bk-card" id="booked" tabindex="-1" hidden>
     <div class="bk-top"><span class="bk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span><h2>You’re booked!</h2></div>
+    <p id="bkWhen" hidden></p>
     <p>Check your email for the invite. Your Google Meet link is in it, and so is a link to change the time.</p>
     <p>To get the most from the call, have these ready: your website address, the cities you serve, and the kind of cases you want more of.</p>
     <a class="bk-go" href="/grow-your-practice/seo-for-lawyers-beginners-guide">Read our SEO guide for lawyers</a>
@@ -311,7 +352,6 @@
   </div>
 </footer>
 
-<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 <script>
 (function(){
   var toggle = document.getElementById('menuToggle');
@@ -338,7 +378,7 @@
   });
 })();
 
-// The progress bar: a step lights up when its card reaches the upper part of the screen, and "Booked!" only when Calendly says a time was booked.
+// The progress bar: a step lights up when its card reaches the upper part of the screen, and "Booked!" only when a time was booked (our own calendar says so, or Calendly does).
 (function(){
   var ids = ['start','benefits','setup','schedule'], cards = ids.map(function(i){ return document.getElementById(i); });
   var fill = document.getElementById('bkFill'), booked = false, waiting = false;
@@ -363,14 +403,18 @@
       var h = parseInt((e.data.payload || {}).height, 10);
       if(h) cal.style.height = Math.max(560, Math.min(1500, h)) + 'px';
     }
-    if(e.data.event === 'calendly.event_scheduled' && !booked){
-      booked = true; done.hidden = false; draw();
-      done.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); done.focus({ preventScroll: true });
-    }
+    if(e.data.event === 'calendly.event_scheduled') finish();
   });
+  function finish(){
+    if(booked) return;
+    booked = true; done.hidden = false; draw();
+    done.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); done.focus({ preventScroll: true });
+  }
+  addEventListener('lawdb:booked', finish); // our own calendar, book-call.js
 })();
 </script>
 
+<script src="book-call.js" defer></script>
 <script src="site.js" defer></script>
 </body>
 </html>

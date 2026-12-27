@@ -8,7 +8,9 @@ const page = readFileSync('book-a-call.html', 'utf8'), main = page.slice(page.in
 const steps = [...main.matchAll(/data-step="([a-z]+)"/g)].map((m) => m[1]);
 ok(steps.join() === 'start,benefits,setup,schedule,booked', 'the progress bar has its five steps, in order');
 ok(steps.every((s) => main.includes(`id="${s}"`)), 'every step has its card');
-ok(/data-url="https:\/\/calendly\.com\/lawdb-info\/30min\?hide_event_type_details=1/.test(main) && /href="https:\/\/calendly\.com\/lawdb-info\/30min" target="_blank" rel="noopener"/.test(main), 'the calendar is the owner\'s Calendly, with a plain link if it does not load');
+ok(/id="bkCal"/.test(main) && page.includes('<script src="book-call.js" defer></script>') && !/<script[^>]*calendly/.test(page), 'the calendar is our own, and nothing of Calendly\'s is loaded with the page');
+ok(/id="calendlyWidget" hidden data-url="https:\/\/calendly\.com\/lawdb-info\/30min\?hide_event_type_details=1/.test(main) && /<p class="bk-small" id="bkAlt" hidden>.*href="https:\/\/calendly\.com\/lawdb-info\/30min" target="_blank" rel="noopener"/.test(main) && /<noscript>.*calendly\.com\/lawdb-info\/30min/.test(main), 'the owner\'s Calendly waits hidden, for when ours cannot be used');
+for (const id of [...readFileSync('book-call.js', 'utf8').matchAll(/\$\('(\w+)'\)/g)].map((m) => m[1])) if (!main.includes(`id="${id}"`)) ok(false, `book-call.js needs #${id} on the page`);
 ok(/<section class="bk-card" id="booked"[^>]* hidden>/.test(main), 'the "You\'re booked" card is hidden until a time is booked');
 ok(main.includes('href="/request-a-lawyer"'), 'someone looking for a lawyer is sent to the right page');
 ok(!/lwa--dark|--dark\)/.test(main) && !/gradient\(/.test(page.slice(page.indexOf('.bk{'), page.indexOf('.site-footer{'))) && /body\.pg-book\{ background:#ffffff; \}/.test(page), 'the page is plain white and gold: no dark panel, no gradients');
@@ -36,5 +38,5 @@ ok(lit() === 4 && done.hidden, 'a message from any other site does nothing');
 on.message({ origin: 'https://calendly.com', data: { event: 'calendly.page_height', payload: { height: '980px' } } });
 ok(cal.style.height === '980px', 'the calendar grows to fit, so it does not scroll inside the page');
 on.message({ origin: 'https://calendly.com', data: { event: 'calendly.event_scheduled', payload: {} } });
-ok(lit() === 5 && fill.p === 1 && !done.hidden && done.seen, 'once Calendly says a time is booked, the last step lights up and the "You\'re booked" card shows');
+ok(lit() === 5 && fill.p === 1 && !done.hidden && done.seen && typeof on['lawdb:booked'] === 'function' && /new CustomEvent\('lawdb:booked'\)/.test(readFileSync('book-call.js', 'utf8')), 'once our calendar or Calendly says a time is booked, the last step lights up and the "You\'re booked" card shows');
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); } console.log('\nbook a call checks passed');

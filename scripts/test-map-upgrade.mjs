@@ -11,8 +11,9 @@ const at = (s) => js.indexOf(s);
 
 // ---- pins and names
 const labels = at("labelLayer('firm-label', 'firms'"), pin = at("map.addLayer({ id: 'firm-pin', type: 'symbol'");
-ok(labels > 0 && pin > 0 && labels < pin && at("labelLayer('firm-feat-label'") < pin, 'the name layers are added BELOW the pin layers (the map places the top layer first, so pins go first and a name that would land on a pin is left off)');
-ok(/id: 'firm-feat-pin'/.test(js) && at("labelLayer('firm-feat-label'") < at("id: 'firm-feat-pin'"), 'Featured names are under the Featured pins too');
+ok(labels > 0 && pin > 0 && labels < pin, 'the Basic firms\' name layers are added BELOW the pin layers (the map places the top layer first, so pins go first and a name that would land on a pin is left off)');
+ok(/id: 'firm-feat-pin'/.test(js) && ['firm-pin', 'firm-top-pin', 'lawyer-pin', 'firm-feat-pin'].every((id) => at("labelLayer('firm-feat-label'") > at(`map.addLayer({ id: '${id}'`)), 'a Featured firm\'s name is drawn over every circle and pin (the owner: "the words should be on top of the bubbles")');
+ok(/'text-ignore-placement': !!o\.sel,/.test(js), 'and other names make room for it');
 ok(!/firm-feat-glow/.test(js), 'no glow around Featured pins (it made the map busy)');
 ok(/var size = \['interpolate', \['linear'\], \['zoom'\], 8, 0\.4, 13, 0\.58\]/.test(js) && /'gm-pin-gold', 'icon-size': \['interpolate', \['linear'\], \['zoom'\], 8, 0\.58, 13, 0\.76\]|'icon-size': \['interpolate', \['linear'\], \['zoom'\], 8, 0\.58, 13, 0\.76\]/.test(js), 'the pins are small (about 14 to 20 pixels wide), the Featured pin a little larger');
 ok(/labelLayer\('firm-label', 'firms', false, notCluster, \{ two: false, min: 11, max: 15 \}\)/.test(js) && /labelLayer\('firm-label-2', 'firms', false, notCluster, \{ two: true, min: 15 \}\)/.test(js), 'zoomed out a Basic firm shows only its name (one line, so more fit); from street level its name and rating');
@@ -99,7 +100,7 @@ ok(/\.gm-i-thumb\.mono\{[^}]*background:#fff/.test(css) && !/\.gm-i-thumb\.mono\
 const pages = []; (function walk(d){ for (const n of readdirSync(d)) { if (['node_modules', '.git', '.wrangler', 'images', 'scripts', 'src', 'data', 'docs', 'migrations'].includes(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } })('.');
 const vJs = new Set(), vCss = new Set(); let withMap = 0;
 for (const p of pages) { const h = readFileSync(p, 'utf8'); const a = h.match(/lawdb-map\.js\?v=(\d+)/), b = h.match(/lawdb-map\.css\?v=(\d+)/); if (a) { withMap++; vJs.add(a[1]); } if (b) vCss.add(b[1]); }
-ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '17' && [...vCss][0] === '11', `all ${withMap} pages with the map load lawdb-map.js?v=17 and lawdb-map.css?v=11 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
+ok(withMap > 50 && vJs.size === 1 && vCss.size === 1 && [...vJs][0] === '18' && [...vCss][0] === '11', `all ${withMap} pages with the map load lawdb-map.js?v=18 and lawdb-map.css?v=11 (found ${[...vJs]} / ${[...vCss]}): bump both when the map changes`);
 
 if (bad) { console.error(`${bad} map upgrade check(s) failed`); process.exit(1); }
 console.log('map upgrade checks passed');

@@ -164,32 +164,26 @@
   }, true);
 })();
 
-// The menus and LawDB AI. The desktop header gets a "Lead Marketplace" link (right after For Law Firms) and the LawDB AI button (right after LawDB News); the hamburger menu gets "Lead Marketplace" (right after List Your Firm; no AI item there). The order of the rest is set by scripts/apply-menu-order.mjs.
+// The menus and LawDB AI. The desktop header and the hamburger menu both get a "Lead Marketplace" link right after For Law Firms. LawDB AI is not in either menu (the owner, 27 December 2026). The order of the rest is set by scripts/apply-menu-order.mjs.
 // The help bot is the round button at the bottom right of every public page; its chat (ai-search.js, ai-search.css) is loaded on every public page. A click on
-// the desktop AI button before the chat has loaded opens it as soon as it has.
+// any button on the page marked data-open-ai before the chat has loaded opens it as soon as it has.
 (function(){
   if (/^\/(admin|account)(\/|$)/.test(location.pathname)) return;
-  var SPARK = 'M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z';
   var onMarket = /^\/marketplace\/?$/.test(location.pathname);
   var nav = document.querySelector('.desktop-nav');
   if (nav) {
-    // "Lead Marketplace" goes right after "For Law Firms" and the AI button right after "LawDB News", before Sign in and the Request a Consultation button (or, on a page without those links, before the divider or at the end).
+    // "Lead Marketplace" goes right after "For Law Firms", before Sign in and the Book a Call button (or, on a page without those links, before the divider or at the end).
     var sep = nav.querySelector('.nav-sep');
     var put = function(anchor, el){ if (anchor) anchor.insertAdjacentElement('afterend', el); else if (sep) nav.insertBefore(el, sep); else nav.appendChild(el); };
     if (!nav.querySelector('a[href="/marketplace"]')) {
       var m = document.createElement('a'); m.href = '/marketplace'; m.textContent = 'Lead Marketplace'; if (onMarket) m.setAttribute('aria-current', 'page');
       put(nav.querySelector('a[href="/for-firms"]'), m);
     }
-    if (!nav.querySelector('[data-open-ai]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-ai'; b.setAttribute('data-open-ai', '');
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SPARK + '"/></svg><span>LawDB AI</span>';
-      put(nav.querySelector('a[href="/news"]') || nav.querySelector('a[href="/for-firms"]'), b);
-    }
   }
   var drawer = document.getElementById('menuDrawer');
   if (drawer && !drawer.querySelector('a[href="/marketplace"]')) {
     var a = document.createElement('a'); a.href = '/marketplace'; a.textContent = 'Lead Marketplace'; if (onMarket) a.setAttribute('aria-current', 'page');
-    var listFirm = drawer.querySelector('a[href="/list-your-firm"]') || drawer.querySelector('a[href="/news"]');
+    var listFirm = drawer.querySelector('a[href="/for-firms"]') || drawer.querySelector('a[href="/list-your-firm"]');
     if (listFirm) listFirm.insertAdjacentElement('afterend', a); else { var first = drawer.querySelector('a'); if (first) first.insertAdjacentElement('afterend', a); }
   }
   document.addEventListener('click', function(e){

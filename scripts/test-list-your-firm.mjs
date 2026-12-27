@@ -98,7 +98,7 @@ const drawerLinks = [];
     if (e.isDirectory()) walk(p); else if (p.endsWith('.html') || p === 'scripts/case-page.shell.html') { const t = read(p); const i = t.indexOf('id="menuDrawer"'); if (i > 0) drawerLinks.push([p, t.slice(i, t.indexOf('</nav>', i))]); }
   }
 })('.');
-ok(drawerLinks.length > 700 && drawerLinks.every(([, d]) => d.includes('<a href="/list-your-firm">List Your Firm</a>') && !d.includes('Grow Leads to Your Law Firm</a>') && !d.includes('<a href="/for-firms">')), `the hamburger menu on all ${drawerLinks.length} pages has "List Your Firm" (to the List Your Firm page) where it used to say "Grow Leads to Your Law Firm"`);
+ok(drawerLinks.length > 700 && drawerLinks.every(([, d]) => d.includes('<a href="/list-your-firm">List Your Firm</a>') && !d.includes('Grow Leads to Your Law Firm</a>') && d.includes('<a href="/list-your-firm">List Your Firm</a>\n') && /List Your Firm<\/a>\s*<a href="\/for-firms">For Law Firms<\/a>/.test(d)), `the hamburger menu on all ${drawerLinks.length} pages has "List Your Firm" and then "For Law Firms", and no "Grow Leads to Your Law Firm"`);
 ok(/@media \(max-width:680px\)\{\s*\.hx \.promo-links\{ flex-direction:column; align-items:stretch;/.test(ff), 'on a phone the four buttons and links on For Law Firms stack in one column');
 
 // ---- the totals typed into pages stay current

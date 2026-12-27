@@ -36,6 +36,7 @@ import * as stats from './routes/stats.js';
 import * as projects from './routes/projects.js';
 import * as outreach from './routes/outreach.js';
 import * as ai from './routes/ai.js';
+import * as bookCall from './routes/book-call.js';
 import * as market from './routes/marketplace.js';
 import * as checkout from './routes/checkout.js';
 import { expireLeads } from './lib/marketplace.js';
@@ -85,6 +86,8 @@ const ROUTES = [
   route('GET', '/api/firm-news', place.firmNewsApi),
   route('GET', '/api/search-index', dyn.searchIndexJson),
   route('POST', '/api/leads', pub.createLead),
+  route('GET', '/api/book-call/times', bookCall.times),
+  route('POST', '/api/book-call', bookCall.make),
   route('GET', '/api/marketplace/status', market.status),
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),
   route('GET', '/api/marketplace/intake/:token', market.intakeGet),

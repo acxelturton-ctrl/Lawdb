@@ -1,6 +1,7 @@
 // The "try Featured free for 7 days" email (scripts/email/free-week-invite.mjs): both versions say the real offer, carry Brevo's unsubscribe link, use only the site's colours,
 // and every merge tag is filled in the preview.
 //   node --no-warnings scripts/test-free-week-email.mjs
+import { readFileSync } from 'node:fs';
 import { inviteHtml, withSamples, SUBJECT, MAILING_ADDRESS_PLACEHOLDER } from './email/free-week-invite.mjs';
 import { FIRM_PRICE, TRIAL_DAYS, FIRM_LAWYER_PAGES } from '../src/lib/plans.js';
 import { PALETTE_HEX } from './palette.mjs';
@@ -23,6 +24,11 @@ for (const v of ['owners', 'lawyers']) {
 const owners = inviteHtml('owners'), lawyers = inviteHtml('lawyers');
 ok(owners.includes("{{ contact.FIRM | default: 'your firm' }}") && owners.includes('https://lawdb.ca/account/#stats/{{ contact.SLUG }}'), "owners: names the person's firm and opens its own free-week page");
 ok(!lawyers.includes('contact.FIRM') && !lawyers.includes('contact.SLUG') && lawyers.includes('https://lawdb.ca/list-your-firm'), 'lawyers: no merge tags to fill in, and the button goes to List Your Firm');
+
+// The campaigns are offers, so the privacy policy has to say that members get them and how to stop them.
+const policy = readFileSync(new URL('../privacy-policy.html', import.meta.url), 'utf8');
+ok(/<strong>Offers from LawDB:<\/strong> if you have a LawDB account, we may email you/.test(policy) && /Every offer has an unsubscribe link/.test(policy) && /If you unsubscribe, we stop sending you offers/.test(policy), 'the privacy policy says members may get offers by email, and how to stop them');
+ok(/<strong>Brevo:<\/strong>[^<]*offers from LawDB[^<]*records opens, clicks and unsubscribes/.test(policy), 'and what Brevo keeps for them');
 
 console.log(bad ? `\n${bad} check(s) failed` : '\nall checks passed');
 process.exit(bad ? 1 : 0);

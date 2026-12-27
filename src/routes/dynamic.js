@@ -130,7 +130,8 @@ async function serveData({ request, env, ctx }, build) {
 
 export const firmsJson = (c) => serveData(c, () => firmsBody(c.env));
 // What the search box needs beyond the firm list, fetched once someone types (src/lib/search-index.js)
-export const searchIndexJson = (c) => serveData(c, () => searchIndexBody(c.env));
+// (an /api route is given `exec` where a page is given `ctx`)
+export const searchIndexJson = ({ request, env, exec }) => serveData({ request, env, ctx: { waitUntil: exec } }, () => searchIndexBody(env));
 export const blogJson = (c) => serveData(c, () => blogBody(c.env));
 export const hoursJson = (c) => serveData(c, () => hoursBody(c.env));
 

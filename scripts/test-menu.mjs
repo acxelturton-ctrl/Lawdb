@@ -110,10 +110,13 @@ ok(/href="\/find-lawyers\?case=traffic&amp;city=[^"]+&amp;province=ON" title="[^
 // ---- the order of the two menus (the owner's order, December 2026): most important first, About Us and Contact Us last, "Jobs" called "Apply for Jobs"
 {
   const { DRAWER_LINKS, NAV_LINKS } = await import('./apply-menu-order.mjs');
-  ok(DRAWER_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,List Your Firm,Apply for Jobs,LawDB News,New listed firms,About Us,Contact Us', 'the hamburger menu runs Find Your Lawyer, List Your Firm, Apply for Jobs, LawDB News, New listed firms, About Us, Contact Us');
-  ok(NAV_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,For Law Firms,LawDB News', 'the desktop header runs Find Your Lawyer, For Law Firms, LawDB News');
+  ok(DRAWER_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,List Your Firm,For Law Firms,LawDB News,Apply for Jobs,New listed firms,About Us,Contact Us', 'the hamburger menu runs Find Your Lawyer, List Your Firm, For Law Firms, LawDB News, Apply for Jobs, New listed firms, About Us, Contact Us');
+  ok(NAV_LINKS.map((l) => l[1]).join() === 'Find Your Lawyer,List Your Firm,For Law Firms,LawDB News', 'the desktop header runs Find Your Lawyer, List Your Firm, For Law Firms, LawDB News');
   const site = read('site.js');
-  ok(/put\(nav\.querySelector\('a\[href="\/for-firms"\]'\), m\)/.test(site) && /put\(nav\.querySelector\('a\[href="\/news"\]'\)/.test(site) && /drawer\.querySelector\('a\[href="\/list-your-firm"\]'\)/.test(site), 'site.js adds Lead Marketplace after For Law Firms (header) and after List Your Firm (hamburger), and the AI button after LawDB News');
+  ok(/put\(nav\.querySelector\('a\[href="\/for-firms"\]'\), m\)/.test(site) && /drawer\.querySelector\('a\[href="\/for-firms"\]'\)/.test(site), 'site.js adds Lead Marketplace right after For Law Firms, in the header and in the hamburger menu');
+  ok(!/nav-ai/.test(site + read('site.css')) && !/<span>LawDB AI<\/span>/.test(site) && /ai-search\.js/.test(site), 'LawDB AI is not in the menu any more; the round button still loads');
+  const ours = pages.filter((p) => /href=["']\/book-a-call["'][^>]*>\s*Request a Consultation/i.test(read(p)));
+  ok(ours.length === 0 && /<a class="nav-cta" href="\/book-a-call">Book a Call<\/a>/.test(read('about.html')) && /Book a Call/.test(read('src/render/firm-chunks.generated.js')), `our own booking link says "Book a Call" everywhere${ours.length ? ` (not on ${ours.slice(0, 3).join(', ')})` : ''}`);
   const labelsIn = (h) => [...h.matchAll(/<a[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
   for (const f of ['index.html', 'about.html', 'scripts/case-page.shell.html']) {
     const h = read(f);

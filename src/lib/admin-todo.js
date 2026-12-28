@@ -9,10 +9,11 @@ export function passOnRule(env) {
      WHERE m.firm_slug = f.slug AND m.status = 'approved' AND u.disabled = 0 AND lower(u.email) NOT IN (${admins.map(() => '?').join(',')})))` };
 }
 
-// Firms to call: approved in the last two weeks, no setup call booked, and nobody has phoned them yet. Uses `m` (firm_members), `u` (users) and `f` (firms).
-export const CALL_DAYS = 14;
+// Firms to call: approved since the setup call came in, none booked, and nobody has phoned them yet. A firm stays until it is ticked as called: a list that drops people by itself
+// after some days loses the ones nobody got to. Uses `m` (firm_members), `u` (users) and `f` (firms).
+export const CALL_SINCE = '2026-12-14';
 export function toCallRule(env) {
   const admins = [...adminEmails(env)];
-  return { admins, sql: `(m.status = 'approved' AND m.called_at IS NULL AND u.call_at IS NULL AND u.disabled = 0 AND f.status = 'live' AND m.decided_at >= datetime('now', '-${CALL_DAYS} days')
+  return { admins, sql: `(m.status = 'approved' AND m.called_at IS NULL AND u.call_at IS NULL AND u.disabled = 0 AND f.status = 'live' AND m.decided_at >= '${CALL_SINCE}'
      AND lower(u.email) NOT IN (${admins.map(() => '?').join(',')}))` };
 }

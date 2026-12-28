@@ -286,7 +286,7 @@ export function emailMatch(email, website) {
 }
 
 // A person asked to manage a firm (claim) or to list a new one. Nothing they request takes effect until approved here.
-// ?decided=1: the latest decisions; ?call=1: the firms to call (approved lately, no setup call, not phoned yet), one row for each person.
+// ?decided=1: the latest decisions; ?call=1: the firms to call (approved, no setup call, not phoned yet), one row for each person.
 export async function listMembers({ request, env, url }) {
   await requireAdmin(env, request);
   const decided = url.searchParams.get('decided') === '1', toCall = url.searchParams.get('call') === '1' ? toCallRule(env) : null;

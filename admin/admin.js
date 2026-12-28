@@ -705,7 +705,7 @@ async function viewApprovals(part) {
     return row;
   }
   const calls = toCall.length > 0 && h('section', { class: 'ap-calls', id: 'apCalls' }, h('h2', null, `Firms to call (${toCall.length})`),
-    h('p', { class: 'muted' }, 'Approved in the last two weeks, with no setup call booked. Tap Called once you have phoned them.'), h('div', { class: 'card' }, toCall.map(callRow)));
+    h('p', { class: 'muted' }, 'Approved, but no setup call booked. They stay here until you tap Called.'), h('div', { class: 'card' }, toCall.map(callRow)));
   if (part === 'calls' && calls) setTimeout(() => calls.scrollIntoView({ block: 'start' }), 60); // #approvals/calls, from the home screen
 
   return h('div', null, h('h1', null, 'Approvals'),

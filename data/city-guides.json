@@ -1,5 +1,5 @@
 {
-  "_about": "Local facts for city and practice pages, each taken from an official page and kept with a short verbatim proof from it. scripts/apply-city-guides.mjs writes them into the pages. Only facts a person could check on the linked page belong here: no fees, no deadlines, no opinions. Review a city again when its sources change.",
+  "_about": "Local facts for city and practice pages, each taken from an official page and kept with a short verbatim proof from it. scripts/apply-city-guides.mjs writes them into the pages. Only facts a person could check on the linked page belong here: no lawyers' fees, no deadlines, no opinions (a tax rate the government publishes is a fact). Review a city again when its sources change.",
   "manitoba/winnipeg": {
     "city": "Winnipeg",
     "province": "MB",
@@ -544,6 +544,157 @@
                   }
                 ],
                 "proof": "between landlords and tenants, involving a residential tenancy ... ownership of land or an interest in land"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ontario/greater-sudbury": {
+    "city": "Greater Sudbury",
+    "province": "ON",
+    "checked": "2026-12-28",
+    "courthouse": {
+      "name": "Sudbury Courthouse",
+      "address": "155 Elm Street",
+      "lat": 46.4926593,
+      "lng": -81.0021034
+    },
+    "pages": {
+      "index": {
+        "title": "Sudbury legal guide: the courthouse, free advice and checking a lawyer",
+        "near": "law",
+        "groups": [
+          {
+            "heading": "Where cases are heard in Sudbury",
+            "items": [
+              {
+                "text": "The Ontario Court of Justice sits at the Sudbury Courthouse, 155 Elm Street, Sudbury, ON P3C 1T9.",
+                "sources": [
+                  {
+                    "label": "Ontario Court of Justice: Sudbury",
+                    "url": "https://www.ontariocourts.ca/ocj/locations/sudbury/"
+                  }
+                ],
+                "proof": "Sudbury Courthouse 155 Elm St Sudbury, Ontario P3C 1T9"
+              }
+            ]
+          },
+          {
+            "heading": "Free advice, and checking before you hire",
+            "items": [
+              {
+                "text": "The Law Society Referral Service matches you with a lawyer or paralegal for a free consultation of up to 30 minutes. You can ask online at any time.",
+                "sources": [
+                  {
+                    "label": "Law Society Referral Service",
+                    "url": "https://lso.ca/public-resources/finding-a-lawyer-or-paralegal/law-society-referral-service"
+                  }
+                ],
+                "proof": "LSRS connects you with a legal professional who offers a free consultation of up to 30 minutes"
+              },
+              {
+                "text": "The Law Society of Ontario keeps a public directory of the lawyers and paralegals licensed in Ontario, searchable by name and area of law.",
+                "sources": [
+                  {
+                    "label": "Law Society of Ontario: directory",
+                    "url": "https://lso.ca/find-a-legal-professional-and-public-resources/how-to-find-a-lawyer-or-paralegal/lawyer-and-paralegal-directory"
+                  }
+                ],
+                "proof": "The Lawyer and Paralegal Directory lists lawyers and paralegals who are licensed in Ontario."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ontario/toronto": {
+    "city": "Toronto",
+    "province": "ON",
+    "checked": "2026-12-28",
+    "pages": {
+      "wills-estate-lawyers": {
+        "title": "Probate in Toronto: when you need it, where it goes and the tax",
+        "guide": {
+          "href": "/blog/ontario-wills-intestacy-probate",
+          "text": "Our guide to wills and probate in Ontario",
+          "after": "covers what makes a will valid and who inherits without one."
+        },
+        "groups": [
+          {
+            "heading": "Do you need probate?",
+            "items": [
+              {
+                "text": "Not always. It depends mostly on what the person owned: an estate with real estate, or money held at a bank, normally has to be probated.",
+                "sources": [
+                  {
+                    "label": "Ontario.ca: apply for probate of an estate",
+                    "url": "https://www.ontario.ca/page/apply-probate-estate"
+                  }
+                ],
+                "proof": "Probate is not always required in order to administer an estate. | If the deceased owned real property or assets held by a financial institution, the estate normally must be probated."
+              },
+              {
+                "text": "You apply to the Superior Court of Justice for a Certificate of Appointment of Estate Trustee. If the estate is worth $150,000 or less, you can apply for a Small Estate Certificate instead.",
+                "sources": [
+                  {
+                    "label": "Ontario.ca: apply for probate of an estate",
+                    "url": "https://www.ontario.ca/page/apply-probate-estate"
+                  }
+                ],
+                "proof": "You can apply for a Small Estate Certificate if the estate is valued at up to $150,000."
+              },
+              {
+                "text": "You are not legally required to have a will. Without one, the estate is shared out under Ontario's Succession Law Reform Act.",
+                "sources": [
+                  {
+                    "label": "Ontario.ca: administering estates",
+                    "url": "https://www.ontario.ca/page/administering-estates"
+                  }
+                ],
+                "proof": "You are not legally required to have a will | If you die without a will, your estate will be distributed in accordance with Ontario's Succession Law Reform Act"
+              }
+            ]
+          },
+          {
+            "heading": "What the tax comes to",
+            "items": [
+              {
+                "text": "Estate Administration Tax is $0 on the first $50,000 and $15 for every $1,000 above that. The province's own example: an estate worth $240,000 pays $2,850.",
+                "sources": [
+                  {
+                    "label": "Ontario.ca: Estate Administration Tax",
+                    "url": "https://www.ontario.ca/page/estate-administration-tax"
+                  }
+                ],
+                "proof": "for an estate valued at $240,000, the tax would be calculated as follows: $0 per $1,000 for the first $50,000 of the estate $15 per $1,000 for the remaining $190,000 | The total of $2,850 payable to the Minister of Finance."
+              }
+            ]
+          },
+          {
+            "heading": "Where Toronto estates go",
+            "items": [
+              {
+                "text": "The Superior Court of Justice has its Toronto Estates Office at 330 University Avenue.",
+                "sources": [
+                  {
+                    "label": "Ontario.ca: administering estates",
+                    "url": "https://www.ontario.ca/page/administering-estates"
+                  }
+                ],
+                "proof": "Toronto Estates Office Superior Court of Justice 330 University Avenue Toronto, Ontario M5G 1R7"
+              },
+              {
+                "text": "Toronto has an Estates List: a group of judges who hear cases about estates, trusts and capacity in the Toronto Region.",
+                "sources": [
+                  {
+                    "label": "Superior Court of Justice: Estates List",
+                    "url": "https://www.ontariocourts.ca/scj/areas-of-law/civil-court/estates-list/"
+                  }
+                ],
+                "proof": "the Estates List is comprised of judges who hear proceedings in the Toronto Region involving issues of estate, trust and capacity law"
               }
             ]
           }

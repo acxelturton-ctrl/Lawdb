@@ -12,8 +12,8 @@ ok(cities.length >= 1, `${cities.length} city guide(s) in the data file`);
 const all = [];
 for (const [key, g] of cities) {
   ok(/^\d{4}-\d{2}-\d{2}$/.test(g.checked || ''), `${key}: has a "checked" date`);
-  ok(g.courthouse && Number.isFinite(g.courthouse.lat) && Number.isFinite(g.courthouse.lng) && g.courthouse.address, `${key}: has a courthouse with a map position`);
-  ok(g.pages && g.pages.index, `${key}: has a city page guide`);
+  ok(!Object.values(g.pages || {}).some((d) => d.near) || g.courthouse && Number.isFinite(g.courthouse.lat) && Number.isFinite(g.courthouse.lng) && g.courthouse.address, `${key}: a guide that measures the way to the courthouse has its map position`);
+  ok(Object.keys(g.pages || {}).length >= 1, `${key}: has a guide for at least one page`);
   for (const [page, def] of Object.entries(g.pages)) {
     ok(existsSync(`${key}/${page}.html`), `${key}/${page}: the page exists`);
     ok(def.title && def.groups?.length >= 1, `${key}/${page}: has a title and at least one group`);

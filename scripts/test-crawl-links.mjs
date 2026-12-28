@@ -34,9 +34,9 @@ const unlinked = firms.filter((f) => hubOf.has(`${f.province}|${f.city}`) && !hu
 ok(unlinked.length === 0, `every firm page is linked from its city hub (${firms.length - noHub.length} checked${unlinked.length ? `; missing: ${unlinked.slice(0, 5).map((f) => f.slug).join(', ')}` : ''})`);
 
 for (const [key, html] of hubOf) {
-  const m = html.match(/<h3>All (\d+) law firms in [^<]+<\/h3><ul class="seo-all">([\s\S]*?)<\/ul>/);
+  const m = html.match(/<h3>(?:All (\d+) law firms|The law firm) in [^<]+<\/h3><ul class="seo-all">([\s\S]*?)<\/ul>/);
   const n = m ? (m[2].match(/<li><a href="\/(?!firms\/)[a-z0-9]/g) || []).length : -1;
-  if (!m || Number(m[1]) !== n) { ok(false, `${key}: the A to Z list matches its heading`); break; }
+  if (!m || Number(m[1] || 1) !== n) { ok(false, `${key}: the A to Z list matches its heading`); break; }
 }
 ok(true, 'each hub\'s A to Z list matches its heading');
 

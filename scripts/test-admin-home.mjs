@@ -36,5 +36,7 @@ ok(/\/called`, \{ called \}/.test(ap) && /'Undo'/.test(ap) && /ALTER TABLE firm_
 const env = { ADMIN_EMAILS: 'one@example.com,two@example.com' }, call = toCallRule(env), pass = passOnRule(env);
 ok(call.admins.length === 2 && (call.sql.match(/\?/g) || []).length === 2 && /called_at IS NULL AND u\.call_at IS NULL/.test(call.sql) && (pass.sql.match(/\?/g) || []).length === 2, 'the owner\'s own accounts are never on the list, and nobody who booked or was phoned is');
 
+ok(/m\.decided_at >= '2026-12-14'/.test(call.sql) && !/now/.test(call.sql), 'a firm stays on the list until it is ticked: it never drops off because days went by');
+
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }
 console.log('\nadmin home checks passed');

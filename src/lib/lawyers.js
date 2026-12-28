@@ -233,6 +233,9 @@ export function cleanLawyers(list, thisYear = new Date().getFullYear(), decision
 // A picture the firm added itself (an upload, or "use this picture" for the one found on its own website) is kept on LawDB under /img/<id> with photoConfirmed.
 export const OWN_PHOTO = /^\/img\/[0-9a-f]{24}$/;
 
+// A lawyer's picture as the search box gets it: /img/ is left out of the address (suggest.js puts it back), because the list has thousands of them.
+export const shortPhoto = (photo) => String(photo || '').replace(/^\/img\//, '');
+
 // What is shown for a lawyer, and what the editor says about it. l: { photo, photoConfirmed } as stored; d: the admin's decision for this lawyer (firm.lawyerPhotos[slug]).
 //   confirmed  shown: the firm's own picture first (the firm's own act beats the admin's erase), then one the admin accepted, then the old confirmed flag;
 //   found      a picture found on the firm's website that nobody has decided on yet (never shown on a page: the firm or the admin has to say yes);

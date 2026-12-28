@@ -375,7 +375,7 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   ok((r.match(/await requireAdmin/g) || []).length === 2, 'both admin routes need an admin');
   const fp = read('src/routes/firm-page.js');
   ok((fp.match(/lawyers\|articles\|jobs/g) || []).length === 2 && /m\[2\] === 'jobs' \? \{ tab: 'jobs' \}/.test(fp), 'a firm\'s page answers at /<handle>/jobs (and the old /firms/<slug>/jobs redirects)');
-  ok(/'#jobs'|link\('jobs', 'Jobs'/.test(read('account/account.js')) && /name === 'jobs'/.test(read('account/account.js')) && /\['jobs', 'Jobs'\]/.test(read('admin/admin.js')), 'the owner dashboard and the admin both have a Jobs screen');
+  ok(/'#jobs'|link\('jobs', 'Jobs'/.test(read('account/account.js')) && /name === 'jobs'/.test(read('account/account.js')) && /\['jobs', 'Jobs', 'briefcase'\]/.test(read('admin/admin.js')), 'the owner dashboard and the admin both have a Jobs screen');
   ok(!/style\s*[:=]\s*['"]/.test(read('account/jobs.js').replace(/\/\/.*$/gm, '')) && !/innerHTML/.test(read('account/jobs.js') + read('admin/jobs-panel.js')), 'the owner screen sets no style attribute (the page\'s security policy refuses them) and never inserts HTML');
   ok(/Do not scrape Indeed/.test(read('docs/ARCHITECTURE.md')) === false || /Jobs board/.test(read('docs/ARCHITECTURE.md')), 'the architecture notes describe the Jobs feature');
 }

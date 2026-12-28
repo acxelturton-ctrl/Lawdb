@@ -2,14 +2,14 @@
 import { json, NO_STORE } from '../lib/http.js';
 import { requireAdmin } from '../lib/auth.js';
 import { passOnRule, toCallRule } from '../lib/admin-todo.js';
-import { torontoDay } from '../lib/stats.js';
+import { torontoDay, dayAgo } from '../lib/stats.js';
 
 // `of` is how many different firms the count is about (two messages can be for one firm)
 const list = (r) => ({ n: r.results[0]?.total || 0, of: r.results[0]?.firms ?? r.results[0]?.total ?? 0, names: r.results.map((x) => x.name) });
 
 export async function home({ request, env }) {
   await requireAdmin(env, request);
-  const db = env.DB, pass = passOnRule(env), call = toCallRule(env), today = torontoDay(), yesterday = torontoDay(new Date(Date.now() - 86400000));
+  const db = env.DB, pass = passOnRule(env), call = toCallRule(env), today = torontoDay(), yesterday = dayAgo(1);
   const [waiting, passOn, toCall, calls, weeks, visits, people] = await db.batch([
     db.prepare("SELECT f.name, COUNT(*) OVER () AS total FROM firm_members m JOIN firms f ON f.slug = m.firm_slug WHERE m.status = 'pending' ORDER BY m.id LIMIT 3"),
     db.prepare(`SELECT f.name, SUM(COUNT(*)) OVER () AS total, COUNT(*) OVER () AS firms FROM leads l JOIN firms f ON f.slug = l.firm_slug WHERE l.status = 'new' AND ${pass.sql} GROUP BY f.slug ORDER BY MAX(l.id) DESC LIMIT 3`).bind(...pass.admins),

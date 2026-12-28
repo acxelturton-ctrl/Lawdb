@@ -18,6 +18,8 @@ export const RETENTION_DAYS = { counts: 400, searchText: 90, aiThrottle: 2 };
 
 // "Today" for the owner is a Toronto day, so a day's numbers match the day they lived through.
 export const torontoDay = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+// The Toronto day n days before today, counted from the middle of the day: 24 hours back from 11:30 pm can land two days back or on the same day when the clocks have changed in between.
+export const dayAgo = (n, now = new Date()) => torontoDay(new Date(Date.parse(torontoDay(now) + 'T12:00:00Z') - n * 86400000));
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pagespeed|gtmetrix|monitor|uptime|pingdom|curl\/|wget|python|java\/|go-http|node-fetch|axios|okhttp|scrapy|phantom|httpclient|libwww/i;
 export const isBot = (ua) => !ua || BOT.test(ua);
@@ -151,7 +153,7 @@ const TOP_WIDE = { pv: 100, entry: 50, ref: 50, dev: 10, geo: 60, utm: 50, searc
 export async function trafficReport(env, days, { wide = false } = {}) {
   const L = wide ? TOP_WIDE : TOP;
   const to = torontoDay();
-  const from = torontoDay(new Date(Date.now() - (days - 1) * 86400000));
+  const from = dayAgo(days - 1);
   const sum = (kind, limit, extra = '') => env.DB.prepare(`SELECT k1, k2, SUM(n) AS n FROM stats_daily WHERE kind = ? AND day >= ? ${extra} GROUP BY k1, k2 ORDER BY n DESC, k1 LIMIT ${limit}`).bind(kind, from);
   const [series, totals, pages, entries, refs, devices, geo, utm, events, eventFirms, searches, towns, noparse, firmPages, first, visits60, coverage, location] = await env.DB.batch([
     env.DB.prepare("SELECT day, kind, SUM(n) AS n FROM stats_daily WHERE kind IN ('pv', 'visit', 'search', 'ev') AND day >= ? GROUP BY day, kind ORDER BY day").bind(from),
@@ -162,7 +164,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
     sum('search', L.search), sum('town', L.town), sum('noparse', L.noparse),
     env.DB.prepare("SELECT s.k1 AS k1, SUM(s.n) AS n FROM stats_daily s WHERE s.kind = 'pv' AND s.day >= ? AND (s.k1 LIKE '/firms/%' OR EXISTS (SELECT 1 FROM firms f WHERE '/' || f.handle = s.k1)) GROUP BY s.k1 ORDER BY n DESC LIMIT " + L.firms).bind(from),
     env.DB.prepare('SELECT MIN(day) AS d FROM stats_daily'),
-    env.DB.prepare("SELECT day, SUM(n) AS n FROM stats_daily WHERE kind = 'visit' AND day >= ? GROUP BY day ORDER BY day").bind(torontoDay(new Date(Date.now() - 59 * 86400000))),
+    env.DB.prepare("SELECT day, SUM(n) AS n FROM stats_daily WHERE kind = 'visit' AND day >= ? GROUP BY day ORDER BY day").bind(dayAgo(59)),
     env.DB.prepare("SELECT province, COUNT(*) AS firms FROM firms WHERE status = 'live' GROUP BY province ORDER BY firms DESC"),
     sum('loc', L.loc),
   ]);
@@ -171,7 +173,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
   for (const r of series.results) byDay.set(r.day, { ...(byDay.get(r.day) || {}), [r.kind]: r.n });
   const days_ = [];
   for (let i = days - 1; i >= 0; i--) {
-    const d = torontoDay(new Date(Date.now() - i * 86400000));
+    const d = dayAgo(i);
     days_.push({ day: d, visits: byDay.get(d)?.visit || 0, pageViews: byDay.get(d)?.pv || 0, searches: byDay.get(d)?.search || 0, clicks: byDay.get(d)?.ev || 0 });
   }
   const total = Object.fromEntries(totals.results.map((r) => [r.kind, r.n]));
@@ -204,7 +206,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
   // The projection is fitted on up to 60 days whatever range is on screen (a 7-day view would be too short to say anything).
   const by60 = new Map(visits60.results.map((r) => [r.day, r.n]));
   const series60 = [];
-  for (let i = 59; i >= 0; i--) { const d = torontoDay(new Date(Date.now() - i * 86400000)); series60.push({ day: d, visits: by60.get(d) || 0 }); }
+  for (let i = 59; i >= 0; i--) { const d = dayAgo(i); series60.push({ day: d, visits: by60.get(d) || 0 }); }
   report.forecast = forecast(series60);
   report.tips = growthTips(report, report.coverage);
   return report;

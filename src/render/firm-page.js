@@ -404,9 +404,9 @@ const GO_SVG = `<svg ${SVG_ATTR}><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   const me = { lat: Number(f.lat), lng: Number(f.lng) };
   const hub = hubOf(f);
-  // this firm, then up to three of the nearest others that have a real position, within 6 km
+  // this firm, then up to six of the nearest others that have a real position, within 6 km (firm-map.js shows the three nearest that fit around this firm, which is always in the middle)
   const near = (nearby || []).filter((n) => n && n.slug !== f.slug && num(n.lat) && num(n.lng) && !n.approxCoords)
-    .map((n) => ({ n, d: KM(me, { lat: Number(n.lat), lng: Number(n.lng) }) })).filter((x) => x.d <= 6).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
+    .map((n) => ({ n, d: KM(me, { lat: Number(n.lat), lng: Number(n.lng) }) })).filter((x) => x.d <= 6).sort((a, b) => a.d - b.d).slice(0, 6).map((x) => x.n);
   const pin = (n, sel) => ({ s: String(n.slug || ''), n: String(n.name || ''), r: ratingOf(n), lat: Number(n.lat), lng: Number(n.lng), h: hubOf(n), ...(n.featured ? { f: 1 } : {}), ...(sel ? { sel: 1 } : {}) });
   // JSON in a script block that is not run: only a closing tag has to be kept out of it
   const data = JSON.stringify({ tz: TZ[f.province] || 'America/Toronto', hours: hoursMinutes(hours), pins: [pin(f, true), ...near.map((n) => pin(n))] }).replace(/</g, '\\u003c');
@@ -423,7 +423,7 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
     `      ${expand}${card}\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=5" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=6" defer></script>\n    </div>';
 }
 
 // The map of the offices: the same still map as above, one pin per office with its city under it, each a link to that office's page (firm-map.js, `offices` in the data block).
@@ -436,7 +436,7 @@ function officesMapHtml(f, list) {
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of the offices of ${esc(f.name)}"></div>\n` +
     `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=5" defer></script>\n    </div>';
+    '      <script src="/firm-map.js?v=6" defer></script>\n    </div>';
 }
 
 function locationHtml(f, { dir, withMap, hours, nearby, offices = [] }) {
@@ -484,9 +484,11 @@ function likeAside(nearby) {
   return rows ? `\n   <aside class="pf-aside" aria-label="Firms you may like"><section class="pf-like"><h2>Firms you may like</h2>${rows}</section></aside>` : '';
 }
 
-// The Request a consultation buttons (the one in the header card and the one in the bar at the bottom of a phone) open the contact form they scroll to.
-// A visitor who arrives from LawDB AI's "Request consultation" button has a short, neutral note about the need put in the message box (the form opens).
-const CONTACT_JS = "<script>(function(){var bs=document.querySelectorAll('[data-open-contact]'),s=document.querySelector('.lead-slim');if(s)for(var i=0;i<bs.length;i++)bs[i].addEventListener('click',function(){s.classList.add('open');});var q=new URLSearchParams(location.search),a=(q.get('ask')||'').slice(0,240),m=document.querySelector('.lead-slim textarea[name=message]');if(a&&m&&s){if(!m.value)m.value=(q.get('lang')==='fr'?'Bonjour, j\\u2019ai trouv\\u00e9 votre cabinet gr\\u00e2ce \\u00e0 LawDB AI. (J\\u2019\\u00e9cris en fran\\u00e7ais.) ':'Hello, I found your firm through LawDB AI. ')+a;s.classList.add('open');}})();</script>";
+// Every button that leads to the contact form also opens it, so nobody has to press Send message as well (the owner, 27 December 2026): the header card's Request a consultation, the
+// phone bar's Contact (it comes after this script in the page, so the click is listened for on the whole page), and a visitor who arrives at /<firm>#contact from anywhere else (the map's
+// Request consultation, a lawyer's page, another tab, a case page, LawDB AI). The button then says Close, as when it is pressed (setOpen in site.js).
+// A visitor who arrives from LawDB AI's "Request consultation" button has a short, neutral note about the need put in the message box.
+export const CONTACT_JS = "<script>(function(){var d=document,s=d.querySelector('.lead-slim');if(!s)return;function open(){s.classList.add('open');var t=s.querySelector('.ls-toggle');if(t){t.setAttribute('aria-expanded','true');t.textContent='Close';}}function hash(){if(location.hash==='#contact')open();}d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href$=\"#contact\"]');if(a&&a.pathname===location.pathname)open();});window.addEventListener('hashchange',hash);hash();var q=new URLSearchParams(location.search),a=(q.get('ask')||'').slice(0,240),m=s.querySelector('textarea[name=message]');if(a&&m){if(!m.value)m.value=(q.get('lang')==='fr'?'Bonjour, j\\u2019ai trouv\\u00e9 votre cabinet gr\\u00e2ce \\u00e0 LawDB AI. (J\\u2019\\u00e9cris en fran\\u00e7ais.) ':'Hello, I found your firm through LawDB AI. ')+a;open();}})();</script>";
 
 
 // On a phone a bar comes up at the bottom once the visitor has scrolled past the top of the profile (the logo, the cover, the name and the buttons, which are already in reach until then),

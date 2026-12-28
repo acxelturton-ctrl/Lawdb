@@ -84,5 +84,8 @@ ok(/\.pf-sticky a\.sk-av\{[^}]*border-radius:50%/.test(css) && /\.pf-sticky a\.s
 ok(!/pf-sticky \.sk-msg\{[^}]*gradient/.test(css), 'the Request button is plain gold (no gradient)');
 ok(/body\.pg-firm\.sk-bar-js:not\(\.sk-bar-on\) \.aic-launch\{ bottom:calc\(18px/.test(ai) && /ai-search\.css\?v=4/.test(sitejs), 'the round AI button stays low until the bar is up (and only when the page\'s script says the bar is hidden)');
 
+ok(/\.pf-sticky \.sk-call\{[^}]*white-space:nowrap/.test(css), 'the phone number stays on one line');
+ok(/\.wrap\.pf-wrap\{ padding-bottom:18px; \}/.test(css) && /\.site-footer[^{]*\{ padding-bottom:calc\(92px/.test(css), 'no empty gap above the footer: the room for the bar is under the footer\'s last line');
+
 if (bad) { console.error(`${bad} sticky bar check(s) failed`); process.exit(1); }
 console.log('sticky bar checks passed');

@@ -653,12 +653,14 @@ section.top-c .fh{ padding:0 20px; }
 (function(){
   var sec=document.getElementById('homeNews'); if(!sec) return;
   var grid=document.getElementById('homeNewsGrid'), chips=sec.querySelectorAll('.hn-chips button'), more=document.getElementById('homeNewsMore'), endMsg=document.getElementById('homeNewsEndMsg'), seeAll=sec.querySelector('.hn-seeall'), sentinel=document.getElementById('homeNewsEnd');
+  var jobs=document.getElementById('homeJobs'); // the jobs card stays after the second story when a topic is picked
   var type='', next=parseInt(grid.getAttribute('data-next')||'',10), busy=false, auto=0, AUTO_MAX=3;
   if(isNaN(next)) next=null;
   function paint(){ if(more) more.hidden=next===null; if(endMsg) endMsg.hidden=next!==null||!grid.querySelector('.lw-bc'); if(seeAll) seeAll.hidden=next===null&&!!grid.querySelector('.lw-bc'); }
   function add(html,replace){
     if(replace) grid.innerHTML='';
     var t=document.createElement('div'); t.innerHTML=html; while(t.firstChild) grid.appendChild(t.firstChild);
+    if(replace&&jobs){ var c=grid.querySelectorAll('.lw-bc'), last=c[Math.min(1,c.length-1)]; grid.insertBefore(jobs,last?last.nextSibling:null); jobs.querySelector('.hj-track').dispatchEvent(new Event('scroll')); }
     if(window.lawdbSocial&&window.lawdbSocial.init) window.lawdbSocial.init(grid);
   }
   function load(replace){

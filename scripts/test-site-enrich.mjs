@@ -5,6 +5,7 @@
 // a logo, icon, badge or social picture is never taken as a cover; a picture must look right (a banner shape and size, a logo of a usable size);
 // a website that fails never fails the approval; every run is written to the activity log; and the wiring (approval, admin button, form).
 import { readFileSync } from 'node:fs';
+import { logoCandidates } from '../src/lib/logo-finder.js';
 import { robotsDisallows, siteUrl, coverCandidates, coverFits, logoFits, pickCover, pickLogo, fillFromSite, COVER_RULES, LOGO_RULES } from '../src/lib/site-enrich.js';
 
 let bad = 0;
@@ -83,6 +84,8 @@ const read = (p) => readFileSync(p, 'utf8');
   const logoFiles = { 'https://f.example/touch.png': png(180, 180, 30000) };
   const logo = await pickLogo({}, logoHtml, 'https://f.example/', { get: async (_e, u) => { if (!logoFiles[u]) throw new Error('404'); return { url: u, bytes: logoFiles[u], truncated: false }; } });
   ok(logo && logo.url === 'https://f.example/touch.png' && logo.source === 'site icon', 'the site icon is taken as a logo');
+  const kept = (src) => logoCandidates(`<img src="${src}" alt="">`, 'https://f.example/').length;
+  ok(!kept('/up/TGAM_Best-Law-Firms2026_EN_Logo_White.png') && !kept('/up/chamber-of-commerce-logo.png') && !kept('/up/logo-gdpr.png') && kept('/up/chambers-law-logo.png') === 1 && kept('/up/smith-law-firm-logo.png') === 1, 'award, chamber of commerce and GDPR badges are never the logo; a firm called Chambers still gets its own');
   ok(!(await pickLogo({}, '<meta property="og:image" content="https://f.example/b.jpg">', 'https://f.example/', { get })), 'a share picture is never taken as a logo');
 }
 
@@ -130,6 +133,11 @@ const read = (p) => readFileSync(p, 'utf8');
     const env = mkEnv({ data: firm, images: { logo: true, cover: true } }), save = saved(), get = mkGet();
     const r = await fillFromSite(env, actor, 'firm-llp', { get, save });
     ok(r.skipped === 'nothing is missing' && save.list.length === 0, 'a logo and cover the owner already uploaded are never replaced');
+  }
+  { // a person checked the website: it has no usable logo of the firm's own
+    const env = mkEnv({ data: { ...firm, logoChecked: true } }), save = saved(), get = mkGet();
+    const r = await fillFromSite(env, actor, 'firm-llp', { get, save });
+    ok(!r.logo && !save.list.some((x) => JSON.stringify(x).includes('"logo"')), 'a listing marked logoChecked is not given a logo from its website again');
   }
   { // an owner uploads while the website is being read
     let reads = 0;

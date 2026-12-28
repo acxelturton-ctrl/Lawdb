@@ -167,7 +167,8 @@ export async function fillFromSite(env, actor, slug, { get = getBinary, save = a
     const row = await env.DB.prepare('SELECT status, data FROM firms WHERE slug = ?').bind(slug).first();
     if (!row || row.status !== 'live') return { skipped: 'not a live listing' };
     const firm = JSON.parse(row.data);
-    const needLogo = !(firm.src || firm.logoUrl) && !(await hasImage(env, slug, 'logo'));
+    // logoChecked: a person looked and its website has no usable logo (only other people's), so none is picked from there again
+    const needLogo = !(firm.src || firm.logoUrl || firm.logoChecked) && !(await hasImage(env, slug, 'logo'));
     const needCover = !firm.heroImage && !(await hasImage(env, slug, 'cover'));
     if (!needLogo && !needCover) return { skipped: 'nothing is missing' };
 

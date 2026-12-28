@@ -13,17 +13,18 @@ const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\
 const humanise = (branch) => { const w = branch.split('/').pop().replace(/[-_]+/g, ' ').trim(); return w ? w[0].toUpperCase() + w.slice(1) : 'Update'; };
 
 // `git log --format=%H%x1f%cI%x1f%B%x1e` -> [{ pr, day, at, title }]. GitHub's merge commits read "Merge pull request #N from owner/branch" and then the pull request's title.
+// A squashed pull request is one ordinary commit whose first line is "Title (#N)": every pull request since 30 October 2026 (until 28 December these were not read, and the journal had nothing under Shipped).
 export function parseMerges(text) {
   const rows = [];
   for (const rec of String(text).split('\x1e')) {
     const [, iso, body = ''] = rec.trim().split('\x1f');
     if (!iso) continue;
     const lines = body.split('\n').map((l) => l.trim());
-    const m = /^Merge pull request #(\d+) from (\S+)/.exec(lines[0] || '');
+    const m = /^Merge pull request #(\d+) from (\S+)/.exec(lines[0] || ''), squashed = m ? null : /^(\S.*?)\s*\(#(\d+)\)$/.exec(lines[0] || '');
     const when = new Date(iso);
-    if (!m || Number.isNaN(when.getTime())) continue;
-    const title = clean(lines.slice(1).find((l) => l) || humanise(m[2]));
-    rows.push({ pr: Number(m[1]), day: torontoDay(when), at: when.toISOString().slice(0, 19).replace('T', ' '), title });
+    if (!(m || squashed) || Number.isNaN(when.getTime())) continue;
+    const title = clean(squashed ? squashed[1] : lines.slice(1).find((l) => l) || humanise(m[2]));
+    rows.push({ pr: Number(squashed ? squashed[2] : m[1]), day: torontoDay(when), at: when.toISOString().slice(0, 19).replace('T', ' '), title });
   }
   return rows;
 }
@@ -32,7 +33,7 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 export const toSql = (rows) => rows.map((r) => `INSERT OR IGNORE INTO ship_log (pr, day, at, title) VALUES (${r.pr}, ${q(r.day)}, ${q(r.at)}, ${q(r.title)});`).join('\n') + (rows.length ? '\n' : '');
 
 // Not `git log --merges`: the deploy's checkout is shallow, and a shallow checkout's newest commit has no parents on record, so git no longer
-// calls it a merge. The pull request is read from the commit message instead (parseMerges ignores any commit that is not "Merge pull request #N").
+// calls it a merge. The pull request is read from the commit message instead (parseMerges ignores any commit that names no pull request).
 export function gitLog(limit, cwd = process.cwd()) {
   return execFileSync('git', ['log', ...(limit ? ['-n', String(limit)] : []), '--format=%H%x1f%cI%x1f%B%x1e'], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, cwd });
 }

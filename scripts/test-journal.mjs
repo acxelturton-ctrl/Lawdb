@@ -1,6 +1,6 @@
 // The Traffic projection and advice, the nightly journal, the deploy record and the seeded project list.
 import { forecast, growthTips } from '../src/lib/forecast.js';
-import { dayBoundsUtc, compileDay, journalNightly } from '../src/lib/journal.js';
+import { dayBoundsUtc, compileDay, journalNightly, journalView } from '../src/lib/journal.js';
 import { parseMerges, toSql, recentPullRequests } from './record-deploy.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -82,6 +82,28 @@ const fake = (tables = {}) => {
   ok((await journalNightly(again, new Date('2026-10-21T07:17:00Z'), 3)) === 1, 'days that already have an entry are left alone; only yesterday is rewritten');
 }
 
+// ---- what the Journal tab shows
+{
+  const saved = (day, o = {}) => ({ day, note: '', body: JSON.stringify({ shipped: [], moreShipped: 0, visits: 5, pageViews: 9, searches: 0, clicks: 0, prevVisits: 4, enquiries: 0, ownerRequests: 0, payments: 0, wanted: null, problems: [] }), ...o });
+  const db = (rowsOf) => { const get = (sql, a) => rowsOf(sql, a) || [];
+    const stmt = (sql, a = []) => ({ sql, a, bind: (...x) => stmt(sql, x), all: async () => ({ results: get(sql, a) }) });
+    return { DB: { prepare: (sql) => stmt(sql), batch: async (list) => list.map((s) => ({ results: /COUNT\(\*\)|SUM\(n\) AS n FROM stats_daily WHERE day = \? AND kind = 'visit'/.test(s.sql) && !/GROUP BY/.test(s.sql) ? [{ n: 0 }] : get(s.sql, s.a) })) } }; };
+  const at = new Date('2026-12-28T05:07:00Z'); // 12:07 am on 28 December in Toronto: the nightly job writes the 27th at 2:17 am
+  const view = await journalView(db((sql, a) => {
+    if (/FROM journal/.test(sql)) return [saved('2026-12-26'), saved('2026-12-25', { note: 'Christmas' })];
+    if (/SELECT title FROM ship_log/.test(sql)) return a[0] === '2026-12-27' ? [{ title: 'Setup call' }] : [];
+    if (/SELECT day, title FROM ship_log/.test(sql)) return ['a', 'b', 'c', 'd', 'e', 'f'].map((t) => ({ day: '2026-12-26', title: t }));
+    if (/kind IN \('visit', 'pv', 'search', 'ev'\)/.test(sql)) return a[0] === '2026-12-27' ? [{ kind: 'visit', n: 25 }] : [];
+  }), 60, at);
+  ok(view.today.day === '2026-12-28' && view.entries.map((e) => e.day).join() === '2026-12-27,2026-12-26,2026-12-25', 'just after midnight, the day that ended is there, before the nightly job has written it');
+  ok(view.entries[0].visits === 25 && view.entries[0].shipped[0] === 'Setup call', 'with its numbers and what shipped');
+  ok(view.entries[1].shipped.length === 5 && view.entries[1].moreShipped === 1 && view.entries[1].visits === 5 && view.entries[2].shipped.length === 0 && view.entries[2].note === 'Christmas', 'a saved day takes what shipped from the record of deploys, and keeps its numbers and note');
+  const idle = await journalView(db((sql) => (/FROM journal/.test(sql) ? [saved('2026-12-25')] : null)), 60, at);
+  ok(idle.entries.map((e) => e.day).join() === '2026-12-25', 'a yesterday with nothing in it is not shown');
+  const noted = await journalView(db((sql) => (/FROM journal/.test(sql) ? [saved('2026-12-28', { note: 'n1' }), saved('2026-12-27', { note: 'n2' })] : null)), 60, at);
+  ok(noted.today.note === 'n1' && noted.entries.length === 1 && noted.entries[0].note === 'n2', 'notes on today and yesterday stay with them, and neither day is listed twice');
+}
+
 // ---- the deploy record
 const log = [
   ['aaa', '2026-10-20T22:58:53-04:00', 'Merge pull request #97 from acxelturton-ctrl/profiles-under-description\n\nFirm pages: put the Profiles box right under the description\n'],
@@ -93,6 +115,9 @@ const log = [
 const rows = parseMerges(log);
 ok(rows.length === 4 && rows[0].pr === 97 && rows[0].title === 'Firm pages: put the Profiles box right under the description', 'merged pull requests are read with their number and title; ordinary merges are ignored');
 ok(rows[0].day === '2026-10-20' && rows[0].at === '2026-10-21 02:58:53' && rows[1].day === '2026-10-20', 'the day is the Toronto day (10:58 PM on Oct 20 is Oct 20, even though it is Oct 21 in UTC)');
+{ // squashed pull requests: one ordinary commit, "Title (#N)"
+  const sq = parseMerges([['f1', '2026-12-28T04:23:58Z', "Admin: a to-do list first, links to every firm's page (#328)\n\nEvery firm links to its page.\n"], ['f2', '2026-12-27T12:00:00Z', 'Fix a test that mentions (#12) in the middle\n'], ['f3', '2026-12-27T12:00:00Z', '(#9)\n']].map((r) => r.join('\x1f')).join('\x1e'));
+  ok(sq.length === 1 && sq[0].pr === 328 && sq[0].title === "Admin: a to-do list first, links to every firm's page" && sq[0].day === '2026-12-27', 'a squashed pull request is read from "Title (#N)"; a commit that only mentions a number is not one'); }
 ok(rows[2].title === 'Some branch name', 'a merge with no title falls back to the branch name, tidied');
 const sql = toSql(rows);
 ok(sql.split('\n').filter(Boolean).every((l) => /^INSERT OR IGNORE INTO ship_log \(pr, day, at, title\) VALUES \(\d+, '[\d-]+', '[\d: -]+', '.*'\);$/.test(l)) && sql.includes("O''Brien''s") && !sql.includes('\u0001'), 'the SQL is one idempotent insert per pull request, with quotes doubled and control characters removed');
@@ -109,7 +134,7 @@ ok(sql.split('\n').filter(Boolean).every((l) => /^INSERT OR IGNORE INTO ship_log
 }
 const hist = readFileSync(new URL('../db/ship-history.sql', import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('--'));
 const prs = hist.map((l) => Number(/VALUES \((\d+),/.exec(l)?.[1]));
-ok(hist.length > 50 && hist.every((l) => /^INSERT OR IGNORE INTO ship_log /.test(l)) && new Set(prs).size === prs.length, 'the history file has one idempotent row per past pull request, none twice');
+ok(hist.length > 250 && prs.includes(156 + 1) && prs.includes(329) && hist.every((l) => /^INSERT OR IGNORE INTO ship_log /.test(l)) && new Set(prs).size === prs.length, 'the history file has one idempotent row per past pull request, none twice');
 
 // ---- the seeded project list
 const mig = readFileSync(new URL('../migrations/0029_admin_extras.sql', import.meta.url), 'utf8');

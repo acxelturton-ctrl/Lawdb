@@ -8,6 +8,7 @@
 import { torontoDay } from './stats.js';
 
 const MAX_SHIPPED = 5;
+const shippedOf = (titles) => ({ shipped: titles.slice(0, MAX_SHIPPED), moreShipped: Math.max(0, titles.length - MAX_SHIPPED) });
 
 // The two UTC instants between which a Toronto day lies, as 'YYYY-MM-DD HH:MM:SS' (how the database stores times).
 export function dayBoundsUtc(day) {
@@ -42,8 +43,7 @@ export async function compileDay(env, day) {
   const titles = shipped.results.map((r) => r.title);
   const w = wanted.results[0];
   return {
-    shipped: titles.slice(0, MAX_SHIPPED),
-    moreShipped: Math.max(0, titles.length - MAX_SHIPPED),
+    ...shippedOf(titles),
     visits: k.visit || 0, pageViews: k.pv || 0, searches: k.search || 0, clicks: k.ev || 0,
     prevVisits: prevStats.results[0]?.n || 0,
     enquiries: enquiries.results[0].n, ownerRequests: claims.results[0].n, payments: payments.results[0].n,
@@ -72,13 +72,23 @@ export async function journalNightly(env, now = new Date(), lookback = 14) {
   return written;
 }
 
-// What the admin Journal tab shows: today so far (live, not stored, carrying any note already written for today) and the saved days before it, newest first.
-export async function journalView(env, limit = 60) {
-  const today = torontoDay();
-  const [{ results }, live] = await Promise.all([
+// What the admin Journal tab shows, newest first: today so far and yesterday (both worked out now, carrying any note already written for them), then the saved days.
+// Yesterday is not read from its saved entry: that one is written at about 2 am, and until then the day that just ended would be missing.
+// What shipped is read from ship_log for every day, so a deploy recorded late shows on its own day.
+export async function journalView(env, limit = 60, now = new Date()) {
+  const today = torontoDay(now), yesterday = dayBefore(today);
+  const [{ results }, live, last] = await Promise.all([
     env.DB.prepare('SELECT day, body, note FROM journal ORDER BY day DESC LIMIT ?').bind(limit).all(),
     compileDay(env, today),
+    compileDay(env, yesterday),
   ]);
-  const mine = results.find((r) => r.day === today);
-  return { today: { day: today, note: mine ? mine.note : '', ...live }, entries: results.filter((r) => r.day !== today).map((r) => ({ day: r.day, note: r.note, ...JSON.parse(r.body) })) };
+  const row = (day) => results.find((r) => r.day === day), note = (day) => row(day)?.note || '';
+  const older = results.filter((r) => r.day < yesterday), shipped = new Map();
+  if (older.length) {
+    const log = await env.DB.prepare('SELECT day, title FROM ship_log WHERE day >= ? AND day < ? ORDER BY at, pr').bind(older[older.length - 1].day, yesterday).all();
+    for (const { day, title } of log.results) shipped.set(day, [...(shipped.get(day) || []), title]);
+  }
+  const entries = older.map((r) => ({ day: r.day, note: r.note, ...JSON.parse(r.body), ...(shipped.has(r.day) ? shippedOf(shipped.get(r.day)) : {}) }));
+  if (row(yesterday) || !isEmpty(last)) entries.unshift({ day: yesterday, note: note(yesterday), ...last });
+  return { today: { day: today, note: note(today), ...live }, entries };
 }

@@ -1,5 +1,6 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
+import { logoLook, coverStyle, bgStyle } from '../lib/logo-look.js';
 import { PROV_NAMES, officeAt, officeList, officeName, officesTitle } from '../lib/offices.js';
 import { cleanDetails } from '../lib/details.js';
 import { guideHtml } from '../lib/firm-guide.js';
@@ -72,14 +73,11 @@ function monogram(f) {
 export const safeUrl = (u) => (typeof u === 'string' && (/^https:\/\/[^\s"'<>]+$/.test(u) || /^\/?[A-Za-z0-9_\-./]+$/.test(u)) ? u : '');
 const localImg = (u) => (/^https:/.test(u) || u.startsWith('/') ? u : `../${u}`);
 
-// A logo that is drawn on its own colour (a white wordmark on black, say) says so with `logoBg` (#rrggbb): it then fills the whole badge, with no white padding around it.
-const logoBgOf = (f) => (/^#[0-9a-fA-F]{6}$/.test(f?.logoBg || '') ? f.logoBg : '');
-
 function logoSpan(f) {
   const src = safeUrl(f.src);
   const remote = safeUrl(f.logoUrl);
-  const bg = logoBgOf(f);
-  if (src) return `<span class="li-logo${bg ? ' li-logo-full' : ''}"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(f.name)} logo" width="96" height="96"></span>`;
+  const l = logoLook(f);
+  if (src) return `<span class="li-logo${l.full ? ' li-logo-full' : l.photo ? ' li-logo-photo' : ''}"${bgStyle(l)}><img src="${esc(localImg(src))}" alt="${esc(f.name)} logo" width="96" height="96"></span>`;
   if (remote) return `<span class="li-logo">${monogram(f)}<img src="${esc(remote)}" alt="${esc(f.name)} logo" width="96" height="96" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="li-logo">${monogram(f)}</span>`;
 }
@@ -105,7 +103,7 @@ function statusBadge(b) {
 const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
 function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${statusBadge(badge)}</div>`;
+  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="${coverStyle(hero) || `object-position:${coverPos(f.heroPos)};`}">${statusBadge(badge)}</div>`;
   return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.province)}</span>${statusBadge(badge)}</div>`;
 }
 
@@ -113,8 +111,8 @@ function carouselCard(n) {
   const feat = n.featured ? '<span class="lc-feat">Featured</span>' : '';
   const hero = safeUrl(n.heroImage), src = safeUrl(n.src), remote = safeUrl(n.logoUrl);
   let cover, logo = '';
-  if (hero) cover = `<div class="lc-cover"><img src="${esc(localImg(hero))}" alt="" loading="lazy"></div>`;
-  else if (src) { const bg = logoBgOf(n); cover = `<div class="lc-cover brand${n.dark ? ' dark' : ''}"${bg ? ` style="background:${bg};border-bottom-color:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(n.name)} logo" loading="lazy"></div>`; }
+  if (hero) cover = `<div class="lc-cover"><img src="${esc(localImg(hero))}" alt="" loading="lazy"${coverStyle(hero) ? ` style="${coverStyle(hero)}"` : ''}></div>`;
+  else if (src) { const { bg } = logoLook(n); cover = `<div class="lc-cover brand${n.dark ? ' dark' : ''}"${bg ? ` style="background:${bg};border-bottom-color:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(n.name)} logo" loading="lazy"></div>`; }
   else if (remote) cover = `<div class="lc-cover brand${n.dark ? ' dark' : ''}"><img src="${esc(remote)}" alt="${esc(n.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
   else {
     cover = `<div class="lc-cover gen"><span>${esc(n.city)}</span></div>`;
@@ -390,8 +388,8 @@ function hoursMinutes(hours) {
 // The picture in the card: the cover photo, else the logo, else the initials.
 function mapCardImg(f) {
   const hero = safeUrl(f.heroImage), src = safeUrl(f.src), remote = safeUrl(f.logoUrl);
-  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56"></span>`;
-  if (src) { const bg = logoBgOf(f); return `<span class="pmc-img pmc-logo"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="" width="56" height="56"></span>`; }
+  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56"${coverStyle(hero) ? ` style="${coverStyle(hero)}"` : ''}></span>`;
+  if (src) { const l = logoLook(f); return `<span class="pmc-img${l.photo ? '' : ' pmc-logo'}"${bgStyle(l)}><img src="${esc(localImg(src))}" alt="" width="56" height="56"></span>`; }
   const ini = esc((f.initials || f.name || '?').slice(0, 2).toUpperCase());
   // a logo from the firm's own website sits over the initials, so if it does not load the tile is not blank
   if (remote) return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}<img src="${esc(remote)}" alt="" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
@@ -506,8 +504,8 @@ function stickyAvatar(f, lawyer) {
 }
 const STICKY_JS = "<script>(function(){var b=document.querySelector('.pf-sticky'),s=b&&document.querySelector(b.getAttribute('data-watch'));if(!b||!s||!('IntersectionObserver' in window))return;var d=document.body.classList;b.classList.add('sk-js');d.add('sk-bar-js');new IntersectionObserver(function(e){var r=e[0],on=!r.isIntersecting&&r.boundingClientRect.bottom<=0;b.classList.toggle('sk-on',on);d.toggle('sk-bar-on',on);},{threshold:0}).observe(s);var a=b.querySelector('.sk-av');if(a)a.addEventListener('click',function(ev){ev.preventDefault();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});});})();</script>";
 function stickyBar(f, tab, lawyer) {
-  const who = lawyer ? lawyer.name : f.name, bg = lawyer ? '' : logoBgOf(f);
-  const av = `<a class="sk-av${lawyer && lawyer.photo ? ' sk-av-photo' : ''}${bg ? ' sk-av-full' : ''}"${bg ? ` style="background:${bg}"` : ''} href="#top" aria-label="Back to the top of ${esc(who)}">${stickyAvatar(f, lawyer)}</a>`;
+  const who = lawyer ? lawyer.name : f.name, look = lawyer ? {} : logoLook(f), bg = look.bg || '';
+  const av = `<a class="sk-av${lawyer && lawyer.photo ? ' sk-av-photo' : ''}${bg ? ' sk-av-full' : look.photo ? ' sk-av-photo' : ''}"${bg ? ` style="background:${bg}"` : ''} href="#top" aria-label="Back to the top of ${esc(who)}">${stickyAvatar(f, lawyer)}</a>`;
   // The buttons, as on bestlawyers.com (the owner picked these on 14 December 2026): Website, Contact, and the phone number as a link. The lawyer's own website when a lawyer's page has one,
   // else the firm's; a button that has nothing to open is left out.
   const own = lawyer && /^https:\/\/[^\s"'<>]+$/.test(lawyer.site || '') ? lawyer.site : '';

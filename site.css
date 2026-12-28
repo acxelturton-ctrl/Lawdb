@@ -30,7 +30,9 @@
 .li-logo{ width:84px; height:84px; border-radius:10px; border:4px solid #fff; background:#fff; margin-top:-42px; position:relative; box-shadow:0 1px 6px rgba(42,42,42,0.18); display:block; overflow:hidden; }
 .li-logo img,.li-logo svg{ width:100%; height:100%; display:block; object-fit:contain; padding:0; }
 .li-logo img{ padding:6px; box-sizing:border-box; }
-.li-logo.li-logo-full img,body.pg-msp .pf-card .li-logo.li-logo-full img{ padding:0; object-fit:cover; }
+/* a logo on its own colour fills the badge, whole, with no white frame; a photograph fills it like a photo (src/lib/logo-look.js, and logo-fit.js for every other list) */
+.li-logo.li-logo-full img,body.pg-msp .pf-card .li-logo.li-logo-full img{ padding:0; object-fit:contain; }
+.li-logo.li-logo-photo img,body.pg-msp .pf-card .li-logo.li-logo-photo img{ padding:0; object-fit:cover; }
 .li-name{ font-family:'Source Serif 4',serif; font-size:26px; line-height:1.15; margin:10px 0 6px; color:var(--lw-char); }
 .li-tick{ display:inline-flex; width:20px; height:20px; border-radius:50%; background:var(--lw-gold); align-items:center; justify-content:center; vertical-align:middle; margin-left:4px; }
 .li-tick svg{ width:12px; height:12px; }
@@ -193,7 +195,7 @@
 .hc-list li.today .ht.closed{ color:#3a3a3a; opacity:.8; }
 .hc-note{ margin:8px 0 4px; font-size:11.5px; color:#8c8c8c; line-height:1.5; }
 @media (max-width:600px){ .hours-card{ padding:16px 14px 10px; } .hc-list li{ font-size:14px; padding:12px 8px; } }
-.lc-cover.brand{ background:#fffdf8; display:flex; align-items:center; justify-content:center; padding:22px 30px; border-bottom:1px solid #f7f1e0; }
+.lc-cover.brand{ background:#fff; display:flex; align-items:center; justify-content:center; padding:22px 30px; border-bottom:1px solid #f7f1e0; }
 .lc-cover.brand img{ width:auto; height:auto; max-width:78%; max-height:100%; object-fit:contain; }
 .lc-cover.brand.dark{ background:#2a2a2a; border-bottom-color:#2a2a2a; }
 .lc-cover.brand + .lc-body{ padding-top:16px; }
@@ -557,7 +559,7 @@ body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
   .pf-sticky a.sk-av{ flex:none; position:relative; overflow:hidden; width:46px; height:46px; padding:0; border-radius:50%; border:1.5px solid #e6d4a4; background:#fff; color:#c9a050; font:600 17px/1 'Source Serif 4',Georgia,serif; }
   .pf-sticky a.sk-av b{ font:inherit; letter-spacing:.02em; }
   .pf-sticky a.sk-av img{ position:absolute; inset:0; width:100%; height:100%; padding:5px; box-sizing:border-box; object-fit:contain; background:#fff; }
-  .pf-sticky a.sk-av-full img{ padding:0; object-fit:cover; background:transparent; }
+  .pf-sticky a.sk-av-full img{ padding:11%; object-fit:contain; background:transparent; }
   .pf-sticky a.sk-av-photo img{ padding:0; object-fit:cover; }
   .pf-sticky .sk-web, .pf-sticky .sk-msg{ height:46px; }
   .pf-sticky .sk-web{ flex:0 0 auto; padding:0 14px; border:1.5px solid #c9a050; color:#2a2a2a; background:#fff; }

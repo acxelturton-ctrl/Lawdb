@@ -1103,7 +1103,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
     const mps = await call('GET', '/api/map?small=1');
     ok(mp.data.logos.every((l) => provinceAt(l[1], l[2]) === l[0].split('|')[0]) && mps.status === 200 && mps.data.logos.length >= 10 && mps.data.logos.length < mp.data.logos.length && mps.data.logos.every((l) => provinceAt(l[1], l[2]) === l[0].split('|')[0]), 'every logo sits on land inside its own province (none in the water); a phone (?small=1) gets a smaller set');
     ok(new Set(mp.data.logos.map((l) => l[0].split('|')[0])).size >= 3 && /max-age=3600/.test((await getRaw('/api/map')).headers.get('cache-control') || ''), 'from several provinces, cached for an hour');
-    const [css, js, img] = [await getRaw('/home-map.css?v=1'), await getRaw('/home-map.js?v=1'), await getRaw('/images/ca-map.svg')];
+    const [css, js, img] = [await getRaw('/home-map.css?v=2'), await getRaw('/home-map.js?v=1'), await getRaw('/images/ca-map.svg')];
     ok(css.status === 200 && /css/.test(css.headers.get('content-type')) && js.status === 200 && /javascript/.test(js.headers.get('content-type')) && img.status === 200 && /svg/.test(img.headers.get('content-type')) && (await getRaw('/data/canada-provinces.json')).status === 404, 'the map\'s files are served, and the outlines it is drawn from are not');
   }
   // the home page carries a LawDB News feed: strongest firms first, loaded in slices, filterable by practice area

@@ -372,6 +372,15 @@ Google Search Console is slow and says nothing about what people do once they ar
 - **Retention** (nightly housekeeping, `prune`): counts 400 days, `town` and `noparse` words 90 days. The Privacy Policy describes all of this ("Visit and search counts"). The table is derived and is not part of the nightly backup.
 - **Tests**: `scripts/test-stats.mjs` (cleaning, bots, throttle, what each message counts, retention SQL) is in `npm run check`; `scripts/smoke.mjs` sends real messages to the running Worker and reads the admin report.
 
+## Admin: home, menu and Approvals
+
+- **Why (28 December 2026, the owner: "in the approvals, i want you to have a link to the firms page & maybe we can make our admin dashboard easier to use"):** the 18 sections were one long sideways row under a black bar (a phone showed four), and the first screen was eight equal numbers.
+- **Menu** (`shell` in `admin/admin.js`; the look is `account/dash.css` plus `admin/home.css`): the owner dashboard's white menu, a slide-in one on a phone. Six sections at the top, three under "Get more firms", the rest in two groups that fold and open by themselves when one of their sections is on screen. The numbers are things that wait (approvals, messages to pass on, payments, review comments). The page is always light.
+- **Home** (`admin/home.js`, `GET /api/admin/home` in `src/routes/admin-home.js`): "To do" first (setup calls coming up, approvals, messages to pass on, firms to call, payments, verification requests, review comments, reports, free weeks that end within three days, emails that failed, a missed backup), each with names and a link to where it is done; then "Find a firm"; then the numbers; backups and the sign-in check are folded away.
+- **One rule for each list** (`src/lib/admin-todo.js`): "messages to pass on" and "firms to call" are defined once, so the number on the home screen is the length of the list it opens.
+- **Firms to call:** approved in the last 14 days, no setup call booked (`users.call_at`), not phoned (`firm_members.called_at`, migration 0074), one row for each person, never the admin's own accounts. "Called" (`PUT /api/admin/members/:id/called`) ticks every request of that person and can be undone.
+- **Links:** every firm in Approvals and Leads links to its public page. A listing that is not live yet opens `GET /api/admin/firms/:slug/preview` (`src/routes/live-edit.js`): the page as it will look, for the admin only, never counted or indexed.
+
 ## Admin: Projects, Journal and the Traffic projection
 
 - **Future projects** (admin Projects tab; `src/routes/projects.js`, table `projects`, migration 0029): the owner's list of big things to do. Each has a status (idea, next, doing, done), a source (`you` = asked for or agreed to, with the date; `claude` = an idea Claude suggested), can be edited, moved up or down, and new ones added. The starter list was built from what the owner asked for in past sessions that is not done yet. Small fixes do not belong on it.

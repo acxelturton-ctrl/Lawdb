@@ -826,9 +826,18 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   as(adminJar);
   const nm = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === nslug);
   ok(nm && nm.callAt === null && nm.firm.phone === '613-555-0199', 'Approvals says that no setup call is booked, with the number to call');
+  { const pv = await getRawWith(`/api/admin/firms/${nslug}/preview`, adminJar), no = await getRawWith(`/api/admin/firms/${nslug}/preview`, o2.jar);
+    ok(pv.status === 200 && pv.text.includes('Birchwood &amp; &quot;Legal&quot;') && !pv.text.includes('LW_EDIT') && /noindex/.test(pv.headers.get('x-robots-tag')), 'the admin can see a new listing\'s page before it goes live, with nothing to edit on it');
+    ok(no.status === 403, 'and nobody else can'); }
   ok(nm && nm.isNewListing && nm.hasCoordinates === false, 'admin sees the new listing, flagged as new, without map coordinates');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved', lat: 0, lng: 0 })).status === 422, 'coordinates outside Canada are refused');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved' })).status === 200, 'admin approves and publishes the new listing without typing any coordinates');
+  { const home = async () => (await call('GET', '/api/admin/home')).data, mine = async () => (await call('GET', '/api/admin/members?call=1')).data.members.find((x) => x.id === nm.id);
+    const h1 = await home(), row = await mine();
+    ok(row && row.contactName === 'Sam Founder' && h1.toCall.n >= 1 && h1.toCall.names.length <= 3, 'a firm approved without a setup call is on the list of firms to call');
+    ok((await call('PUT', `/api/admin/members/${nm.id}/called`, { called: 'yes' })).status === 422 && (await call('PUT', `/api/admin/members/${nm.id}/called`, { called: true })).status === 200 && !(await mine()) && (await home()).toCall.n === h1.toCall.n - 1, 'ticking it as called takes it off the list and off the home screen');
+    ok((await call('PUT', `/api/admin/members/${nm.id}/called`, { called: false })).status === 200 && !!(await mine()), 'and it can be undone');
+    const st = (await call('GET', '/api/admin/stats')).data; ok(st.leadsToPassOn === h1.passOn.n && ['today', 'yesterday', 'week', 'calls', 'weeks'].every((k) => h1[k]), 'the number of messages to pass on is the same in the menu and on the home screen'); }
   const live = await getRaw(await firmAt(nslug));
   ok(live.status === 200 && live.headers.get('x-lawdb-source') === 'database' && live.text.includes('Birchwood &amp; &quot;Legal&quot;'), 'the approved firm has a public page, name escaped');
   const pubNew = (await call('GET', '/api/firms/' + nslug)).data;

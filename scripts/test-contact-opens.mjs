@@ -1,6 +1,7 @@
 // Every button that leads to a firm's contact form opens the form too (the owner, 27 December 2026: "it needs to automatically expand"): the script on the profile (CONTACT_JS in
 // src/render/firm-page.js) is run here against a small stand-in for the page.   node --no-warnings scripts/test-contact-opens.mjs
 import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { renderFirmPage, CONTACT_JS } from '../src/render/firm-page.js';
 
 let bad = 0;
@@ -38,5 +39,8 @@ const html = page({});
 ok(html.includes(CONTACT_JS) && html.split('class="lead-slim"').length === 2, 'the profile has one form and the script that opens it');
 const links = [...html.matchAll(/href="([^"]*#contact)"/g)].map((m) => m[1]);
 ok(links.length >= 2 && links.every((h) => h === '#contact' || h === '/foo-law#contact'), `every contact link on it leads to this form (${links.length} links)`);
+
+const css = readFileSync('site.css', 'utf8');
+ok(/\.lead-slim\.open \.ls-toggle\{[^}]*background:#fff/.test(css) && /\.ls-more button\[type=submit\]\{[^}]*background:var\(--lw-gold\)/.test(css), 'with the form open, Send Message is the gold button and Close is a plain one');
 
 if (bad) { console.error(`${bad} failed`); process.exit(1); }

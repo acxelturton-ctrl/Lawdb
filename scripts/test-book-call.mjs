@@ -16,7 +16,8 @@ globalThis.fetch = async (url, o = {}) => {
 };
 const shelf = new Map(), counts = {}, waits = [];
 globalThis.caches = { default: { match: async (k) => shelf.get(k.url)?.clone(), put: async (k, r) => { shelf.set(k.url, r); } } };
-const DB = { prepare: () => ({ bind: (...a) => ({ first: async () => { const k = a.slice(1).join('|'); counts[k] = (counts[k] || 0) + 1; return { n: counts[k] }; } }) }) };
+const kept = []; let dbDown = false;
+const DB = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { if (dbDown) throw new Error('down'); kept.push([sql, ...a]); }, first: async () => { const k = a.slice(1).join('|'); counts[k] = (counts[k] || 0) + 1; return { n: counts[k] }; } }) }) };
 const ENV = { DB, ASSETS: {}, CALENDLY_TOKEN: 'secret-token', PUBLIC_CACHE_TTL: '0' }, ctx = { waitUntil: (p) => waits.push(p) };
 const get = async (q = '', env = ENV) => { const r = await worker.fetch(new Request('https://lawdb.ca/api/book-call/times' + q), env, ctx); await Promise.all(waits); return { status: r.status, cache: r.headers.get('cache-control'), d: await r.json() }; };
 const send = async (body, { env = ENV, ip = '1.1.1.1', origin = 'https://lawdb.ca' } = {}) => { const r = await worker.fetch(new Request('https://lawdb.ca/api/book-call', { method: 'POST', headers: { 'content-type': 'application/json', origin, 'cf-connecting-ip': ip }, body: JSON.stringify(body) }), env, ctx); return { status: r.status, text: await r.clone().text(), d: await r.json() }; };
@@ -38,7 +39,10 @@ r = await send(good()); let p = posted[0];
 ok(r.status === 201 && r.d.ok && r.d.start === open[0] && p.event_type === EVENT.uri && p.start_time === open[0] && p.invitee.email === 'person@example.com' && p.invitee.timezone === 'America/Vancouver', 'a booking reaches Calendly with the right time, person and time zone');
 ok(p.location.kind === 'google_conference' && p.questions_and_answers[0].question === 'Anything to share?' && p.questions_and_answers[0].answer === 'example.com' && p.tracking.utm_source === 'email' && p.tracking.utm_campaign === 'seo-offer', 'with Google Meet, the firm\'s website, and the email campaign it came from');
 await Promise.all(waits); ok(counts['ev|booked-call|/book-a-call'] === 1, 'and is counted, with no name');
-const n = posted.length;
+ok(kept.length === 1 && /^UPDATE users SET call_at = \? WHERE email = \?$/.test(kept[0][0]) && kept[0][1] === open[0] && kept[0][2] === 'person@example.com', 'the time is kept on the account with that email, if there is one, and nothing else is');
+await send({ ...good(), page: 'account' }, { ip: '8' }); await Promise.all(waits); ok(counts['ev|booked-call|/account'] === 1 && counts['ev|booked-call|/book-a-call'] === 1, 'a call booked from the account is counted apart from the Book a Call page');
+dbDown = true; ok((await send(good(), { ip: '9' })).status === 201, 'a booking stands even when the time could not be kept'); dbDown = false;
+const n = posted.length, k0 = kept.length;
 ok((await send({ ...good(), start: soon(4) }, { ip: '2' })).d.code === 'taken' && posted.length === n, 'a time that has gone is refused before it uses up one of the day\'s bookings');
 for (const [what, body] of [['no name', { name: ' ' }], ['a wrong email', { email: 'x@' }], ['a time in the past', { start: soon(-2) }], ['a time a year away', { start: soon(300) }], ['a time that is not one', { start: 'tomorrow' }]]) ok((await send({ ...good(), ...body }, { ip: '3' })).status === 422 && posted.length === n, `${what} is refused`);
 ok((await send({ ...good(), botcheck: true }, { ip: '4' })).d.ok && posted.length === n, 'a robot that ticks the hidden box books nothing');
@@ -52,6 +56,8 @@ ok((await fail(429)).d.code === 'off' && (await fail(403, { title: 'Permission D
 ok((await fail('hang')).d.code === 'unsure' && (await fail(500)).d.code === 'unsure', 'when it is not known whether the booking went through, the visitor is told so');
 ok((await fail(400, { title: 'Invalid Argument', details: [{ parameter: 'invitee.email', message: 'person@example.com is invalid' }] })).status === 422, 'an address Calendly refuses is asked for again');
 ok(logs.length > 3 && !/person@example|Test Person|secret-token/.test(logs.join()), 'the logs never hold a name, an address or the key');
+
+ok(kept.length === k0 + 5, 'a booking that did not go through keeps nothing');
 
 // an event the short form cannot book is left to Calendly
 ok(readEvent({ ...EVENT, custom_questions: [{ name: 'Phone', type: 'phone_number', enabled: true, required: true, position: 0 }] }) === null && readEvent({ ...EVENT, locations: [{ kind: 'outbound_call' }] }) === null && readEvent({ ...EVENT, locations: [{ kind: 'zoom_conference' }, { kind: 'google_conference' }] }) === null && readEvent({ ...EVENT, active: false }) === null, 'an event that needs a phone number or a choice, or is switched off, is not offered');

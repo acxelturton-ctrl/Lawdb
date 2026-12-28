@@ -8,11 +8,13 @@ import { liveEditor } from '/account/live-editor.js';
 import { viewMarket } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
+import { viewSetupCall, callAhead, callTime } from '/account/setup-call.js';
 
 const app = document.getElementById('app');
 const mount = (...nodes) => app.replaceChildren(...nodes);
 let user = null;
 let memberships = [];
+let setupNotes = []; // what the setup-call screen says first (a picture that did not go up with a new listing)
 let marketOpen = false; // the Lead Marketplace tab shows only while the admin has opened it
 
 // The firm-name box on List Your Firm sends people here with ?q=<name>. The name is kept (it survives the sign-up, even through the confirmation email) and fills the search on the
@@ -250,7 +252,7 @@ function viewFirms() {
   }
   return h('div', null, h('h1', null, 'Listings'), memberships.map((m) => {
     const state = m.status === 'approved' ? null
-      : m.status === 'pending' ? note('msg-ok', 'Waiting for approval. We will email you as soon as it is done.')
+      : m.status === 'pending' ? [note('msg-ok', 'Waiting for approval. We will email you as soon as it is done.'), h('p', null, callAhead(user) ? `Your setup call: ${callTime(user.callAt)}` : h('a', { href: `#setup/${m.slug}` }, 'Book your free setup call'))]
       : note('msg-err', 'This request was declined. If that is a mistake, write to info@lawdb.ca.');
     return h('div', { class: 'card' },
       h('div', { class: 'row spread' }, h('b', null, m.name), h('span', { class: 'badge' + (m.status === 'approved' ? (m.featured ? ' featured' : '') : ' new') }, m.status === 'approved' ? (m.trialEnds ? 'Featured, free week' : m.featured ? 'Featured' : 'Basic') : m.status === 'pending' ? 'Pending' : 'Declined')),
@@ -310,7 +312,8 @@ function viewFind(slug) {
       try {
         await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get() });
         await loadMe();
-        location.hash = '#firms';
+        setupNotes = [];
+        location.hash = '#setup/' + firm.slug;
       } catch (err) { out.replaceChildren(note('msg-err', err.message)); go.disabled = false; }
     } },
       h('h2', null, firm.name), h('p', { class: 'muted' }, `${firm.city}, ${firm.province}. We will email you when your request is approved. Signed in with your work email (the same address as the firm's website)? That helps us approve you faster.`),
@@ -357,13 +360,8 @@ function viewFind(slug) {
           if (why) failed.push(`Your ${label} was not added (${why}).`);
         }
         await loadMe();
-        if (failed.length) {
-          panel.replaceChildren(h('div', { class: 'card' }, h('h2', null, 'Your firm was submitted'), failed.map((t) => h('p', null, t)),
-            h('p', { class: 'muted' }, 'When your listing is approved we also look on your website for a logo and a cover picture, and you can add your own from your dashboard.'),
-            h('a', { href: '#firms' }, h('button', { type: 'button', class: 'primary' }, 'Go to my firms'))));
-          return;
-        }
-        location.hash = '#firms';
+        setupNotes = failed.map((t) => `${t} You can add it from your dashboard once your listing is approved.`);
+        location.hash = '#setup/' + made.slug;
       } catch (err) {
         out.replaceChildren(note('msg-err', err.message));
         if (err.message.includes('already listed')) out.append(h('p', { class: 'muted' }, 'Search for it above and ask to manage it.'));
@@ -918,7 +916,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -933,6 +931,12 @@ async function render() {
     else if (name === 'billing') view = await viewBilling(arg);
     else if (name === 'jobs') view = await viewJobsTab(arg);
     else if (name === 'stats') view = viewStats(arg);
+    else if (name === 'setup') { // the last step after asking to manage or add a firm, and where the approval email's button leads
+      await loadMe();
+      const firm = memberships.find((m) => m.slug === arg && m.status !== 'rejected') || memberships.find((m) => m.status !== 'rejected');
+      if (!firm) { location.replace('#find'); return; }
+      view = viewSetupCall({ user, firm, notes: setupNotes }); setupNotes = [];
+    }
     else if (tab === 'firms') { await loadMe(); view = viewFirms(); }
     else { // the dashboard's home screen
       await loadMe();

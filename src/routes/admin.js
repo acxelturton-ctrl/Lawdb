@@ -290,7 +290,7 @@ export async function listMembers({ request, env, url }) {
   const decided = url.searchParams.get('decided') === '1';
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.status, m.contact_name AS contactName, m.job_title AS jobTitle, m.message, m.created_at AS requestedAt, m.decided_at AS decidedAt,
-            u.email, f.slug, f.name AS firmName, f.city, f.province, f.status AS firmStatus, f.featured, f.lat, f.lng, f.created_by AS createdBy, f.data,
+            u.email, u.call_at AS callAt, f.slug, f.name AS firmName, f.city, f.province, f.status AS firmStatus, f.featured, f.lat, f.lng, f.created_by AS createdBy, f.data,
             (SELECT l.main_slug FROM firm_locations l WHERE l.location_slug = f.slug) AS mainSlug,
             (SELECT f3.name FROM firm_locations l JOIN firms f3 ON f3.slug = l.main_slug WHERE l.location_slug = f.slug) AS mainName,
             (SELECT GROUP_CONCAT(u2.email, ', ') FROM firm_members m2 JOIN users u2 ON u2.id = m2.user_id
@@ -321,7 +321,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   const body = await readJson(request, 1000);
   if (body.status !== 'approved' && body.status !== 'rejected') throw new HttpError(422, "status must be 'approved' or 'rejected'");
   const m = await env.DB.prepare(
-    `SELECT m.id, m.status, m.firm_slug AS slug, f.handle AS handle, u.email, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
+    `SELECT m.id, m.status, m.firm_slug AS slug, f.handle AS handle, u.email, u.call_at AS callAt, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug WHERE m.id = ?`
   ).bind(Number.parseInt(params.id, 10)).first();
   if (!m) throw new HttpError(404, 'Request not found');
@@ -351,7 +351,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   writes.push(env.DB.prepare("UPDATE firm_members SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?").bind(body.status, admin.id, m.id));
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
-  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved' }) });
+  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !m.callAt }) });
   // As soon as a listing is approved, look on the firm's own website for the logo and cover it is missing (never replacing what it has). It runs
   // after the answer is sent, and never fails the approval (src/lib/site-enrich.js).
   // and, for the same listing, any client comments its website publishes in a readable way ("What clients say"; never replacing comments it already has)

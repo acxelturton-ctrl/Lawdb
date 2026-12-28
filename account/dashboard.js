@@ -5,6 +5,7 @@
 // attributes, so nothing here sets one: sizes and colours come from /account/dash.css, and the drawings that need a number (the discs, the bar) use SVG attributes.
 import { h, api, note, lockIcon, PROVINCES } from '/admin/ui.js';
 import { sampleReport, trendChart, deltaChip } from '/admin/firm-analytics.js';
+import { callAhead, callTime } from '/account/setup-call.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs, ...kids) => {
@@ -248,7 +249,7 @@ export function viewDashboard({ user, mine, pending, marketOpen, slug, onPick })
         h('section', { class: 'dk-brief' }, h('p', { class: 'dk-hi' }, first ? `${greeting()}, ${first}` : greeting()),
           h('div', { class: 'dk-say' }, pending ? h('h1', null, h('mark', null, 'Your request'), ' is waiting for approval.') : h('h1', null, h('mark', null, 'Claim your firm'), ' and watch it stack up.'),
             h('p', { class: 'dk-sub' }, pending ? 'We check every request so listings stay trustworthy. We will email you as soon as it is done.' : 'Find your firm and ask to manage it, or add it if it is not listed. It is free, and Featured firms get a free first week.'),
-            pending ? null : btn('#find', 'Find or add my firm'))),
+            !pending ? btn('#find', 'Find or add my firm') : callAhead(user) ? h('p', { class: 'dk-call' }, h('b', null, 'Your setup call: '), callTime(user.callAt)) : btn('#setup', 'Book your free setup call'))),
         h('div', { class: 'dk-pile ghost' }, discs(null), h('div', { class: 'dk-rows' }, LAYERS.map(([, label]) => h('div', { class: 'dk-row' }, h('span', null, label)))))),
       h('section', { class: 'dk-market' }, head('People looking for a lawyer'), h('p', { class: 'dk-hint' }, 'Verified firms see new enquiries from people in their area and unlock the ones they want with prepaid credits.'), stepList(STEPS)),
       feed());

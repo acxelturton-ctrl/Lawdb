@@ -1,0 +1,66 @@
+// Looks once at every firm's logo and cover, and writes what stands behind each: LIST in logo-fit.js (the browser) and src/lib/logo-colors.generated.js (the Worker).
+//   node scripts/scan-logos.mjs covers.json        (needs Playwright; takes about 15 seconds)
+// covers.json is a list of cover addresses, from the live database: SELECT DISTINCT json_extract(data,'$.heroImage') FROM firms WHERE status='live' AND json_extract(data,'$.heroImage') IS NOT NULL
+// The logos come from the live firm list. Run it again after adding many firms; a single new upload needs nothing, because the browser reads it itself (look() in logo-fit.js, which is
+// also what decides here). BY_EYE is for the few pictures the rules get wrong.
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { logoKey } from '../src/lib/logo-look.js';
+
+const ROOT = new URL('../', import.meta.url), read = (p) => readFileSync(new URL(p, ROOT));
+const BY_EYE = {
+  'images/logos/accord-law-professional-corporation-toronto.png': 0, 'images/logos/ang-law-professional-corporation-north-york.png': 0, 'img/c861d52d8d8a73f7dff4c0b8': 0, // clearer on white
+  'images/logos/lacombe-avocats-montreal.png': 1, 'images/logos/lee-and-associates-north-york.png': 1, 'images/logos/dionne-avocats-boucherville-brossard.png': 1, 'images/logos/carraig-law-group-llp-vancouver.png': 1, // clearer on charcoal
+  'img/8f0a1aeeae46a3bbebff547b': '3e2c22', // a name on a wide photo: whole, on its own brown
+  // photographs of people and buildings
+  ...Object.fromEntries(['d341a5193ef25373d7eca958', '35fbddee63fedc407343a0f3', '09bc83e31202ed5b0ca5fa8e', '93992bfcfa7260bb34d0bb43', '325af7fe6ca93d9c84214ad7', 'c305d8912b3cd946f93749c4', '3807aa9ba4eac46788b912e7',
+    '3ebf6b1325ec858e6379114a', '87ff647a28a2d0119e661c69', 'ea09a62c9f12ea581d2a6aea', '4d5a7b30591e1e0c2ccb2646', 'd6b46cef5f031e13c256b448'].map((id) => [`img/${id}`, 2])),
+};
+const PHOTO_COVERS = new Set(['images/hero/zoom-law-calgary.webp', 'images/hero/pax-law-corporation-north-vancouver.webp']); // photographs with an even background
+
+const firms = JSON.parse(execFileSync('curl', ['-sf', '-m', '60', '-A', 'Mozilla/5.0 site-check', 'https://lawdb.ca/firms_data.json'], { maxBuffer: 1 << 27, encoding: 'utf8' }));
+const clean = (a) => [...new Set(a.filter(Boolean).map((s) => s.replace(/^\//, '')).filter((s) => /^(images|img)\//.test(s)))].sort();
+const logos = clean((Array.isArray(firms) ? firms : firms.firms).map((f) => f.src)), covers = clean(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch(), TYPE = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif' };
+async function scan(list) {
+  const page = await browser.newPage();
+  await page.route('**/*', (r) => {
+    const p = new URL(r.request().url()).pathname.slice(1);
+    if (!p) return r.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+    return existsSync(new URL(p, ROOT)) ? r.fulfill({ body: read(p), contentType: TYPE[p.split('.').pop()] }) : r.continue(); // an upload: from the live site
+  });
+  await page.goto('https://lawdb.ca/');
+  await page.addScriptTag({ content: read('logo-fit.js').toString() });
+  const out = await page.evaluate(async (paths) => {
+    const o = {};
+    for (const p of paths) {
+      try { const i = new Image(); i.src = `/${p}`; await i.decode(); const x = window.LawdbLogo.pixels(i), k = window.LawdbLogo.look(x.d, x.w, x.h); o[p] = { ...k, v: window.LawdbLogo.verdict(k, x.w, x.h) }; } catch (e) { o[p] = { kind: 'failed' }; }
+    }
+    return o;
+  }, list);
+  await page.close();
+  return out;
+}
+const all = async (list) => Object.assign({}, ...(await Promise.all([0, 1, 2, 3].map((n) => scan(list.filter((_, i) => i % 4 === n))))));
+const L = await all(logos), C = await all(covers);
+await browser.close();
+
+const sorted = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))));
+const list = {}, whole = {};
+for (const [p, k] of Object.entries(L)) { const v = Object.hasOwn(BY_EYE, p) ? BY_EYE[p] : k.v; if (v) list[logoKey(p)] = v; }
+for (const [p, k] of Object.entries(C)) {
+  if (PHOTO_COVERS.has(p)) continue;
+  if (k.kind === 'clear') whole[logoKey(p)] = k.v === 1 ? '2a2a2a' : 'ffffff';
+  else if (k.kind === 'solid' && k.even > 0.97 && k.flat > 0.6) whole[logoKey(p)] = k.c; // the same rule as cover() in logo-fit.js
+}
+const js = read('logo-fit.js').toString(), next = js.replace(/var LIST = \{.*\}; \/\/ GENERATED/, () => `var LIST = ${sorted(list)}; // GENERATED`);
+if (!/ \/\/ GENERATED/.test(next)) throw new Error('logo-fit.js has lost its LIST line');
+writeFileSync(new URL('logo-fit.js', ROOT), next);
+writeFileSync(new URL('src/lib/logo-colors.generated.js', ROOT), `// GENERATED by scripts/scan-logos.mjs. Do not edit by hand.\nexport const LOGO_COLORS = ${sorted(list)};\nexport const COVER_COLORS = ${sorted(whole)};\n`);
+const n = (t) => Object.values(list).filter(t).length, bad = [...Object.entries(L), ...Object.entries(C)].filter(([, k]) => k.kind === 'failed').map(([p]) => p);
+console.log('covers shown whole:', Object.keys(C).filter((p) => whole[logoKey(p)]).join(', '));
+console.log(`${logos.length} logos: ${n((v) => typeof v === 'string')} on their own colour, ${n((v) => v === 1)} on charcoal, ${n((v) => v === 2)} photographs, the rest on white. ${covers.length} covers: ${Object.keys(whole).length} shown whole.`);
+if (bad.length) console.log('could not be read:', bad.join(', '));

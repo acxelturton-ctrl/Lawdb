@@ -5,10 +5,10 @@
 body.pg-home section.hm{ padding:14px 20px 10px; }
 .hm-in{ max-width:1180px; margin:0 auto; }
 .hm-scroll{ padding:0; margin:0; }
-.hm-map{ position:relative; width:100%; aspect-ratio:1000/620; --pin:clamp(18px,2.3vw,30px); }
+.hm-map{ position:relative; isolation:isolate; /* the pins' own order stays in here: they were drawn over the search suggestions */ width:100%; aspect-ratio:1000/620; --pin:clamp(18px,2.3vw,30px); }
 .hm-bg{ position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; pointer-events:none; filter:drop-shadow(0 14px 22px rgba(201,160,80,.2)); }
 .hm-pin{ position:absolute; width:var(--pin); height:var(--pin); margin:calc(var(--pin) / -2) 0 0 calc(var(--pin) / -2); border-radius:50%; background:#fff; border:0; padding:calc(var(--pin) * .1); box-sizing:border-box; overflow:hidden; display:flex; align-items:center; justify-content:center; pointer-events:none; box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px #c9a050, 0 3px 7px rgba(42,42,42,.26); animation:hm-in .45s cubic-bezier(.2,.8,.3,1.2) both; }
-.hm-pin.full{ padding:0; }
+.hm-pin.full img{ border-radius:0; } /* on its own colour: whole, with the same little room around it */
 .hm-pin img{ width:100%; height:100%; object-fit:contain; display:block; border-radius:50%; }
 @keyframes hm-in{ from{ opacity:0; transform:scale(.3); } to{ opacity:1; transform:scale(1); } }
 @media(max-width:760px){ body.pg-home section.hm{ padding:8px 0 6px; } .hm-map{ --pin:20px; } }

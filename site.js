@@ -231,3 +231,5 @@
     [].forEach.call(document.querySelectorAll('[data-market-free]'), function(el){ el.hidden = !s.featuredFree; });
   }).catch(function(){});
 })();
+/* ===== Firm logos: whole, on their own colour, wherever they are drawn (logo-fit.js, which has the list) */
+(function(){ var sc = document.createElement('script'); sc.src = '/logo-fit.js'; sc.async = true; document.head.appendChild(sc); })();

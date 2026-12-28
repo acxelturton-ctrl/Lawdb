@@ -7,6 +7,7 @@
 // province (src/lib/map-land.js): never out in the water, never across the border, never under the badge. The places are fixed (a seeded generator), so the picture is the
 // same on every visit until the set of logos changes.
 // ?small=1 is for phones, where the whole map is 390 pixels wide: fewer logos, and room for the bigger logos.
+import { logoLook } from '../lib/logo-look.js';
 import { projection, W, H } from '../lib/map-projection.js';
 import { inland, provinceAt } from '../lib/map-land.js';
 import { cached } from '../lib/http.js';
@@ -104,7 +105,7 @@ export function pickLogos(rows, { small = false } = {}) {
     if (!p || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > H) continue; // not on the drawing
     const key = `${r.province}|${r.city}`;
     if (!byCity.has(key)) byCity.set(key, []);
-    byCity.get(key).push({ key, province: r.province, city: p, logo, bg: bgOf(r.logoBg) });
+    byCity.get(key).push({ key, province: r.province, city: p, logo, bg: bgOf(r.logoBg) || logoLook({ src: r.src }).bg });
   }
   const provinces = new Map();
   for (const [key, list] of byCity) {

@@ -1,6 +1,7 @@
 // The site's own calendar on /book-a-call (book-call.js in the browser, src/lib/calendly.js behind it).
 //   GET  /api/book-call/times?w=0|1   ->  { ready, minutes, asks, times: [UTC moments] }, or { ready: false } when the page should show Calendly's own calendar instead
-//   POST /api/book-call               Body: { start, name, email, about, zone, utm, botcheck }  ->  { ok, start, minutes }, or { error, code }
+//   POST /api/book-call               Body: { start, name, email, about, zone, page, utm, botcheck }  ->  { ok, start, minutes }, or { error, code }
+// When the email belongs to a LawDB account, the time of the call is kept on it (users.call_at, nothing else), so the account can show it and Approvals can say who has not booked.
 import { json, readJson, HttpError, isEmail, clampInt, NO_STORE } from '../lib/http.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { bump } from '../lib/counter.js';
@@ -46,7 +47,8 @@ export async function make({ request, env, exec }) {
   const u = b.utm && typeof b.utm === 'object' ? b.utm : {};
   try {
     const made = await book(env, { start, name, email, zone: zoneOf(b.zone), about: line(b.about, 500), utm: { source: line(u.source, 80), medium: line(u.medium, 80), campaign: line(u.campaign, 80) } });
-    exec(bump(env, 'ev', 'booked-call', '/book-a-call').catch((err) => console.error('counting a booked call failed', err)));
+    exec(bump(env, 'ev', 'booked-call', b.page === 'account' ? '/account' : '/book-a-call').catch((err) => console.error('counting a booked call failed', err)));
+    await env.DB.prepare('UPDATE users SET call_at = ? WHERE email = ?').bind(made.start, email).run().catch((err) => console.error('keeping the time of a call failed', err)); // the booking stands either way
     return json({ ok: true, ...made }, 201, NO_STORE);
   } catch (err) {
     if (!(err instanceof CalendlyError)) throw err;

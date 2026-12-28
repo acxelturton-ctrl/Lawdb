@@ -13,6 +13,7 @@ export function cleanPath(pathname) {
   const svc = /^\/services\/(bc-|qc-)?([a-z]+)$/.exec(p);
   if (svc && SERVICES[svc[2]]) p = `/${PROVINCE[svc[1] || '']}/${SERVICES[svc[2]]}`;
   else if (p === '/legal-news') p = '/news';
+  else if (/^\/add\/?$/.test(p)) p = '/list-your-firm'; // lawdb.ca/add: the short address to say on the phone or print on a card
   return p === pathname ? null : p;
 }
 

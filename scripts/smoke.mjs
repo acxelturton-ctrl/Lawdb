@@ -553,6 +553,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('POST', '/api/account/claims', { slug: 'no-such-firm', contactName: 'Pat Owner', acceptTerms: true })).status === 404, 'claiming an unknown firm is refused');
   const claim = await call('POST', '/api/account/claims', { slug: 'achkar-law', contactName: 'Pat Owner', jobTitle: 'Partner', message: 'I run this firm', acceptTerms: true });
   ok(claim.status === 201 && claim.data.status === 'pending', 'owner asks to manage a firm');
+  { const mine = (await call('GET', '/api/account/me')).data; ok(mine.user.callAt === '' && mine.memberships.some((m) => m.slug === 'achkar-law' && m.contactName === 'Pat Owner'), 'the setup-call screen knows their name, and that no call is booked yet'); }
   ok((await call('POST', '/api/account/claims', { slug: 'achkar-law', contactName: 'Pat Owner', acceptTerms: true })).status === 409, 'the same request twice is refused');
   ok((await call('GET', '/api/account/firms/achkar-law')).status === 403, 'a pending owner cannot open the firm yet');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { about: 'sneaky' })).status === 403, 'a pending owner cannot edit yet');
@@ -824,6 +825,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
 
   as(adminJar);
   const nm = (await call('GET', '/api/admin/members')).data.members.find((m) => m.slug === nslug);
+  ok(nm && nm.callAt === null && nm.firm.phone === '613-555-0199', 'Approvals says that no setup call is booked, with the number to call');
   ok(nm && nm.isNewListing && nm.hasCoordinates === false, 'admin sees the new listing, flagged as new, without map coordinates');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved', lat: 0, lng: 0 })).status === 422, 'coordinates outside Canada are refused');
   ok((await call('PATCH', `/api/admin/members/${nm.id}`, { status: 'approved' })).status === 200, 'admin approves and publishes the new listing without typing any coordinates');

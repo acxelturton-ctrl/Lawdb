@@ -63,12 +63,14 @@
 .lead-slim .ls-toggle{ box-sizing:border-box; height:48px; padding:0 26px; border-radius:999px; border:0; background:var(--lw-gold); color:var(--lw-char); font:700 15px 'Inter',sans-serif; cursor:pointer; flex:0 0 auto; white-space:nowrap; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); transition:background .15s ease; }
 .lead-slim .ls-toggle:hover{ filter:brightness(1.07); }
 .lead-slim .ls-toggle:focus-visible{ outline:3px solid var(--lw-gold); outline-offset:3px; }
-.lead-slim.open .ls-toggle{ background:var(--lw-gold); }
+/* open: Close is a small plain button beside the heading, so the gold Send Message is the one that stands out */
+.lead-slim.open .ls-head{ flex-wrap:nowrap; align-items:flex-start; }
+.lead-slim.open .ls-toggle{ flex:0 0 auto; height:38px; padding:0 16px; border:1.5px solid var(--lw-gold); background:#fff; font-size:14px; box-shadow:none; }
 .lead-slim .ls-more{ display:none; margin-top:18px; padding-top:18px; border-top:1px solid #e6d4a4; }
 .lead-slim.open .ls-more{ display:block; }
 .lead-slim .ls-more button[type=submit]{ box-sizing:border-box; height:48px; border-radius:999px !important; padding:0 28px !important; border:0 !important; background:var(--lw-gold) !important; color:var(--lw-char) !important; font:700 15px 'Inter',sans-serif !important; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); cursor:pointer; }
 .lead-slim .ls-more button[type=submit]:hover{ filter:brightness(1.07); }
-@media (max-width:480px){ .lead-slim .ls-head{ flex-wrap:wrap; } .lead-slim .ls-toggle{ flex:1 1 100%; } }
+@media (max-width:480px){ .lead-slim:not(.open) .ls-head{ flex-wrap:wrap; } .lead-slim:not(.open) .ls-toggle{ flex:1 1 100%; } }
 
 /* ---------- firm page body on wide screens ---------- */
 @media (min-width:1100px){
@@ -390,7 +392,7 @@ a.seo-chip:hover{ background:#f4ecd8; border-color:#c9a050; }
 /* ---------- profile pages built from the database, in the MSPdatabase style ----------
    Breadcrumb above the card; a header card with a big round logo on the cover, the name, @handle and tagline, an icon row and pill buttons; the map and address
    straight under it; and a "Firms you may like" column beside the page on a wide screen. Hand-built firm pages keep the older header (they have no .pg-msp). */
-body.pg-msp .wrap.pf-wrap{ max-width:720px; padding:18px 16px 64px; display:block; }
+body.pg-msp .wrap.pf-wrap{ max-width:720px; padding:18px 16px 28px; display:block; }
 body.pg-msp .pf-wrap > .pf-main{ min-width:0; }
 body.pg-msp .pf-aside{ display:none; }
 body.pg-msp .pf-anchor{ display:block; height:0; scroll-margin-top:84px; }
@@ -526,7 +528,7 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
   .pf-map .firm-map{ height:390px; }
 }
 @media (min-width:1000px){
-  body.pg-msp .wrap.pf-wrap{ max-width:1180px; padding:28px 32px 80px; display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:28px; align-items:start; }
+  body.pg-msp .wrap.pf-wrap{ max-width:1180px; padding:28px 32px 36px; display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:28px; align-items:start; }
   body.pg-msp .pf-wrap > .pf-main{ grid-column:1; grid-row:1; }
   body.pg-msp .pf-wrap > .pf-aside{ display:block; grid-column:2; grid-row:1; position:sticky; top:96px; margin-top:32px; }
   body.pg-msp .pf-card .li-cover,body.pg-msp .pf-card .li-cover.gen{ height:230px; }
@@ -560,14 +562,17 @@ body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
   .pf-sticky .sk-web, .pf-sticky .sk-msg{ height:46px; }
   .pf-sticky .sk-web{ flex:0 0 auto; padding:0 14px; border:1.5px solid #c9a050; color:#2a2a2a; background:#fff; }
   .pf-sticky .sk-msg{ flex:1 1 auto; min-width:78px; background:#c9a050; color:#2a2a2a; }
-  .pf-sticky .sk-call{ flex:0 1 auto; justify-content:flex-start; gap:5px; height:auto; min-height:46px; max-width:108px; padding:0 2px; border:0; border-radius:0; background:none; color:#2a2a2a; font-size:13px; line-height:1.2; text-decoration:underline; text-underline-offset:2px; }
+  .pf-sticky .sk-call{ flex:0 0 auto; justify-content:flex-start; gap:5px; height:auto; min-height:46px; white-space:nowrap; padding:0 2px; border:0; border-radius:0; background:none; color:#2a2a2a; font-size:13px; line-height:1.2; text-decoration:underline; text-underline-offset:2px; }
   .pf-sticky .sk-call svg{ width:15px; height:15px; color:#c9a050; stroke:none; }
   .pf-sticky.sk-js{ transform:translateY(115%); visibility:hidden; transition:transform .25s ease, visibility 0s linear .25s; }
   .pf-sticky.sk-js.sk-on{ transform:none; visibility:visible; transition:transform .25s ease; }
   @media (prefers-reduced-motion:reduce){ .pf-sticky.sk-js, .pf-sticky.sk-js.sk-on{ transition:none; } }
-  @media (max-width:380px){ .pf-sticky{ gap:8px; } .pf-sticky a{ font-size:14px; } .pf-sticky .sk-web{ padding:0 10px; } .pf-sticky .sk-call{ font-size:12px; max-width:92px; } .pf-sticky .sk-call svg{ display:none; } }
+  @media (max-width:400px){ .pf-sticky .sk-call svg{ display:none; } }
+  @media (max-width:380px){ .pf-sticky{ gap:8px; } .pf-sticky a{ font-size:14px; } .pf-sticky .sk-web{ padding:0 10px; } .pf-sticky .sk-call{ font-size:12px; } }
+  @media (max-width:340px){ .pf-sticky{ gap:6px; } .pf-sticky .sk-web{ padding:0 7px; } .pf-sticky .sk-msg{ min-width:62px; } }
   .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  body.pg-msp .wrap.pf-wrap{ padding-bottom:96px; }
+  body.pg-msp .wrap.pf-wrap{ padding-bottom:18px; } /* the last card sits 28px above the footer; the room for the bar is at the end of the page, under the footer's last line */
+  body.pg-msp .site-footer, body.pg-msp > footer{ padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)) !important; }
 }
 
 /* "Things to consider" on a lawyer page: the lawyer's background, each fact once (src/lib/why-consider.js) */

@@ -25,6 +25,7 @@ import { fillCommentsFromSite } from '../lib/comments-finder.js';
 import { fillFaqsFromSite } from '../lib/faq-finder.js';
 import { photoQueue, previewPhoto, decidePhoto, photoFirms, acceptFirm } from '../lib/lawyer-photos.js';
 import { firmAnalytics, RANGES } from '../lib/firm-analytics.js';
+import { passOnRule, toCallRule } from '../lib/admin-todo.js';
 import { startTrial, endTrial, getTrial, trialFunnel, trialAdminChanged } from '../lib/trial.js';
 
 export { CASE_TYPES };
@@ -35,7 +36,8 @@ export const LEAD_STATUSES = ['new', 'contacted', 'closed', 'spam'];
 
 export async function stats({ request, env }) {
   await requireAdmin(env, request);
-  const [firms, posts, leads, week, pending, mailFail, backup, reports, payReview, payLive, comments] = await env.DB.batch([
+  const pass = passOnRule(env);
+  const [firms, posts, leads, week, pending, mailFail, backup, reports, payReview, payLive, comments, passOn] = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n, SUM(featured) FILTER (WHERE status = 'live') AS featured, COUNT(*) FILTER (WHERE status = 'live') AS live, COUNT(*) FILTER (WHERE status = 'hidden') AS hidden, COUNT(*) FILTER (WHERE status = 'pending') AS pendingFirms FROM firms"),
     env.DB.prepare('SELECT COUNT(*) AS n FROM blog_posts'),
     env.DB.prepare('SELECT status, COUNT(*) AS n FROM leads GROUP BY status'),
@@ -47,6 +49,7 @@ export async function stats({ request, env }) {
     env.DB.prepare("SELECT COUNT(*) AS n FROM firm_subscriptions WHERE status = 'needs_review'"),
     env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS cents FROM firm_subscriptions WHERE status IN ('active','past_due')"),
     env.DB.prepare("SELECT COUNT(*) AS n FROM firm_ratings WHERE comment_status = 'pending'"),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l JOIN firms f ON f.slug = l.firm_slug WHERE l.status = 'new' AND ${pass.sql}`).bind(...pass.admins),
   ]);
   const byStatus = Object.fromEntries(LEAD_STATUSES.map((s) => [s, 0]));
   for (const r of leads.results) byStatus[r.status] = r.n;
@@ -59,6 +62,7 @@ export async function stats({ request, env }) {
     blogPosts: posts.results[0].n,
     leads: byStatus,
     leadsLast7Days: week.results[0].n,
+    leadsToPassOn: passOn.results[0].n,
     pendingApprovals: pending.results[0].n,
     pendingComments: comments.results[0].n,
     trials: await trialFunnel(env),
@@ -80,17 +84,14 @@ export async function listLeads({ request, env, url }) {
   const limit = clampInt(url.searchParams.get('limit'), 30, 1, 100);
   const before = clampInt(url.searchParams.get('before'), 0, 0, Number.MAX_SAFE_INTEGER);
 
-  // A message to a firm nobody can be told about (the same rule as createLead): no approved owner other than the admin, and no enquiry address on a Featured page.
-  const admins = [...adminEmails(env)];
-  const passOn = `(f.slug IS NOT NULL AND NOT (f.featured = 1 AND COALESCE(f.enquiry_email, '') != '') AND NOT EXISTS (SELECT 1 FROM firm_members m JOIN users u ON u.id = m.user_id
-     WHERE m.firm_slug = f.slug AND m.status = 'approved' AND u.disabled = 0 AND lower(u.email) NOT IN (${admins.map(() => '?').join(',')})))`;
+  const { admins, sql: passOn } = passOnRule(env); // a message to a firm nobody can be told about
   const where = [];
   const args = [...admins];
   if (status) { where.push('l.status = ?'); args.push(status); }
   if (before) { where.push('l.id < ?'); args.push(before); }
   if (url.searchParams.get('passOn') === '1') { where.push(`l.status = 'new' AND ${passOn}`); args.push(...admins); }
   const { results } = await env.DB.prepare(
-    `SELECT l.id, l.form, l.name, l.email, l.phone, l.message, l.payload, l.page, l.status, l.created_at, f.name AS firmName, json_extract(f.data, '$.phone') AS firmPhone, ${passOn} AS passOn
+    `SELECT l.id, l.form, l.name, l.email, l.phone, l.message, l.payload, l.page, l.status, l.created_at, f.name AS firmName, f.slug AS firmSlug, f.handle AS firmHandle, json_extract(f.data, '$.phone') AS firmPhone, ${passOn} AS passOn
      FROM leads l LEFT JOIN firms f ON f.slug = l.firm_slug
      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY l.id DESC LIMIT ?`
   )
@@ -285,20 +286,21 @@ export function emailMatch(email, website) {
 }
 
 // A person asked to manage a firm (claim) or to list a new one. Nothing they request takes effect until approved here.
+// ?decided=1: the latest decisions; ?call=1: the firms to call (approved lately, no setup call, not phoned yet), one row for each person.
 export async function listMembers({ request, env, url }) {
   await requireAdmin(env, request);
-  const decided = url.searchParams.get('decided') === '1';
+  const decided = url.searchParams.get('decided') === '1', toCall = url.searchParams.get('call') === '1' ? toCallRule(env) : null;
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.status, m.contact_name AS contactName, m.job_title AS jobTitle, m.message, m.created_at AS requestedAt, m.decided_at AS decidedAt,
-            u.email, u.call_at AS callAt, f.slug, f.name AS firmName, f.city, f.province, f.status AS firmStatus, f.featured, f.lat, f.lng, f.created_by AS createdBy, f.data,
+    `SELECT m.id, m.status, m.contact_name AS contactName, m.job_title AS jobTitle, m.message, m.created_at AS requestedAt, m.decided_at AS decidedAt, m.called_at AS calledAt,
+            u.email, u.call_at AS callAt, f.slug, f.handle, f.name AS firmName, f.city, f.province, f.status AS firmStatus, f.featured, f.lat, f.lng, f.created_by AS createdBy, f.data,
             (SELECT l.main_slug FROM firm_locations l WHERE l.location_slug = f.slug) AS mainSlug,
             (SELECT f3.name FROM firm_locations l JOIN firms f3 ON f3.slug = l.main_slug WHERE l.location_slug = f.slug) AS mainName,
             (SELECT GROUP_CONCAT(u2.email, ', ') FROM firm_members m2 JOIN users u2 ON u2.id = m2.user_id
               WHERE m2.firm_slug = f.slug AND m2.status = 'approved' AND m2.id != m.id) AS otherOwners
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug
-     WHERE ${decided ? "m.status != 'pending'" : "m.status = 'pending'"}
-     ORDER BY ${decided ? 'COALESCE(m.decided_at, m.created_at) DESC LIMIT 50' : 'm.id ASC LIMIT 100'}`
-  ).all();
+     WHERE ${toCall ? `${toCall.sql} GROUP BY m.user_id` : decided ? "m.status != 'pending'" : "m.status = 'pending'"}
+     ORDER BY ${toCall ? 'm.decided_at DESC LIMIT 50' : decided ? 'COALESCE(m.decided_at, m.created_at) DESC LIMIT 50' : 'm.id ASC LIMIT 100'}`
+  ).bind(...(toCall ? toCall.admins : [])).all();
   // Other listings with the same name as the one being asked for (a firm that made a listing per city): the admin merges them into one profile
   // instead of approving a second or third owner for the same company.
   const names = [...new Set(results.map((r) => String(r.firmName || '').trim().toLowerCase()).filter(Boolean))];
@@ -314,6 +316,18 @@ export async function listMembers({ request, env, url }) {
       return { ...r, emailMatch: emailMatch(r.email, firm.website), featured: !!featured, isNewListing: r.firmStatus === 'pending' && createdBy != null, hasCoordinates: lat != null && lng != null, firm: { address: firm.address, phone: firm.phone, website: firm.website, tags: firm.tags }, sameName: others };
     }),
   });
+}
+
+// Somebody phoned a firm that signed up (or it was ticked by mistake: { called: false }). Kept for every request of that person, so one call clears all of them.
+export async function markCalled({ request, env, params }) {
+  const admin = await requireAdmin(env, request);
+  const body = await readJson(request, 200);
+  if (typeof body.called !== 'boolean') throw new HttpError(422, 'called must be true or false');
+  const m = await env.DB.prepare('SELECT user_id AS userId, firm_slug AS slug FROM firm_members WHERE id = ?').bind(Number.parseInt(params.id, 10)).first();
+  if (!m) throw new HttpError(404, 'Request not found');
+  await env.DB.prepare(`UPDATE firm_members SET called_at = ${body.called ? "datetime('now')" : 'NULL'} WHERE user_id = ?`).bind(m.userId).run();
+  await audit(env, admin, body.called ? 'member.called' : 'member.not_called', 'firm', m.slug);
+  return reply({ ok: true });
 }
 
 export async function decideMember({ request, env, url, params, exec }) {

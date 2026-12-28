@@ -7,6 +7,8 @@ import { analyticsView } from './firm-analytics.js';
 import { profileEditor } from './profile-editor.js';
 import { viewMarketplaceAdmin } from './marketplace-panel.js';
 import { viewJobsAdmin } from './jobs-panel.js';
+import { viewHome, pageOf } from './home.js';
+import { icon } from '/account/dashboard.js';
 
 const app = document.getElementById('app');
 
@@ -35,94 +37,65 @@ function renderLogin() {
 }
 
 // ---------------------------------------------------------------- shell
-let pendingCount = 0;
-let paymentCount = 0;
-let commentCount = 0;
-const TABS = [['overview', 'Overview'], ['approvals', 'Approvals'], ['leads', 'Leads'], ['outreach', 'Outreach'], ['firms', 'Firms'], ['logos', 'Logos'], ['lawyerphotos', 'Lawyer photos'], ['jobs', 'Jobs'], ['news', 'News'], ['traffic', 'Traffic'], ['projects', 'Projects'], ['journal', 'Journal'], ['search', 'Search'], ['reviews', 'Reviews'], ['payments', 'Payments'], ['marketplace', 'Lead Marketplace'], ['people', 'People'], ['activity', 'Activity']];
+// The sections, most used first. The last two groups fold away: they open by themselves while one of their sections is on screen.
+const MAIN = [['overview', 'Home', 'home'], ['approvals', 'Approvals', 'check'], ['leads', 'Leads', 'mail'], ['firms', 'Firms', 'building'], ['traffic', 'Traffic', 'chart'], ['payments', 'Payments', 'card']];
+const GROW = [['outreach', 'Outreach'], ['marketplace', 'Lead Marketplace'], ['search', 'Google search']];
+const GROW_ICONS = { outreach: 'phone', marketplace: 'tag', search: 'pin' };
+const FOLDED = [
+  ['On the site', [['reviews', 'Reviews', 'star'], ['jobs', 'Jobs', 'briefcase'], ['news', 'News', 'megaphone'], ['logos', 'Logos', 'pen'], ['lawyerphotos', 'Lawyer photos', 'user']]],
+  ['Records', [['people', 'People', 'people'], ['projects', 'Projects', 'folder'], ['journal', 'Journal', 'bookmark'], ['activity', 'Activity', 'clock']]],
+];
 
-// The bar at the top shows the live counts and the clock; the user menu is on its right. The menu bar under it is the list of sections.
 let appStats = null;
 let statsAt = 0;
-let clockTimer;
+const countOf = (id) => (!appStats ? 0 : { approvals: appStats.pendingApprovals, leads: appStats.leadsToPassOn, payments: appStats.paymentsToReview, reviews: appStats.pendingComments }[id] || 0);
 // The live counts, reused for 30 seconds so moving between sections does not ask for them every time.
-async function ensureStats() {
-  if (appStats && Date.now() - statsAt < 30000) return;
+async function ensureStats(fresh = false) {
+  if (!fresh && appStats && Date.now() - statsAt < 30000) return;
   statsAt = Date.now();
-  try { appStats = await api('GET', '/api/admin/stats'); pendingCount = appStats.pendingApprovals; paymentCount = appStats.paymentsToReview; commentCount = appStats.pendingComments || 0; } catch { statsAt = 0; }
-}
-function statsBar(el) {
-  const draw = () => {
-    if (!appStats) return;
-    const n = (v) => Number(v || 0).toLocaleString('en-CA');
-    const more = h('div', { class: 'morebox', hidden: true },
-      `Leads in the last 7 days: ${n(appStats.leadsLast7Days)}`, h('br'), `Waiting for approval: ${n(appStats.pendingApprovals)}`, h('br'),
-      `Payments to review: ${n(appStats.paymentsToReview)}`, h('br'), `Open reports: ${n(appStats.openReports)}`, h('br'), `News posts: ${n(appStats.blogPosts)}`);
-    el.replaceChildren(...[
-      h('span', null, 'Total: ', h('b', null, n(appStats.firmsAll ?? appStats.firms))),
-      h('span', null, 'Live: ', h('b', null, n(appStats.firms)), ' firms'),
-      h('span', null, h('b', null, n(appStats.featured)), ' Featured'),
-      appStats.firmsHidden > 0 && h('span', null, h('b', null, n(appStats.firmsHidden)), ' hidden'),
-      appStats.pendingApprovals > 0 && h('span', null, h('b', null, n(appStats.pendingApprovals)), ' to approve'),
-      appStats.pendingComments > 0 && h('span', null, h('a', { href: '#reviews' }, h('b', null, n(appStats.pendingComments)), ' comments to review')),
-      h('span', null, h('button', { class: 'more', type: 'button', onclick: () => { more.hidden = !more.hidden; } }, 'more…'), more)].filter(Boolean));
-  };
-  draw();
-  if (!appStats) ensureStats().then(draw);
+  try { appStats = await api('GET', '/api/admin/stats'); } catch { statsAt = 0; }
 }
 
+// The same white menu as the owner dashboard (account/dash.css): beside the page on a computer, a slide-in menu on a phone.
 function shell(user, active, content) {
-  const stats = h('div', { class: 'stats' });
-  const clock = h('span', { class: 'clock' });
-  const tick = () => { const d = new Date(); clock.textContent = d.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + '   ' + d.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
-  tick(); clearInterval(clockTimer); clockTimer = setInterval(() => { if (!clock.isConnected) return clearInterval(clockTimer); tick(); }, 1000);
-  statsBar(stats);
+  const root = h('div', { class: 'dx' });
+  const close = () => root.classList.remove('dx-open');
+  const badge = (n) => n > 0 && h('span', { class: 'dx-ct', 'aria-label': `${n} waiting` }, String(n));
+  const link = ([id, label, ic]) => h('a', { class: 'dx-nav', href: `#${id}`, 'aria-current': id === active ? 'page' : false, onclick: close }, icon(ic || GROW_ICONS[id]), h('span', null, label), badge(countOf(id)));
+  const fold = ([label, items]) => { const n = items.reduce((t, [id]) => t + countOf(id), 0); return h('details', { class: 'adm-more', open: items.some(([id]) => id === active) }, h('summary', null, label, badge(n)), items.map(link)); };
   const initial = (user.name || user.email || '?').trim()[0].toUpperCase();
-  return h('div', null,
-    h('header', { class: 'appbar' }, h('div', { class: 'appbar-in' },
-      h('a', { class: 'brand', href: '#overview' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ca'),
-      h('a', { href: '/', target: '_blank', rel: 'noopener', title: 'Open the public site', 'aria-label': 'Open the public site' }, '↗'),
-      stats,
-      h('div', { class: 'right' }, clock,
-        h('details', { class: 'user' }, h('summary', null, h('span', { class: 'ava' }, initial), (user.name || user.email.split('@')[0]), ' ▾'),
-          h('div', { class: 'menu' }, h('div', { class: 'who' }, user.email),
-            h('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout').catch(() => {}); location.reload(); } }, 'Sign out'),
-            h('a', { href: '#', title: 'Ends every session on every device', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout-all').catch(() => {}); location.reload(); } }, 'Sign out everywhere')))))),
-    h('nav', { class: 'menubar', 'aria-label': 'Sections' }, h('div', { class: 'menubar-in' }, TABS.map(([id, label]) => h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : false }, label, id === 'approvals' && pendingCount > 0 && h('span', { class: 'count' }, pendingCount), id === 'payments' && paymentCount > 0 && h('span', { class: 'count' }, paymentCount), id === 'reviews' && commentCount > 0 && h('span', { class: 'count' }, commentCount))))),
-    h('main', { class: 'page' }, content));
+  const brand = () => h('a', { class: 'dx-brand', href: '#overview', onclick: close }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ca');
+  const out = (path) => async (e) => { e.preventDefault(); await api('POST', path).catch(() => {}); location.reload(); };
+  root.append(
+    h('aside', { class: 'dx-side', id: 'dxSide', 'aria-label': 'Admin' }, brand(), MAIN.map(link), h('div', { class: 'dx-label' }, 'Get more firms'), GROW.map(link), FOLDED.map(fold),
+      h('div', { class: 'dx-gap' }),
+      h('details', { class: 'dx-user' },
+        h('summary', null, h('span', { class: 'dx-ava' }, initial), h('span', { class: 'dx-who' }, user.name || user.email.split('@')[0], h('small', null, user.email))),
+        h('div', { class: 'dx-menu' }, h('a', { href: '/', target: '_blank', rel: 'noopener' }, 'Open LawDB.ca'), h('a', { href: '#', onclick: out('/api/auth/logout') }, 'Sign out'),
+          h('a', { href: '#', title: 'Ends every session on every device', onclick: out('/api/auth/logout-all') }, 'Sign out everywhere')))),
+    h('div', { class: 'dx-scrim', onclick: close }),
+    h('div', { class: 'dx-main' },
+      h('header', { class: 'dx-top' }, brand(), h('button', { class: 'dx-burger', type: 'button', 'aria-label': 'Open menu', 'aria-controls': 'dxSide', onclick: () => root.classList.add('dx-open') }, icon('menu', 24))),
+      h('main', { class: 'page dx-page' }, content)));
+  return root;
 }
 
-// ---------------------------------------------------------------- overview
-async function viewOverview() {
-  const s = await api('GET', '/api/admin/stats');
-  pendingCount = s.pendingApprovals;
-  paymentCount = s.paymentsToReview;
-  const stat = (n, label) => h('div', { class: 'card stat' }, h('b', null, n), h('span', null, label));
-  const backupOut = h('div');
-  const stale = !s.lastBackupAt || Date.now() - new Date(s.lastBackupAt.replace(' ', 'T') + 'Z').getTime() > 36 * 3600 * 1000;
-  const backupBtn = h('button', { type: 'button', onclick: async () => {
-    backupBtn.disabled = true;
-    try { const r = await api('POST', '/api/admin/backup'); backupOut.replaceChildren(note('msg-ok', `Backed up (${Math.round(r.bytes / 1024)} KB). Reload to see the time.`)); }
-    catch (err) { backupOut.replaceChildren(note('msg-err', err.message)); }
-    backupBtn.disabled = false;
+// ---------------------------------------------------------------- home (admin/home.js)
+async function viewOverview(part) {
+  await ensureStats(true);
+  if (!appStats) throw new Error('The numbers could not be loaded. Please reload the page.');
+  return viewHome({ stats: appStats, system: systemCards, money, open: part === 'backup' });
+}
+async function systemCards(s) {
+  const out = h('div');
+  const btn = h('button', { type: 'button', onclick: async () => {
+    btn.disabled = true;
+    try { const r = await api('POST', '/api/admin/backup'); out.replaceChildren(note('msg-ok', `Backed up (${Math.round(r.bytes / 1024)} KB).`)); }
+    catch (err) { out.replaceChildren(note('msg-err', err.message)); }
+    btn.disabled = false;
   } }, 'Back up now');
-  return h('div', null, h('h1', null, 'Overview'),
-    s.mailFailures24h > 0 && note('msg-err', `${s.mailFailures24h} email${s.mailFailures24h === 1 ? '' : 's'} failed to send in the last 24 hours. Owners may not be getting sign-in links. Check the Activity tab and your Brevo account.`),
-    s.paymentsToReview > 0 && h('div', { class: 'msg-err' }, `${s.paymentsToReview} Featured payment${s.paymentsToReview === 1 ? '' : 's'} need${s.paymentsToReview === 1 ? 's' : ''} your review. `, h('a', { href: '#payments' }, 'Open Payments')),
-    s.openReports > 0 && h('div', { class: 'msg-err' }, `${s.openReports} listing report${s.openReports === 1 ? '' : 's'} waiting. `, h('a', { href: '#leads' }, 'Open Leads')),
-    s.verifications && s.verifications.count > 0 && h('div', { class: 'msg-err' }, `${s.verifications.count} verification request${s.verifications.count === 1 ? '' : 's'} waiting: `, ...s.verifications.list.flatMap((r, i) => [i ? ', ' : '', h('a', { href: `#firms/edit/${r.slug}` }, r.name)])),
-    stale && note('msg-err', 'No backup in the last day and a half. Press "Back up now" and check the Activity tab.'),
-    h('div', { class: 'grid' },
-      stat(s.leads.new, 'New leads'), stat(s.leadsLast7Days, 'Leads, last 7 days'),
-      stat(s.pendingApprovals, 'Waiting for your approval'), stat(s.featuredSubscriptions, 'Featured subscriptions'), stat(money(s.featuredMonthlyCents), 'Featured, per month'), stat(s.firms, 'Firms listed'), stat(s.featured, 'Featured firms'), stat(s.blogPosts, 'Blog posts')),
-    s.trials && h('div', { class: 'card' }, h('b', null, 'Free trials'),
-      h('p', { class: 'muted' }, `Running ${s.trials.active} (${s.trials.endingSoon} ending within a week) \u00b7 Ended without paying ${s.trials.ended} \u00b7 Turned into a subscription ${s.trials.subscribed}${s.trials.conversion !== null ? ` \u00b7 Conversion ${s.trials.conversion}%` : ''}`),
-      h('p', { class: 'muted' }, 'Owners start a free week from their dashboard (7 days, no card). Give or end one for any firm from that firm\u2019s Analytics page under Firms.')),
-    h('div', { class: 'card' }, h('b', null, 'Backups'),
-      h('p', { class: 'muted' }, s.lastBackupAt ? 'Last backup: ' + when(s.lastBackupAt) + '. A copy is made every night and kept for 35 days.' : 'No backup has run yet.'),
-      h('div', { class: 'row' }, backupBtn), backupOut),
-    h('div', { class: 'card' }, h('b', null, 'Leads by status'),
-      h('p', { class: 'muted' }, `New ${s.leads.new} · Contacted ${s.leads.contacted} · Closed ${s.leads.closed} · Spam ${s.leads.spam}`)),
-    await signinCard());
+  return h('div', null, h('div', { class: 'card' }, h('b', null, 'Backups'),
+    h('p', { class: 'muted' }, s.lastBackupAt ? 'Last backup: ' + when(s.lastBackupAt) + '. A copy is made every night and kept for 35 days.' : 'No backup has run yet.'), h('div', { class: 'row' }, btn), out), await signinCard());
 }
 
 // Shows exactly what LawDB sends to Google and LinkedIn, to compare with the settings in each app. Never shows a secret.
@@ -140,11 +113,11 @@ async function signinCard() {
 }
 
 // ---------------------------------------------------------------- leads
-async function viewLeads() {
+async function viewLeads(only) {
   const list = h('div');
   const more = h('div', { class: 'row' });
   const filter = h('select', { 'aria-label': 'Filter by status' },
-    [['', 'All leads'], ['pass-on', 'Needs passing on'], ['new', 'New'], ['contacted', 'Contacted'], ['closed', 'Closed'], ['spam', 'Spam']].map(([v, l]) => h('option', { value: v }, l)));
+    [['', 'All leads'], ['pass-on', 'Needs passing on'], ['new', 'New'], ['contacted', 'Contacted'], ['closed', 'Closed'], ['spam', 'Spam']].map(([v, l]) => h('option', { value: v, selected: v === only }, l))); // #leads/pass-on opens on the ones to pass on
   let next = null;
 
   const card = (l) => {
@@ -155,15 +128,16 @@ async function viewLeads() {
       status.disabled = false;
     } }, ['new', 'contacted', 'closed', 'spam'].map((s) => h('option', { value: s, selected: s === l.status }, s)));
     const badge = h('span', { class: 'badge ' + (l.status === 'new' ? 'new' : '') }, l.status);
-    const extras = Object.entries(l.payload || {}).filter(([, v]) => v);
+    const extras = Object.entries(l.payload || {}).filter(([k, v]) => v && !(k === 'firm' && l.firmSlug)); // the firm is already named above
     return h('article', { class: 'card lead' },
       h('div', { class: 'row spread' }, h('b', null, l.name || '(no name)'), badge),
       h('div', { class: 'meta' },
         h('a', { href: 'mailto:' + l.email }, l.email),
         l.phone && h('a', { href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, l.phone),
-        h('span', null, l.form), h('span', null, when(l.created_at))),
+        !l.firmSlug && h('span', null, l.form), h('span', null, when(l.created_at))),
+      l.firmSlug && h('p', null, 'To ', h('a', { class: 'ap-name', href: pageOf({ handle: l.firmHandle, slug: l.firmSlug }), target: '_blank', rel: 'noopener' }, l.firmName)),
       l.passOn && l.status === 'new' && h('p', { class: 'msg-err' }, `Nobody at ${l.firmName} manages its page, so the firm has not been told. `,
-        l.firmPhone ? ['Call ', h('a', { href: 'tel:' + l.firmPhone.replace(/[^\d+]/g, '') }, l.firmPhone), ', ask where to send this, then set the status to contacted.'] : 'Pass this on, then set the status to contacted.'),
+        l.firmPhone ? ['Call ', h('a', { href: 'tel:' + l.firmPhone.replace(/[^\d+]/g, '') }, phoneText(l.firmPhone)), ', ask where to send this, then set the status to contacted.'] : 'Pass this on, then set the status to contacted.'),
       l.message && h('div', { class: 'body' }, l.message),
       extras.length > 0 && h('dl', null, extras.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       h('div', { class: 'row' }, h('label', { class: 'muted' }, 'Status '), status));
@@ -647,18 +621,24 @@ const matchNote = (m) => ({
 })[m.emailMatch];
 
 // Did they book a setup call (it is offered right after a firm signs up)? If not, the number to call them on.
+const phoneText = (p) => p.replace(/^\+?1?[^\d]*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4})$/, '($1) $2-$3');
 const setupCall = (m) => (m.callAt ? h('p', null, h('b', null, 'Setup call: '), new Date(m.callAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }))
-  : h('p', null, h('b', null, 'No setup call booked. '), m.firm.phone ? ['Call them: ', h('a', { href: 'tel:' + m.firm.phone.replace(/[^\d+]/g, '') }, m.firm.phone.replace(/^\+?1?[^\d]*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4})$/, '($1) $2-$3'))] : 'No phone number on file.'));
+  : m.calledAt ? h('p', null, h('b', null, 'Called: '), when(m.calledAt))
+  : h('p', null, h('b', null, 'No setup call booked. '), m.firm.phone ? ['Call them: ', h('a', { href: 'tel:' + m.firm.phone.replace(/[^\d+]/g, '') }, phoneText(m.firm.phone))] : 'No phone number on file.'));
 
-async function viewApprovals() {
-  const [{ members: pending }, { members: decided }] = await Promise.all([
-    api('GET', '/api/admin/members'), api('GET', '/api/admin/members?decided=1'),
+// Every firm here links to its page. A new listing has no public page until it is approved, so its link opens the page as it will look.
+const pageLink = (m, label = 'View page') => h('a', { href: m.firmStatus === 'live' ? pageOf(m) : `/api/admin/firms/${m.slug}/preview`, target: '_blank', rel: 'noopener' }, label);
+const editLink = (m) => h('a', { href: `#firms/edit/${m.slug}` }, 'Edit');
+
+async function viewApprovals(part) {
+  const [{ members: pending }, { members: decided }, { members: toCall }] = await Promise.all([
+    api('GET', '/api/admin/members'), api('GET', '/api/admin/members?decided=1'), api('GET', '/api/admin/members?call=1'),
   ]);
-  pendingCount = pending.length;
   async function decide(m, status, extra, out, buttons) {
     buttons.forEach((b) => { b.disabled = true; });
     try {
       await api('PATCH', '/api/admin/members/' + m.id, { status, ...extra });
+      statsAt = 0;
       render(me);
     } catch (err) {
       out.replaceChildren(note('msg-err', err.message));
@@ -680,7 +660,7 @@ async function viewApprovals() {
     reject.addEventListener('click', () => decide(m, 'rejected', {}, out, buttons));
     const mapQuery = encodeURIComponent([m.firmName, m.firm.address, m.city, m.province].filter(Boolean).join(' '));
     return h('div', { class: 'card' },
-      h('div', { class: 'row spread' }, h('b', null, m.firmName), m.isNewListing ? h('span', { class: 'badge featured' }, 'New listing') : h('span', { class: 'badge' }, 'Claim')),
+      h('div', { class: 'row spread' }, h('span', { class: 'ap-name' }, pageLink(m, m.firmName)), m.isNewListing ? h('span', { class: 'badge featured' }, 'New listing') : h('span', { class: 'badge' }, 'Claim')),
       h('p', { class: 'muted' }, `${m.city}, ${m.province}${m.firm.address ? ' · ' + m.firm.address : ''}`),
       h('p', null, h('b', null, m.contactName), m.jobTitle ? ` (${m.jobTitle})` : '', ' · ', m.email, h('br'), h('span', { class: 'muted' }, 'Asked ' + when(m.requestedAt))),
       matchNote(m),
@@ -694,11 +674,11 @@ async function viewApprovals() {
           h('a', { href: '#firms/edit/' + m.sameName[0].slug }, m.sameName[0].city + ' listing'), ' (open "Same firm in other cities").')),
       m.isNewListing && h('p', { class: 'muted' }, 'Not public yet. It goes live when you approve.'),
       m.mainSlug && h('p', { class: 'muted' }, 'An office page of ', h('b', null, m.mainName || m.mainSlug), '. It follows that firm\'s Featured plan, so there is nothing to charge.'),
-      needsCoords && h('div', null,
-        h('p', { class: 'muted' }, 'The address could not be found exactly. You can approve as is: LawDB puts the pin in the middle of the city and hides the map on the firm page. Or enter the exact position (optional):'),
+      needsCoords && h('details', { class: 'ap-pos' }, h('summary', null, 'Address not found on the map (optional fix)'),
+        h('p', { class: 'muted' }, 'You can approve as is: LawDB puts the pin in the middle of the city and hides the map on the firm page. Or enter the exact position:'),
         h('a', { href: `https://www.google.com/maps/search/${mapQuery}`, target: '_blank', rel: 'noopener' }, 'Find on Google Maps'),
         h('div', { class: 'row' }, lat, lng)),
-      h('div', { class: 'row' }, approve, reject, h('a', { href: `/${m.handle || m.slug}`, target: '_blank', rel: 'noopener' }, 'View page')), out);
+      h('div', { class: 'row' }, approve, reject), h('div', { class: 'ap-links' }, pageLink(m, m.isNewListing ? 'See the page before it goes live' : 'View page'), editLink(m)), out);
   }
 
   function decidedRow(m) {
@@ -706,14 +686,33 @@ async function viewApprovals() {
     const btn = m.status === 'approved' ? h('button', { type: 'button' }, 'Remove access') : h('button', { type: 'button' }, 'Approve instead');
     btn.addEventListener('click', () => decide(m, m.status === 'approved' ? 'rejected' : 'approved', {}, out, [btn]));
     return h('div', { class: 'audit' },
-      h('div', null, h('b', null, m.firmName), ` · ${m.email} · `, h('span', { class: m.status === 'approved' ? 'msg-ok' : 'muted' }, m.status === 'approved' ? 'Owner' : 'Rejected')),
-      h('div', { class: 'muted' }, m.decidedAt ? when(m.decidedAt) : ''), m.status === 'approved' && setupCall(m), h('div', { class: 'row' }, btn), out);
+      h('div', null, h('span', { class: 'ap-name' }, pageLink(m, m.firmName)), ` · ${m.email} · `, h('span', { class: m.status === 'approved' ? 'msg-ok' : 'muted' }, m.status === 'approved' ? 'Owner' : 'Rejected')),
+      h('div', { class: 'muted' }, m.decidedAt ? when(m.decidedAt) : ''), m.status === 'approved' && setupCall(m), h('div', { class: 'ap-links' }, pageLink(m), editLink(m), btn), out);
   }
+
+  // One firm to phone: their number, their page, and a tick that takes them off the list.
+  function callRow(m) {
+    const out = h('div'), tel = m.firm.phone && 'tel:' + m.firm.phone.replace(/[^\d+]/g, '');
+    const row = h('div', { class: 'ap-call' });
+    const mark = async (called) => {
+      try { await api('PUT', `/api/admin/members/${m.id}/called`, { called }); statsAt = 0; draw(called); } catch (err) { out.replaceChildren(note('msg-err', err.message)); }
+    };
+    const draw = (called) => row.replaceChildren(
+      h('div', null, h('div', { class: 'ap-top' }, h('span', { class: 'ap-name' }, pageLink(m, m.firmName)), pageLink(m)), h('small', null, called ? 'Called. It is off your list.' : [m.contactName, m.jobTitle && ` (${m.jobTitle})`, ` · ${m.city} · signed up ${when(m.requestedAt).split(',')[0]}`])),
+      called ? h('div', { class: 'ap-links' }, h('button', { type: 'button', onclick: () => mark(false) }, 'Undo'))
+        : h('div', { class: 'ap-links' }, tel ? h('a', { class: 'dk-btn', href: tel }, icon('phone', 16), phoneText(m.firm.phone)) : h('a', { href: 'mailto:' + m.email }, m.email), h('button', { type: 'button', onclick: () => mark(true) }, 'Called')), out);
+    draw(false);
+    return row;
+  }
+  const calls = toCall.length > 0 && h('section', { class: 'ap-calls', id: 'apCalls' }, h('h2', null, `Firms to call (${toCall.length})`),
+    h('p', { class: 'muted' }, 'Approved in the last two weeks, with no setup call booked. Tap Called once you have phoned them.'), h('div', { class: 'card' }, toCall.map(callRow)));
+  if (part === 'calls' && calls) setTimeout(() => calls.scrollIntoView({ block: 'start' }), 60); // #approvals/calls, from the home screen
 
   return h('div', null, h('h1', null, 'Approvals'),
     pending.length ? pending.map(card) : h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Nothing waiting. New requests from firm owners appear here, and you get an email.')),
-    h('h2', null, 'Recent decisions'),
-    h('div', { class: 'card' }, decided.length ? decided.map(decidedRow) : h('p', { class: 'muted' }, 'None yet.')));
+    calls,
+    h('details', { class: 'ap-old' }, h('summary', null, `Recent decisions (${decided.length})`),
+      h('div', { class: 'card' }, decided.length ? decided.map(decidedRow) : h('p', { class: 'muted' }, 'None yet.'))));
 }
 
 // ---------------------------------------------------------------- traffic (our own counts, no tracking of people)
@@ -1211,7 +1210,6 @@ async function viewReviews() {
 // site could not match to an owner waits here for you.
 async function viewPayments() {
   const data = await api('GET', '/api/admin/payments');
-  paymentCount = data.needsReview.length;
   const dollars = (r) => (r.amountCents == null ? '' : money(r.amountCents) + (r.currency ? ' ' + r.currency.toUpperCase() : ''));
 
   function reviewCard(r) {
@@ -1408,7 +1406,7 @@ async function render(user) {
       : id === 'firms' && sub === 'analytics' && arg ? viewFirmAnalytics(decodeURIComponent(arg))
       : id === 'firms' && sub === 'new' ? viewFirmNew()
       : id === 'firms' && sub === 'import' ? viewFirmImport()
-      : VIEWS[id](), ensureStats()]);
+      : VIEWS[id](sub), ensureStats()]);
     mount(shell(user, id, view));
   } catch (err) {
     if (err.status === 401) return boot();

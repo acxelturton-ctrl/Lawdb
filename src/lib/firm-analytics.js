@@ -3,7 +3,7 @@
 //
 // Nothing here knows a person: views and clicks are counted, never who clicked. A "visitor" is one browser-tab visit that looked at the page
 // (the page script remembers it in a note that disappears when the tab closes), so it is a good measure of people, but not a head count.
-import { torontoDay, FIRM_ACTIONS } from './stats.js';
+import { torontoDay, dayAgo, FIRM_ACTIONS } from './stats.js';
 
 export const RANGES = [7, 30, 90];
 
@@ -138,7 +138,7 @@ export function insightsFor(r) {
 
 // The numbers a Basic firm sees: the last 30 days in three figures, enough to show what it is missing, none of the detail.
 export async function lockedSummary(env, slug) {
-  const from = torontoDay(new Date(Date.now() - 29 * 86400000));
+  const from = dayAgo(29);
   const rows = (await env.DB.prepare("SELECT metric, SUM(n) AS n FROM firm_stats_daily WHERE firm_slug = ? AND day >= ? AND metric IN ('pv', 'visitor', 'ev') GROUP BY metric").bind(slug, from).all()).results;
   const get = (m) => rows.find((r) => r.metric === m)?.n || 0;
   const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE firm_slug = ? AND status != 'spam' AND created_at >= datetime('now', '-30 days')").bind(slug).first();

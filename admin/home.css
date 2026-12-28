@@ -1,0 +1,62 @@
+/* The admin's own layer over the owner dashboard's look (account/dash.css): the folding menu groups, the home screen and the lists in Approvals. White, gold and charcoal only. */
+body.adm .msg-ok, body.adm .msg-err { background: #fff; border: 1px solid #e6d4a4; }
+body.adm .card { box-shadow: none; }
+.adm .dx-nav { min-height: 44px; box-sizing: border-box; }
+.adm-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; font-size: 13px; font-weight: 600; color: #5f5f5f; }
+.adm-more > summary::-webkit-details-marker { display: none; }
+.adm-more > summary::after { content: ''; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid #c9a050; border-bottom: 2px solid #c9a050; transform: rotate(45deg) translate(-2px, -2px); }
+.adm-more[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.adm-more > summary:hover { color: #2a2a2a; background: #f7f1e0; }
+.adm-more > summary .dx-ct { padding: 2px 7px; border-radius: 999px; background: #c9a050; color: #2a2a2a; font-size: 12px; font-weight: 700; }
+
+.ah { max-width: 860px; }
+.ah > section { margin-top: 30px; }
+body.dash .dx-page .ah h1 { font-size: clamp(28px, 4vw, 36px); margin: 0; }
+.ah h2 { font-size: 20px; line-height: 1.3; margin: 0; }
+.ah-day { margin: 2px 0 0; color: #5f5f5f; }
+.ah .ah-todo { margin-top: 20px; padding: 18px 20px 8px; border: 1px solid #e6d4a4; border-radius: 16px; }
+.ah-todo .dk-list { margin-top: 4px; }
+.ah-todo .dk-list .dk-ic { color: #2a2a2a; }
+.ah-todo > .muted { margin: 4px 0 12px; }
+.ah-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.ah-head a { font-size: 14px; font-weight: 600; }
+.ah-find input { width: 100%; margin: 0; padding: 13px 16px; border: 1px solid #e6d4a4; border-radius: 12px; background: #fff; color: #2a2a2a; font-size: 16px; }
+.ah-find input:focus { outline: 2px solid #c9a050; outline-offset: 0; }
+.ah-firm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 12px 2px; border-bottom: 1px solid #ece6d3; }
+.ah-firm small { display: block; font-size: 13px; color: #5f5f5f; }
+.ah-acts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px; font-weight: 600; }
+.ah-acts a { padding: 6px 0; }
+.ah-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ah-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid #ece6d3; border-radius: 14px; color: #2a2a2a; text-decoration: none; }
+.ah-tile:hover { border-color: #c9a050; }
+.ah-tile b { font: 600 27px/1.15 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; }
+.ah-tile span { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.ah-tile small { font-size: 12.5px; color: #5f5f5f; line-height: 1.35; }
+.ah-sys, .ap-old { margin-top: 30px; border-top: 1px solid #ece6d3; }
+.ah-sys > summary, .ap-old > summary { cursor: pointer; padding: 14px 0; min-height: 44px; box-sizing: border-box; font-weight: 600; }
+.ah-sys > summary small { margin-left: 10px; font-weight: 400; color: #5f5f5f; }
+@media (max-width: 720px) { .ah-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ah .ah-todo { padding: 16px 14px 4px; } .ah-sys > summary small { display: block; margin: 2px 0 0 18px; } }
+
+/* ---- Approvals */
+body.adm .dx-page > div > h1 { margin-bottom: 14px; }
+.adm a[href^="tel:"] { white-space: nowrap; }
+.ap-pos { margin: 0 0 14px; }
+.ap-pos > summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.ap-pos .row { margin: 10px 0 0; }
+.ap-links { margin-top: 6px; }
+.ap-call .ap-links { margin-top: 0; }
+.ap-calls { margin: 0 0 28px; scroll-margin-top: 70px; }
+.adm .ap-calls h2 { margin: 26px 0 4px; }
+.adm .ap-calls > p { margin: 0 0 12px; }
+.adm .ap-calls .card { padding-top: 2px; padding-bottom: 2px; }
+.ap-call { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 14px 0; border-bottom: 1px solid #ece6d3; }
+.ap-call:last-child { border-bottom: 0; }
+.ap-call > div:first-child { min-width: 0; flex: 1 1 260px; }
+.ap-call small { display: block; font-size: 13.5px; line-height: 1.45; color: #5f5f5f; overflow-wrap: anywhere; }
+.ap-name { font-weight: 700; }
+.ap-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.ap-top > a { flex: none; font-size: 14.5px; font-weight: 600; }
+@media (min-width: 721px) { .ap-top { justify-content: flex-start; } }
+body.adm main .row.spread + div > .card:first-child { margin-top: 14px; }
+.ap-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14.5px; font-weight: 600; }
+.ap-links a:not(.dk-btn) { padding: 8px 0; }

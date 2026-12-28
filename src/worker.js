@@ -11,7 +11,8 @@ import * as pub from './routes/public.js';
 import * as auth from './routes/auth.js';
 import * as admin from './routes/admin.js';
 import * as account from './routes/account.js';
-import { livePreview } from './routes/live-edit.js';
+import { livePreview, adminPreview } from './routes/live-edit.js';
+import { home as adminHome } from './routes/admin-home.js';
 import * as stripe from './routes/stripe.js';
 import * as dyn from './routes/dynamic.js';
 import { firmPage } from './routes/firm-page.js';
@@ -113,6 +114,7 @@ const ROUTES = [
   route('GET', '/api/auth/me', auth.me),
 
   route('GET', '/api/admin/stats', admin.stats),
+  route('GET', '/api/admin/home', adminHome),
   route('GET', '/api/admin/signin-check', admin.signinInfo),
   route('GET', '/api/admin/logo-queue', admin.logoQueue),
   route('GET', '/api/admin/logo-preview', admin.logoPreview),
@@ -153,6 +155,8 @@ const ROUTES = [
   route('GET', '/api/admin/firms/:slug/invites', invite.list),
   route('GET', '/api/admin/members', admin.listMembers),
   route('PATCH', '/api/admin/members/:id', admin.decideMember),
+  route('PUT', '/api/admin/members/:id/called', admin.markCalled),
+  route('GET', '/api/admin/firms/:slug/preview', adminPreview),
   route('GET', '/api/admin/marketplace', market.adminOverview),
   route('PUT', '/api/admin/marketplace/config', market.adminConfig),
   route('GET', '/api/admin/marketplace/leads', market.adminLeads),

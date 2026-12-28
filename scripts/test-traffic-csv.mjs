@@ -3,7 +3,7 @@
 //   node --no-warnings scripts/test-traffic-csv.mjs
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { trafficReport, trafficCsv, torontoDay } from '../src/lib/stats.js';
+import { trafficReport, trafficCsv, dayAgo } from '../src/lib/stats.js';
 
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) bad++; };
@@ -20,7 +20,6 @@ const env = { DB: { prepare: (sql) => stmt(sql), batch: async (list) => Promise.
 
 // 100 days of numbers (the report takes the last 90): 10 visits and 25 page views a day, a search and 2 clicks every other day
 const put = db.prepare('INSERT INTO stats_daily VALUES (?,?,?,?,?)');
-const dayAgo = (i) => torontoDay(new Date(Date.now() - i * 86400000));
 for (let i = 0; i < 100; i++) {
   const d = dayAgo(i);
   put.run(d, 'visit', '', '', 10); put.run(d, 'pv', '/', '', 15); put.run(d, 'pv', '/bolandromainellp', '', 10);
@@ -51,6 +50,8 @@ const parse = (text) => {
 const short = await trafficReport(env, 90);
 const wide = await trafficReport(env, 90, { wide: true });
 ok(short.pages.length === 15 && wide.pages.length >= 30, `the Traffic tab keeps its top 15 pages, and the export's list is longer (${short.pages.length} and ${wide.pages.length})`);
+{ const late = new Date('2026-12-28T04:30:00Z'), days = Array.from({ length: 100 }, (_, i) => dayAgo(i, late)); // 11:30 pm on 27 December, with the end of daylight time on 1 November in between
+  ok(new Set(days).size === 100 && days[0] === '2026-12-27' && days[1] === '2026-12-26' && days[57] === '2026-10-31' && days[56] === '2026-11-01' && dayAgo(1, new Date('2027-03-15T03:30:00Z')) === '2027-03-13', 'every day is counted once late in the evening too, across a change of the clocks'); }
 ok(wide.series.length === 90 && wide.series[0].day === dayAgo(89) && wide.series[89].day === today, 'the report covers 90 days, oldest first, ending today');
 ok(wide.series.every((d) => typeof d.searches === 'number' && typeof d.clicks === 'number') && wide.series[89].searches === 1 && wide.series[88].searches === 0 && wide.series[89].clicks === 2, 'each day also carries its searches and clicks');
 

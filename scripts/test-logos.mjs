@@ -1,6 +1,7 @@
 // Firm logos are shown whole on their own colour (src/lib/logo-look.js, logo-fit.js):  node --no-warnings scripts/test-logos.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { DatabaseSync } from 'node:sqlite';
 import { logoLook, logoKey, coverLook, CHARCOAL } from '../src/lib/logo-look.js';
 import { LOGO_COLORS, COVER_COLORS } from '../src/lib/logo-colors.generated.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
@@ -64,6 +65,27 @@ ok(show(up, { pixels: letters(W, O) }).box.background === '#2a2a2a' && show(up, 
 ok(show(up, { pixels: (w, h) => paint(h, w, (x, y) => (x < 8 || y < 8 || x > w - 9 || y > h - 9 ? O : x % 8 < 4 ? N : W)) }).box.background === undefined, 'a white panel with writing on it, on nothing: white, not charcoal');
 ok(show(up, { pixels: (w, h) => paint(h, w, (x) => (x % 20 < 10 ? N : O)) }).box.background === undefined, 'a coloured drawing with gaps in it is not filled in with its own colour');
 ok(show(up, { cover: true, pixels: (w, h) => paint(h, w, (x, y) => (y > h * 0.4 && y < h * 0.6 && x > w * 0.1 && x < w * 0.9 && x % 9 < 4 ? N : W)) }).img.objectFit === 'contain' && show(up, { cover: true, pixels: (w, h) => paint(h, w, (x, y) => [x * 4 % 256, y * 4 % 256, 90, 255]) }).img.objectFit === undefined, 'an uploaded cover that is a logo is shown whole; a photo is not');
+
+// ---- the listings that showed somebody else's logo (migrations/0075_wrong_logos.sql)
+{
+  const wrong = { 'ross-mcbride-llp': 'img/669add1fc8caa590d12810a8', 'ppd-law-office-brandon': 'img/e2912da30e6c29b6373dd44e', 'nyota-avocate': 'images/logos/nyota-avocate.png', 'harris-ramdowar-professional-corporation': 'images/logos/harris-ramdowar-professional-corporation.svg' };
+  const run = (src) => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE firms (slug TEXT PRIMARY KEY, data TEXT, updated_at TEXT); CREATE TABLE firm_images (id TEXT, firm_slug TEXT, kind TEXT)');
+    for (const s of [...Object.keys(wrong), 'other-firm']) {
+      db.prepare('INSERT INTO firms VALUES (?, ?, ?)').run(s, JSON.stringify({ name: s, type: 'logo', initials: 'AB', src: src || wrong[s] || 'img/x', heroImage: 'images/hero/a.webp' }), 'before');
+      db.prepare('INSERT INTO firm_images VALUES (?, ?, ?)').run((src || wrong[s] || 'img/x').split('/').pop(), s, 'logo'); db.prepare('INSERT INTO firm_images VALUES (?, ?, ?)').run('cover1', s, 'cover');
+    }
+    db.exec(read('migrations/0075_wrong_logos.sql'));
+    return { firms: Object.fromEntries(db.prepare('SELECT * FROM firms').all().map((r) => [r.slug, { ...JSON.parse(r.data), at: r.updated_at }])), images: db.prepare('SELECT firm_slug, kind FROM firm_images').all() };
+  };
+  const a = run(), b = run('img/their-own-upload');
+  ok(Object.keys(wrong).every((s) => { const f = a.firms[s]; return f.type === 'mono' && !('src' in f) && f.logoChecked === true && f.heroImage && f.at !== 'before'; }), 'the four listings show initials, keep their cover, and are marked as looked at');
+  ok(a.firms['ppd-law-office-brandon'].initials === 'PPD' && a.firms['ross-mcbride-llp'].initials === 'AB', 'PPD Law Office reads PPD; the others keep their own initials');
+  ok(a.images.filter((i) => i.kind === 'logo' && /^(ross|ppd)/.test(i.firm_slug)).length === 0 && a.images.filter((i) => i.kind === 'cover').length === 5, 'the two wrong uploads are gone, so a later picture edit cannot bring them back');
+  ok(a.firms['other-firm'].src === 'img/x' && a.firms['other-firm'].at === 'before' && Object.keys(wrong).every((s) => b.firms[s].src === 'img/their-own-upload' && b.firms[s].at === 'before') && b.images.length === 10, 'no other firm changes, and a logo uploaded since is never touched');
+  ok(logoLook({ src: 'images/logos/pushor-mitchell-llp.png' }).bg === '' && logoLook({ src: 'images/logos/pare-duquette-avocats-inc-drummondville.png' }).full, 'the two real logos: Pushor Mitchell on white, Paré Duquette on its own dark square');
+}
 
 if (failed) { console.log(`${failed} FAILED`); process.exit(1); }
 console.log('logos: all checks passed');

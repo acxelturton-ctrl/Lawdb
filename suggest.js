@@ -83,8 +83,8 @@
   /* ================= the brain: a firm list in, answers out; it never touches the page ================= */
   window.LawdbSearch=function(list){
     var E={firms:list,cities:[],bySlug:{},index:null}, names=[], known={}, cityWord={}, seen={}, people=[], topics=[], langs={}, guides=[];
-    function person(name,f,page,title){ var ws=words(norm(name)); people.push({n:name,w:ws,f:f,a:page||'',t:title||''}); ws.forEach(function(w){ known[w]=known[w]||0; }); }
-    function addPeople(f){ (f.lp||[]).forEach(function(l){ person(l.n,f,l.a,l.t); }); }
+    function person(name,f,page,title,pic){ var ws=words(norm(name)); people.push({n:name,w:ws,f:f,a:page||'',t:title||'',p:!pic?'':/^(\/|https:)/.test(pic)?pic:'/img/'+pic}); ws.forEach(function(w){ known[w]=known[w]||0; }); }
+    function addPeople(f){ (f.lp||[]).forEach(function(l){ person(l.n,f,l.a,l.t,l.p); }); }
     list.forEach(function(f){
       var n=norm(f.name), ws=words(n); names.push({f:f,n:n,w:ws,s:n.replace(/ /g,'')}); E.bySlug[f.slug]=f;
       ws.forEach(function(w,i){ if(ws.indexOf(w)===i) known[w]=(known[w]||0)+1; });
@@ -99,7 +99,7 @@
       if(!ix||!Array.isArray(ix.firms)||E.index) return;
       E.index=ix; var at=ix.firms.map(function(s){ return E.bySlug[s]; }), have={};
       people.forEach(function(p){ have[p.f.slug+'|'+p.w.join(' ')]=1; });
-      (ix.people||[]).forEach(function(p){ var f=at[p[1]]; if(f&&!have[f.slug+'|'+norm(p[0])]) person(p[0],f,p[2]||''); });
+      (ix.people||[]).forEach(function(p){ var f=at[p[1]]; if(f&&!have[f.slug+'|'+norm(p[0])]) person(p[0],f,p[2]||'','',p[3]); });
       topics=(ix.areas||[]).map(function(a){ return {l:a[0],w:words(norm(a[0])),f:a.slice(1).map(function(i){ return at[i]; }).filter(Boolean)}; });
       Object.keys(ix.langs||{}).forEach(function(l){ langs[l]=ix.langs[l].map(function(i){ return at[i]; }).filter(Boolean); });
       guides=(ix.guides||[]).map(function(g){ return {t:g[0],a:g[1],w:words(norm(g[0]))}; });
@@ -380,7 +380,7 @@
     // a lawyer: their own page when they have one, otherwise the page of the firm that names them
     function rowLawyer(h,toks){
       var l=h.l, f=h.f;
-      return '<a class="ls-i ls-firm ls-lawyer" role="option" data-k="firm" href="'+root+esc(l.a||f.handle||f.slug)+'"><span class="ls-pic">'+esc(initials(l.n))+'</span>'+
+      return '<a class="ls-i ls-firm ls-lawyer" role="option" data-k="firm" href="'+root+esc(l.a||f.handle||f.slug)+'"><span class="ls-pic">'+esc(initials(l.n))+(l.p?'<img src="'+esc(l.p)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>'+
         '<span class="ls-t"><b><span>'+lit(l.n,toks)+'</span></b><small>'+(l.t?esc(l.t)+' &middot; ':'')+esc(f.name)+', '+esc(f.city)+'</small></span></a>';
     }
     function head(t){ return '<div class="ls-h">'+t+'</div>'; }

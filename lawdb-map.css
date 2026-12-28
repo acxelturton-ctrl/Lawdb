@@ -80,6 +80,8 @@ html body.gm-on .gm-head p{ font-size:15.5px !important; line-height:1.55; color
 .gm-sug-i.on, .gm-sug-i:active{ background:#fffdf8; }
 @media (hover:hover){ .gm-sug-i:hover{ background:#fffdf8; } }
 .gm-sug-ico{ width:32px; height:32px; border-radius:50%; background:#fffdf8; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.gm-sug-ico.has-pic{ position:relative; overflow:hidden; width:40px; height:40px; }
+.gm-sug-ico img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 18%; background:#fff; }
 .gm-sug-t{ min-width:0; display:flex; flex-direction:column; }
 .gm-sug-t b{ font-size:14.5px; font-weight:600; color:var(--gm-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gm-sug-t small{ font-size:12.5px; color:var(--gm-sub); }

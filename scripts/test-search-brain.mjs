@@ -40,6 +40,14 @@ const RECORDS = [
 const ix = buildSearchIndex(RECORDS, [{ slug: 'ontario-small-claims', title: 'Ontario Small Claims Court: a guide' }]);
 ok(ix.people.some((p) => p[0] === 'Dana Whitlock' && ix.firms[p[1]] === 'pine-law' && p.length === 2), 'a lawyer named on a profile is in the index, with no page of their own claimed');
 ok(!JSON.stringify(ix.people).includes('Private Person'), 'a firm that turned its lawyers off names none');
+{ // pictures: the ones the firm's own page shows, and no other
+  const hex = 'ab12'.repeat(6), hex2 = 'cd34'.repeat(6), site = 'https://firm.test/dana.jpg';
+  const pics = buildSearchIndex([rec({ slug: 'photo-law', name: 'Photo Law', lawyers: [
+    { name: 'Dana Accepted', slug: 'dana-accepted', title: 'Partner', photo: site, photoConfirmed: false }, { name: 'Omar Undecided', slug: 'omar-undecided', title: 'Partner', photo: site, photoConfirmed: false },
+    { name: 'Erin Erased', slug: 'erin-erased', title: 'Partner', photo: site, photoConfirmed: false }, { name: 'Uma Uploaded', slug: 'uma-uploaded', title: 'Partner', photo: `/img/${hex2}`, photoConfirmed: true }],
+  lawyerPhotos: { 'dana-accepted': { status: 'ok', photo: `/img/lawyer/${hex}` }, 'erin-erased': { status: 'no' } } })]).people, of = (n) => pics.find((p) => p[0] === n);
+  ok(of('Dana Accepted')[3] === `lawyer/${hex}` && of('Uma Uploaded')[3] === hex2, 'a picture that was accepted, or that the firm added, goes with the lawyer into the search box');
+  ok(of('Omar Undecided').length === 2 && of('Erin Erased').length === 2 && !JSON.stringify(pics).includes('firm.test'), 'a picture nobody has accepted yet, or one that was erased, does not'); }
 ok(ix.langs.Punjabi.length === 2 && ix.langs.Farsi.length === 1 && !ix.langs.English && !ix.langs.Persian, 'languages: Persian and Farsi are one, English is not listed');
 ok(ix.guides[0][1] === 'blog/ontario-small-claims', 'the guides are in the index');
 
@@ -97,6 +105,8 @@ ok(/sessionStorage\.setItem\(RECENT/.test(src) && !/localStorage|document\.cooki
 store['lawdb.recent'] = JSON.stringify([{ t: '<img src=x>' }]);
 ok(/Recent/.test(await show('')) && /&lt;img src=x&gt;/.test(out.innerHTML) && !/<img src=x>/.test(out.innerHTML), 'and are written out as text');
 const map = read('lawdb-map.js'), pages = ['index.html', 'find-lawyers.html'].map(read);
+ok(/return typeof loadFirms === 'function' \? loadFirms\(\)/.test(map) && /^function loadFirms\(\)/m.test(read('find-lawyers.html')), 'the map\'s box waits for the firm list on the Find page: tapped early, it used to be built from an empty list and never found a name');
+ok(/has-pic/.test(map) && /pic: h\.l\.p/.test(map) && /\.gm-sug-ico img\{/.test(read('lawdb-map.css')) && /\.ls-pic img\{/.test(read('lawdb-search.css')) && /l\.p\?'<img src=/.test(read('suggest.js')), 'both boxes draw a lawyer\'s picture');
 ok(/window\.LawdbSearch\(firms\)/.test(map) && map.includes(`suggest.js?v=${pages[0].match(/suggest\.js\?v=(\d+)/)[1]}`) && pages.every((h) => h.includes(`suggest.js?v=${pages[0].match(/suggest\.js\?v=(\d+)/)[1]}`)), 'the map\'s box uses the same brain, in the same version');
 // the live site keeps a copy of the answer (the end-to-end test runs with that off): called the way src/worker.js calls an /api route
 {

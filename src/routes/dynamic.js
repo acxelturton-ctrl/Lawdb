@@ -7,7 +7,7 @@
 // file is served unchanged, so these pages can never go down because of the database.
 import { withHomeNews } from './home-news.js';
 import { isFirst, firstFor } from '../lib/partners.js';
-import { lawyersOf, lawyerHasPage } from '../lib/lawyers.js';
+import { lawyersOf, lawyerHasPage, shortPhoto } from '../lib/lawyers.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
 import { withFeaturedFirms } from './home-firms.js';
 import { officesForSearch, linksOf } from '../lib/firm-groups.js';
@@ -26,9 +26,9 @@ export const slimRow = (json, dir = null, offices = null) => {
   const o = typeof json === 'string' ? JSON.parse(json) : json;
   // The Featured lawyers of a Featured firm, and any lawyer on an individual plan (each has a page of their own) travel as `fl`, a name, the lawyer's slug (s) and the address of the page (a, /<a>) each: the map gives each one a pin of their own.
   const fl = Array.isArray(o.lawyers) && (o.featured ? o.lawyers.some((l) => l && l.featured === true) : o.lawyers.some((l) => l && l.featured === true && l.solo === true)) ? lawyersOf(o).filter(lawyerHasPage).slice(0, 12).map((l) => ({ n: l.name, s: l.slug, a: ((dir && dir.byFirm.get(o.slug)) || {})[l.slug] || l.slug })) : [];
-  // Every lawyer that has a page of their own (a Featured lawyer at a Featured firm, a lawyer on an individual plan, a lawyer LawDB has verified), so the search box can find a lawyer by name: `lp`, a name (n), the address of the page (a, /<a>) and the role (t) each. A lawyer with no address in the directory is left out, so a suggestion never links to a page that is not there.
+  // Every lawyer that has a page of their own (a Featured lawyer at a Featured firm, a lawyer on an individual plan, a lawyer LawDB has verified), so the search box can find a lawyer by name: `lp`, a name (n), the address of the page (a, /<a>), the role (t) and the picture (p) each. A lawyer with no address in the directory is left out, so a suggestion never links to a page that is not there.
   const own = (dir && dir.byFirm.get(o.slug)) || {};
-  const lp = Array.isArray(o.lawyers) && dir ? lawyersOf(o).filter((l) => lawyerHasPage(l) && own[l.slug]).slice(0, 40).map((l) => ({ n: l.name, a: own[l.slug], ...(l.title ? { t: String(l.title).slice(0, 60) } : {}) })) : [];
+  const lp = Array.isArray(o.lawyers) && dir ? lawyersOf(o).filter((l) => lawyerHasPage(l) && own[l.slug]).slice(0, 40).map((l) => ({ n: l.name, a: own[l.slug], ...(l.title ? { t: String(l.title).slice(0, 60) } : {}), ...(l.photo ? { p: shortPhoto(l.photo) } : {}) })) : [];
   for (const k of DROPPED_FIELDS) delete o[k];
   if (fl.length) o.fl = fl;
   if (lp.length) o.lp = lp;

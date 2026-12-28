@@ -1069,7 +1069,7 @@
   function loadBrain(){
     if(brainP) return brainP;
     var script = window.LawdbSearch ? Promise.resolve() : new Promise(function(res, rej){
-      var sc = document.createElement('script'); sc.src = ROOT + 'suggest.js?v=10'; sc.onload = res; sc.onerror = function(){ rej(new Error('search')); }; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = ROOT + 'suggest.js?v=11'; sc.onload = res; sc.onerror = function(){ rej(new Error('search')); }; document.head.appendChild(sc);
     });
     brainP = Promise.all([script, ensureAllFirms()]).then(function(){
       brain = window.LawdbSearch(firms);
@@ -1083,7 +1083,7 @@
     var bp = brain.parse(q); if(brain.weakNames(bp)) return;
     var fh = brain.byName(bp);
     brain.byPerson(bp).filter(function(h){ return h.sure || (h.off === 0 && !fh.length); }).slice(0, 3).forEach(function(h){
-      add({ kind: 'person', id: h.f.slug + h.l.n, icon: 'person', main: h.l.n, sub: 'Lawyer · ' + h.f.name + ', ' + h.f.city, t: { href: h.l.a || h.f.handle || h.f.slug } });
+      add({ kind: 'person', id: h.f.slug + h.l.n, icon: 'person', pic: h.l.p, main: h.l.n, sub: 'Lawyer · ' + h.f.name + ', ' + h.f.city, t: { href: h.l.a || h.f.handle || h.f.slug } });
     });
     fh.slice(0, 4).forEach(function(e){
       var f = e.f, of = f.of, at = of && e.at && e.at.length === 1 ? e.at[0] : null, spot = function(o){ return o.s ? { slug: o.s } : { href: o.a }; };
@@ -1144,7 +1144,7 @@
     } else {
       box.innerHTML = (val ? '' : '<div class="gm-sug-h">Try</div>') + sugItems.map(function(it, i){
         if(it.kind === 'office') return (sugItems[i - 1].kind === 'office' ? '' : '<div class="gm-offs">') + '<div class="gm-sug-i gm-off" role="option" id="gmSug' + i + '" data-i="' + i + '">' + esc(it.main) + '</div>' + (sugItems[i + 1] && sugItems[i + 1].kind === 'office' ? '' : '</div>');
-        return '<div class="gm-sug-i" role="option" id="gmSug' + i + '" data-i="' + i + '"><span class="gm-sug-ico">' + SUGICO[it.icon] + '</span><span class="gm-sug-t"><b>' + esc(it.main) + '</b><small>' + esc(it.sub) + '</small></span></div>';
+        return '<div class="gm-sug-i" role="option" id="gmSug' + i + '" data-i="' + i + '"><span class="gm-sug-ico' + (it.pic ? ' has-pic' : '') + '">' + SUGICO[it.icon] + (it.pic ? '<img src="' + esc(it.pic) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span><span class="gm-sug-t"><b>' + esc(it.main) + '</b><small>' + esc(it.sub) + '</small></span></div>';
       }).join('');
     }
     box.hidden = false; $('gmTop').classList.add('searching');
@@ -1204,7 +1204,7 @@
      so a firm from another province can still be found by name. */
   var allFirms = null;
   function ensureAllFirms(){
-    if(typeof LAWDB_SCOPE === 'undefined') return Promise.resolve();
+    if(typeof LAWDB_SCOPE === 'undefined') return typeof loadFirms === 'function' ? loadFirms() : Promise.resolve(); // the Find page fetches the list itself: wait for it, or the search is built from an empty one
     if(allFirms) return allFirms;
     allFirms = fetch(ROOT + 'firms_data.json').then(function(r){ return r.json(); }).then(function(list){
       var have = {}; firms.forEach(function(f){ have[f.slug] = f; });

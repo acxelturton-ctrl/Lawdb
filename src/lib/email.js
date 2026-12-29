@@ -1,6 +1,7 @@
 import { audit } from './audit.js';
+import { esc, title, heading, p, strong, small, link, button, rows, facts, messageCard, inquiryCard, numbers, firmCard, sign, bookCall, callLink, callText, footCall, frame, cardOf } from './email-look.js';
 
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export { esc, button, small };
 
 // Transactional email through Brevo (sender info@lawdb.ca is verified there).
 // Resend (https://resend.com): used for the Lead Marketplace alert emails when the RESEND_API_KEY secret is set and the sending domain is verified there (SPF, DKIM and DMARC
@@ -65,161 +66,210 @@ export const mailInBackground = (env, exec, message) =>
     })
   );
 
-export const button = (link, label) =>
-  `<p><a href="${esc(link)}" style="background:#e2bd6a;color:#2a2a2a;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">${esc(label)}</a></p>`;
-export const small = (text) => `<p style="color:#5f5f5f;font-size:13px">${esc(text)}</p>`;
+// The same, for an email that shows the firm's own card (its logo, name, city and cover): build(card) returns the message. `to`: one address or several.
+export const mailWithCard = (env, exec, slug, to, build) =>
+  exec(cardOf(env, slug).then((card) => mailNow(env, { to, ...build(card) })));
 
-export function loginEmail(link) {
+// ---- the words of every email. How they look is in email-look.js. Each returns { subject, text, html }: the text version says the same as the picture version.
+const lines2text = (lines) => lines.map(([k, v]) => `${k}: ${v}`).join('\n');
+const forFirm = (firmName) => `You got this because you manage ${firmName} on LawDB.`;
+const ADMIN = { why: 'Sent to you as the LawDB admin.', reply: false };
+const first = (name) => String(name || '').trim().split(/\s+/)[0];
+// ("Owner" is what an office page added by a firm is saved under when we have no name: not a name to greet)
+const hello = (name) => (first(name) && first(name) !== 'Owner' ? `Hi ${first(name)},` : 'Hi,');
+// The invitation to book a call, under an email to a firm: [text version, picture version]. `from` names the email in the visit count (Traffic, "Tagged links").
+const callLine = (origin, from, opts) => { const l = callLink(origin, from); return [`\n\n${callText(l)}`, bookCall('line', l, opts)]; };
+
+export function loginEmail(url) {
+  const call = callLink(new URL(url).origin, 'account');
   return {
     subject: 'Your LawDB sign-in link',
-    text: `Use this link to sign in to LawDB. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, you can ignore this email.`,
-    html: `<p>Use this button to sign in to LawDB. The link works once and expires in 15 minutes.</p>${button(link, 'Sign in to LawDB')}${small('If you did not ask for this, you can ignore this email.')}`,
+    text: `Use this link to sign in to LawDB. It works once and expires in 15 minutes.\n\n${url}\n\nIf you did not ask for this, you can ignore this email.`,
+    html: frame({ preview: 'It works once and expires in 15 minutes.', body: title('Sign in to LawDB') + p('Tap the button and you are in.') + button(url, 'Sign in to LawDB') + small('This link works once and expires in 15 minutes. If you did not ask for this, you can ignore this email.'), why: 'You got this because someone asked to sign in with this address.', foot: footCall(call) }),
   };
 }
 
-export const sendLoginEmail = (env, to, link) => sendMail(env, { to, ...loginEmail(link) });
+export const sendLoginEmail = (env, to, url) => sendMail(env, { to, ...loginEmail(url) });
 
 // Sent when someone creates an account with a password, or chooses a new one. The password is saved only when this link is used. `existing`: the address already has an account.
-export function confirmEmail(link, { existing = false } = {}) {
+export function confirmEmail(url, { existing = false } = {}) {
   const what = existing ? 'choose a new password for your LawDB account' : 'create your LawDB account';
   return {
     subject: existing ? 'Confirm your new password for LawDB' : 'Confirm your email to finish creating your LawDB account',
-    text: `Use this link to ${what}. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.`,
-    html: `<p>Use this button to ${what}. The link works once and expires in 15 minutes.</p>${button(link, existing ? 'Confirm my new password' : 'Confirm my email')}${small('If you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.')}`,
+    text: `Use this link to ${what}. It works once and expires in 15 minutes.\n\n${url}\n\nIf you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.`,
+    html: frame({
+      preview: 'It works once and expires in 15 minutes.',
+      body: title(existing ? 'Confirm your new password' : 'Confirm your email') + p(existing ? 'Tap the button to start using the new password you chose.' : 'One tap and your LawDB account is ready.') + button(url, existing ? 'Confirm my new password' : 'Confirm my email') +
+        small('This link works once and expires in 15 minutes. If you did not ask for this, do not open the link. Nothing changes until it is opened, and you can ignore this email.'),
+      why: existing ? 'You got this because someone asked for a new password with this address.' : 'You got this because someone used this address to sign up.', foot: footCall(callLink(new URL(url).origin, 'account')),
+    }),
   };
 }
-export const sendConfirmEmail = (env, to, link, opts) => sendMail(env, { to, ...confirmEmail(link, opts) });
+export const sendConfirmEmail = (env, to, url, opts) => sendMail(env, { to, ...confirmEmail(url, opts) });
 
-export function inviteEmail(link, { firmName, days }) {
+export function inviteEmail(url, { firmName, days }) {
+  const [ct, ch] = callLine(new URL(url).origin, 'invite', { head: 'Want a hand with it?' });
   return {
     subject: `Your ${firmName} profile on LawDB is ready`,
-    text: `Hello,\n\nAs we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use this link to sign in and edit ${firmName}: your description, practice areas, hours, photos and more.\n\n${link}\n\nThe link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page.\n\nIf you were not expecting this, you can ignore this email.`,
-    html: `<p>As we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use the button below to sign in and edit <b>${esc(firmName)}</b>: your description, practice areas, hours, photos and more.</p>${button(link, 'Open my profile')}${small(`The link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page. If you were not expecting this, you can ignore this email.`)}`,
+    text: `Hello,\n\nAs we discussed, your firm's profile on LawDB.ca is ready for you to manage. Use this link to sign in and edit ${firmName}: your description, practice areas, hours, photos and more.\n\n${url}\n\nThe link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page.${ct}\n\nIf you were not expecting this, you can ignore this email.`,
+    html: frame({
+      preview: `Sign in and make ${firmName}'s page yours.`,
+      body: title('Your profile is ready') + p(`As we discussed, your firm's page on LawDB is ready for you to manage. Sign in and edit ${strong(firmName)}: your description, practice areas, hours, photos and more.`) + button(url, 'Open my profile') +
+        small(`The link works once and expires in ${days} days. After the first time you can sign in with Google or LinkedIn using this same email address, or choose a password on the sign-in page. If you were not expecting this, you can ignore this email.`) + ch,
+      why: `You got this because you were invited to manage ${firmName} on LawDB.`,
+    }),
   };
 }
 
 export function newClaimEmail(origin, { email, contactName, jobTitle, firmName, city, isNew }) {
-  const link = `${origin}/admin/#approvals`;
+  const url = `${origin}/admin/#approvals`;
   const who = `${contactName}${jobTitle ? ` (${jobTitle})` : ''}, ${email}`;
   const what = isNew ? `wants to list a new firm: ${firmName}, ${city}` : `wants to manage: ${firmName}, ${city}`;
   return {
     subject: `Approval needed: ${firmName}`,
-    text: `${who} ${what}.\n\nReview it (one tap to approve or reject): ${link}`,
-    html: `<p><b>${esc(contactName)}</b>${jobTitle ? ` (${esc(jobTitle)})` : ''}, ${esc(email)} ${esc(what)}.</p>${button(link, 'Review in LawDB admin')}`,
+    text: `${who} ${what}.\n\nReview it (one tap to approve or reject): ${url}`,
+    html: frame({ preview: `${contactName} ${what}`, body: title(isNew ? 'A new firm to approve' : 'A request to approve') + facts([['Firm', `${firmName}, ${city}`], ['From', `${contactName}${jobTitle ? `, ${jobTitle}` : ''}`], ['Email', email]]) + button(url, 'Review it'), ...ADMIN }),
+  };
+}
+
+// To the person who listed a firm or asked to manage one, right away. Until this email, somebody who closed the page heard nothing before the approval.
+export function listingReceivedEmail(origin, { name, firmName, isNew, callBooked = false, card = null }) {
+  const call = `${origin}/account/#setup`;
+  const thanks = isNew ? `Thanks for adding ${firmName} to LawDB. I check every firm myself, and I'll email you once yours is approved.` : `Thanks for asking to manage ${firmName} on LawDB. I check every request myself, and I'll email you once yours is approved.`;
+  const wait = callBooked ? "Your setup call is booked, so I'll talk to you then." : "While you wait, let's set up your page together. It's a free 30-minute call, and I'll show you what comes up when clients look for you online.";
+  return {
+    subject: isNew ? `We got your listing for ${firmName}` : `We got your request for ${firmName}`,
+    text: `${hello(name)}\n\n${thanks}\n\n${wait}${callBooked ? '' : `\n\nBook my free setup call: ${call}\n\nAlready picked a time? Then you're all set. You don't need the call to be approved.`}\n\nAcxel Turton\nFounder, LawDB`,
+    html: frame({
+      preview: "I check every firm myself. I'll email you once yours is approved.",
+      body: title(isNew ? 'We got your listing' : 'We got your request') + p(esc(hello(name))) + p(esc(thanks)) + firmCard(card || { name: firmName }, { status: 'In review' }) + p(esc(wait)) +
+        (callBooked ? '' : button(call, 'Book my free setup call') + small("Already picked a time? Then you're all set. You don't need the call to be approved.")) + sign,
+      why: isNew ? 'You got this because you listed a firm on LawDB.' : 'You got this because you asked to manage a firm on LawDB.',
+    }),
   };
 }
 
 // offerCall: they have not booked a setup call yet, so the approval offers it once more
-export function decisionEmail(origin, { firmName, approved, offerCall = false }) {
-  const link = `${origin}/account/`, call = `${origin}/account/#setup`;
-  return approved
-    ? {
-        subject: `You can now manage ${firmName} on LawDB`,
-        text: `Your request was approved. You can now edit ${firmName} and see its enquiries here:\n\n${link}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
-        html: `<p>Your request was approved. You can now edit <b>${esc(firmName)}</b> and see its enquiries.</p>${button(link, 'Open my dashboard')}${offerCall ? `<p style="margin-top:24px">Want a hand with your page? <a href="${call}">Book a free 30-minute setup call</a> and we will go through it with you.</p>` : ''}`,
-      }
-    : {
-        subject: `About your request for ${firmName} on LawDB`,
-        text: `We could not approve your request for ${firmName}. If you think this is a mistake, reply to this email or write to info@lawdb.ca.`,
-        html: `<p>We could not approve your request for <b>${esc(firmName)}</b>. If you think this is a mistake, reply to this email or write to info@lawdb.ca.</p>`,
-      };
+export function decisionEmail(origin, { firmName, approved, offerCall = false, name = '', isNew = false, card = null }) {
+  const dash = `${origin}/account/`, call = `${origin}/account/#setup`, page = card?.path ? `${origin}${card.path}` : '';
+  if (!approved) {
+    return {
+      subject: `About your request for ${firmName} on LawDB`,
+      text: `We could not approve your request for ${firmName}. If you think this is a mistake, reply to this email or write to info@lawdb.ca.`,
+      html: frame({ body: title('About your request') + p(esc(hello(name))) + p(`We could not approve your request for ${strong(firmName)}. If you think this is a mistake, reply to this email or write to info@lawdb.ca.`), why: 'You got this because you asked to manage a firm on LawDB.', reply: false }),
+    };
+  }
+  const news = isNew ? 'Your firm is approved. Clients can find you on LawDB now.' : `Your request was approved. You can now manage ${firmName} on LawDB.`;
+  const todo = [['Add your logo and cover photo', "It's the first thing people see."], ['Add your lawyers', 'People often search for a lawyer by name.'], ['Check your phone and hours', 'So a client can reach you.']];
+  return {
+    subject: isNew ? `${firmName} is live on LawDB` : `You can now manage ${firmName} on LawDB`,
+    text: `${hello(name)}\n\n${news}\n\n${page ? `Your page: ${page}\n` : ''}Your dashboard: ${dash}\n\nThree quick things to do first:\n${todo.map(([t, d], i) => `${i + 1}. ${t}. ${d}`).join('\n')}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
+    html: frame({
+      preview: news,
+      body: title(isNew ? 'Your page is live' : "You're approved") + p(esc(hello(name))) + p(esc(news)) + firmCard(card || { name: firmName }, { cover: true }) + (page ? button(page, 'View my page') : button(dash, 'Open my dashboard')) +
+        heading('Three quick things to do first') + rows(todo, { numbered: true }) + (page ? p(link(dash, 'Open my dashboard')) : '') + (offerCall ? bookCall('line', call, { head: 'Want a hand with your page?' }) : ''),
+      why: forFirm(firmName),
+    }),
+  };
 }
 
-// Sent once, when an account is created (by email link, Google or LinkedIn).
+// Sent once, when an account is created (by email link, Google or LinkedIn). Most new accounts are law firms, so listing a firm comes first.
 export function welcomeEmail(origin, { name }) {
-  const link = `${origin}/account/#profile`;
-  const hi = name ? `Hi ${name.split(/\s+/)[0]},` : 'Hi,';
-  const things = [
-    'Follow law firms and see their latest stories in your own feed',
-    'Save the stories you want to come back to',
-    'Rate firms you have worked with, to help others choose',
-    'Claim or manage your firm\'s listing, if you are a lawyer',
-  ];
+  const profile = `${origin}/account/#profile`, list = `${origin}/account/#find`;
+  const others = [['Follow law firms', 'See their latest stories in your own feed.'], ['Save stories', 'Come back to them any time.'], ["Rate firms you've worked with", 'Help other people choose.']];
+  const [ct, ch] = callLine(origin, 'welcome', { head: 'Want clients to find your firm?' });
   return {
     subject: 'Welcome to LawDB: your member account is active',
-    text: `${hi}\n\nYour LawDB member account is active. Continue setting up your profile here:\n${link}\n\nWhat you can do with LawDB:\n${things.map((t) => '- ' + t).join('\n')}\n\nHave questions? Just reply to this email.\n\nThe LawDB team`,
-    html: `<p>${esc(hi)}</p><p>Your LawDB member account is active, and you can now use LawDB to follow law firms, save stories and build your profile.</p>` +
-      `<div style="border-left:4px solid #c9a050;background:#f4ecd8;padding:12px 16px;margin:16px 0"><b>Continue setting up your profile</b><br>Add your name and tell us who you are, so firms and other members recognise you.</div>` +
-      `${button(link, 'Continue setting up your profile')}<p style="margin-top:24px"><b>What you can do with LawDB</b></p><ul>${things.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` +
-      `<p style="color:#5f5f5f">Have questions? Just reply to this email.</p>`,
+    text: `${hello(name)}\n\nYour LawDB account is active.\n\nDo you work at a law firm? List it, or take over the page it already has. It's free:\n${list}\n\nWhat else you can do:\n${others.map(([t, d]) => `- ${t}. ${d}`).join('\n')}\n\nFinish your profile: ${profile}${ct}\n\nHave questions? Just reply to this email.\n\nThe LawDB team`,
+    html: frame({
+      preview: 'List your firm, or finish your profile.',
+      body: title('Welcome to LawDB') + p(esc(hello(name))) + p("Your account is active. If you work at a law firm, list it now, or take over the page it already has. It's free.") + button(list, 'List my firm') +
+        heading('What else you can do') + rows(others) + p(link(profile, 'Finish my profile')) + ch,
+      why: 'You got this because you created a LawDB account.',
+    }),
   };
 }
 
 export function leadEmail(origin, firmName, lead) {
-  const link = `${origin}/account/#leads`;
-  const lines = [
-    ['Name', lead.name], ['Email', lead.email], ['Phone', lead.phone], ['Message', lead.message],
-  ].filter(([, v]) => v);
+  const url = `${origin}/account/#leads`;
+  const lines = [['Name', lead.name], ['Email', lead.email], ['Phone', lead.phone], ['Message', lead.message]].filter(([, v]) => v);
+  const [ct, ch] = callLine(origin, 'enquiry');
   return {
     subject: `New enquiry for ${firmName}`,
-    text: `Someone contacted ${firmName} through LawDB.\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll enquiries: ${link}`,
-    html: `<p>Someone contacted <b>${esc(firmName)}</b> through LawDB.</p><table cellpadding="4" style="border-collapse:collapse">${lines
-      .map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`)
-      .join('')}</table>${button(link, 'Open my enquiries')}`,
+    text: `Someone contacted ${firmName} through LawDB.\n\n${lines2text(lines)}\n\nAll enquiries: ${url}${ct}`,
+    html: frame({
+      preview: lead.message ? String(lead.message).slice(0, 110) : `Someone contacted ${firmName} through LawDB.`,
+      body: title('Someone needs a lawyer') + p(`You have a new message for ${strong(firmName)} on LawDB.`) + messageCard(lead) + button(url, 'Open my enquiries') + small("Try to reply the same day, while they're still looking. Use their email or phone above: a reply to this email comes to LawDB, not to them.") + ch,
+      why: `You got this because you get the messages for ${firmName} on LawDB.`, reply: false,
+    }),
   };
 }
 
 // A Basic firm is told that an enquiry arrived, and nothing about the person (BASIC_GETS_ENQUIRY_EMAILS in plans.js). The enquiry is saved and waits in the dashboard, where a Featured
 // firm (a paid one, or one in its free week) reads it, so starting the free week is how this firm reads it.
 export function leadTeaserEmail(origin, firmName, { days = 7 } = {}) {
-  const link = `${origin}/account/#leads`;
+  const url = `${origin}/account/#leads`;
+  const why = `On a Basic listing we tell you an enquiry arrived, but the person's name, email, phone and message are for Featured firms. Start your free ${days} days and they are waiting for you, with every enquiry sent to your inbox from then on.`;
+  const [ct, ch] = callLine(origin, 'enquiry-basic');
   return {
     subject: `You have a new enquiry on LawDB for ${firmName}`,
-    text: `Someone contacted ${firmName} through LawDB.\n\nOn a Basic listing we tell you an enquiry arrived, but the person's name, email, phone and message are for Featured firms. Start your free ${days} days and they are waiting for you, with every enquiry sent to your inbox from then on.\n\nRead the enquiry: ${link}`,
-    html: `<p>Someone contacted <b>${esc(firmName)}</b> through LawDB.</p><p>On a Basic listing we tell you an enquiry arrived, but the person&rsquo;s name, email, phone and message are for Featured firms. Start your free ${esc(String(days))} days and they are waiting for you, with every enquiry sent to your inbox from then on.</p>${button(link, 'Read the enquiry')}`,
+    text: `Someone contacted ${firmName} through LawDB.\n\n${why}\n\nRead the enquiry: ${url}${ct}`,
+    html: frame({ preview: `Someone contacted ${firmName} through LawDB.`, body: title('Someone needs a lawyer') + p(`You have a new message for ${strong(firmName)} on LawDB.`) + p(esc(why)) + button(url, 'Read the enquiry') + ch, why: forFirm(firmName) }),
   };
 }
 
 // Nobody at the firm can be told (no approved owner, and no enquiry address on a Featured page), so the admin gets the whole message and the firm's phone number, to pass it on.
 export function passOnEmail(origin, firmName, firmPhone, lead) {
-  const link = `${origin}/admin/#leads`;
+  const url = `${origin}/admin/#leads`;
   const lines = [['Firm', firmName], ['Firm phone', firmPhone], ['Name', lead.name], ['Email', lead.email], ['Phone', lead.phone], ['Message', lead.message]].filter(([, v]) => v);
   const why = `Nobody at ${firmName} manages its LawDB page, so the firm has not been told. Please pass this on: ${firmPhone ? 'call the firm and ask' : 'ask the firm'} where to send it, then mark it Contacted in Leads.`;
   return {
     subject: `Please pass on: a message for ${firmName}`,
-    text: `Someone wrote to ${firmName} through LawDB.\n\n${why}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nOpen Leads: ${link}`,
-    html: `<p>Someone wrote to <b>${esc(firmName)}</b> through LawDB.</p><p>${esc(why)}</p><table cellpadding="4" style="border-collapse:collapse">${lines
-      .map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`)
-      .join('')}</table>${button(link, 'Open Leads')}`,
+    text: `Someone wrote to ${firmName} through LawDB.\n\n${why}\n\n${lines2text(lines)}\n\nOpen Leads: ${url}`,
+    html: frame({ preview: why, body: title('A message to pass on') + p(`Someone wrote to ${strong(firmName)} through LawDB.`) + p(esc(why)) + (firmPhone ? facts([['Firm', firmName], ['Firm phone', firmPhone]]) : '') + messageCard(lead) + button(url, 'Open Leads'), ...ADMIN }),
   };
 }
 
 export function leadDigestEmail(origin, { firmName, week, fresh, featured }) {
-  const link = `${origin}/account/#leads`;
+  const url = `${origin}/account/#leads`;
   const n = (c, w) => `${c} ${c === 1 ? w : w + 's'}`;
+  const count = n(week, 'enquiry').replace('enquirys', 'enquiries');
   const pitch = featured
     ? `${fresh} ${fresh === 1 ? 'is' : 'are'} still marked new. Open your dashboard to reply, add notes or export them.`
     : `Featured firms are listed above Basic firms in their city and case type, and get every enquiry in full by email, then read and manage them in a dashboard, with notes, filters and a spreadsheet export. On a Basic listing you are told when an enquiry arrives, and Featured is how you read it.`;
+  const [ct, ch] = callLine(origin, 'enquiry-digest');
   return {
-    subject: `${firmName}: ${n(week, 'enquiry').replace('enquirys', 'enquiries')} on LawDB this week`,
-    text: `${firmName} received ${n(week, 'enquiry').replace('enquirys', 'enquiries')} through LawDB in the last 7 days.\n\n${pitch}\n\n${featured ? 'Open your enquiries' : 'See your plan'}: ${link}`,
-    html: `<p><b>${esc(firmName)}</b> received <b>${esc(n(week, 'enquiry').replace('enquirys', 'enquiries'))}</b> through LawDB in the last 7 days.</p><p>${esc(pitch)}</p>${button(link, featured ? 'Open my enquiries' : 'See my plan')}`,
+    subject: `${firmName}: ${count} on LawDB this week`,
+    text: `${firmName} received ${count} through LawDB in the last 7 days.\n\n${pitch}\n\n${featured ? 'Open your enquiries' : 'See your plan'}: ${url}${ct}`,
+    html: frame({ preview: `${count} in the last 7 days.`, body: title(`${esc(count)} this week`) + p(`${strong(firmName)} received ${esc(count)} through LawDB in the last 7 days.`) + p(esc(pitch)) + button(url, featured ? 'Open my enquiries' : 'See my plan') + ch, why: forFirm(firmName) }),
   };
 }
 
 export function reportEmail(origin, { slug, reason, name, email, message }) {
-  const link = `${origin}/admin/#leads`;
+  const url = `${origin}/admin/#leads`;
   const firm = slug ? `${origin}/firms/${slug}` : '(no firm given)';
   const lines = [['Listing', firm], ['Reason', reason], ['From', `${name} <${email}>`], ['Details', message]].filter(([, v]) => v);
   return {
     subject: `Listing reported${slug ? ': ' + slug : ''}`,
-    text: `A visitor reported a listing.\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReview it in the admin: ${link}`,
-    html: `<p>A visitor reported a listing.</p><table cellpadding="4">${lines.map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${button(link, 'Open the admin')}`,
+    text: `A visitor reported a listing.\n\n${lines2text(lines)}\n\nReview it in the admin: ${url}`,
+    html: frame({ preview: reason, body: title('A listing was reported') + facts(lines) + button(url, 'Open the admin'), ...ADMIN }),
   };
 }
 
 // A lawyer asked to claim their listing on a firm's Lawyers page (form "lawyer-claim"). It goes to the admin, never to the firm: the admin checks the person against the law
 // society's listing and, if they want a page of their own, makes them a payment link in the Lawyers panel (the individual plan, src/lib/lawyer-billing.js).
 export function lawyerClaimEmail(origin, { firm, firmName, firmFeatured, lawyer, name, email, phone, message }) {
-  const link = `${origin}/admin/#leads`;
+  const url = `${origin}/admin/#leads`;
   const lines = [
     ['Firm', firm ? `${firmName || firm} (${origin}/firms/${firm}/lawyers)${firmFeatured ? ', Featured' : ', not Featured yet'}` : '(a firm that is not listed yet)'],
     ['Lawyer', lawyer || '(not on the list)'], ['From', `${name} <${email}>`], ['Phone', phone], ['Message', message],
   ].filter(([, v]) => v);
+  const plan = !firm ? '' : firmFeatured ? 'The firm is Featured, so it can give this lawyer one of its included pages from its dashboard. Or they can have their own page on the individual plan.' : 'The firm is not Featured, so this lawyer can have their own page on the individual plan.';
+  const next = 'Check them against their law society. If they want a page of their own, open the firm in the admin (Lawyers) and use Payment link on their row, then send them the link.';
   return {
     subject: `Lawyer listing claim: ${name}${firmName ? ' at ' + firmName : ''}`,
-    text: `A lawyer asked to claim their listing.\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${!firm ? '' : firmFeatured ? 'The firm is Featured, so it can give this lawyer one of its included pages from its dashboard. Or they can have their own page on the individual plan.\n\n' : 'The firm is not Featured, so this lawyer can have their own page on the individual plan.\n\n'}Check them against their law society. If they want a page of their own, open the firm in the admin (Lawyers) and use Payment link on their row, then send them the link. Admin: ${link}`,
-    html: `<p>A lawyer asked to claim their listing.</p><table cellpadding="4">${lines.map(([k, v]) => `<tr><td style="color:#5f5f5f;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${!firm ? '' : firmFeatured ? '<p>The firm is Featured, so it can give this lawyer one of its included pages from its dashboard. Or they can have their own page on the individual plan.</p>' : '<p>The firm is not Featured, so this lawyer can have their own page on the individual plan.</p>'}<p>Check them against their law society. If they want a page of their own, open the firm in the admin (Lawyers) and use <b>Payment link</b> on their row, then send them the link.</p>${button(link, 'Open the admin')}`,
+    text: `A lawyer asked to claim their listing.\n\n${lines2text(lines)}\n\n${plan ? plan + '\n\n' : ''}${next} Admin: ${url}`,
+    html: frame({ preview: `${name}${firmName ? ' at ' + firmName : ''}`, body: title('A lawyer wants their listing') + facts(lines) + (plan ? p(esc(plan)) : '') + p(esc(next)) + button(url, 'Open the admin'), ...ADMIN }),
   };
 }
 
@@ -228,67 +278,78 @@ const where = (l) => [l.city, l.province].filter(Boolean).join(', ');
 
 // To a firm: one new inquiry, or a daily digest of several. Only the preview (no name, email or phone: those are for the firm that unlocks it).
 export function marketplaceAlertEmail(origin, { firmName, slug, leads, headStart = false, digest = false }) {
-  const link = `${origin}/account/#market/${slug}`;
+  const url = `${origin}/account/#market/${slug}`;
   const one = leads[0];
   const line = (l) => `${l.practiceAreaLabel}, ${where(l)} (${l.urgencyLabel}), ${l.price} credits to unlock\n${l.summary}`;
+  const intro = digest ? 'Inquiries from the last day that match your practice areas and provinces:' : 'A new inquiry matches your practice areas and provinces:';
+  const rule = "Each inquiry goes to one firm: the first to unlock it. The person's name and contact details are shown after you unlock it.";
+  const off = 'To get a daily digest instead, or none, change the alerts setting on that page.';
+  const [ct, ch] = callLine(origin, 'marketplace');
   return {
     subject: digest ? `${leads.length} new inquiries on the Lead Marketplace` : `New inquiry: ${one.practiceAreaLabel} in ${where(one)}`,
-    text: `${digest ? 'Inquiries from the last day that match your practice areas and provinces:' : 'A new inquiry matches your practice areas and provinces:'}\n\n${leads.map(line).join('\n\n')}\n\n${headStart ? `You see it first because ${firmName} is Featured.\n\n` : ''}Each inquiry goes to one firm: the first to unlock it. The person's name and contact details are shown after you unlock it.\n\nOpen the Lead Marketplace: ${link}\n\nYou get these emails because ${firmName} is on the Lead Marketplace. To get a daily digest instead, or none, change the alerts setting on that page.`,
-    html: `<p>${digest ? 'Inquiries from the last day that match your practice areas and provinces:' : 'A new inquiry matches your practice areas and provinces:'}</p>` +
-      leads.map((l) => `<div style="border-left:4px solid #c9a050;background:#f4ecd8;padding:12px 16px;margin:12px 0"><b>${esc(l.practiceAreaLabel)}</b> &middot; ${esc(where(l))} &middot; ${esc(l.urgencyLabel)}<br>${esc(l.summary)}<br><span style="color:#5f5f5f">${esc(String(l.price))} credits to unlock</span></div>`).join('') +
-      `${headStart ? small(`You see it first because ${firmName} is Featured.`) : ''}<p>Each inquiry goes to one firm: the first to unlock it. The person's name and contact details are shown after you unlock it.</p>${button(link, 'Open the Lead Marketplace')}` +
-      small(`You get these emails because ${firmName} is on the Lead Marketplace. To get a daily digest instead, or none, change the alerts setting on that page.`),
+    text: `${intro}\n\n${leads.map(line).join('\n\n')}\n\n${headStart ? `You see it first because ${firmName} is Featured.\n\n` : ''}${rule}\n\nOpen the Lead Marketplace: ${url}\n\nYou get these emails because ${firmName} is on the Lead Marketplace. ${off}${ct}`,
+    html: frame({
+      preview: one.summary,
+      body: title(digest ? `${leads.length} new inquiries` : 'A new inquiry for you') + p(esc(intro)) + leads.map((l) => inquiryCard({ area: l.practiceAreaLabel, place: where(l), urgency: l.urgencyLabel, summary: l.summary, price: `${l.price} credits to unlock` })).join('') +
+        (headStart ? small(`You see it first because ${firmName} is Featured.`) : '') + p(esc(rule)) + button(url, 'Open the Lead Marketplace') + ch,
+      why: `You get these emails because ${firmName} is on the Lead Marketplace. ${off}`,
+    }),
   };
 }
 
 // To the person who sent a general "find me a lawyer" request or ticked the box on a firm's form. Says only what is true: it may be offered to one paying firm.
 export function marketplaceReceivedEmail(origin, { name, practiceAreaLabel, intakeUrl = '' }) {
-  const hi = name ? `Hi ${name.split(/\s+/)[0]},` : 'Hi,';
+  const got = `We received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.`;
+  const legal = 'LawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.';
   return {
     subject: 'We have your request',
-    text: `${hi}\n\nWe received your ${practiceAreaLabel.toLowerCase()} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.${intakeUrl ? `\n\nA few quick questions help a lawyer help you faster (about 2 minutes, you can skip any, and you can stop any time): ${intakeUrl}` : ''}\n\nLawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.\n\nThe LawDB team\n${origin}`,
-    html: `<p>${esc(hi)}</p><p>We received your ${esc(practiceAreaLabel.toLowerCase())} request. As you agreed, LawDB may offer it to one law firm that pays to receive it. If a firm takes it, that firm will contact you using the details you gave. We cannot promise that a firm will, or by when.</p>` +
-      (intakeUrl ? `<p>A few quick questions help a lawyer help you faster. It takes about 2 minutes, you can skip any, and you can stop any time.</p>${button(intakeUrl, 'Answer a few quick questions')}` : '') +
-      small('LawDB is a directory, not a law firm, and this is not legal advice. If you no longer want your request shared, reply to this email and we will remove it.'),
+    text: `${hello(name)}\n\n${got}${intakeUrl ? `\n\nA few quick questions help a lawyer help you faster (about 2 minutes, you can skip any, and you can stop any time): ${intakeUrl}` : ''}\n\n${legal}\n\nThe LawDB team\n${origin}`,
+    html: frame({
+      preview: 'What happens next with your request.',
+      body: title('We have your request') + p(esc(hello(name))) + p(esc(got)) + (intakeUrl ? p('A few quick questions help a lawyer help you faster. It takes about 2 minutes, you can skip any, and you can stop any time.') + button(intakeUrl, 'Answer a few quick questions') : '') + small(legal),
+      why: 'You got this because you asked for a lawyer on LawDB.',
+    }),
   };
 }
 
 // To the admin: an inquiry is waiting for review, or a firm reported one as junk.
 export function marketplaceHeldEmail(origin, { id, reason, practiceAreaLabel, province }) {
-  const link = `${origin}/admin/#marketplace`;
+  const url = `${origin}/admin/#marketplace`;
   return {
     subject: `Inquiry waiting for review: ${practiceAreaLabel}, ${province}`,
-    text: `Inquiry #${id} (${practiceAreaLabel}, ${province}) is on hold: ${reason}.\n\nNothing is listed until you approve it.\n\nReview it: ${link}`,
-    html: `<p>Inquiry #${id} (${esc(practiceAreaLabel)}, ${esc(province)}) is on hold: ${esc(reason)}.</p><p>Nothing is listed until you approve it.</p>${button(link, 'Review it')}`,
+    text: `Inquiry #${id} (${practiceAreaLabel}, ${province}) is on hold: ${reason}.\n\nNothing is listed until you approve it.\n\nReview it: ${url}`,
+    html: frame({ preview: reason, body: title('An inquiry to review') + p(`Inquiry #${id} (${esc(practiceAreaLabel)}, ${esc(province)}) is on hold: ${esc(reason)}.`) + p('Nothing is listed until you approve it.') + button(url, 'Review it'), ...ADMIN }),
   };
 }
 export function marketplaceReportEmail(origin, { firmName, leadId, reason, note }) {
-  const link = `${origin}/admin/#marketplace`;
+  const url = `${origin}/admin/#marketplace`;
   return {
     subject: `Bad inquiry reported: ${firmName}`,
-    text: `${firmName} reported inquiry #${leadId} as junk (${reason}).${note ? `\n\nTheir note: ${note}` : ''}\n\nA refund is credit only, only for clear junk, and never because the person did not hire the firm.\n\nDecide: ${link}`,
-    html: `<p>${esc(firmName)} reported inquiry #${leadId} as junk (${esc(reason)}).</p>${note ? `<p>Their note: ${esc(note)}</p>` : ''}${small('A refund is credit only, only for clear junk, and never because the person did not hire the firm.')}${button(link, 'Decide')}`,
+    text: `${firmName} reported inquiry #${leadId} as junk (${reason}).${note ? `\n\nTheir note: ${note}` : ''}\n\nA refund is credit only, only for clear junk, and never because the person did not hire the firm.\n\nDecide: ${url}`,
+    html: frame({ preview: reason, body: title('An inquiry was reported') + p(`${esc(firmName)} reported inquiry #${leadId} as junk (${esc(reason)}).`) + (note ? facts([['Their note', note]]) : '') + small('A refund is credit only, only for clear junk, and never because the person did not hire the firm.') + button(url, 'Decide'), ...ADMIN }),
   };
 }
 // To the firm: what the admin decided about its report.
 export function marketplaceReportDecisionEmail(origin, { firmName, slug, leadId, approved, credits, note }) {
-  const link = `${origin}/account/#market/${slug}`;
+  const url = `${origin}/account/#market/${slug}`;
+  const said = approved && credits === 0 ? `We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.`
+    : approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.` : `We checked your report about inquiry #${leadId} and did not refund it.`;
+  const rule = approved ? '' : 'A refund is only for clear junk, such as a disconnected number, spam or a fake request.';
+  const [ct, ch] = callLine(origin, 'marketplace');
   return {
-    subject: approved ? (credits > 0 ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`) : `Your report about inquiry #${leadId}`,
-    text: approved && credits === 0 ? `We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.${note ? `\n\n${note}` : ''}\n\n${link}` : approved ? `We checked your report about inquiry #${leadId} and returned ${credits} credits to ${firmName}.${note ? `\n\n${note}` : ''}\n\n${link}` : `We checked your report about inquiry #${leadId} and did not refund it.${note ? `\n\n${note}` : ''}\n\nA refund is only for clear junk, such as a disconnected number, spam or a fake request.\n\n${link}`,
-    html: approved && credits === 0 ? `<p>We checked your report about inquiry #${leadId} and agree it was junk. It was included with your Featured plan, so there are no credits to return.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
-      : approved ? `<p>We checked your report about inquiry #${leadId} and returned <b>${credits} credits</b> to ${esc(firmName)}.</p>${note ? `<p>${esc(note)}</p>` : ''}${button(link, 'Open the Lead Marketplace')}`
-      : `<p>We checked your report about inquiry #${leadId} and did not refund it.</p>${note ? `<p>${esc(note)}</p>` : ''}${small('A refund is only for clear junk, such as a disconnected number, spam or a fake request.')}${button(link, 'Open the Lead Marketplace')}`,
+    subject: approved && credits > 0 ? `Credits returned for inquiry #${leadId}` : `Your report about inquiry #${leadId}`,
+    text: `${said}${note ? `\n\n${note}` : ''}${rule ? `\n\n${rule}` : ''}\n\n${url}${ct}`,
+    html: frame({ preview: said, body: title(approved && credits > 0 ? 'Your credits are back' : 'About your report') + p(esc(said)) + (note ? p(esc(note)) : '') + (rule ? small(rule) : '') + button(url, 'Open the Lead Marketplace') + ch, why: forFirm(firmName) }),
   };
 }
 
 // A member's rating comment is waiting for the admin to approve it (comments are checked before they appear).
 export function commentEmail(origin, { slug, firmName, stars, comment }) {
-  const link = `${origin}/admin/#reviews`;
+  const url = `${origin}/admin/#reviews`;
   return {
     subject: `Rating comment to review: ${firmName || slug}`,
-    text: `A LawDB member left a ${stars}-star rating with a comment for ${firmName || slug}. It stays hidden until you approve it.\n\n"${comment}"\n\nApprove or reject it in the admin: ${link}`,
-    html: `<p>A LawDB member left a <b>${stars}-star</b> rating with a comment for <a href="${esc(origin)}/firms/${esc(slug)}">${esc(firmName || slug)}</a>. It stays hidden until you approve it.</p><blockquote style="border-left:3px solid #c9a050;margin:12px 0;padding:4px 12px;color:#2a2a2a">${esc(comment)}</blockquote><p><a href="${esc(link)}">Approve or reject it in the admin</a></p>`,
+    text: `A LawDB member left a ${stars}-star rating with a comment for ${firmName || slug}. It stays hidden until you approve it.\n\n"${comment}"\n\nApprove or reject it in the admin: ${url}`,
+    html: frame({ preview: comment, body: title('A comment to review') + p(`A LawDB member left a ${strong(`${stars}-star`)} rating for ${link(`${origin}/firms/${slug}`, firmName || slug)}. The comment stays hidden until you approve it.`) + messageCard({ message: comment }) + button(url, 'Approve or reject it'), ...ADMIN }),
   };
 }
 
@@ -304,84 +365,120 @@ const FEATURED_GETS = [
   'Every enquiry emailed to you in full (name, email, phone and message), and an enquiries dashboard with filters, private notes, one-tap reply and a spreadsheet export',
   'A Featured badge on your stories in LawDB News, a LawDB page search engines can find for each article, an Articles page on your profile that search engines can find too (once you have three articles), and higher placement in the home page news strip',
 ];
+// The same list, short enough to read on a phone (the picture version of the email); the rest is on the For Law Firms page.
+const FEATURED_SHORT = [
+  ['Listed above Basic firms', 'In search results for your city and case type, and first in the search box.'],
+  ['Every enquiry sent to you in full', "The person's name, email, phone and message."],
+  ['A page you can make your own', 'Your logo, cover, photos and a Book a call button.'],
+  ['Your own analytics', 'Who visits, what they click and where they came from.'],
+  ['A page for every office', 'One plan covers them all.'],
+];
+const featuredCall = (origin) => ({ href: callLink(origin, 'featured'), head: "Let's get the most out of it", text: "Book a free 30-minute call with me. We'll go through your page, and I'll show you what comes up when clients look for you online." });
+const featuredText = (c) => `${c.head}. ${c.text}\n${c.href}`;
 
 // To the admins when a firm asks to be verified. When the firm pasted the address of its lawyer's page on the society's website, it is here to click.
 export function verificationRequestEmail(origin, { firmName, slug, society, registrant, email, profileUrl }) {
-  const link = `${origin}/admin/#firms/edit/${slug}`;
+  const url = `${origin}/admin/#firms/edit/${slug}`;
   return {
     subject: `Verification requested: ${firmName}`,
-    text: `${email} asked LawDB to verify ${firmName}.\n\nThey named ${registrant} as registered with the ${society}.${profileUrl ? ` They gave this page for the lawyer: ${profileUrl}` : ''} Look the lawyer up in the society's public directory, then record what you checked: ${link}`,
-    html: `<p><b>${esc(email)}</b> asked LawDB to verify <b>${esc(firmName)}</b>.</p><p>They named <b>${esc(registrant)}</b> as registered with the ${esc(society)}.${profileUrl ? ` They gave <a href="${esc(profileUrl)}">this page for the lawyer</a>.` : ''} Look the lawyer up in the society's public directory, then record what you checked.</p>${button(link, 'Open the firm')}`,
+    text: `${email} asked LawDB to verify ${firmName}.\n\nThey named ${registrant} as registered with the ${society}.${profileUrl ? ` They gave this page for the lawyer: ${profileUrl}` : ''} Look the lawyer up in the society's public directory, then record what you checked: ${url}`,
+    html: frame({
+      preview: `${registrant}, ${society}`,
+      body: title('A firm to verify') + p(`${strong(email)} asked LawDB to verify ${strong(firmName)}.`) + p(`They named ${strong(registrant)} as registered with the ${esc(society)}.${profileUrl ? ` They gave ${link(profileUrl, 'this page for the lawyer')}.` : ''} Look the lawyer up in the society's public directory, then record what you checked.`) + button(url, 'Open the firm'), ...ADMIN,
+    }),
   };
 }
 
 // To the firm's owners when the admin has verified it.
-export function verifiedEmail(origin, { firmName, slug, handle }) {
-  const link = `${origin}/${handle || slug}`; // the public address is the handle (src/lib/firm-handle.js)
+export function verifiedEmail(origin, { firmName, slug, handle, card = null }) {
+  const url = `${origin}/${handle || slug}`; // the public address is the handle (src/lib/firm-handle.js)
+  const said = "Your page shows a Verified badge, the date, what we checked and a link to the law society's own directory. It is not an endorsement, and it does not say anything about your work.";
+  const [ct, ch] = callLine(origin, 'verified');
   return {
     subject: `${firmName} is now Verified by LawDB`,
-    text: `We checked ${firmName} and it is now Verified by LawDB. Your page shows a Verified badge, the date, what we checked and a link to the law society's own directory. It is not an endorsement, and it does not say anything about your work.\n\nSee your page (it can take a few hours to update): ${link}`,
-    html: `<p>We checked <b>${esc(firmName)}</b> and it is now <b>Verified by LawDB</b>. Your page shows a Verified badge, the date, what we checked and a link to the law society's own directory. It is not an endorsement, and it does not say anything about your work.</p>${button(link, 'See my page')}${small('It can take a few hours for the badge to appear on your page.')}`,
+    text: `We checked ${firmName} and it is now Verified by LawDB. ${said}\n\nSee your page (it can take a few hours to update): ${url}${ct}`,
+    html: frame({ preview: `We checked ${firmName}, and your page now says so.`, body: title("You're verified") + p(`We checked ${strong(firmName)}, and it is now ${strong('Verified by LawDB')}.`) + firmCard(card || { name: firmName }, { status: 'Verified' }) + p(esc(said)) + button(url, 'See my page') + small('It can take a few hours for the badge to appear on your page.') + ch, why: forFirm(firmName) }),
   };
 }
 
-export function featuredOnEmail(origin, { firmName }) {
-  const link = `${origin}/account/`;
+// The firm is Featured: it paid (`paid`), or the admin switched it on by hand. The call comes first in this one (the owner, 28 December 2026).
+export function featuredOnEmail(origin, { firmName, paid = true, card = null }) {
+  const url = `${origin}/account/`, c = featuredCall(origin);
+  const said = paid ? `Thank you. Your payment went through and ${firmName} is now a Featured listing.` : `${firmName} is now a Featured listing on LawDB.`;
   return {
     subject: `${firmName} is now Featured on LawDB`,
-    text: `Thank you. Your payment went through and ${firmName} is now a Featured listing. Here is what it includes:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nManage your listing: ${link}`,
-    html: `<p>Thank you. Your payment went through and <b>${esc(firmName)}</b> is now a <b>Featured</b> listing. Here is what it includes:</p><ul>${FEATURED_GETS.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>${button(link, 'Open my dashboard')}`,
+    text: `${said}\n\n${featuredText(c)}\n\nHere is what Featured includes:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nManage your listing: ${url}`,
+    html: frame({
+      preview: "Here's what you have now, and a free call to set it up.",
+      body: title("You're Featured on LawDB") + p(esc(said)) + firmCard(card || { name: firmName }, { status: 'Featured', cover: true }) + bookCall('big', c.href, c) +
+        heading('What you have now') + rows(FEATURED_SHORT) + p(`${link(url, 'Open my dashboard')} &nbsp;&middot;&nbsp; ${link(`${origin}/for-firms`, 'See everything Featured includes')}`),
+      why: forFirm(firmName),
+    }),
   };
 }
 
 export function featuredOffEmail(origin, { firmName }) {
-  const link = `${origin}/account/`;
+  const url = `${origin}/account/`, [ct, ch] = callLine(origin, 'featured-ended', { head: 'Want to talk it over?' });
   return {
     subject: `${firmName}: Featured listing ended`,
-    text: `The Featured subscription for ${firmName} has ended, so the listing is back to Basic. You can upgrade again any time from your dashboard: ${link}`,
-    html: `<p>The Featured subscription for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. You can upgrade again any time.</p>${button(link, 'Open my dashboard')}`,
+    text: `The Featured subscription for ${firmName} has ended, so the listing is back to Basic. You can upgrade again any time from your dashboard: ${url}${ct}`,
+    html: frame({ preview: 'Your listing is back to Basic. Your page is still live.', body: title('Your Featured listing ended') + p(`The Featured subscription for ${strong(firmName)} has ended, so the listing is back to Basic. You can upgrade again any time.`) + button(url, 'Open my dashboard') + ch, why: forFirm(firmName) }),
   };
 }
 
 // ---- the free week and the weekly report
 const longDate = (d) => new Date(String(d).replace(' ', 'T') + 'Z').toLocaleDateString('en-CA', { dateStyle: 'long', timeZone: 'America/Toronto' });
 const times = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const used = (n) => numbers([[n.views, n.views === 1 ? 'page view' : 'page views'], [n.clicks, n.clicks === 1 ? 'button click' : 'button clicks'], [n.enquiries, n.enquiries === 1 ? 'enquiry' : 'enquiries']]);
 
-export function trialStartedEmail(origin, { firmName, slug, endsAt }) {
-  const link = `${origin}/account/#stats/${slug}`;
+// gift: given by the admin, for any number of days (or added to a running one), so it is not called "your free week"
+export function trialStartedEmail(origin, { firmName, slug, endsAt, gift = false, card = null }) {
+  const url = `${origin}/account/#stats/${slug}`, c = featuredCall(origin);
+  const free = `No card ${gift ? 'is' : 'was'} needed and nothing will be charged. When the ${gift ? 'free time' : 'week'} is over the listing goes back to Basic unless you choose to subscribe.`;
   return {
-    subject: `${firmName}: your free week of Featured has started`,
-    text: `${firmName} is Featured on LawDB until ${longDate(endsAt)}. No card was needed and nothing will be charged. When the week is over the listing goes back to Basic unless you choose to subscribe.\n\nHere is what you have now:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nAnd your own analytics: page views, visitors, which buttons were clicked and where visitors came from.\n\nSee your analytics: ${link}`,
-    html: `<p><b>${esc(firmName)}</b> is <b>Featured</b> on LawDB until <b>${esc(longDate(endsAt))}</b>. No card was needed and nothing will be charged. When the week is over the listing goes back to Basic unless you choose to subscribe.</p><p>Here is what you have now:</p><ul>${FEATURED_GETS.map((g) => `<li>${esc(g)}</li>`).join('')}</ul><p>And your own <b>analytics</b>: page views, visitors, which buttons were clicked and where visitors came from.</p>${button(link, 'See my analytics')}`,
+    subject: gift ? `${firmName} is Featured on LawDB, free until ${longDate(endsAt)}` : `${firmName}: your free week of Featured has started`,
+    text: `${firmName} is Featured on LawDB${gift ? ', for free,' : ''} until ${longDate(endsAt)}. ${free}\n\n${featuredText(c)}\n\nHere is what you have now:\n\n${FEATURED_GETS.map((g) => `- ${g}`).join('\n')}\n\nAnd your own analytics: page views, visitors, which buttons were clicked and where visitors came from.\n\nSee your analytics: ${url}`,
+    html: frame({
+      preview: `${firmName} is Featured until ${longDate(endsAt)}. Nothing will be charged.`,
+      body: title("You're Featured on LawDB") + p(gift ? `Good news: ${strong(firmName)} is Featured for free until ${strong(longDate(endsAt))}.` : `Your free week has started. ${strong(firmName)} is Featured until ${strong(longDate(endsAt))}.`) + firmCard(card || { name: firmName }, { status: 'Featured', cover: true }) + bookCall('big', c.href, c) +
+        heading('What you have now') + rows(FEATURED_SHORT) + p(`${link(url, 'See my analytics')} &nbsp;&middot;&nbsp; ${link(`${origin}/for-firms`, 'See everything Featured includes')}`) + small(free),
+      why: forFirm(firmName),
+    }),
   };
 }
 
 // numbers: { views, clicks, enquiries } during the trial so far; price: "$199 / month" (src/lib/plans.js)
-export function trialEndingEmail(origin, { firmName, slug, endsAt, daysLeft, price, numbers }) {
-  const link = `${origin}/account/#edit/${slug}`;
-  const line = `So far: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
+export function trialEndingEmail(origin, { firmName, slug, endsAt, daysLeft, price, numbers: n }) {
+  const url = `${origin}/account/#edit/${slug}`;
+  const line = `So far: ${times(n.views, 'page view', 'page views')}, ${times(n.clicks, 'button click', 'button clicks')} and ${times(n.enquiries, 'enquiry', 'enquiries')}.`;
+  const keep = `To keep the Featured listing and your analytics, subscribe from your dashboard (${price}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.`;
+  const [ct, ch] = callLine(origin, 'featured-ending', { head: 'Not sure yet? Ask me anything.' });
   return {
     subject: `${firmName}: your free week ends in ${times(daysLeft, 'day', 'days')}`,
-    text: `Your free week of Featured for ${firmName} ends on ${longDate(endsAt)}.\n\n${line}\n\nTo keep the Featured listing and your analytics, subscribe from your dashboard (${price}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.\n\nKeep Featured: ${link}`,
-    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> ends on <b>${esc(longDate(endsAt))}</b>.</p><p>${esc(line)}</p><p>To keep the Featured listing and your analytics, subscribe from your dashboard (${esc(price)}, cancel any time). If you do nothing, the listing simply goes back to Basic. Nothing is charged.</p>${button(link, 'Keep Featured')}`,
+    text: `Your free week of Featured for ${firmName} ends on ${longDate(endsAt)}.\n\n${line}\n\n${keep}\n\nKeep Featured: ${url}${ct}`,
+    html: frame({ preview: line, body: title(`Your free week ends in ${esc(times(daysLeft, 'day', 'days'))}`) + p(`${strong(firmName)} is Featured until ${strong(longDate(endsAt))}. Here is your week so far:`) + used(n) + p(esc(keep)) + button(url, 'Keep Featured') + ch, why: forFirm(firmName) }),
   };
 }
 
-export function trialEndedEmail(origin, { firmName, slug, price, numbers }) {
-  const link = `${origin}/account/#edit/${slug}`;
-  const line = `During your free week: ${times(numbers.views, 'page view', 'page views')}, ${times(numbers.clicks, 'button click', 'button clicks')} and ${times(numbers.enquiries, 'enquiry', 'enquiries')}.`;
+export function trialEndedEmail(origin, { firmName, slug, price, numbers: n }) {
+  const url = `${origin}/account/#edit/${slug}`;
+  const line = `During your free week: ${times(n.views, 'page view', 'page views')}, ${times(n.clicks, 'button click', 'button clicks')} and ${times(n.enquiries, 'enquiry', 'enquiries')}.`;
+  const back = 'Your page carries on as before. From now on you are told when an enquiry arrives, and Featured is how you read it.';
+  const again = `You can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time)`;
+  const [ct, ch] = callLine(origin, 'featured-ended', { head: 'Want to talk it over?' });
   return {
     subject: `${firmName}: your free week has ended`,
-    text: `Your free week of Featured for ${firmName} has ended, so the listing is back to Basic. Your page carries on as before. From now on you are told when an enquiry arrives, and Featured is how you read it.\n\n${line}\n\nYou can come back to Featured, with the full analytics and enquiries dashboard, any time (${price}, cancel any time): ${link}`,
-    html: `<p>Your free week of Featured for <b>${esc(firmName)}</b> has ended, so the listing is back to Basic. Your page carries on as before. From now on you are told when an enquiry arrives, and Featured is how you read it.</p><p>${esc(line)}</p><p>You can come back to Featured, with the full analytics and enquiries dashboard, any time (${esc(price)}, cancel any time).</p>${button(link, 'See my plan')}`,
+    text: `Your free week of Featured for ${firmName} has ended, so the listing is back to Basic. ${back}\n\n${line}\n\n${again}: ${url}${ct}`,
+    html: frame({ preview: line, body: title('Your free week has ended') + p(`${strong(firmName)} is back to Basic. ${esc(back)}`) + heading('Your free week') + used(n) + p(`${esc(again)}.`) + button(url, 'See my plan') + ch, why: forFirm(firmName) }),
   };
 }
 
 // The weekly "your week on LawDB". n: { views, previousViews, visitors, clicks, enquiries }; top: the most used button, or null.
 export function weeklyReportEmail(origin, { firmName, slug, n, top, featured, trialDaysLeft, price }) {
-  const link = `${origin}/account/#stats/${slug}`;
+  const url = `${origin}/account/#stats/${slug}`;
   const change = n.previousViews > 0 ? Math.round(((n.views - n.previousViews) / n.previousViews) * 100) : null;
-  const trend = change === null ? '' : change === 0 ? ' (the same as the week before)' : ` (${change > 0 ? 'up' : 'down'} ${Math.abs(change)}% on the week before)`;
+  const move = change === null ? '' : change === 0 ? 'the same as the week before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)}% on the week before`;
+  const trend = move ? ` (${move})` : '';
   const lines = [
     `${times(n.views, 'page view', 'page views')}${trend}`,
     `${times(n.visitors, 'visitor', 'visitors')}`,
@@ -391,40 +488,48 @@ export function weeklyReportEmail(origin, { firmName, slug, n, top, featured, tr
   const pitch = featured
     ? (trialDaysLeft != null ? `Your free week of Featured has ${times(trialDaysLeft, 'day', 'days')} left. Subscribe from your dashboard (${price}) to keep the analytics and the Featured listing.` : '')
     : `On Basic you see the totals. Featured shows every button, where visitors came from, their devices and regions, and trends. Start a free week from your dashboard, no card needed.`;
+  const off = 'You can turn this email off on the Analytics page of your dashboard.';
+  const [ct, ch] = callLine(origin, 'weekly');
   return {
     subject: `${firmName}: ${times(n.views, 'view', 'views')} on LawDB this week`,
-    text: `Your week on LawDB, ${firmName} (last 7 days):\n\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${pitch ? pitch + '\n\n' : ''}Open your dashboard: ${link}\n\nYou can turn this email off on the Analytics page of your dashboard.`,
-    html: `<p>Your week on LawDB, <b>${esc(firmName)}</b> (last 7 days):</p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${pitch ? `<p>${esc(pitch)}</p>` : ''}${button(link, featured ? 'Open my analytics' : 'Open my dashboard')}${small('You can turn this email off on the Analytics page of your dashboard.')}`,
+    text: `Your week on LawDB, ${firmName} (last 7 days):\n\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${pitch ? pitch + '\n\n' : ''}Open your dashboard: ${url}${ct}\n\n${off}`,
+    html: frame({
+      preview: lines.slice(0, 2).join(', '),
+      body: title('Your week on LawDB') + p(`${strong(firmName)}, last 7 days`) +
+        numbers([[n.views, `${n.views === 1 ? 'page view' : 'page views'}${move ? `, ${move}` : ''}`], [n.visitors, n.visitors === 1 ? 'visitor' : 'visitors'], [n.clicks, `${n.clicks === 1 ? 'button click' : 'button clicks'}${top ? `, most often: ${top.label.toLowerCase()}` : ''}`], [n.enquiries, n.enquiries === 1 ? 'enquiry' : 'enquiries']]) +
+        (pitch ? p(esc(pitch)) : '') + button(url, featured ? 'Open my analytics' : 'Open my dashboard') + ch,
+      why: `${forFirm(firmName)} ${off}`,
+    }),
   };
 }
 
 export function paymentReviewEmail(origin, { email, firmName }) {
-  const link = `${origin}/admin/#payments`;
+  const url = `${origin}/admin/#payments`;
   return {
     subject: 'A Featured payment needs your review',
-    text: `${email} paid for Featured (${firmName}), but we could not match the payment to an approved owner of that firm. Nothing was changed.\n\nReview it: ${link}`,
-    html: `<p><b>${esc(email)}</b> paid for Featured (${esc(firmName)}), but we could not match the payment to an approved owner of that firm. Nothing was changed.</p>${button(link, 'Review the payment')}`,
+    text: `${email} paid for Featured (${firmName}), but we could not match the payment to an approved owner of that firm. Nothing was changed.\n\nReview it: ${url}`,
+    html: frame({ preview: `${email} paid for ${firmName}.`, body: title('A payment to review') + p(`${strong(email)} paid for Featured (${esc(firmName)}), but we could not match the payment to an approved owner of that firm. Nothing was changed.`) + button(url, 'Review the payment'), ...ADMIN }),
   };
 }
 
 // To the admin: a lawyer's individual plan started, ended, or was paid for but the lawyer is no longer on the list.
 export function lawyerPlanEmail(origin, { result, lawyerName, firmName, firm }) {
-  const link = `${origin}/admin/#firms`;
+  const url = `${origin}/admin/#firms`;
   const what = result === 'on' ? `${lawyerName} (${firmName}) paid for an individual Featured lawyer plan. Their page is on.`
     : result === 'off' ? `${lawyerName} (${firmName})'s individual Featured lawyer plan ended. Their page is off.`
     : `Someone paid for an individual Featured lawyer plan for ${lawyerName} at ${firmName}, but that lawyer is not on the firm's list any more, so nothing was switched on. Add them back (the same name gives the same page address) or refund the payment in Stripe.`;
   return {
     subject: result === 'on' ? `Featured lawyer: ${lawyerName} is on` : result === 'off' ? `Featured lawyer: ${lawyerName}'s plan ended` : `A lawyer plan needs your attention: ${lawyerName}`,
-    text: `${what}\n\nFirm: ${firm}\nOpen the admin: ${link}`,
-    html: `<p>${esc(what)}</p><p class="muted">Firm: ${esc(firm)}</p>${button(link, 'Open the admin')}`,
+    text: `${what}\n\nFirm: ${firm}\nOpen the admin: ${url}`,
+    html: frame({ preview: what, body: title(result === 'on' ? 'A lawyer plan started' : result === 'off' ? 'A lawyer plan ended' : 'A lawyer plan needs you') + p(esc(what)) + small(`Firm: ${firm}`) + button(url, 'Open the admin'), ...ADMIN }),
   };
 }
 
 export function paymentFailedEmail(origin, { firmName }) {
-  const link = `${origin}/account/`;
+  const url = `${origin}/account/`, [ct, ch] = callLine(origin, 'payment', { head: 'Need a hand?' });
   return {
     subject: `Payment problem for ${firmName}`,
-    text: `The latest Featured payment for ${firmName} did not go through. Stripe will try the card again. To update the card, open the billing page from your dashboard: ${link}`,
-    html: `<p>The latest Featured payment for <b>${esc(firmName)}</b> did not go through. Stripe will try the card again. To update the card, open the billing page from your dashboard.</p>${button(link, 'Open my dashboard')}`,
+    text: `The latest Featured payment for ${firmName} did not go through. Stripe will try the card again. To update the card, open the billing page from your dashboard: ${url}${ct}`,
+    html: frame({ preview: 'Your card did not go through. Stripe will try it again.', body: title('Your payment did not go through') + p(`The latest Featured payment for ${strong(firmName)} did not go through. Stripe will try the card again. To update the card, open the billing page from your dashboard.`) + button(url, 'Open my dashboard') + ch, why: forFirm(firmName) }),
   };
 }

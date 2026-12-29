@@ -1,7 +1,7 @@
 // A firm's analytics dashboard: what its page got, what visitors did, where they came from. One component, used on the owner's Analytics tab
 // (mode 'owner') and by the admin for any firm (mode 'admin'). The data is counted without tracking anyone (see src/lib/firm-analytics.js).
 // SECURITY: every label from the server goes in as a text node (h()), never as HTML.
-import { h, api, note, lockIcon } from './ui.js';
+import { h, api, note, lockIcon, toldFirm } from './ui.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs, ...kids) => {
@@ -235,7 +235,7 @@ export function analyticsView({ base, mode = 'owner', slug, name = '', onPlanCha
   };
 
   const adminTrial = async (method, body) => {
-    try { await api(method, `${base}/trial`, body); await load(); } catch (err) { root.prepend(note('msg-err', err.message)); }
+    try { const res = await api(method, `${base}/trial`, body); await load(); if (res.emailed !== undefined) root.prepend(note('msg-ok', toldFirm(res.emailed))); } catch (err) { root.prepend(note('msg-err', err.message)); }
   };
 
   // ---- Basic firms: their own 30-day numbers, and what Featured would add

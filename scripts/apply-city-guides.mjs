@@ -34,7 +34,7 @@ const km = (a, b) => {
 const items = (list) => `<ul>${list.map((i) => `<li>${esc(i.text)} <span class="seo-src">Source: ${i.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a>`).join(', ')}</span></li>`).join('')}</ul>`;
 
 // "6 of the 7 firms on this page are within 1.5 km of the courthouse" with the closest few, linked
-function nearBlock(g, label, list) {
+function nearBlock(g, label, list, h = 'h3') {
   const c = g.courthouse;
   if (!c || list.length < 3) return '';
   const withDist = list.filter((f) => Number.isFinite(f.lat) && Number.isFinite(f.lng)).map((f) => ({ f, d: km(c, f) })).sort((a, b) => a.d - b.d);
@@ -42,7 +42,7 @@ function nearBlock(g, label, list) {
   if (!near.length) return '';
   const top = near.slice(0, 4).map((x) => `<a href="${firmPath(x.f)}">${esc(x.f.name)}</a> (${x.d.toFixed(1)} km)`).join(', ');
   const lead = near.length === list.length ? `All ${list.length} ${esc(label)} firms listed` : `${near.length} of the ${list.length} ${esc(label)} firms listed`;
-  return `<h3>Firms close to the courthouse</h3><p>${lead} in ${esc(g.city)} have an office within 1.5 km of the ${esc(c.name)}, ${esc(c.address)}, measured in a straight line from each firm's position on the LawDB map. Closest: ${top}.</p>`;
+  return `<${h}>Firms close to the courthouse</${h}><p>${lead} in ${esc(g.city)} have an office within 1.5 km of the ${esc(c.name)}, ${esc(c.address)}, measured in a straight line from each firm's position on the LawDB map. Closest: ${top}.</p>`;
 }
 
 function guideHtml(g, page, def, pageHtml) {
@@ -53,9 +53,11 @@ function guideHtml(g, page, def, pageHtml) {
     // the firms in this page's own table, so the numbers here match the numbers above them
     const table = (pageHtml.match(/<table[\s\S]*?<\/table>/) || [''])[0];
     const onPage = new Set([...table.matchAll(/href="\/firms\/([a-z0-9-]+)"/g)].map((m) => m[1]));
-    const list = firms.filter((f) => onPage.has(f.slug));
-    body += nearBlock(g, def.near, list);
+    // the city's own page has no table: every firm listed in the city
+    const list = isHub ? firms.filter((f) => f.city === g.city && f.province === g.province) : firms.filter((f) => onPage.has(f.slug));
+    body += nearBlock(g, def.near, list, H[1]);
   }
+  if (def.guide) body += `<p><a href="${esc(def.guide.href)}">${esc(def.guide.text)}</a> ${esc(def.guide.after)}</p>`;
   const note = `<p class="seo-note">Every point comes from the official page linked beside it (last checked ${esc(g.checked)}); courts and agencies change their details, so confirm with them before you go. This is general information, not legal advice.</p>`;
   const cls = isHub ? 'seo-local seo-local-hub' : 'seo-local';
   return `<!--city-guide--><${H[0]}${isHub ? '' : ' class="seo-h"'}>${esc(def.title)}</${H[0]}><div class="${cls}">${body}${note}</div><!--/city-guide-->`;

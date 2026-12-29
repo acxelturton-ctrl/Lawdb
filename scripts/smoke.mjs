@@ -568,6 +568,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('GET', '/api/admin/stats')).data.pendingApprovals >= 1, 'the overview counts pending approvals');
   const audit1 = (await call('GET', '/api/admin/audit?limit=200')).data.entries;
   ok(audit1.some((e) => e.action === 'mail.dev' && e.detail?.subject === 'Approval needed: Achkar Law'), 'the admin is emailed when a claim arrives');
+  ok(audit1.some((e) => e.action === 'mail.dev' && e.entity_id === `owner1-${run}@example.com` && e.detail?.subject === 'We got your request for Achkar Law'), 'and the person who asked hears back right away');
 
   // approve (and show the owner's edits on the page)
   ok((await call('PATCH', `/api/admin/members/${pc.id}`, { status: 'maybe' })).status === 422, 'approval status is validated');
@@ -674,7 +675,14 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok(Number.isInteger(ownGet.id) && ownGet.slug === 'achkar-law' && ownGet.status === 'live' && ownGet.updatedAt, 'the owner\'s firm comes with its id, username, status and last update');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { social: {}, offices: [], appointmentOnly: false })).status === 200, 'an owner can clear them again');
   as(adminJar);
-  ok((await call('PATCH', '/api/admin/firms/achkar-law', { featured: true })).status === 200, 'the firm is made Featured');
+  {
+    const on = await call('PATCH', '/api/admin/firms/achkar-law', { featured: true });
+    ok(on.status === 200 && on.data.emailed === 1, 'the firm is made Featured, and the admin is told that one person there was emailed');
+    await new Promise((r) => setTimeout(r, 400)); // the email goes out after the answer
+    ok((await call('GET', `/api/admin/audit?limit=200&action=mail.dev&entity_id=${encodeURIComponent(`owner1-${run}@example.com`)}`)).data.entries.some((e) => e.detail?.subject === 'Achkar Law is now Featured on LawDB'), 'its owner is emailed when the admin switches Featured on by hand');
+    const same = await call('PATCH', '/api/admin/firms/achkar-law', { featured: true });
+    ok(same.status === 200 && same.data.emailed === undefined, 'saving it again when it is already Featured emails nobody');
+  }
   const strList = (await call('GET', '/api/admin/firms?q=achkar')).data.firms;
   ok(strList.length > 0 && strList.every((f) => Number.isInteger(f.strength) && f.strength >= 0 && f.strength <= 100 && !('data' in f) && !('about' in f) && !('hours' in f)), "the admin firms list carries each firm's profile strength, not the firm record");
 
@@ -1671,7 +1679,8 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   const basic = (await call('GET', '/api/admin/firms?plan=basic&status=live&limit=5')).data.firms.find((f) => f.slug !== SLUG);
   ok(!!basic, 'a second Basic firm is there for the admin tools');
   const B = basic.slug;
-  ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 201 && await firmFeatured(B) === true, 'the admin gives a firm a free week by hand (no owner needed)');
+  const byHand = await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 });
+  ok(byHand.status === 201 && byHand.data.emailed === 0 && await firmFeatured(B) === true, 'the admin gives a firm a free week by hand (no owner needed)');
   ok((await call('DELETE', `/api/admin/firms/${B}/trial`)).status === 200 && await firmFeatured(B) === false, 'and ends it with one click');
   ok((await call('POST', `/api/admin/firms/${B}/trial`, { days: 30 })).status === 201, 'and can start it again');
   ok((await call('POST', `/api/admin/firms/${B}/trial`, { keep: true })).data.trial.status === 'kept' && await firmFeatured(B) === true, '"Keep Featured for good" turns a running free week into a plain hand-set plan');
@@ -1700,7 +1709,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
 
   // an admin can undo an owner's edit from the activity log
   as(adminJar);
-  const edits = (await call('GET', '/api/admin/audit?limit=200')).data.entries.filter((e) => e.action === 'firm.update' && e.entity_id === 'achkar-law' && e.actor_email === `owner1-${run}@example.com` && e.detail?.about);
+  const edits = (await call('GET', '/api/admin/audit?limit=200&action=firm.update&entity_id=achkar-law')).data.entries.filter((e) => e.action === 'firm.update' && e.entity_id === 'achkar-law' && e.actor_email === `owner1-${run}@example.com` && e.detail?.about);
   ok(edits.length >= 1, 'the owner\'s edit is in the activity log');
   const target = edits[edits.length - 1];
   const undone = await call('POST', `/api/admin/audit/${target.id}/revert`);

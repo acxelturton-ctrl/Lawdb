@@ -5055,8 +5055,14 @@
   "name": "Jacob Gauthier Professional Corporation",
   "city": "Greater Sudbury",
   "featured": false,
-  "tags": [],
-  "caseTypes": [],
+  "tags": [
+   "Real Estate",
+   "Criminal Defence"
+  ],
+  "caseTypes": [
+   "realestate",
+   "criminal"
+  ],
   "region": "northern",
   "province": "ON",
   "lat": 46.4938639,
@@ -5069,9 +5075,9 @@
   "mapsUrl": "https://www.google.com/maps/search/Jacob+Gauthier+Professional+Corporation+Greater+Sudbury+Ontario",
   "dirUrl": "https://www.google.com/maps/dir/?api=1&destination=143+Pine+St%2C+Greater+Sudbury%2C+ON+P3C+1X2",
   "website": "https://gauthierlaw.org",
-  "blurb": "Law firm in Greater Sudbury. Rated 4.7 from 64 Google reviews.",
+  "blurb": "Real Estate / Criminal Defence in Greater Sudbury. Rated 4.7 from 64 Google reviews.",
   "type": "mono",
-  "about": "Jacob Gauthier Professional Corporation is a Greater Sudbury law firm. The firm serves clients in Greater Sudbury, Ontario.\n\nIf you need legal advice, Jacob Gauthier Professional Corporation can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.",
+  "about": "Jacob Gauthier Professional Corporation is a Greater Sudbury real estate and criminal defence law firm. Its listed practice areas are real estate and criminal defence, and it serves clients in Greater Sudbury, Ontario.\n\nIf you are buying, selling or refinancing a property, Jacob Gauthier Professional Corporation can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.",
   "initials": "JG",
   "color": "#5a4636"
  },
@@ -5223,8 +5229,16 @@
   "name": "MLA Law",
   "city": "Greater Sudbury",
   "featured": false,
-  "tags": [],
-  "caseTypes": [],
+  "tags": [
+   "Business Law",
+   "Wills & Estates",
+   "Real Estate"
+  ],
+  "caseTypes": [
+   "business",
+   "wills",
+   "realestate"
+  ],
   "region": "northern",
   "province": "ON",
   "lat": 46.4950657,
@@ -5237,11 +5251,11 @@
   "mapsUrl": "https://www.google.com/maps/search/MLA+Law+Greater+Sudbury+Ontario",
   "dirUrl": "https://www.google.com/maps/dir/?api=1&destination=33+MacKenzie+St%2C+Greater+Sudbury%2C+ON+P3C+4Y1",
   "website": "http://mlalaw.ca",
-  "blurb": "Law firm in Greater Sudbury. Rated 4.7 from 26 Google reviews.",
+  "blurb": "Business Law / Wills & Estates in Greater Sudbury. Rated 4.7 from 26 Google reviews.",
   "type": "mono",
   "initials": "ML",
   "color": "#35506b",
-  "about": "MLA Law is a law firm based in Greater Sudbury, Ontario. The firm serves clients in Greater Sudbury, Ontario.\n\nIf you need legal advice, MLA Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page."
+  "about": "MLA Law is a Greater Sudbury business and wills and estates law firm. Its listed practice areas are business law, wills & estates and real estate, and it serves clients in Greater Sudbury, Ontario.\n\nIf you are starting, running or selling a business, MLA Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page."
  },
  {
   "name": "Lozano Law Professional Corporation",

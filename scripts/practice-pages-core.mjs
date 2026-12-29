@@ -44,7 +44,7 @@ function snapshot(f) {
   if (!rated(f)) return `<p>${esc(f.name)} is new on LawDB and has no Google rating yet. The office is at ${esc(f.address)}.${(f.tags || []).filter(Boolean).length ? ` Listed focus areas: ${esc((f.tags || []).filter(Boolean).slice(0, 4).join(', '))}.` : ''}${f.featured ? ' It is a Featured partner.' : ''}</p>`;
   const lead = f.rating >= 4.8 ? 'is one of the highest-rated firms on this page at' : f.rating >= 4.5 ? 'has a strong rating at' : 'is rated at';
   const tags = (f.tags || []).filter(Boolean).slice(0, 4);
-  return `<p>${esc(f.name)} ${lead} ${f.rating.toFixed(1)} stars, based on ${fmt(f.count)} Google reviews. The office is at ${esc(f.address)}.${tags.length ? ` Listed focus areas: ${esc(tags.join(', '))}.` : ''}${f.featured ? ' It is a Featured partner.' : ''}</p>`;
+  return `<p>${esc(f.name)} ${lead} ${f.rating.toFixed(1)} stars, based on ${fmt(f.count)} Google ${f.count === 1 ? 'review' : 'reviews'}. The office is at ${esc(f.address)}.${tags.length ? ` Listed focus areas: ${esc(tags.join(', '))}.` : ''}${f.featured ? ' It is a Featured partner.' : ''}</p>`;
 }
 
 const row = (f) => `<tr><td><a href="${firmPath(f)}">${esc(f.name)}</a>${f.featured ? ' <span class="seo-feat">Featured</span>' : ''}</td><td>${rated(f) ? f.rating.toFixed(1) : '&ndash;'}</td><td>${rated(f) ? fmt(f.count) : '&ndash;'}</td><td>${esc(f.address)}</td><td>${esc(phone(f.phone))}</td></tr>`;

@@ -12,6 +12,7 @@ import { HttpError } from './http.js';
 import { TRIAL_DAYS } from './plans.js';
 import { audit } from './audit.js';
 import { sendMail, trialStartedEmail, trialEndingEmail, trialEndedEmail } from './email.js';
+import { cardOf } from './email-look.js';
 import { setFeatured, ownerEmails, FEATURED_PRICE_LABEL } from './stripe.js';
 import { mainOf } from './locations.js';
 import { torontoDay } from './stats.js';
@@ -71,7 +72,7 @@ export async function startTrial(env, { slug, actor = null, source = 'owner', da
   ).bind(slug, actor?.id ?? null, source, sqlTime(now), endsAt, noWarning).run();
   await setFeatured(env, slug, true, actor, 'free trial');
   await audit(env, actor, 'trial.start', 'firm', slug, { source, days: length, endsAt });
-  await mailOwners(env, exec, slug, trialStartedEmail(origin || env.SITE_ORIGIN || 'https://lawdb.ca', { firmName: firm.name, slug, endsAt }));
+  await mailOwners(env, exec, slug, trialStartedEmail(origin || env.SITE_ORIGIN || 'https://lawdb.ca', { firmName: firm.name, slug, endsAt, gift: source === 'admin', card: await cardOf(env, slug) }));
   return getTrial(env, slug);
 }
 

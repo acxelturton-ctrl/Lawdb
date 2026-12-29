@@ -986,9 +986,17 @@
   "city": "Greater Sudbury",
   "featured": false,
   "tags": [
-   "General Practice"
+   "Business Law",
+   "Wills & Estates",
+   "Real Estate",
+   "Civil Litigation"
   ],
-  "caseTypes": [],
+  "caseTypes": [
+   "business",
+   "wills",
+   "realestate",
+   "litigation"
+  ],
   "region": "northern",
   "province": "ON",
   "lat": 46.4933395,
@@ -1001,9 +1009,9 @@
   "mapsUrl": "https://www.google.com/maps/search/B%26B+Law+Greater+Sudbury+Ontario",
   "dirUrl": "https://www.google.com/maps/dir/?api=1&destination=238+Elm+St+Unit+200%2C+Greater+Sudbury%2C+ON+P3C+1V3",
   "website": "https://www.bandb-law.com",
-  "blurb": "Law firm in Greater Sudbury. Rated 5.0 from 47 Google reviews.",
+  "blurb": "Business Law / Wills & Estates in Greater Sudbury. Rated 5.0 from 47 Google reviews.",
   "type": "logo",
-  "about": "B&B Law is a Sudbury law firm, also operating as BB Law Professional Corporation, handling real estate, estates and business matters. The firm is based in Greater Sudbury, Ontario.\n\nThe firm works from Unit 200 at 238 Elm Street and handles real estate including home purchases, sales and refinancing, wills and estate planning, corporate law, and civil litigation including personal injury and employment law for individuals and businesses, in English.\n\nIf you need legal advice, B&B Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.",
+  "about": "B&B Law is a Sudbury law firm, also operating as BB Law Professional Corporation, handling real estate, estates and business matters. The firm represents clients in matters involving wills, trusts and estate planning, home purchases and sales and mortgages in Greater Sudbury, Ontario.\n\nThe firm works from Unit 200 at 238 Elm Street and handles real estate including home purchases, sales and refinancing, wills and estate planning, corporate law, and civil litigation including personal injury and employment law for individuals and businesses, in English.\n\nIf you are starting, running or selling a business, B&B Law can explain your options and the next steps. To get in touch, use the Request a consultation button on this page.",
   "src": "images/logos/b-and-b-law-greater-sudbury.png"
  },
  {

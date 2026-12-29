@@ -6,7 +6,8 @@
 //  - the "browse other lawyers" cards and the city pages link to a firm's /<handle>, not to the old /<slug> that redirects;
 //  - a city page's title says the same number of firms as its text.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { httpsRedirect, withHsts } from '../src/lib/redirects.js';
+import { DatabaseSync } from 'node:sqlite';
+import { cleanPath, httpsRedirect, withHsts } from '../src/lib/redirects.js';
 import { firmTitle, storyTitle, practicePhrase, TITLE_FIT } from '../src/lib/seo-titles.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
 
@@ -97,14 +98,45 @@ const req = (method = 'GET') => new Request('https://x.invalid/', { method });
       const m = title.match(/\| (\d+) Law Firms? Compared/);
       if (!m) continue;
       pages++;
-      const text = (html.match(/Compare (\d+) law firms in/) || [])[1]; // not every small city page has this sentence
-      const all = (html.match(/<h3>All (\d+) law firms in/) || [])[1];
+      const text = (html.match(/Compare (\d+) law firms? in/) || [])[1]; // not every small city page has this sentence
+      const all = (html.match(/<h3>All (\d+) law firms in/) || html.match(/<h3>The law firm in/) && [0, '1'] || [])[1];
       if (m[1] !== all || (text && m[1] !== text)) wrong.push(`${file} (title ${m[1]}, text ${text}, list ${all})`);
       const og = (html.match(/og:title" content="[^"]*\| (\d+) Law Firms? Compared/) || [])[1];
       if (og !== m[1]) wrong.push(`${file} og:title ${og}`);
     }
   }
   ok(pages > 40 && wrong.length === 0, `every city page's title, share title, description and list name the same number of firms (${pages} pages${wrong.length ? '; wrong: ' + wrong.slice(0, 3).join(', ') : ''})`);
+}
+
+// ---- one page for Sudbury, and words that match what is counted ----
+{
+  const page = (f) => readFileSync(f, 'utf8'), hub = page('ontario/greater-sudbury/index.html'), wills = page('ontario/toronto/wills-estate-lawyers.html');
+  ok(cleanPath('/ontario/sudbury/') === '/ontario/greater-sudbury/' && cleanPath('/ontario/sudbury') === '/ontario/greater-sudbury/' && cleanPath('/ontario/greater-sudbury/') === null, 'the old Sudbury address goes to the one Sudbury page in one step');
+  ok(!existsSync('ontario/sudbury') && !/ontario\/sudbury\//.test(page('sitemap.xml') + page('find-lawyers.html') + page('ontario/index.html') + page('ontario/north-bay/index.html') + hub) && !/href="sudbury\//.test(page('ontario/index.html')), 'no page, list or sitemap line points at the page that is gone');
+  ok(/<title>Lawyers in Sudbury, ON \| \d+ Law Firms Compared/.test(hub) && hub.includes('Weaver Simmons LLP') && hub.includes('Firms close to the courthouse'), 'the Sudbury page says Sudbury in its title, lists all its firms, and says how close they are to the courthouse');
+  ok(wills.includes('href="/blog/ontario-wills-intestacy-probate"') && wills.includes('$2,850') && wills.includes('330 University Avenue'), 'the Toronto wills page has the sourced probate facts and links to the wills guide');
+  ok(['ontario', 'alberta', 'quebec', 'british-columbia', 'manitoba'].every((p) => /\| \d+ Firms by City and Practice Area \|/.test(page(`${p}/index.html`)) && !/\d+ Lawyers by City/.test(page(`${p}/index.html`))), 'a province title counts firms and calls them firms');
+  ok(!/lists 1 law firms|All 1 law firms|<b>1<\/b><span>firms/.test(page('ontario/cookstown/index.html') + page('quebec/rosemere/index.html')), 'a city with one firm says "1 law firm"');
+  ok(['alberta/index.html', 'alberta/litigation-lawyers.html', 'alberta/calgary/litigation-lawyers.html', 'alberta/edmonton/litigation-lawyers.html'].every((f) => !/Provincial Court/.test(page(f)) && /Alberta Court of Justice/.test(page(f))), 'Alberta\'s lower court is called by its name of today, the Alberta Court of Justice');
+}
+
+// ---- the Sudbury firms are found for what they do (migrations/0076_sudbury_firms.sql) ----
+{
+  const run = (over = {}, member = '') => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE firms (slug TEXT, city TEXT, rating REAL, review_count INTEGER, data TEXT, updated_at TEXT); CREATE TABLE firm_members (firm_slug TEXT)');
+    const put = (slug, city, types, tags) => db.prepare('INSERT INTO firms VALUES (?, ?, 4.6, 167, ?, ?)').run(slug, city, JSON.stringify({ city, caseTypes: types, tags, blurb: 'old' }), 'before');
+    put('weaver-simmons-llp', 'Sudbury', over.weaver || ['immigration'], null); put('b-and-b-law-greater-sudbury', 'Greater Sudbury', [], ['General Practice']); put('someone-else', 'Greater Sudbury', [], []);
+    if (member) db.prepare('INSERT INTO firm_members VALUES (?)').run(member);
+    db.exec(readFileSync('migrations/0076_sudbury_firms.sql', 'utf8'));
+    return Object.fromEntries(db.prepare('SELECT * FROM firms').all().map((r) => [r.slug, { ...JSON.parse(r.data), column: r.city, at: r.updated_at }]));
+  };
+  const a = run(), w = a['weaver-simmons-llp'], b = a['b-and-b-law-greater-sudbury'];
+  ok(w.column === 'Greater Sudbury' && w.city === 'Greater Sudbury' && w.caseTypes.includes('family') && w.caseTypes.includes('criminal') && w.tags === null && w.blurb === 'Full-service law firm in Greater Sudbury. Rated 4.6 from 167 Google reviews.', 'Weaver Simmons moves to the one Sudbury page and is found for family and criminal law');
+  ok(JSON.stringify(b.tags) === '["Business Law","Wills & Estates","Real Estate","Civil Litigation"]' && b.caseTypes.length === 4 && a['someone-else'].at === 'before', 'B&B Law gets the four areas on its website; no other firm changes');
+  ok(run({ weaver: ['family'] })['weaver-simmons-llp'].caseTypes.length === 1 && run({}, 'b-and-b-law-greater-sudbury')['b-and-b-law-greater-sudbury'].at === 'before', 'areas changed since, or a firm somebody manages, are left alone');
+  const live = JSON.parse(readFileSync('firms_data.json', 'utf8')).find((f) => f.slug === 'weaver-simmons-llp');
+  ok(JSON.stringify(live.caseTypes) === JSON.stringify(w.caseTypes) && live.blurb === w.blurb && live.city === w.city, 'the saved pages and the database say the same');
 }
 
 if (bad) { console.log(`\n${bad} check(s) failed`); process.exit(1); }

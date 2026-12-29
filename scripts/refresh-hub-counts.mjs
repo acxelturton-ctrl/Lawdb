@@ -119,10 +119,10 @@ function cityPage(file, province) {
   // keep the local sentences after the facts (court and market notes), drop the old street sentence and rebuild it
   let tail = lede[1].replace(/^.*?\(\d[\d.]* stars from \d+ reviews\)\.\s*/s, '').replace(/^\d+ firms? (?:is a Featured partner and is|are Featured partners and are) listed first\.\s*/, '').replace(/\s*Several firms are located on .*$/s, '').trim();
   const streets = sharedStreets(list);
-  const newLede = `LawDB lists ${s.n} law firms in ${esc(city)}, ${provName}, with an average Google rating of ${s.avg} across ${fmt(s.reviews)} reviews. ${area ? `The practice areas with the most firms are ${area}. ` : ''}The highest-rated is ${esc(best.name)} (${best.rating.toFixed(1)} stars from ${best.count} reviews). ${s.featured ? `${s.featured} ${plural(s.featured, 'firm is a Featured partner and is', 'firms are Featured partners and are')} listed first. ` : ''}${tail}${tail ? ' ' : ''}${streets.length ? `Several firms are located on ${streets.join(' and ')}. ` : ''}`;
+  const newLede = `LawDB lists ${s.n} law ${plural(s.n, 'firm', 'firms')} in ${esc(city)}, ${provName}, with an average Google rating of ${s.avg} across ${fmt(s.reviews)} reviews. ${area ? `The practice areas with the most firms are ${area}. ` : ''}The highest-rated is ${esc(best.name)} (${best.rating.toFixed(1)} stars from ${best.count} reviews). ${s.featured ? `${s.featured} ${plural(s.featured, 'firm is a Featured partner and is', 'firms are Featured partners and are')} listed first. ` : ''}${tail}${tail ? ' ' : ''}${streets.length ? `Several firms are located on ${streets.join(' and ')}. ` : ''}`;
   html = html.replace(lede[0], () => `<p class="seo-lede">${newLede}</p>`);
 
-  html = html.replace(/<div class="seo-stats">[\s\S]*?<\/div><\/div>/, () => `<div class="seo-stats"><div><b>${s.n}</b><span>firms listed</span></div><div><b>${s.avg}</b><span>average rating</span></div><div><b>${fmt(s.reviews)}</b><span>Google reviews</span></div><div><b>${s.high}</b><span>rated 4.5+</span></div></div>`);
+  html = html.replace(/<div class="seo-stats">[\s\S]*?<\/div><\/div>/, () => `<div class="seo-stats"><div><b>${s.n}</b><span>${plural(s.n, 'firm', 'firms')} listed</span></div><div><b>${s.avg}</b><span>average rating</span></div><div><b>${fmt(s.reviews)}</b><span>Google reviews</span></div><div><b>${s.high}</b><span>rated 4.5+</span></div></div>`);
 
   // practice-area chips: a link where the city has a page for that practice area, plain text where it does not
   const base = '/' + dir;
@@ -134,16 +134,16 @@ function cityPage(file, province) {
 
   // Every firm in the city as a plain link, A to Z. The top-rated list above stops at 20, and a firm page that no other page links to is
   // only known to Google through the sitemap, which is the weakest way for a page to get indexed.
-  const allFirms = `<!--all-firms--><h3>All ${list.length} law firms in ${esc(city)}</h3><ul class="seo-all">${[...list].sort((a, b) => a.name.localeCompare(b.name)).map((f) => `<li><a href="${firmPath(f)}">${esc(f.name)}</a></li>`).join('')}</ul><!--/all-firms-->`;
+  const allFirms = `<!--all-firms--><h3>${list.length === 1 ? 'The law firm' : `All ${list.length} law firms`} in ${esc(city)}</h3><ul class="seo-all">${[...list].sort((a, b) => a.name.localeCompare(b.name)).map((f) => `<li><a href="${firmPath(f)}">${esc(f.name)}</a></li>`).join('')}</ul><!--/all-firms-->`;
   html = html.includes('<!--all-firms-->')
     ? html.replace(/<!--all-firms-->[\s\S]*?<!--\/all-firms-->/, () => allFirms)
     : html.replace(/(<div class="flist">[\s\S]*?<\/div>)/, (m) => `${m}\n    ${allFirms}`);
 
-  const fa = s.featured ? `LawDB lists ${s.n} law firms in ${esc(city)}, ${s.featured} of which ${plural(s.featured, 'is a Featured partner', 'are Featured partners')}.` : `LawDB lists ${s.n} law firms in ${esc(city)}.`;
-  const faRe = new RegExp(`LawDB lists \\d+ law firms in ${esc(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:, \\d+ of which (?:is a Featured partner|are Featured partners))?\\.`, 'g');
+  const fa = s.featured ? `LawDB lists ${s.n} law ${plural(s.n, 'firm', 'firms')} in ${esc(city)}, ${s.featured} of which ${plural(s.featured, 'is a Featured partner', 'are Featured partners')}.` : `LawDB lists ${s.n} law ${plural(s.n, 'firm', 'firms')} in ${esc(city)}.`;
+  const faRe = new RegExp(`LawDB lists \\d+ law firms? in ${esc(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:, \\d+ of which (?:is a Featured partner|are Featured partners))?\\.`, 'g');
   html = html.replace(faRe, () => fa);
 
-  html = html.replace(new RegExp(`(Compare )\\d+( law firms in ${esc(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g'), `$1${s.n}$2`);
+  html = html.replace(new RegExp(`(Compare )\\d+ law firms?( in ${esc(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g'), (_, x, y) => `${x}${s.n} law ${plural(s.n, 'firm', 'firms')}${y}`);
   // the page's title says the same number as its text (the title, og:title and twitter:title each carry it): "Lawyers in Toronto, ON | 194 Law Firms Compared | LawDB.ca"
   html = html.replace(/(\| )\d+ Law Firms? Compared/g, (_, bar) => `${bar}${s.n} ${plural(s.n, 'Law Firm', 'Law Firms')} Compared`);
   save(file, html, readFileSync(file, 'utf8'));
@@ -165,7 +165,7 @@ function provincePage(file, province) {
   const tail = lede[1].replace(/^.*?The cities with the most firms are [^.]*\.\s*/s, '');
   const topCities = cityCounts.slice(0, 4).map((x) => esc(x.c)).join(', ');
   html = html.replace(lede[0], () => `<p class="seo-lede">LawDB lists ${s.n} law firms across ${cities} ${plural(cities, 'city', 'cities')} in ${provName}, with an average Google rating of ${s.avg} across ${fmt(s.reviews)} reviews. The ${plural(cities, 'city with the most firms is', 'cities with the most firms are')} ${topCities}. ${tail}</p>`);
-  html = html.replace(/<div class="seo-stats">[\s\S]*?<\/div><\/div>/, () => `<div class="seo-stats"><div><b>${s.n}</b><span>firms listed</span></div><div><b>${s.avg}</b><span>average rating</span></div><div><b>${fmt(s.reviews)}</b><span>Google reviews</span></div><div><b>${s.high}</b><span>rated 4.5+</span></div></div>`);
+  html = html.replace(/<div class="seo-stats">[\s\S]*?<\/div><\/div>/, () => `<div class="seo-stats"><div><b>${s.n}</b><span>${plural(s.n, 'firm', 'firms')} listed</span></div><div><b>${s.avg}</b><span>average rating</span></div><div><b>${fmt(s.reviews)}</b><span>Google reviews</span></div><div><b>${s.high}</b><span>rated 4.5+</span></div></div>`);
 
   // city chips keep their links; counts and order follow the firms
   const cityLinks = new Map([...html.match(/<h3>Browse by city<\/h3>[\s\S]*?<\/div>/)[0].matchAll(/<a class="seo-chip" href="([^"]+)">(.*?) <span>/g)].map((m) => [m[2].replace(/&amp;/g, '&').replace(/&#x27;/g, "'"), m[1]]));
@@ -196,7 +196,7 @@ function provincePage(file, province) {
   const re = new RegExp(`LawDB lists \\d+ law firms across \\d+ cit(?:y|ies) in ${provName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
   html = html.replace(re, `LawDB lists ${s.n} law firms across ${cities} ${plural(cities, 'city', 'cities')} in ${provName}`);
   html = html.replace(new RegExp(`(Browse )\\d+( law firms in ${provName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g'), `$1${s.n}$2`);
-  html = html.replace(/(\| )\d+( Lawyers by City)/g, `$1${s.n}$2`);
+  html = html.replace(/(\| )\d+ (?:Lawyers|Firms) by City/g, `$1${s.n} Firms by City`);
   save(file, html, readFileSync(file, 'utf8'));
 }
 

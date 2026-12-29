@@ -15,7 +15,7 @@ import { renameFirmSlug, resolveListing } from '../lib/firm-slug.js';
 import { mergeFirms, sameNameListings, mergeSameName } from '../lib/firm-merge.js';
 import { listMultiLocation, mergeGroupOf, mergeAllSure } from '../lib/multi-location.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
-import { mailInBackground, decisionEmail, verifiedEmail } from '../lib/email.js';
+import { mailInBackground, mailWithCard, decisionEmail, verifiedEmail, featuredOnEmail } from '../lib/email.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
 import { placeFor } from '../lib/geocode.js';
 import { signinCheck } from '../lib/oauth.js';
@@ -176,7 +176,7 @@ export async function trialGrant({ request, env, params, url, exec }) {
     return reply({ ok: true, trial: await getTrial(env, params.slug) });
   }
   const trial = await startTrial(env, { slug: params.slug, actor: admin, source: 'admin', days: body.days, minutes: body.minutes, origin: env.SITE_ORIGIN || url.origin, exec });
-  return reply({ ok: true, trial }, 201);
+  return reply({ ok: true, trial, emailed: atFirm(env, await ownerEmails(env, params.slug)) }, 201);
 }
 
 export async function trialEnd({ request, env, params, url, exec }) {
@@ -195,11 +195,21 @@ export async function trialsList({ request, env }) {
   return reply({ funnel: await trialFunnel(env), trials: results });
 }
 
-export async function updateFirm({ request, env, params }) {
+// How many of these addresses are at the firm: the admin's own do not count (0: the screen says nobody at the firm was told).
+const atFirm = (env, emails) => { const admins = adminEmails(env); return emails.filter((e) => !admins.has(e.toLowerCase())).length; };
+
+export async function updateFirm({ request, env, params, url, exec }) {
   const admin = await requireAdmin(env, request);
   const body = await readJson(request, 20000);
   const { changed, firm, status } = await applyFirmEdit(env, admin, params.slug, body, { admin: true });
-  return reply({ ok: true, changed, ...(changed.length ? { firm, status } : {}) });
+  // Switched to Featured by hand: the people who manage the firm are told, as after a payment.
+  let emailed;
+  if (changed.includes('featured') && firm.featured && status === 'live') {
+    const to = await ownerEmails(env, params.slug), origin = env.SITE_ORIGIN || url.origin;
+    if (to.length) mailWithCard(env, exec, params.slug, to, (card) => featuredOnEmail(origin, { firmName: firm.name, paid: false, card }));
+    emailed = atFirm(env, to);
+  }
+  return reply({ ok: true, changed, ...(changed.length ? { firm, status } : {}), ...(emailed === undefined ? {} : { emailed }) });
 }
 
 export async function listAudit({ request, env, url }) {
@@ -335,7 +345,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   const body = await readJson(request, 1000);
   if (body.status !== 'approved' && body.status !== 'rejected') throw new HttpError(422, "status must be 'approved' or 'rejected'");
   const m = await env.DB.prepare(
-    `SELECT m.id, m.status, m.firm_slug AS slug, f.handle AS handle, u.email, u.call_at AS callAt, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
+    `SELECT m.id, m.status, m.contact_name AS contactName, m.firm_slug AS slug, f.handle AS handle, u.email, u.call_at AS callAt, f.created_by AS createdBy, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug WHERE m.id = ?`
   ).bind(Number.parseInt(params.id, 10)).first();
   if (!m) throw new HttpError(404, 'Request not found');
@@ -365,7 +375,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   writes.push(env.DB.prepare("UPDATE firm_members SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?").bind(body.status, admin.id, m.id));
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
-  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !m.callAt }) });
+  if (m.status === 'pending' || body.status === 'approved') mailWithCard(env, exec, m.slug, m.email, (card) => decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !m.callAt, name: m.contactName, isNew: m.firmStatus === 'pending' && m.createdBy != null, card }));
   // As soon as a listing is approved, look on the firm's own website for the logo and cover it is missing (never replacing what it has). It runs
   // after the answer is sent, and never fails the approval (src/lib/site-enrich.js).
   // and, for the same listing, any client comments its website publishes in a readable way ("What clients say"; never replacing comments it already has)
@@ -701,7 +711,7 @@ export async function verificationSet({ request, env, params, url, exec }) {
   await markVerified(env, admin, params.slug, body);
   if (!was || was.status !== 'verified') {
     const to = await ownerEmails(env, params.slug);
-    if (to.length) mailInBackground(env, exec, { to, ...verifiedEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, handle: firm.handle }) });
+    if (to.length) mailWithCard(env, exec, params.slug, to, (card) => verifiedEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, handle: firm.handle, card }));
   }
   return reply(fullView(await getVerification(env, params.slug), firm.province));
 }

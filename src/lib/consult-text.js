@@ -1,6 +1,6 @@
 // LawDB Concierge, layer 2: every sentence the person reads about their consultation, in English and French, and the calendar file. All fixed texts: no model writes any of it
 // (the same rule as the quick questions, src/lib/intake.js). The firm's notices are English. Used by src/lib/consult.js.
-import { esc, button, small } from './email.js';
+import { esc, title, p, link, button, small, heading, bullets, bookCall, callLink, callText, frame } from './email-look.js';
 
 // ---------------------------------------------------------------- what to have ready (a short fixed list per kind of lawyer; it is not advice, only what makes a first call useful)
 export const BRING = {
@@ -85,23 +85,28 @@ export function personEmail(kind, ctx) {
   const lines = [hi, ...T.p];
   const text = [lines.join('\n\n'), T.page ? L.page : '', T.cal ? `${T.b}: ${L.calendar}` : '', T.change ? (fr ? `Pour changer ou annuler : ${L.page}` : `To change or cancel: ${L.page}`) : '',
     T.bring ? `${bringHead}\n${bring.map((x) => `- ${x}`).join('\n')}` : '', foot, `${stopWord}: ${L.stop}`].filter(Boolean).join('\n\n');
-  const html = `<p>${esc(hi)}</p>` + T.p.map((x) => `<p>${esc(x)}</p>`).join('') +
-    (T.page ? button(L.page, T.b) : T.cal ? button(L.calendar, T.b) : '') +
-    (T.change ? `<p><a href="${esc(L.page)}">${esc(fr ? 'Changer ou annuler' : 'Change or cancel')}</a></p>` : '') +
-    (T.bring ? `<p>${esc(bringHead)}</p><ul>${bring.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
-    small(foot) + `<p style="font-size:13px"><a href="${esc(L.stop)}" style="color:#5f5f5f">${esc(stopWord)}</a></p>`;
+  // on behalf of the firm, to a person: no invitation to book a call with LawDB here, and a reply goes to the firm
+  const head = { offer: ['Choose a time to talk', 'Choisissez une heure'], reoffer: ['Choose a new time', 'Choisissez une nouvelle heure'], confirm: ['You’re booked', 'C’est confirmé'], changed: ['Your new time', 'Votre nouvelle heure'], remind24: ['Your consultation is coming up', 'Votre consultation approche'],
+    remind2: ['Starting soon', 'Ça commence bientôt'], nudge1: ['There are still times open', 'Il reste des plages libres'], nudge2: ['One last reminder', 'Un dernier rappel'], rebook: ['We missed each other', 'On s’est manqué'], cancelledByFirm: ['Your consultation was cancelled', 'Votre consultation est annulée'] }[kind][fr ? 1 : 0];
+  const html = frame({
+    lang: ctx.lang, preview: T.p[0], reply: false,
+    body: title(esc(head)) + p(esc(hi)) + T.p.filter(Boolean).map((x) => p(esc(x))).join('') + (T.page ? button(L.page, T.b) : T.cal ? button(L.calendar, T.b) : '') + (T.change ? p(link(L.page, fr ? 'Changer ou annuler' : 'Change or cancel')) : '') +
+      (T.bring ? heading(esc(bringHead)) + bullets(bring) : '') + small(foot),
+    foot: `<p style="margin:0;font-size:13px"><a href="${esc(L.stop)}" style="color:#5f5f5f">${esc(stopWord)}</a></p>`,
+  });
   return { subject: T.s, text, html };
 }
 
 // ---------------------------------------------------------------- the firm's notices (English)
 // kind: booked, changed, declined, cancelled. ctx: { origin, slug, name, when, area }
 export function firmEmail(kind, ctx) {
-  const link = `${ctx.origin}/account/#market/${ctx.slug}`;
+  const url = `${ctx.origin}/account/#market/${ctx.slug}`;
   const line = { booked: `${ctx.name} booked a consultation: ${ctx.when}.`, changed: `${ctx.name} moved their consultation to ${ctx.when}.`,
     declined: `${ctx.name} said they do not need the consultation times you offered.`, cancelled: `${ctx.name} cancelled the consultation that was booked for ${ctx.when}.` }[kind];
   const subject = { booked: `Consultation booked: ${ctx.name}, ${ctx.when}`, changed: `Consultation moved: ${ctx.name}, ${ctx.when}`, declined: `${ctx.name} is not taking up the times offered`, cancelled: `Consultation cancelled: ${ctx.name}` }[kind];
   const tail = kind === 'booked' || kind === 'changed' ? 'The details are under Unlocked in your Lead Marketplace.' : 'You can offer new times from Unlocked in your Lead Marketplace.';
-  return { subject, text: `${line}\n\n${tail}\n\n${link}`, html: `<p>${esc(line)}</p><p>${esc(tail)}</p>${button(link, 'Open the Lead Marketplace')}` };
+  const call = callLink(ctx.origin, 'consultation'), head = { booked: 'You have a consultation', changed: 'A consultation moved', declined: 'They passed on the times', cancelled: 'A consultation was cancelled' }[kind];
+  return { subject, text: `${line}\n\n${tail}\n\n${url}\n\n${callText(call)}`, html: frame({ preview: line, body: title(head) + p(esc(line)) + p(esc(tail)) + button(url, 'Open the Lead Marketplace') + bookCall('line', call), why: 'You got this because you manage a firm on LawDB.' }) };
 }
 
 // ---------------------------------------------------------------- the calendar file (RFC 5545): one event, in UTC, so every calendar shows it at the right hour

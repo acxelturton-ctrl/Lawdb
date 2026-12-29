@@ -1418,13 +1418,7 @@
   </url>
   <url>
     <loc>https://lawdb.ca/ontario/greater-sudbury/</loc>
-    <lastmod>2026-10-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://lawdb.ca/ontario/sudbury/</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1742,7 +1736,7 @@
   </url>
   <url>
     <loc>https://lawdb.ca/alberta/</loc>
-    <lastmod>2026-10-13</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2648,14 +2642,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://lawdb.ca/ontario/greater-sudbury/business-lawyers</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://lawdb.ca/ontario/greater-sudbury/real-estate-lawyers</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://lawdb.ca/ontario/greater-sudbury/wills-estate-lawyers</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3057,7 +3057,7 @@
   </url>
   <url>
     <loc>https://lawdb.ca/ontario/toronto/wills-estate-lawyers</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

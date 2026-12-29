@@ -179,7 +179,7 @@ export function welcomeEmail(origin, { name }) {
   const others = [['Follow law firms', 'See their latest stories in your own feed.'], ['Save stories', 'Come back to them any time.'], ["Rate firms you've worked with", 'Help other people choose.']];
   const [ct, ch] = callLine(origin, 'welcome', { head: 'Want clients to find your firm?' });
   return {
-    subject: 'Welcome to LawDB: your account is active',
+    subject: 'Welcome to LawDB: your member account is active',
     text: `${hello(name)}\n\nYour LawDB account is active.\n\nDo you work at a law firm? List it, or take over the page it already has. It's free:\n${list}\n\nWhat else you can do:\n${others.map(([t, d]) => `- ${t}. ${d}`).join('\n')}\n\nFinish your profile: ${profile}${ct}\n\nHave questions? Just reply to this email.\n\nThe LawDB team`,
     html: frame({
       preview: 'List your firm, or finish your profile.',

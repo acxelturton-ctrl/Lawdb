@@ -1709,7 +1709,7 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
 
   // an admin can undo an owner's edit from the activity log
   as(adminJar);
-  const edits = (await call('GET', '/api/admin/audit?limit=200')).data.entries.filter((e) => e.action === 'firm.update' && e.entity_id === 'achkar-law' && e.actor_email === `owner1-${run}@example.com` && e.detail?.about);
+  const edits = (await call('GET', '/api/admin/audit?limit=200&action=firm.update&entity_id=achkar-law')).data.entries.filter((e) => e.action === 'firm.update' && e.entity_id === 'achkar-law' && e.actor_email === `owner1-${run}@example.com` && e.detail?.about);
   ok(edits.length >= 1, 'the owner\'s edit is in the activity log');
   const target = edits[edits.length - 1];
   const undone = await call('POST', `/api/admin/audit/${target.id}/revert`);

@@ -10,7 +10,7 @@ import { audit } from './audit.js';
 import { FIRM_PRICE_LABEL, TRIAL_DAYS } from './plans.js';
 import { adminEmails } from './auth.js';
 import { syncLocationFeatured, mainOf } from './locations.js';
-import { mailInBackground, featuredOnEmail, featuredOffEmail, paymentReviewEmail, paymentFailedEmail } from './email.js';
+import { mailInBackground, mailWithCard, featuredOnEmail, featuredOffEmail, paymentReviewEmail, paymentFailedEmail } from './email.js';
 
 export const FEATURED_PRICE_LABEL = FIRM_PRICE_LABEL; // the firm plan (src/lib/plans.js)
 const enc = new TextEncoder();
@@ -115,7 +115,7 @@ async function onCheckoutCompleted(env, session, exec, origin) {
   if (status === 'active' || status === 'past_due') {
     const changed = await reconcileFeatured(env, slug, 'subscription paid');
     const owners = await ownerEmails(env, slug);
-    if (changed && owners.length) mailInBackground(env, exec, { to: owners, ...featuredOnEmail(origin, { firmName: await firmName(env, slug) }) });
+    if (changed && owners.length) { const name = await firmName(env, slug); mailWithCard(env, exec, slug, owners, (card) => featuredOnEmail(origin, { firmName: name, card })); }
   }
 }
 
@@ -212,7 +212,7 @@ export async function assignPayment(env, actor, id, slug, exec, origin) {
   await audit(env, actor, 'payment.assign', 'firm', firm.slug, { subscription: id });
   const changed = await reconcileFeatured(env, firm.slug, 'payment assigned by admin');
   const owners = await ownerEmails(env, firm.slug);
-  if (changed && owners.length) mailInBackground(env, exec, { to: owners, ...featuredOnEmail(origin, { firmName: await firmName(env, firm.slug) }) });
+  if (changed && owners.length) { const name = await firmName(env, firm.slug); mailWithCard(env, exec, firm.slug, owners, (card) => featuredOnEmail(origin, { firmName: name, card })); }
   return { ok: true };
 }
 

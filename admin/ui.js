@@ -34,6 +34,8 @@ export async function api(method, path, body) {
 
 export const when = (utc) => new Date(utc.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
+// After the admin makes a firm Featured (by hand, or with a free week): was anybody at the firm emailed about it? n: how many people there
+export const toldFirm = (n) => (n ? `We emailed ${n === 1 ? 'the person who manages' : `the ${n} people who manage`} this firm, with a link to book a call with you.` : 'Nobody at this firm manages its page yet, so no email went to them. Call them to share the news.');
 export const note = (cls, text) => h('p', { class: cls, role: cls === 'msg-err' ? 'alert' : 'status' }, text);
 
 export const CASE_LABELS = {

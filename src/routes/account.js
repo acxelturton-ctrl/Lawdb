@@ -8,7 +8,7 @@ import { applyFirmEdit, prepareNewFirm, insertFirm, str } from '../lib/firm-edit
 import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, requestVerification, verifiedSlugs, LAW_SOCIETIES } from '../lib/verification.js';
 import { geocode } from '../lib/geocode.js';
-import { mailInBackground, newClaimEmail, verificationRequestEmail } from '../lib/email.js';
+import { mailInBackground, mailWithCard, newClaimEmail, listingReceivedEmail, verificationRequestEmail } from '../lib/email.js';
 import { adminEmails } from '../lib/auth.js';
 import { LEAD_STATUSES } from './admin.js';
 import { isFeatured, leadSummary, leadsCsv } from '../lib/leads.js';
@@ -35,6 +35,12 @@ async function requireOwner(env, user, slug) {
 function notifyAdmins(env, exec, origin, details) {
   const to = [...adminEmails(env)];
   if (to.length) mailInBackground(env, exec, { to, ...newClaimEmail(origin, details) });
+}
+
+// And the person themselves hears back right away, with the free setup call unless they have already booked it.
+async function thankLister(env, exec, origin, user, { name, firmName, slug, isNew }) {
+  const booked = await env.DB.prepare('SELECT call_at IS NOT NULL AS yes FROM users WHERE id = ?').bind(user.id).first();
+  mailWithCard(env, exec, slug, user.email, (card) => listingReceivedEmail(origin, { name, firmName, isNew, callBooked: !!booked?.yes, card }));
 }
 
 export async function me({ request, env }) {
@@ -171,6 +177,7 @@ export async function claim({ request, env, url, exec }) {
     .bind(user.id, firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
   await audit(env, user, 'member.claim', 'firm', firm.slug, { contactName: contact.contactName });
   notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: firm.name, city: firm.city, isNew: false });
+  await thankLister(env, exec, env.SITE_ORIGIN || url.origin, user, { name: contact.contactName, firmName: firm.name, slug: firm.slug, isNew: false });
   return reply({ ok: true, slug: firm.slug, status: 'pending' }, 201);
 }
 
@@ -202,6 +209,7 @@ export async function createListing({ request, env, url, exec }) {
     .bind(user.id, built.firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
   await audit(env, user, 'member.create_listing', 'firm', built.firm.slug, { name: built.firm.name, city: built.firm.city });
   notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: built.firm.name, city: built.firm.city, isNew: true });
+  await thankLister(env, exec, env.SITE_ORIGIN || url.origin, user, { name: contact.contactName, firmName: built.firm.name, slug: built.firm.slug, isNew: true });
   return reply({ ok: true, slug: built.firm.slug, status: 'pending' }, 201);
 }
 

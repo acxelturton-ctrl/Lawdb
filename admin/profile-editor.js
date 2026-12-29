@@ -10,7 +10,7 @@
 
 import { verificationPanel } from './verification-panel.js';
 import { lawyersPanel } from './lawyers-panel.js';
-import { h, api, when, note, hoursEditor, categoryChecks, splitTags, picturesPanel, feedPanel, planPanel, startFreeMonth, PROVINCES } from './ui.js';
+import { h, api, when, note, hoursEditor, categoryChecks, splitTags, picturesPanel, feedPanel, planPanel, startFreeMonth, toldFirm, PROVINCES } from './ui.js';
 
 // The languages an owner can pick, and the availability choices. Kept in step with src/lib/details.js (LANGUAGES) and src/lib/profile-strength.js
 // (AVAILABILITY) by scripts/test-profile-strength.mjs.
@@ -186,7 +186,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
         return;
       }
       const res = await api('PATCH', base, payload);
-      if (onSaved) await onSaved(res.changed.length ? 'Saved. The public page updates within about a minute.' : 'No changes to save.');
+      if (onSaved) await onSaved(res.changed.length ? 'Saved. The public page updates within about a minute.' + (res.emailed === undefined ? '' : ' ' + toldFirm(res.emailed)) : 'No changes to save.');
     } catch (err) {
       out.replaceChildren(note('msg-err', err.message));
       out.scrollIntoView({ block: 'nearest' });
@@ -398,7 +398,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     isNew ? fld('Profile Status', c.status, 'Hidden: saved, but shown nowhere until you switch it on.')
       : h('div', { class: 'ed-row' },
         fld('Profile Status', c.status, data.status === 'pending' ? 'Approve it under Approvals.' : null),
-        fld('Plan', c.featured, mode === 'owner' ? 'Managed by LawDB (see Your plan)' : null)),
+        fld('Plan', c.featured, mode === 'owner' ? 'Managed by LawDB (see Your plan)' : 'Switch a firm to Featured and save, and we email the people who manage it, with a link to book a call with you.')),
     fld('Official Firm Name', c.name),
     !isNew && fld('Username', text('@' + handle, { readonly: true, 'aria-label': 'Username' }), 'The address of the page: lawdb.ca/' + handle + (admin ? (handle === slug ? '' : '. Its page id, used inside the admin, is ' + slug) : '. To change it, write to info@lawdb.ca.')),
     admin && !isNew && addressControl(),

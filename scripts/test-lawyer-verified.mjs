@@ -91,7 +91,7 @@ ok(/verified/.test(sqlSeen) && dir.byFirm.get('firm-x') && dir.byFirm.get('firm-
 // ---- the gold badge on the cover
 const cover = (managed, verified = null) => renderFirmPage({ firm: { ...record(), about: 'x '.repeat(60), heroImage: 'images/hero/x.webp' }, managed, verified });
 const withBadge = cover(true), without = cover(false);
-ok(/<div class="li-cover">[^]*?<details class="li-badge"><summary title="Managed by the firm"[^]*?logo-icon\.svg[^]*?<p class="bp-line" title="This profile is run by the firm itself[^>]*>Managed by the firm<\/p>/.test(withBadge), 'a firm managed by its own people has the LawDB mark in the cover\'s corner, and tapping it says Managed by the firm');
+ok(/<div class="li-cover">[^]*?<details class="li-badge"><summary title="Managed by the firm"[^]*?logo-badge\.svg[^]*?<p class="bp-line" title="This profile is run by the firm itself[^>]*>Managed by the firm<\/p>/.test(withBadge), 'a firm managed by its own people has the LawDB mark in the cover\'s corner, and tapping it says Managed by the firm');
 ok(!without.includes('li-badge"'), 'a firm nobody manages has no badge');
 const vf = { at: '2026-12-01', society: { code: 'ON', name: 'Law Society of Ontario', directory: 'https://lsodirectory.lso.ca/en-US/' }, checked: { identity: true, registration: true, office: true } };
 const both = cover(true, vf);
@@ -105,6 +105,12 @@ ok(/Featured on LawDB<\/p><p class="bp-line"><a href="#verified"[^>]*>Verified b
 ok(/<script>\(function\(\)\{var d=document\.querySelector\('details\.li-badge'\)/.test(feat) && !/details\.li-badge/.test(without), 'the script that closes the box on an outside tap is only on a page that has the badge');
 const css = readFileSync(new URL('../site.css', import.meta.url), 'utf8');
 ok(/\.li-badge\{[^}]*position:\s*absolute[^}]*top:12px[^}]*right:12px/.test(css) && !/\.li-badge\{[^}]*(border|background|border-radius)/.test(css), 'the badge sits at the top right of the cover as the bare logo, with no circle around it');
+
+// The mark's drawings: Safari draws a <mask> inside an <img> at low quality (the blurry badge on iPhones), so neither file may have one, and the leaf and bands are painted white, not cut out.
+for (const f of ['logo-icon.svg', 'logo-badge.svg']) {
+  const svg = readFileSync(new URL('../images/' + f, import.meta.url), 'utf8');
+  ok(!/<(mask|clipPath|filter|image)\b/.test(svg) && /<polygon fill="#fff"/.test(svg) && /viewBox="/.test(svg), f + ' is solid shapes with a white leaf, so it stays sharp at any size');
+}
 
 // ---- the route and the admin screen
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8'), adminRoutes = readFileSync(new URL('../src/routes/admin.js', import.meta.url), 'utf8');

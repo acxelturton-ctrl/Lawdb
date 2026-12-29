@@ -97,7 +97,7 @@ function statusBadge(b) {
     b.verified ? '<p class="bp-line"><a href="#verified" title="A lawyer of the firm was checked against the law society">Verified by LawDB</a></p>' : '',
     b.managed ? '<p class="bp-line" title="This profile is run by the firm itself through its LawDB account">Managed by the firm</p>' : '',
   ].join('');
-  const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
+  const logo = '<img src="/images/logo-badge.svg" alt="" width="30" height="30" decoding="async">'; // solid shapes with a white leaf and a thin white edge, so it is sharp and readable on any photo
   return `<details class="li-badge"><summary title="${label}" aria-label="${label}: tap for details">${logo}</summary><div class="li-badge-pop" role="status">${lines}</div></details>`;
 }
 const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";

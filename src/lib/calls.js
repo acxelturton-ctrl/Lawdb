@@ -149,6 +149,8 @@ export async function useSetup(env, actor, slug, stored) {
 }
 
 // ---------------------------------------------------------------- one call
+// +14165550142 as people write it: (416) 555-0142
+const phoneText = (p) => String(p || '').replace(/^\+?1?\D*(\d{3})\D*(\d{3})\D*(\d{4})$/, '($1) $2-$3');
 const ONE = `SELECT k.*, l.name, l.email, l.phone, l.message, f.name AS firm_name, f.handle, f.city, f.province, json_extract(f.data, '$.phone') AS firm_phone FROM calls k JOIN leads l ON l.id = k.lead_id JOIN firms f ON f.slug = k.firm_slug`;
 const TOKEN = /^[0-9a-f]{48}$/;
 export const byToken = async (env, t) => (TOKEN.test(String(t)) ? env.DB.prepare(`${ONE} WHERE k.token = ?`).bind(t).first() : null);
@@ -160,7 +162,7 @@ const minutesOf = (k) => Math.round((parseSql(k.slot_end) - parseSql(k.slot_star
 const howOf = (times, k) => ({ kind: times.kind, place: times.place || '', link: times.link || '', phone: true, number: k.phone });
 async function context(env, k, origin) {
   const f = await loadFirm(env, k.firm_slug), times = f ? f.times : await getTimes(env, k.firm_slug), at = (s) => whenText(parseSql(s), k.tz);
-  return { origin, k, firm: k.firm_name, firmPhone: k.firm_phone || '', firmUrl: origin + firmPath({ slug: k.firm_slug, handle: k.handle }), first: String(k.name || '').split(/\s+/)[0], when: at(k.slot_start), confirmBy: at(k.confirm_by), minutes: minutesOf(k),
+  return { origin, k, firm: k.firm_name, firmPhone: phoneText(k.firm_phone), firmUrl: origin + firmPath({ slug: k.firm_slug, handle: k.handle }), first: String(k.name || '').split(/\s+/)[0], when: at(k.slot_start), confirmBy: at(k.confirm_by), minutes: minutesOf(k),
     kind: times.kind, how: times.kind === 'phone' ? `${k.firm_name} will call you at ${k.phone}.` : howText('en', howOf(times, k), { booked: k.status === 'confirmed' }), area: areaName(k.area), want: WANTS[k.pay] || '', freeCall: !!(f && f.pay.includes('free')), bring: bringList(k.area, 'en'), replyTo: times.replyTo || '', managed: !!(f && f.managed) };
 }
 async function firmPeople(env, slug) {

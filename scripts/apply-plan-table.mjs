@@ -23,6 +23,8 @@ export const FREE = {
     ['Get verified by LawDB', 'We check your law society registration and show a Verified badge, with what we checked and a link to the directory'],
     ['Listed by case type and city', 'Your firm has its own page in the directory'],
     ['Your lawyers listed', 'Every lawyer you list shows their name, role and years in practice, and can claim their listing'],
+    ['Clients can book a call with you', 'You choose the days and hours. We email you each call to confirm, with their name and number'],
+    ['Say how clients can pay you', 'Free first call, Legal Aid, only if you win, flat fee or payment plan. People can search by it'],
     ['A heads-up when someone sends an enquiry', 'You are told it arrived. Reading it is a Featured benefit'],
     ['Your numbers for the last 30 days', 'Page views, visitors, clicks and enquiries as totals, with a weekly email'],
     ['Your blog posts on an Articles tab', 'Once you have three, all on a page of their own that links to your own site'],
@@ -46,7 +48,7 @@ export const FEATURED = {
     ]],
     ['Your page, your way', [
       ['Your logo, cover picture and photos', 'Make the page look like your firm'],
-      ['Book a call button with your own booking link', 'Clients book you straight from your page'],
+      ['Your own booking link', 'If you already use a calendar like Calendly, your button can open it'],
     ]],
     ['Your lawyers', [
       ['A page of their own for up to ' + FIRM_LAWYER_PAGES + ' of your lawyers', 'A profile page, a direct phone number, awards and their own pin on the map for each, included'],

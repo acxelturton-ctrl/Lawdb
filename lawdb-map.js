@@ -470,7 +470,7 @@
     });
     $('gmChips').innerHTML = h;
   }
-  var shownCase;
+  var shownCase, tappedCase = false;
   function syncChips(){
     var box = $('gmChips'), chips = box.querySelectorAll('.gm-chip');
     for(var i = 0; i < chips.length; i++){
@@ -487,7 +487,9 @@
     if(selectedCase !== shownCase){
       shownCase = selectedCase;
       var act = selectedCase && box.querySelector('.gm-chip[data-case].on');
-      if(act){ var bx = box.getBoundingClientRect(), cr = act.getBoundingClientRect(); if(cr.right > bx.right - 30 || cr.left < bx.left) box.scrollLeft += cr.left - bx.left - 24; }
+      var ask = box.querySelector('[data-payask]');
+      if(act && ask && !tappedCase){ box.insertBefore(act, ask.nextSibling); box.scrollLeft = 0; } // chosen by a link or the search box: next to the question about paying, so both are in view
+      else if(act){ var bx = box.getBoundingClientRect(), cr = act.getBoundingClientRect(); if(cr.right > bx.right - 30 || cr.left < bx.left) box.scrollLeft += cr.left - bx.left - 24; }
     }
   }
 
@@ -1405,7 +1407,7 @@
     $('gmChips').addEventListener('click', function(e){
       var c = e.target.closest('.gm-chip'); if(!c) return;
       if(c.hasAttribute('data-payask')){ askPay(); return; }
-      if(c.dataset.case){ selectedCase = selectedCase === c.dataset.case ? null : c.dataset.case; showResults(true); return; }
+      if(c.dataset.case){ tappedCase = true; selectedCase = selectedCase === c.dataset.case ? null : c.dataset.case; showResults(true); return; }
       var k = c.dataset.k; F[k] = !F[k];
       if(k === 'open' && F.open && !hours){ loadHours().then(function(){ apply(true); }); syncChips(); return; }
       areaB = null; hideArea();

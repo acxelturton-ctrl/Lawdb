@@ -632,7 +632,36 @@ ok(actions.includes('login.throttled'), 'throttled sign-in requests are logged')
   ok((await call('PATCH', '/api/account/firms/achkar-law', { about: 'See www.spam-site.com for deals' })).status === 422, 'a Basic owner cannot put links in the description');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { about: 'We are the best lawyers in Ontario' })).status === 422, 'a Basic owner cannot make prohibited advertising claims');
   ok((await call('PATCH', '/api/account/firms/achkar-law', { blurb: 'Guaranteed results' })).status === 422, 'the tagline is checked too');
-  ok((await call('PATCH', '/api/account/firms/achkar-law', { bookingUrl: 'https://calendly.com/achkar' })).status === 403, 'a Basic owner cannot add a booking button');
+  ok((await call('PATCH', '/api/account/firms/achkar-law', { bookingUrl: 'https://calendly.com/achkar' })).status === 403, 'a Basic owner cannot add a booking button of their own');
+
+  // Taking bookings ON LawDB is free for every claimed firm (src/lib/calls.js): the owner opens times, a client without an account books one, the owner confirms, the client sees it
+  {
+    const ownerJar = cookie, asOwner = () => { cookie = ownerJar; }, asNobody = () => { cookie = ''; };
+    const week = [1, 2, 3, 4, 5].map((day) => ({ day, from: '09:00', to: '12:00' }));
+    ok((await call('PUT', '/api/account/firms/achkar-law/calls', { on: true, windows: [] })).status === 422, 'booking needs at least one day');
+    ok((await call('PUT', '/api/account/firms/achkar-law/calls', { on: true, windows: week, minutes: 15, pay: ['free'] })).status === 200, 'a Basic owner opens call times, free');
+    asNobody();
+    ok((await call('PUT', '/api/account/firms/achkar-law/calls', { on: false })).status === 401 && (await call('GET', '/api/account/firms/achkar-law/calls')).status === 401, 'nobody else can read or change them');
+    const open = (await call('GET', '/api/calls/achkar-law')).data, slot = open.days?.[0]?.times?.[0];
+    ok(open.open === true && !!slot && open.pay[0] === 'free', 'a visitor sees the open times and that the first call is free');
+    ok((await getRaw(await firmAt('achkar-law'))).text.includes('data-call="achkar-law"'), 'the firm page shows its open days');
+    const person = { start: slot, name: 'Taylor Example', phone: '416 555 0142', email: 'taylor@example.com', about: 'I was let go last week.', pay: 'free' };
+    ok((await call('POST', '/api/calls/achkar-law', { ...person, phone: '12' })).status === 422, 'a call needs a real phone number');
+    const booked = await call('POST', '/api/calls/achkar-law', person);
+    ok(booked.status === 201 && /^[0-9a-f]{48}$/.test(booked.data.token), 'a client books a time without an account');
+    ok((await call('POST', '/api/calls/achkar-law', { ...person, email: 'other@example.com' })).status === 409, 'the same time cannot be booked twice');
+    ok((await call('GET', `/api/call/${booked.data.token}`)).data.status === 'waiting' && (await call('GET', `/api/firm-call/${booked.data.token}`)).status === 404, 'the client has a page of their own, and its link does not open the firm\'s side');
+    asOwner();
+    const mine = (await call('GET', '/api/account/firms/achkar-law/calls')).data.calls;
+    ok(mine.length === 1 && mine[0].person.phone === '416 555 0142' && mine[0].status === 'waiting', 'a Basic owner reads who to call');
+    ok((await call('POST', `/api/account/firms/achkar-law/calls/${mine[0].id}/confirm`, {})).status === 200, 'the owner confirms it');
+    asNobody();
+    ok((await call('GET', `/api/call/${booked.data.token}`)).data.status === 'confirmed', 'the client sees that it is confirmed');
+    ok((await call('POST', `/api/call/${booked.data.token}/cancel`, {})).status === 200, 'the client can cancel');
+    asOwner();
+    ok((await call('PUT', '/api/account/firms/achkar-law/calls', { on: false })).status === 200, 'the owner switches booking off');
+    ok((await call('GET', '/api/calls/achkar-law')).data.open === false, 'and the times are gone from the site');
+  }
   // profile details are open to every plan: languages, the year started practising, availability and virtual consultations
   const det = await call('PATCH', '/api/account/firms/achkar-law', { languages: ['Somali', 'Amharic', 'English'], founded: 1987, availability: 'accepting', virtual: true });
   ok(det.status === 200 && ['languages', 'founded', 'availability', 'virtual'].every((k) => det.data.changed.includes(k)), 'a Basic owner sets languages, the year they started practising, availability and virtual consultations');

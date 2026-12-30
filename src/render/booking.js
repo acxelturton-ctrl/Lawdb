@@ -27,10 +27,10 @@ const dayText = (iso, tz, o) => new Intl.DateTimeFormat('en-CA', { ...o, timeZon
 // `calls`: what src/lib/calls.js callsOf gives (null when the firm takes no bookings on LawDB)
 function callBox(slug, c) {
   const free = c.pay.includes('free'), how = { phone: 'by phone', video: 'by video', office: 'at their office' }[c.kind] || 'by phone';
-  const tile = (href, day, a, b, more = '') => `<a class="fc-tile li-book${more}" href="#book${href}" data-book="${day}">${a}<small>${b}</small></a>`;
-  const tiles = c.days.slice(0, 3).map((d) => tile(`=${d.day}`, d.day, esc(dayText(d.times[0], c.tz, { weekday: 'short', month: 'short', day: 'numeric' })), d.times.length === 1 ? '1 time' : `${d.times.length} times`)).join('');
+  const tile = (href, day, a, b, more = '') => `<a class="fc-tile li-book${more}" href="#book${href}" data-book="${day}">${a}${b ? `<small>${b}</small>` : ''}</a>`;
+  const tiles = c.days.slice(0, 3).map((d) => tile(`=${d.day}`, d.day, `<b>${esc(dayText(d.times[0], c.tz, { weekday: 'short' }))}</b><span>${esc(dayText(d.times[0], c.tz, { month: 'short', day: 'numeric' }))}</span>`, d.times.length === 1 ? '1 time' : `${d.times.length} times`)).join('');
   return `<link rel="stylesheet" href="/firm-call.css?v=1"><div class="fc-box" data-call="${esc(slug)}"><div class="fc-boxhead"><b>Book a call</b><span>${c.minutes} minutes, ${free ? 'free, ' : ''}${how}</span></div>` +
-    (tiles ? `<div class="fc-tiles">${tiles}${tile('', '', 'More', 'times', ' more')}</div>` : '<p class="fc-note">Every open time is taken for the next two weeks. Send them a message instead.</p>') +
+    (tiles ? `<div class="fc-tiles">${tiles}${tile('', '', '<b>More</b><span>times</span>', '', ' more')}</div>` : '<p class="fc-note">Every open time is taken for the next two weeks. Send them a message instead.</p>') +
     '</div><script src="/firm-call.js?v=1" defer></script>';
 }
 
@@ -44,7 +44,7 @@ export function bookingRow({ url, name, managed = false, featured = false, slug 
   // The page already has its own "Claim this listing" line right under the buttons, so the note points to it instead of repeating the link.
   const note = managed
     ? `${esc(name)} hasn&#x27;t opened any call times yet. You can send them a message instead.`
-    : `${esc(name)} hasn&#x27;t opened any call times yet. If you run this firm, use &ldquo;Claim this listing&rdquo; below, then choose when clients can call you. It&#x27;s free.`;
+    : `${esc(name)} hasn&#x27;t opened any call times yet. If you run this firm, use &ldquo;Claim this listing&rdquo; below, then choose when clients can book a call. It&#x27;s free.`;
   return `${CSS}<div class="li-book-row"><button type="button" class="li-btn li-book li-book-off" aria-disabled="true" aria-expanded="false" aria-controls="lw-book-note"><span>Book a call</span></button>` +
     `<p class="lw-book-note" id="lw-book-note" hidden>${note}</p></div>`;
 }

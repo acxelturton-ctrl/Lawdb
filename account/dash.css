@@ -315,9 +315,10 @@ body.dash .dx-page .sc h1 { font-size: clamp(30px, 4vw, 40px); line-height: 1.15
 .cl-chip input:focus-visible + span{ outline:3px solid #e6d4a4; outline-offset:2px; }
 .cl-days{ display:flex; flex-direction:column; gap:8px; margin:0 0 6px; }
 .cl-days .mkc-dayname{ min-width:104px; }
+@media(max-width:560px){ .cl-days .mkc-day{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:4px 10px; } .cl-days .mkc-dayname{ grid-column:1 / -1; } .cl-days .mkc-day input[type=time]{ box-sizing:border-box; width:100%; min-height:44px; } }
 .cl-more{ margin:12px 0 4px; padding:14px 16px 6px; border:1px solid #e6d4a4; border-radius:14px; }
 .cl-more[hidden]{ display:none; }
-.cl-setup{ margin:20px 0; }
+.cl-setup{ margin:20px 0; } .cl-setup input[type=checkbox]{ accent-color:#c9a050; }
 .cl-state{ margin:0 0 18px; padding:16px 18px; border:1px solid #ece6d3; border-radius:14px; background:#fff; }
 .cl-state.on{ border-color:#c9a050; }
 .cl-state.held{ border:2px solid #c9a050; }

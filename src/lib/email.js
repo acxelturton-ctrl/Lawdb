@@ -160,7 +160,7 @@ export function decisionEmail(origin, { firmName, approved, offerCall = false, n
     };
   }
   const news = isNew ? 'Your firm is approved. Clients can find you on LawDB now.' : `Your request was approved. You can now manage ${firmName} on LawDB.`;
-  const todo = [calls ? ['Your call times are on', 'Clients can book a call with you now. We email you each one to confirm.'] : ['Choose when clients can call you', "It's free. They pick a time you opened, and we send you their name and number."], ['Add your logo and cover photo', "It's the first thing people see."], ['Add your lawyers', 'People often search for a lawyer by name.'], ['Check your phone and hours', 'So a client can reach you.']];
+  const todo = [calls ? ['Your call times are on', 'Clients can book a call with you now. We email you each one to confirm.'] : ['Choose when clients can book a call', "It's free. They pick a time you opened, and we send you their name and number."], ['Add your logo and cover photo', "It's the first thing people see."], ['Add your lawyers', 'People often search for a lawyer by name.'], ['Check your phone and hours', 'So a client can reach you.']];
   return {
     subject: isNew ? `${firmName} is live on LawDB` : `You can now manage ${firmName} on LawDB`,
     text: `${hello(name)}\n\n${news}\n\n${page ? `Your page: ${page}\n` : ''}Your dashboard: ${dash}\n\nFour quick things to do first:\n${todo.map(([t, d], i) => `${i + 1}. ${t}. ${d}`).join('\n')}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
@@ -369,7 +369,7 @@ const FEATURED_GETS = [
 const FEATURED_SHORT = [
   ['Listed above Basic firms', 'In search results for your city and case type, and first in the search box.'],
   ['Every enquiry sent to you in full', "The person's name, email, phone and message."],
-  ['A page you can make your own', 'Your logo, cover, photos and a Book a call button.'],
+  ['A page you can make your own', 'Your logo, cover, photos and your own booking link.'],
   ['Your own analytics', 'Who visits, what they click and where they came from.'],
   ['A page for every office', 'One plan covers them all.'],
 ];

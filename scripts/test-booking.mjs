@@ -42,7 +42,7 @@ ok(/li-book\{background:#f4ecd8;border:1\.5px solid #c9a050/.test(on) && /li-boo
 // ---- the box of a firm that takes bookings on LawDB: it wins over the button, whatever the plan
 const calls = { tz: 'America/Toronto', minutes: 15, kind: 'phone', pay: ['free'], days: [['2027-01-05', 1], ['2027-01-07', 3], ['2027-01-12', 12], ['2027-01-14', 12]].map(([day, n]) => ({ day, times: Array.from({ length: n }, (_, i) => new Date(Date.parse(`${day}T18:00:00Z`) + i * 9e5).toISOString()) })) };
 const box = markup(bookingRow({ url: 'https://calendly.com/x', name: 'A <b>', featured: true, slug: 'a-law', calls }));
-ok(box.includes('data-call="a-law"') && box.includes('15 minutes, free, by phone') && (box.match(/data-book="2027/g) || []).length === 3 && box.includes('Tue, Jan') && box.includes('<small>1 time</small>') && box.includes('<small>3 times</small>') && !box.includes('calendly.com') && !box.includes('li-book-off'), 'a firm that takes bookings on LawDB shows its next three open days and a way to the rest');
+ok(box.includes('data-call="a-law"') && box.includes('15 minutes, free, by phone') && (box.match(/data-book="2027/g) || []).length === 3 && box.includes('<b>Tue</b><span>Jan 5</span>') && box.includes('<small>1 time</small>') && box.includes('<small>3 times</small>') && !box.includes('calendly.com') && !box.includes('li-book-off'), 'a firm that takes bookings on LawDB shows its next three open days and a way to the rest');
 ok(markup(bookingRow({ name: 'A', slug: 'a-law', calls: { ...calls, days: [], pay: [] } })).includes('Every open time is taken') && markup(bookingRow({ name: 'A', slug: 'a-law', calls: null })).includes('li-book-off'), 'a full calendar says so, and no calendar keeps the greyed-out button');
 
 // ---- the owner and admin forms

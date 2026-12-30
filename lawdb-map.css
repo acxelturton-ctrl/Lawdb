@@ -266,6 +266,7 @@ button.gm-act{ font-family:inherit; }
 .gm-days a:focus-visible, .gm-pay button:focus-visible{ outline:2px solid #2a2a2a; outline-offset:2px; }
 .gm-chip-pay:not(.on){ border-color:#c9a050; font-weight:600; }
 .gm-rest{ margin-top:18px; }
+@media (max-width:899px){ html body.gm-flow .gm-note{ padding-left:20px; padding-right:20px; } }
 .gm-pay{ box-sizing:border-box; width:min(460px,100vw); max-width:none; max-height:92dvh; margin:auto; padding:6px 18px 20px; border:0; border-radius:20px; background:#fff; color:#2a2a2a; font-family:'Inter',system-ui,sans-serif; }
 .gm-pay::backdrop{ background:rgba(42,42,42,.55); }
 .gm-pay-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; } .gm-pay-top b{ font:700 20px/1.25 'Source Serif 4',Georgia,serif; }

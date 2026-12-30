@@ -52,7 +52,7 @@ export function callSetup() {
 }
 
 // ---------------------------------------------------------------- one booked call
-const SAYS = { waiting: ['Confirm this call', 'hot'], confirmed: ['Confirmed', 'ok'], moved: ['You asked for another time', ''], declined: ['You can’t take it', ''], expired: ['Not confirmed in time', ''], cancelled: ['Cancelled by the client', ''], done: ['Done', ''], missed: ['The client says nobody called', 'hot'] };
+const SAYS = { waiting: ['New', 'hot'], confirmed: ['Confirmed', 'ok'], moved: ['You asked for another time', ''], declined: ['You can’t take it', ''], expired: ['Not confirmed in time', ''], cancelled: ['Cancelled by the client', ''], done: ['Done', ''], missed: ['The client says nobody called', 'hot'] };
 function callCard(c, act) {
   const [label, tone] = SAYS[c.status] || [c.status, ''], p = c.person, msg = h('span', { 'aria-live': 'polite' }), late = c.status === 'confirmed' && c.over;
   const b = (text, what, { main, sure } = {}) => h('button', { type: 'button', class: main ? 'primary' : '', onclick: async (e) => {
@@ -79,9 +79,9 @@ export async function callsScreen(base, { admin = false, onChange = () => {} } =
   function state() {
     if (d.state === 'held') return h('div', { class: 'cl-state held' }, h('b', null, 'Bookings are off'), h('p', null, admin ? 'Two people booked a call and didn’t hear from anyone. Talk to the firm first, then turn bookings on again below.' : 'Two people booked a call and didn’t hear from anyone. Write to info@lawdb.ca and we’ll turn them on again together.'));
     if (d.state === 'on' && d.set && !d.managed) return h('div', { class: 'cl-state held' }, h('b', null, 'Not showing yet'), h('p', null, 'Nobody manages this page, so there is no one to email when a call is booked. Invite someone from the firm, or make it Featured with an email for its enquiries.'));
-    if (d.state === 'on' && d.set) return h('div', { class: 'cl-state on' }, h('b', null, 'Clients can book a call with you'), h('p', null, d.next.length ? `Next open times: ${d.next.map((s) => stamp(s, d.tz)).join(' · ')}` : 'Every time you opened is taken for the next two weeks.', ' ', h('a', { href: d.path, target: '_blank', rel: 'noopener' }, 'See it on your page')));
+    if (d.state === 'on' && d.set) return h('div', { class: 'cl-state on' }, h('b', null, admin ? 'Clients can book a call with this firm' : 'Clients can book a call with you'), h('p', null, d.next.length ? `Next open times: ${d.next.map((s) => stamp(s, d.tz)).join(' · ')}` : 'Every time you opened is taken for the next two weeks.', ' ', h('a', { href: d.path, target: '_blank', rel: 'noopener' }, 'See it on your page')));
     if (d.state === 'paused') return h('div', { class: 'cl-state' }, h('b', null, 'Bookings are paused'), h('p', null, 'Your hours are kept. Turn them back on whenever you like.'));
-    return h('div', { class: 'cl-state' }, h('b', null, 'Choose when clients can call you'), h('p', null, 'It’s free. Clients pick a time you open, and we email you their name, number and what it’s about. You confirm, then you call them.'));
+    return h('div', { class: 'cl-state' }, h('b', null, admin ? 'This firm takes no booked calls yet' : 'Choose when clients can book a call'), h('p', null, admin ? 'It’s free for every claimed firm. Ask which afternoons they can take calls, then set them here.' : 'It’s free. Clients pick a time you open, and we email you their name, number and what it’s about. You confirm, then you call them.'));
   }
   function draw() {
     const hours = callHours(d.times, { choices: d.choices }), pay = payChips(d.pay), msg = h('span', { 'aria-live': 'polite' }), on = d.state === 'on' && d.set, stuck = d.state === 'held' && !admin;
@@ -90,12 +90,13 @@ export async function callsScreen(base, { admin = false, onChange = () => {} } =
       try { await put(body()); root.querySelector('.cl-saved').replaceChildren(note('msg-ok', 'Saved.')); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); e.target.disabled = false; }
     } }, label);
     const now = d.calls.filter((c) => (c.status === 'waiting' || c.status === 'confirmed') && !c.over), old = d.calls.filter((c) => !now.includes(c));
-    root.replaceChildren(state(),
+    // replaceChildren writes the word "null" for an empty part
+    root.replaceChildren(...[state(),
       now.length ? h('section', null, h('h2', null, now.length === 1 ? '1 call coming up' : `${now.length} calls coming up`), now.map((c) => callCard(c, act))) : null,
-      h('div', { class: 'card mkc-card' }, h('h2', null, 'Your call times'), h('p', { class: 'muted' }, 'Pick the days, then the hours. We leave out public holidays.'), hours.el,
-        h('h2', null, 'How can clients pay you?'), h('p', { class: 'muted' }, 'Tick all that apply. It shows on your page and people can search by it.'), pay.el,
+      h('div', { class: 'card mkc-card' }, h('h2', null, admin ? 'Call times' : 'Your call times'), h('p', { class: 'muted' }, 'Pick the days, then the hours. We leave out public holidays.'), hours.el,
+        h('h2', null, admin ? 'How can clients pay them?' : 'How can clients pay you?'), h('p', { class: 'muted' }, admin ? 'Only tick what the firm told you. It shows on their page and people can search by it.' : 'Tick all that apply. It shows on your page and people can search by it.'), pay.el,
         h('div', { class: 'row cl-go' }, save(on ? 'Save changes' : 'Turn on bookings', () => ({ on: true, ...hours.get(), pay: pay.get() }), true), on ? null : save('Save payment options only', () => ({ pay: pay.get() })), on ? save('Pause bookings', () => ({ on: false })) : null, h('span', { class: 'cl-saved', 'aria-live': 'polite' }), msg)),
-      old.length ? h('details', { class: 'cl-old' }, h('summary', null, `Earlier calls (${old.length})`), old.map((c) => callCard(c, act))) : null);
+      old.length ? h('details', { class: 'cl-old' }, h('summary', null, `Earlier calls (${old.length})`), old.map((c) => callCard(c, act))) : null].filter(Boolean));
   }
   draw();
   return root;

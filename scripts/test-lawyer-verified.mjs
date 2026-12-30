@@ -106,8 +106,8 @@ ok(/<script>\(function\(\)\{var d=document\.querySelector\('details\.li-badge'\)
 const css = readFileSync(new URL('../site.css', import.meta.url), 'utf8');
 ok(/\.li-badge\{[^}]*position:\s*absolute[^}]*top:12px[^}]*right:12px/.test(css) && !/\.li-badge\{[^}]*(border|background|border-radius)/.test(css), 'the badge sits at the top right of the cover as the bare logo, with no circle around it');
 
-// The mark's drawings: Safari draws a <mask> inside an <img> at low quality (the blurry badge on iPhones), so neither file may have one, and the leaf and bands are painted white, not cut out.
-for (const f of ['logo-icon.svg', 'logo-badge.svg']) {
+// The mark's drawings: Safari draws a <mask> inside an <img> at low quality (the blurry badge on iPhones), so none of these files (the last three are the badges firms put on their own websites) may have one, and the leaf and bands are painted white, not cut out.
+for (const f of ['logo-icon.svg', 'logo-badge.svg', 'badges/lawdb-badge-light.svg', 'badges/lawdb-badge-dark.svg', 'badges/lawdb-badge-seal.svg']) {
   const svg = readFileSync(new URL('../images/' + f, import.meta.url), 'utf8');
   ok(!/<(mask|clipPath|filter|image)\b/.test(svg) && /<polygon fill="#fff"/.test(svg) && /viewBox="/.test(svg), f + ' is solid shapes with a white leaf, so it stays sharp at any size');
 }

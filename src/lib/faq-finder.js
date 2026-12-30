@@ -126,6 +126,13 @@ const aboutFirm = (q, name) => {
   return n.split(' ').some((t) => t.length >= 4 && !NAME_STOP.test(t) && !PLACES.test(t) && fq.includes(` ${t} `));
 };
 
+// An answer may carry one "Further reading" link the firm asked for: more = { url, label }. Only an https page on the firm's own website, with a short plain label; anything else is dropped.
+function cleanMore(m, website) {
+  if (!m || typeof m !== 'object' || typeof m.url !== 'string' || typeof m.label !== 'string') return null;
+  const label = squash(m.label);
+  return /^https:\/\/[^\s"'<>]+$/.test(m.url) && sameSite(m.url, website) && /^[\p{L}][\p{L}\p{N} ,&’'-]{3,59}$/u.test(label) ? { url: m.url, label } : null;
+}
+
 export function cleanFaqs(list, { website = '', name = '' } = {}) {
   if (!Array.isArray(list)) return null;
   const out = [], seen = new Set();
@@ -144,7 +151,8 @@ export function cleanFaqs(list, { website = '', name = '' } = {}) {
     const key = norm(q);
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ q, a, url });
+    const more = cleanMore(x.more, website);
+    out.push(more ? { q, a, url, more } : { q, a, url });
     if (out.length === MAX_FAQS) break;
   }
   return out.length ? out : null;

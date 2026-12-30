@@ -2,6 +2,7 @@
 // The owner asked (7 December 2026) for "Questions worth asking", "How this work is usually billed", "What to have ready" and the general block per kind of lawyer to go from every page.
 //   node --no-warnings scripts/test-firm-guide.mjs
 import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import * as guide from '../src/lib/firm-guide.js';
 import { guideHtml, GUIDE_CSS } from '../src/lib/firm-guide.js';
 import * as chunks from '../src/render/firm-chunks.generated.js';
@@ -35,6 +36,21 @@ ok(!('GUIDES' in chunks), 'the stored general block per kind of lawyer is gone f
 const pages = readdirSync('firms').filter((f) => f.endsWith('.html'));
 const withGuide = pages.filter((f) => /<div class="guide">|Before you call about|Questions worth asking|How this work is usually billed|What to have ready/.test(read(`firms/${f}`)));
 ok(pages.length >= 300 && withGuide.length === 0, `none of the ${pages.length} firm pages carries the general guide (${withGuide.length} do)`);
+
+// ---------------------------------------------------------------- a "Further reading" link under an answer
+{
+  const withMore = (more) => guideHtml({ ...nutakor, faqs: [{ ...nutakor.faqs[0], more }, nutakor.faqs[1]] });
+  const h = withMore({ url: 'https://www.nutakorlaw.ca/work-permits/', label: 'Work permits at Nutakor Law & Co' });
+  ok(h.includes('<p class="g-more">Further reading: <a href="https://www.nutakorlaw.ca/work-permits/" rel="noopener nofollow" target="_blank">Work permits at Nutakor Law &amp; Co</a></p></details>') && (h.match(/class="g-more"/g) || []).length === 1, 'an answer can carry one further-reading link to the firm\'s own website');
+  ok([null, 'x', {}, { url: 'https://elsewhere.example/', label: 'Work permits' }, { url: 'http://www.nutakorlaw.ca/a', label: 'Work permits' }, { url: 'https://www.nutakorlaw.ca/a', label: '<b>Work</b>' }, { url: 'https://www.nutakorlaw.ca/a', label: '' }].every((m) => !withMore(m).includes('class="g-more"') && withMore(m).includes('Can you help me')), 'a link to another website, or with an odd label, is dropped and the answer stays');
+  const db = new DatabaseSync(':memory:'); db.exec('CREATE TABLE firms (slug TEXT, data TEXT, updated_at TEXT)');
+  const a = 'Personal injury refers to physical or psychological harm suffered by an individual due to the negligence or intentional actions of another party.';
+  const rec = (q) => JSON.stringify({ name: 'Moustarah & Company', website: 'https://www.moustarah.com', faqs: [{ q, a, url: 'https://www.moustarah.com/' }] });
+  const run = (slug, q) => { db.exec('DELETE FROM firms'); db.prepare('INSERT INTO firms VALUES (?, ?, ?)').run(slug, rec(q), 'before'); db.exec(read('migrations/0077_moustarah_further_reading.sql')); db.exec(read('migrations/0077_moustarah_further_reading.sql')); return db.prepare('SELECT * FROM firms').get(); };
+  const m = run('moustarah-and-company-edmonton', 'What is Personal Injury in Canada?');
+  ok(guideHtml(JSON.parse(m.data)).includes('Further reading: <a href="https://www.moustarah.com/personal-injury-law/" rel="noopener nofollow" target="_blank">Personal injury law at Moustarah &amp; Company</a>'), 'Moustarah & Company\'s first answer links to its personal injury page');
+  ok(run('moustarah-and-company-edmonton', 'What is a retainer in Canada?').updated_at === 'before' && run('someone-else', 'What is Personal Injury in Canada?').updated_at === 'before', 'an answer that changed since, or another firm, is left alone');
+}
 
 // ---------------------------------------------------------------- where it is wired in
 const page = read('src/render/firm-page.js');

@@ -48,6 +48,8 @@ const TABLES = {
   marketplace_intake: 'SELECT * FROM marketplace_intake ORDER BY lead_id', // the assistant's questions and answers and the briefs (cleared with the inquiry's details)
   marketplace_consult_times: 'SELECT * FROM marketplace_consult_times ORDER BY firm_slug', // when each firm takes consultations (the Concierge, layer 2)
   marketplace_consults: 'SELECT * FROM marketplace_consults ORDER BY id', // the offered and booked consultations (no personal details: those stay with the inquiry)
+  firm_calls: 'SELECT * FROM firm_calls ORDER BY firm_slug', // which firms take bookings on their page
+  calls: 'SELECT * FROM calls ORDER BY id', // the booked calls (no personal details: those stay with the message in leads)
 };
 const PAGE = 2000;
 

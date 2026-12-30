@@ -38,17 +38,20 @@ import * as projects from './routes/projects.js';
 import * as outreach from './routes/outreach.js';
 import * as ai from './routes/ai.js';
 import * as bookCall from './routes/book-call.js';
+import * as calls from './routes/calls.js';
 import * as market from './routes/marketplace.js';
 import * as checkout from './routes/checkout.js';
 import { expireLeads } from './lib/marketplace.js';
 import { processAlerts } from './lib/marketplace-alerts.js';
 import { runBookingJobs } from './lib/consult.js';
+import { runCallJobs } from './lib/calls.js';
 import { mailNow } from './lib/email.js';
 
 // Every five minutes: expire old inquiries, send the next wave of alerts, and send the Concierge's reminders and nudges (src/lib/consult.js). Never throws (a failure is logged and the next run tries again).
 async function marketplaceTick(env) {
   try { await expireLeads(env); await processAlerts(env); } catch (err) { console.error('marketplace run failed', err); }
   try { await runBookingJobs(env, { origin: env.SITE_ORIGIN || 'https://lawdb.ca', mail: (m) => mailNow(env, m) }); } catch (err) { console.error('booking run failed', err); }
+  try { await runCallJobs(env, { origin: env.SITE_ORIGIN || 'https://lawdb.ca', mail: (m) => mailNow(env, m) }); } catch (err) { console.error('calls run failed', err); }
 }
 
 const route = (method, pattern, handler) => ({
@@ -89,6 +92,14 @@ const ROUTES = [
   route('POST', '/api/leads', pub.createLead),
   route('GET', '/api/book-call/times', bookCall.times),
   route('POST', '/api/book-call', bookCall.make),
+  route('GET', '/api/openings', calls.openings),
+  route('GET', '/api/calls/:slug', calls.times),
+  route('POST', '/api/calls/:slug', calls.make),
+  route('GET', '/api/call/:token', calls.callGet),
+  route('GET', '/api/call/:token/calendar.ics', calls.callCalendar),
+  route('POST', '/api/call/:token/:act', calls.callDo),
+  route('GET', '/api/firm-call/:token', calls.firmCallGet),
+  route('POST', '/api/firm-call/:token/:act', calls.firmCallDo),
   route('GET', '/api/marketplace/status', market.status),
   route('POST', '/api/marketplace/inquiries', market.submitInquiry),
   route('GET', '/api/marketplace/intake/:token', market.intakeGet),
@@ -146,6 +157,8 @@ const ROUTES = [
   route('PUT', '/api/admin/firms/:slug/verification', admin.verificationSet),
   route('DELETE', '/api/admin/firms/:slug/verification', admin.verificationRemove),
   route('DELETE', '/api/admin/firms/:slug/trial', admin.trialEnd),
+  route('GET', '/api/admin/firms/:slug/calls', calls.adminGet),
+  route('PUT', '/api/admin/firms/:slug/calls', calls.adminSave),
   route('GET', '/api/admin/trials', admin.trialsList),
   route('POST', '/api/admin/firms', admin.createFirm),
   route('POST', '/api/admin/firms/import', admin.importFirms),
@@ -217,6 +230,9 @@ const ROUTES = [
   route('GET', '/api/account/firms/:slug/live-preview', livePreview),
   route('GET', '/api/account/firms/:slug/locations', account.locationsGet),
   route('POST', '/api/account/firms/:slug/locations', account.locationAdd),
+  route('GET', '/api/account/firms/:slug/calls', calls.ownerGet),
+  route('PUT', '/api/account/firms/:slug/calls', calls.ownerSave),
+  route('POST', '/api/account/firms/:slug/calls/:id/:act', calls.ownerDo),
   route('GET', '/api/account/firms/:slug/leads', account.listLeads),
   route('GET', '/api/account/firms/:slug/leads.csv', account.exportLeads),
   route('GET', '/api/account/firms/:slug/plan', account.planGet),

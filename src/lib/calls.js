@@ -91,6 +91,11 @@ async function openFirms(env, now, where = '', ...binds) {
 export async function openings(env, now = new Date()) {
   return Object.fromEntries((await openFirms(env, now)).map(({ f, days }) => [f.slug, { n: days[0].times[0], z: f.tz, d: days.map((d) => [d.day, d.times.length]) }]));
 }
+// How each firm says clients can pay: { slug: ['free', ...] }, only for firms that ticked something.
+export async function payList(env) {
+  const { results } = await env.DB.prepare("SELECT slug, json_extract(data, '$.pay') AS pay FROM firms WHERE status = 'live' AND json_array_length(data, '$.pay') > 0").all();
+  return Object.fromEntries(results.map((r) => [r.slug, payOf(json(r.pay, []))]).filter(([, p]) => p.length));
+}
 // Up to three other firms for the same kind of case in the same province, Featured first, then the same city, then whoever is free soonest.
 export async function otherFirms(env, call, now = new Date()) {
   const me = await loadFirm(env, call.firm_slug), area = AREAS.includes(call.area) ? call.area : (me && me.types[0]) || '';

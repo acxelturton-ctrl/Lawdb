@@ -380,6 +380,8 @@
   .h5-formula small{ display:block; margin-top:2px; font:400 13px/1.3 Inter,sans-serif; color:#bdbdbd; }
   .h5-formula i{ flex:none; align-self:center; padding:0 2px; font-style:normal; font-size:20px; color:#bdbdbd; }
   .h5-formula .h5-sep{ flex:none; width:1px; margin:12px 0; background:rgba(226,189,106,0.3); }
+  .h5-pay{ position:relative; cursor:pointer; } .h5-pay svg{ flex:none; margin-left:auto; color:#e2bd6a; transform:rotate(90deg); } .h5-pay.set small{ color:#e2bd6a; font-weight:600; }
+  .h5-pay select{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; color:#2a2a2a; } .h5-pay:focus-within{ outline:2px solid #e2bd6a; outline-offset:2px; }
   @media(max-width:420px){ .h5-formula > div{ padding:12px 10px; gap:9px; } .h5-formula b{ width:32px; height:32px; font-size:14px; } .h5-formula strong{ font-size:14px; } .h5-formula small{ font-size:12px; } }
 
   /* the numbers, on a cream band */
@@ -527,10 +529,12 @@
       <button type="submit" class="h5-go">Search <svg width="20" height="20" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </form>
     <div class="h5-formula"><div><b>1</b><span><strong>Kind of lawyer</strong><small>e.g. family lawyer</small></span></div><i>+</i><span class="h5-sep"></span><div><b>2</b><span><strong>City</strong><small>e.g. Vancouver</small></span></div></div>
+    <label class="h5-formula h5-pay"><div><b>3</b><span><strong>How would you like to pay?</strong><small id="heroPaySay">Optional</small></span><svg width="20" height="20" aria-hidden="true"><use href="#i-chev"/></svg></div><select id="heroPay" form="heroForm" aria-label="How would you like to pay?"><option value="">No preference</option><option value="free">Free first call</option><option value="aid">Legal Aid</option><option value="win">Only if I win</option><option value="flat">Flat fee</option><option value="plan">Payment plan</option><option value="regular">I can pay a regular rate</option><option value="unsure">I&rsquo;m not sure yet</option></select></label>
   </div>
 </div>
 <script src="suggest.js?v=11"></script>
-<script>LawdbSuggest(document.getElementById('heroInput'),document.getElementById('heroSuggest'),{root:''});</script>
+<script>LawdbSuggest(document.getElementById('heroInput'),document.getElementById('heroSuggest'),{root:''});
+(function(){var s=document.getElementById('heroPay'),say=document.getElementById('heroPaySay');function show(){var v=s.value;say.textContent=v?s.options[s.selectedIndex].text:'Optional';s.closest('label').classList.toggle('set',!!v);if(v)s.name='pay';else s.removeAttribute('name');}try{s.value=sessionStorage.getItem('lw_pay')||'';}catch(e){}if(s.selectedIndex<0)s.value='';show();s.addEventListener('change',function(){try{if(s.value)sessionStorage.setItem('lw_pay',s.value);else sessionStorage.removeItem('lw_pay');}catch(e){}show();});})();</script>
 <div class="h5-stats"><div class="h5-stats-in h3-stats"><div><b data-live="firms">1,895</b><span>Law firms</span></div><div><b data-live="cities">87</b><span>Cities</span></div><div><b data-live="provinces">10</b><span>Provinces</span></div><div><b>10</b><span>Practice areas</span></div></div></div>
 
 

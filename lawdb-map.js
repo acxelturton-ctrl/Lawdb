@@ -103,6 +103,48 @@
   var base = [], view = [];
   var PER = 10, page = 1, viewSig = '', lastSlots = 0;
   var F = { feat: false, top: false, rev: false, open: false, sort: 'rec' };
+  /* Booking and ways to pay (30 December 2026): /api/openings says which firms have call times open and how each firm says clients can pay (only what the firm itself ticked).
+     The first chip asks "How would you like to pay?"; firms that offer it are listed first and nobody is hidden, because most firms have not said. */
+  var PAYS = [['free', 'Free first call', 'Talk to a lawyer before you pay anything'], ['aid', 'Legal Aid', 'You have low income and may qualify'], ['win', 'Only if I win', 'Mostly injury cases'],
+    ['flat', 'Flat fee', 'One price, agreed before you start'], ['plan', 'Payment plan', 'Spread the cost over a few months'], ['regular', 'I can pay a regular rate', 'Show me every firm'], ['unsure', 'I\u2019m not sure yet', 'Show me every firm']];
+  var PAY_SAID = { free: 'Free first call', aid: 'Legal Aid', win: 'Only pay if you win', flat: 'Flat fee', plan: 'Payment plan' };
+  var openOf = {}, paysOf = {}, extra = null, payWant = '', payYes = 0;
+  function loadExtra(){
+    return extra || (extra = fetch('/api/openings').then(function(r){ return r.ok ? r.json() : {}; }).then(function(d){ openOf = d.firms || {}; paysOf = d.pay || {}; }).catch(function(){}));
+  }
+  function paysFor(f){ return paysOf[f.slug] || []; }
+  function payFirst(v){
+    var yes = v.filter(function(f){ return paysFor(f).indexOf(F.pay) >= 0; });
+    payYes = yes.length;
+    return featFirst(yes).concat(featFirst(v.filter(function(f){ return yes.indexOf(f) < 0; })));
+  }
+  function wantPay(k){
+    payWant = PAYS.some(function(p){ return p[0] === k; }) ? k : '';
+    F.pay = PAY_SAID[payWant] ? payWant : '';
+    try { if(payWant) sessionStorage.setItem('lw_pay', payWant); else sessionStorage.removeItem('lw_pay'); } catch(e){}
+  }
+  (function(){ var k = ''; try { k = new URLSearchParams(location.search).get('pay') || sessionStorage.getItem('lw_pay') || ''; } catch(e){} if(k) wantPay(k); })();
+  function askPay(){
+    var d = document.createElement('dialog'); d.className = 'gm-pay'; d.setAttribute('aria-label', 'How would you like to pay?');
+    d.innerHTML = '<div class="gm-pay-top"><b>How would you like to pay?</b><button type="button" data-shut aria-label="Close">&times;</button></div>' + PAYS.map(function(p){
+      return '<button type="button" class="gm-pay-o' + (p[0] === payWant ? ' on' : '') + '" data-pay="' + p[0] + '"><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small></button>';
+    }).join('') + (payWant ? '<button type="button" class="gm-pay-clear" data-pay="">Clear my choice</button>' : '');
+    function shut(){ d.close(); d.remove(); }
+    d.addEventListener('click', function(e){
+      if(e.target === d || e.target.closest('[data-shut]')) return shut();
+      var b = e.target.closest('[data-pay]'); if(!b) return;
+      wantPay(b.dataset.pay); shut(); areaB = null; hideArea(); viewSig = '';
+      loadExtra().then(function(){ apply(false); scrollEl.scrollTop = 0; });
+    });
+    document.body.appendChild(d); d.showModal();
+  }
+  function dayText(iso, tz, o){ o.timeZone = tz; try { return new Intl.DateTimeFormat('en-CA', o).format(new Date(iso)); } catch(e){ return ''; } }
+  function openHtml(f, prof){
+    var c = openOf[f.slug]; if(!c) return '';
+    return '<div class="gm-open"><span>Next call: <b>' + esc(dayText(c.n, c.z, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</b></span><div class="gm-days">' + c.d.map(function(d){
+      return '<a href="' + esc(prof + '#book=' + d[0]) + '">' + esc(dayText(d[0] + 'T12:00:00Z', 'UTC', { weekday: 'short', month: 'short', day: 'numeric' })) + '<small>' + d[1] + (d[1] === 1 ? ' time' : ' times') + '</small></a>';
+    }).join('') + '</div></div>';
+  }
   var areaB = null, sel = null, userPos = null, mapOK = false, userMoved = false, sheetState = 'peek', nearOrigin = false;
   var app, panel, scrollEl, listEl, selEl, mapWrap, areaBtn, locBtn;
 
@@ -147,7 +189,7 @@
   function itemHtml(f, detail){
     var oi = openInfo(f), dist = userPos ? ' · ' + fmtKm(km(userPos.lat, userPos.lng, f.lat, f.lng)) : '';
     var pct = Math.max(0, Math.min(100, (f.rating || 0) / 5 * 100));
-    var prof = ROOT + (f.handle || f.slug);
+    var prof = ROOT + (f.handle || f.slug), slots = openHtml(f, prof), said = paysFor(f);
     return '<article class="gm-item' + (f.featured ? ' is-feat' : '') + (sel && sel.slug === f.slug && !detail ? ' is-sel' : '') + '" data-slug="' + esc(f.slug) + '">' +
       thumb(f) +
       '<div class="gm-i-main">' +
@@ -157,12 +199,13 @@
         '<div class="gm-i-meta">' + esc(firmArea(f)) + ' · ' + esc(f.city) + dist + '</div>' +
         (f.address ? '<div class="gm-i-addr">' + IC.pinS + '<span>' + esc(f.address) + '</span></div>' : '') +
         (oi ? '<div class="gm-i-hours"><span class="' + (oi.open ? 'o' : 'c') + '">' + (oi.open ? 'Open' : 'Closed') + '</span> · ' + esc(oi.text) + '</div>' : '') +
-      '</div>' + (detail ? '' : IC.go) +
-      '<div class="gm-i-acts">' +
+        (said.length ? '<div class="gm-i-pay">' + said.map(function(k){ return '<span' + (k === F.pay ? ' class="on"' : '') + '>' + esc(PAY_SAID[k]) + '</span>'; }).join('') + '</div>' : '') +
+      '</div>' + (detail ? '' : IC.go) + slots +
+      (slots && !detail ? '</article>' : '<div class="gm-i-acts">' +
         (f.phone ? '<a class="gm-act pri" href="tel:' + esc(f.phone) + '">' + IC.call + 'Call</a>' : '') +
         '<a class="gm-act" href="' + esc(f.dirUrl) + '" target="_blank" rel="noopener">' + IC.dir + 'Directions</a>' +
         (f.website ? '<a class="gm-act" href="' + esc(f.website) + '" target="_blank" rel="' + (f.featured ? 'noopener sponsored' : 'noopener nofollow') + '">' + IC.web + 'Website</a>' : '') +
-      '</div></article>';
+      '</div></article>');
   }
   /* the firm's Featured lawyers (f.fl, from /firms_data.json): each has a pin of their own and a page of their own */
   function lawyersHtml(f){
@@ -327,7 +370,7 @@
       var c = userPos || (mapOK ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
       if(c) v.sort(function(a, b){ return km(c.lat, c.lng, a.lat, a.lng) - km(c.lat, c.lng, b.lat, b.lng); });
     }
-    view = featFirst(v);
+    view = F.pay ? payFirst(v) : featFirst(v);
     var sig = v.map(function(f){ return f.slug; }).join('|');
     if(sig !== viewSig){ viewSig = sig; page = 1; flowN = FLOW; }
   }
@@ -396,6 +439,7 @@
     $('gmSortName').textContent = sortName();
     var note = '';
     if(F.open) note = '<p class="gm-note">Only firms with listed hours are shown. Hours are as published online, so please call to confirm.</p>';
+    if(F.pay && view.length) note += '<p class="gm-note">' + (payYes ? (payYes === 1 ? 'One firm here offers' : payYes + ' firms here offer') + ' this: <b>' + esc(PAY_SAID[F.pay]) + '</b>. Listed first.' : 'No firm in this list has told us it offers this yet: <b>' + esc(PAY_SAID[F.pay]) + '</b>. Ask when you call.') + '</p>';
     var html;
     if(!base.length){ html = ''; }
     else if(!view.length){
@@ -403,7 +447,8 @@
         '<br><button type="button" data-reset>' + (areaB ? 'Show all in ' + esc(placeLabel()) : 'Clear filters') + '</button></div>';
     } else {
       var one = flow(); // part of the page: the first firms and a button for more, no page numbers
-      html = (one ? view.slice(0, flowN) : view.slice((page - 1) * PER, page * PER)).map(function(f){ return itemHtml(f); }).join('') +
+      var from = one ? 0 : (page - 1) * PER;
+      html = (one ? view.slice(0, flowN) : view.slice(from, page * PER)).map(function(f, i){ return (F.pay && payYes && from + i === payYes ? '<p class="gm-note gm-rest">Other firms here. Ask them how you can pay.</p>' : '') + itemHtml(f); }).join('') +
         (one ? (view.length > flowN ? '<button type="button" class="gm-morefirms" data-more>Show more firms</button>' : '') : pagerHtml(pages));
     }
     listEl.innerHTML = note + html;
@@ -419,7 +464,7 @@
   /* ------------------------------------------------------------ chips */
   function chipHtml(k, label, extra){ return '<button type="button" class="gm-chip" data-k="' + k + '"' + (extra || '') + '>' + label + '</button>'; }
   function buildChips(){
-    var h = chipHtml('feat', 'Featured') + chipHtml('top', 'Top rated') + chipHtml('rev', '40+ reviews') + chipHtml('open', 'Open now') + '<span class="gm-chip-sep"></span>';
+    var h = '<button type="button" class="gm-chip gm-chip-pay" data-payask aria-haspopup="dialog">How would you like to pay?</button>' + chipHtml('feat', 'Featured') + chipHtml('top', 'Top rated') + chipHtml('rev', '40+ reviews') + chipHtml('open', 'Open now') + '<span class="gm-chip-sep"></span>';
     (typeof CASE_TYPES !== 'undefined' ? CASE_TYPES : []).forEach(function(c){
       h += '<button type="button" class="gm-chip" data-case="' + esc(c.id) + '">' + esc(areaName(c.id, selectedProvince)) + '</button>';
     });
@@ -429,6 +474,11 @@
   function syncChips(){
     var box = $('gmChips'), chips = box.querySelectorAll('.gm-chip');
     for(var i = 0; i < chips.length; i++){
+      if(chips[i].hasAttribute('data-payask')){ // the question, or the answer once there is one
+        var ans = PAYS.filter(function(p){ return p[0] === payWant; })[0];
+        chips[i].textContent = ans ? ans[1] : 'How would you like to pay?'; chips[i].classList.toggle('on', !!ans); chips[i].setAttribute('aria-label', 'How would you like to pay?' + (ans ? ' ' + ans[1] : ''));
+        continue;
+      }
       var c = chips[i], on = c.dataset.k ? !!F[c.dataset.k] : (c.dataset.case === selectedCase);
       c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
       if(c.dataset.case) c.textContent = areaName(c.dataset.case, selectedProvince);
@@ -978,6 +1028,7 @@
     computeView(); renderPanel();
     if(isMobile()) setState('peek', true);
     if(location.hash === '#map' && flow()) showFull(true); // reloaded with the full map open
+    loadExtra().then(function(){ if(F.pay){ viewSig = ''; computeView(); } renderPanel(); if(sel) renderSel(); });
     loadHours().then(function(){ if(F.open) computeView(); renderPanel(); if(sel) renderSel(); if(mapOK) drawMap(false); });
     await ensureMap();
     install(); mapOK = true; updateMe(); syncFlow();
@@ -1353,6 +1404,7 @@
     /* chips */
     $('gmChips').addEventListener('click', function(e){
       var c = e.target.closest('.gm-chip'); if(!c) return;
+      if(c.hasAttribute('data-payask')){ askPay(); return; }
       if(c.dataset.case){ selectedCase = selectedCase === c.dataset.case ? null : c.dataset.case; showResults(true); return; }
       var k = c.dataset.k; F[k] = !F[k];
       if(k === 'open' && F.open && !hours){ loadHours().then(function(){ apply(true); }); syncChips(); return; }
@@ -1399,7 +1451,7 @@
       if(sh && selEl.contains(sh)){ shareFirm(sh); return; }
       if(e.target.closest('[data-reset]')){
         if(areaB){ areaB = null; apply(true); }
-        else { F.feat = F.top = F.rev = F.open = false; apply(true); }
+        else { F.feat = F.top = F.rev = F.open = false; wantPay(''); apply(true); }
         return;
       }
       if(e.target.closest('#gmAll')){ areaB = null; apply(true); return; }

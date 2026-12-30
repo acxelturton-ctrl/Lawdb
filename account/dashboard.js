@@ -120,6 +120,8 @@ function docket(m, report, market) {
   const list = h('ol', { class: 'dk-list' }, h('li', { class: 'dk-loading' }, 'Loading…'), todo());
   Promise.allSettled([report, market]).then(([r, k]) => {
     const plan = r.value && r.value.plan, mk = k.value, rows = [];
+    if (m.newCalls) rows.push(docketRow('phone', m.newCalls === 1 ? 'Someone booked a call with you' : `${m.newCalls} people booked a call with you`, 'Confirm it so they know you’ll call.', `#calls/${m.slug}`));
+    else if (m.callState === 'off') rows.push(docketRow('phone', 'Choose when clients can call you', 'It’s free. They pick a time, and you get their name and number.', `#calls/${m.slug}`));
     if (m.trialEnds) rows.push(docketRow('star', `Your free week ends ${shortDate(m.trialEnds, false)}`, 'Keep your place, your pictures and your open messages.', '#billing'));
     // when a new message is waiting, the headline above already offers the free week
     else if (!m.featured && plan && plan.trialAvailable && !m.newLeads) rows.push(docketRow('star', `Try Featured free for ${plan.trialDays} days`, 'Your logo and photos, every message open, and a place above Basic firms.', `#stats/${m.slug}`));

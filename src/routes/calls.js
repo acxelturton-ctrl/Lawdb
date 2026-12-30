@@ -1,5 +1,5 @@
 // Calls booked on a firm's page (src/lib/calls.js has the rules).
-//   GET  /api/openings                       every firm taking calls: its next open time and three days, for the Find page
+//   GET  /api/openings                       every firm taking calls (its next open time and three days) and how firms say clients can pay, for the Find and city pages
 //   GET  /api/calls/:slug                    a firm's open times                         POST the same address books one
 //   GET  /api/call/:token                    the person's call                           POST .../pick, .../cancel, .../happened       GET .../calendar.ics
 //   GET  /api/firm-call/:token               the firm's side, from the link in its email  POST .../confirm, .../another, .../decline
@@ -20,7 +20,7 @@ const found = (k) => { if (!k) throw new HttpError(404, 'This link is not valid.
 export async function openings({ request, env, exec }) {
   const keep = Number(env.PUBLIC_CACHE_TTL ?? 60) !== 0, key = new Request(new URL('/api/openings', request.url).toString());
   if (keep) { const hit = await caches.default.match(key); if (hit) return hit; }
-  const res = json({ firms: await C.openings(env) }, 200, { 'cache-control': keep ? 'public, max-age=120, s-maxage=120' : 'no-cache' });
+  const res = json({ firms: await C.openings(env), pay: await C.payList(env) }, 200, { 'cache-control': keep ? 'public, max-age=120, s-maxage=120' : 'no-cache' });
   if (keep) exec(caches.default.put(key, res.clone()));
   return res;
 }

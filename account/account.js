@@ -7,6 +7,7 @@ import { profileEditor } from '/admin/profile-editor.js';
 import { liveEditor } from '/account/live-editor.js';
 import { viewMarket } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
+import { callSetup, callsScreen } from '/account/calls.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
 import { viewSetupCall, callAhead, callTime } from '/account/setup-call.js';
 
@@ -183,6 +184,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
   document.body.classList.add('ap', 'ap-in', 'dash'); // hides the public header and footer on these pages (see msp.css)
   const mine = approved();
   const fresh = mine.reduce((n, m) => n + (m.newLeads || 0), 0);
+  const booked = mine.reduce((n, m) => n + (m.newCalls || 0), 0); // calls waiting to be confirmed
   const unlocked = mine.some((m) => m.featured);
   const root = h('div', { class: 'dx' });
   const closeNav = () => root.classList.remove('dx-open');
@@ -194,6 +196,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
   const side = h('aside', { class: 'dx-side', id: 'dxSide', 'aria-label': 'Account' },
     brand(),
     link('dashboard', 'Dashboard', 'home'),
+    mine.length ? link('calls', 'Calls', 'phone', { count: booked }) : null, // open to every plan
     link('stats', 'Analytics', 'chart', { lock: !unlocked }),
     link('leads', 'Enquiries', 'mail', { lock: !unlocked, count: fresh }),
     marketOpen && mine.length ? link('market', 'Lead Marketplace', 'tag') : null,
@@ -303,26 +306,26 @@ function viewFind(slug) {
   }
 
   function claimForm(firm) {
-    const c = contactFields();
+    const c = contactFields(), calls = callSetup();
     const out = h('div');
     const go = h('button', { class: 'primary', type: 'submit' }, 'Ask to manage this firm');
     panel.replaceChildren(h('form', { class: 'card', onsubmit: async (e) => {
       e.preventDefault();
       go.disabled = true;
       try {
-        await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get() });
+        await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get(), callSetup: calls.get() });
         await loadMe();
         setupNotes = [];
         location.hash = '#setup/' + firm.slug;
       } catch (err) { out.replaceChildren(note('msg-err', err.message)); go.disabled = false; }
     } },
       h('h2', null, firm.name), h('p', { class: 'muted' }, `${firm.city}, ${firm.province}. We will email you when your request is approved. Signed in with your work email (the same address as the firm's website)? That helps us approve you faster.`),
-      c.el, h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
+      c.el, calls.el, h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function addForm() {
-    const c = contactFields();
+    const c = contactFields(), calls = callSetup();
     const out = h('div');
     const f = {
       name: h('input', { type: 'text', required: true, maxlength: 200 }),
@@ -346,7 +349,7 @@ function viewFind(slug) {
       go.disabled = true;
       try {
         const payload = {
-          ...c.get(), name: f.name.value, city: f.city.value, province: f.province.value, address: f.address.value, phone: f.phone.value,
+          ...c.get(), callSetup: calls.get(), name: f.name.value, city: f.city.value, province: f.province.value, address: f.address.value, phone: f.phone.value,
           website: f.website.value, tags: splitTags(f.tags.value), caseTypes: cats.get(), about: f.about.value,
         };
         if (hrs.anyOpen()) payload.hours = hrs.get();
@@ -375,7 +378,7 @@ function viewFind(slug) {
       h('h3', null, 'Your logo and cover (optional)'),
       h('p', { class: 'muted' }, 'Skip them and, once your listing is approved, we look for your logo and a cover picture on your website. JPEG, PNG or WebP, up to 3 MB each. Only upload pictures you own or have permission to use.'),
       field('Logo', f.logo, 'A square picture works best.'), field('Cover picture', f.cover, 'The wide picture at the top of your page.'),
-      h('label', null, 'Opening hours'), hrs.el,
+      h('label', null, 'Opening hours'), hrs.el, calls.el,
       h('h3', null, 'About you'), c.el,
       h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -456,6 +459,19 @@ async function viewJobsTab(slug) {
   const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
   const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#jobs/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
   return h('div', null, title, pick, await viewJobs({ slug: m.slug, name: m.name }, `#billing/${m.slug}`));
+}
+
+// Calls: when clients can book a call, and every call they booked (account/calls.js), for one firm at a time. Open to every plan.
+async function viewCallsTab(slug) {
+  const mine = approved(), title = h('h1', null, 'Calls');
+  if (!mine.length) {
+    const waiting = memberships.some((m) => m.status === 'pending');
+    return h('div', null, title, h('div', { class: 'card' }, h('h2', null, 'Let clients book a call with you'), h('p', { class: 'muted' }, waiting ? 'Your request to manage a firm is waiting for approval. As soon as it is approved, your call times go on your page.' : 'You choose the days and hours. Clients pick one, and we email you their name and number. It’s free for every firm on LawDB.'),
+      waiting ? null : h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  }
+  const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
+  const choose = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#calls/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, choose, await callsScreen(`/api/account/firms/${encodeURIComponent(m.slug)}/calls`, { onChange: (d) => { m.callState = d.set ? d.state : 'off'; m.newCalls = d.calls.filter((c) => c.status === 'waiting').length; } }));
 }
 
 // Credits & Billing: the plan, then the credits (balance, adding some, and every credit that came or went), for one firm at a time.
@@ -916,7 +932,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'market', 'billing', 'jobs', 'calls'].includes(name) ? name : name === 'following' ? 'network' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -930,6 +946,7 @@ async function render() {
     else if (name === 'market') view = await viewMarketTab(arg);
     else if (name === 'billing') view = await viewBilling(arg);
     else if (name === 'jobs') view = await viewJobsTab(arg);
+    else if (name === 'calls') view = await viewCallsTab(arg);
     else if (name === 'stats') view = viewStats(arg);
     else if (name === 'setup') { // the last step after asking to manage or add a firm, and where the approval email's button leads
       await loadMe();

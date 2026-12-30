@@ -11,13 +11,14 @@ import { siblingsOf } from '../lib/locations.js';
 import { officeAt } from '../lib/offices.js';
 import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
+import { callsOf } from '../lib/calls.js';
 import { listArticles, articlesIndexable } from '../lib/articles.js';
 import { liveJobsOfFirm } from '../lib/jobs.js';
 import { lawyersOf } from '../lib/lawyers.js';
 import { firmPath, firmByToken, currentAddress, couldBeFirm } from '../lib/firm-handle.js';
 import { lawyerDirectory } from '../lib/lawyer-address.js';
 
-const CACHE_GENERATION = 25; // 25: a sharp LawDB badge on the cover; 24: six wrong logos put right; 23: logos whole on their own colour; 22: every contact button opens the form, and the map has the firm in the middle; 21: a firm's offices card lists its other listings too (src/lib/firm-groups.js); 20: every office has a page, and the offices card links to it; 19: a firm's offices are one card, a map with a pin each and a row each; 18: the contact form says whether the firm was really told; 17: the pins on a profile's map are bright-gold circles, a Featured firm's the database teardrop; 16: a firm with a live job has a Jobs tab; 15: the map on a profile has rating pins, the firm's card and one tap to its city page; 14: the Verified box can print the law society number and link to the lawyer's own page; 13: the addresses are /<handle> and /<name> (no dashes, nothing in front); 12: the share picture is images/og-lawdb.jpg and og:type is "website"; 11: the footer has a Lead Marketplace link and the firm's form has the optional Lead Marketplace box; 10: the greyed-out Book a call button is a plain tan button (no padlock, no Featured tag); 9: Basic lawyers show name, role and years in practice only, a page of their own is a Featured lawyer's; 8: 8: every firm's articles on the Articles page, none at the bottom of the Overview; 7: the Articles page and a tab bar that can hold more pages; // 6: lawyers confirmed by the firm, hidden lawyers and the firm's own lawyer pictures; 5: lawyer initials are first and last name; 4: the Lawyers page and lawyers' own pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 26; // 26: booking on the page, and ways to pay; 25: a sharp LawDB badge on the cover; 24: six wrong logos put right; 23: logos whole on their own colour; 22: every contact button opens the form, and the map has the firm in the middle; 21: a firm's offices card lists its other listings too (src/lib/firm-groups.js); 20: every office has a page, and the offices card links to it; 19: a firm's offices are one card, a map with a pin each and a row each; 18: the contact form says whether the firm was really told; 17: the pins on a profile's map are bright-gold circles, a Featured firm's the database teardrop; 16: a firm with a live job has a Jobs tab; 15: the map on a profile has rating pins, the firm's card and one tap to its city page; 14: the Verified box can print the law society number and link to the lawyer's own page; 13: the addresses are /<handle> and /<name> (no dashes, nothing in front); 12: the share picture is images/og-lawdb.jpg and og:type is "website"; 11: the footer has a Lead Marketplace link and the firm's form has the optional Lead Marketplace box; 10: the greyed-out Book a call button is a plain tan button (no padlock, no Featured tag); 9: Basic lawyers show name, role and years in practice only, a page of their own is a Featured lawyer's; 8: 8: every firm's articles on the Articles page, none at the bottom of the Overview; 7: the Articles page and a tab bar that can hold more pages; // 6: lawyers confirmed by the firm, hidden lawyers and the firm's own lawyer pictures; 5: lawyer initials are first and last name; 4: the Lawyers page and lawyers' own pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -142,6 +143,8 @@ export async function firmPage({ request, env, ctx }) {
   if (row && row.status === 'hidden') return env.ASSETS.fetch(new Request(url.origin + '/__hidden-firm__'));
   if (!row || row.status !== 'live') return env.ASSETS.fetch(request);
 
+  // the open call times of a firm that takes bookings (src/lib/calls.js); the page always works without them
+  const calls = await callsOf(env, slug).catch((err) => { console.error('call times lookup failed', slug, err); return null; });
   const managed = await managedBy(env, slug); // someone from the firm has an approved account for it: the badge on the cover, the claim line, the booking
   let html;
   try {
@@ -175,7 +178,7 @@ export async function firmPage({ request, env, ctx }) {
       'x-lawdb-source': 'database',
       ...(held ? { 'x-robots-tag': 'noindex, follow' } : {}),
     },
-  }), slug, managed, bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured }));
+  }), slug, managed, bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured, slug, calls }));
   if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
 }

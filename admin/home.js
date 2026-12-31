@@ -19,6 +19,7 @@ export function todo(d, s) {
   for (const v of s.verifications?.list || []) rows.push(['check', `${v.name} asked to be verified`, [v.city, v.province].filter(Boolean).join(', '), `#firms/edit/${v.slug}`]);
   if (s.pendingComments) rows.push(['star', some(s.pendingComments, 'review comment to check', 'review comments to check'), 'It shows on the firm’s page once you approve it', '#reviews']);
   if (s.openReports) rows.push(['help', some(s.openReports, 'report about a listing', 'reports about listings'), 'Somebody says that something is wrong', '#leads']);
+  for (const f of d.held || []) rows.push(['phone', `${f.name} missed two booked calls`, 'Booking is off on their page. Call them, then turn it back on here', `#firms/edit/${f.slug}`]);
   for (const w of d.weeks) rows.push(['clock', `${w.name}’s free week ends ${clock(w.at)}`, 'A good moment to call about staying Featured', `#firms/analytics/${w.slug}`]);
   if (s.mailFailures24h) rows.push(['mail', some(s.mailFailures24h, 'email did not send', 'emails did not send') + ' in the last day', 'Check Activity, then your Brevo account', '#activity']);
   return rows;

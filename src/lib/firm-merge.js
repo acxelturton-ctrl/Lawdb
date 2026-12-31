@@ -23,8 +23,8 @@ import { imageCacheKey } from './images.js';
 // Where every table that has a firm_slug column goes in a merge. scripts/test-firm-merge.mjs reads the migrations and fails if a table with such a
 // column is in neither list, so a table added later cannot be forgotten.
 export const MERGE_MOVED = ['firm_members', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites', 'firm_stats_daily', 'leads', 'outreach',
-  'marketplace_firms', 'marketplace_leads', 'marketplace_ledger', 'marketplace_reports', 'marketplace_alerts', 'marketplace_consults', 'firm_jobs'];
-export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos', 'lawyer_subscriptions', 'lawyer_pay_links', 'marketplace_consult_times', 'job_scans']; // (job_scans: when a firm's website was last looked at for jobs; the kept listing keeps its own)
+  'marketplace_firms', 'marketplace_leads', 'marketplace_ledger', 'marketplace_reports', 'marketplace_alerts', 'marketplace_consults', 'firm_jobs', 'calls'];
+export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'lawyer_photos', 'lawyer_subscriptions', 'lawyer_pay_links', 'marketplace_consult_times', 'job_scans', 'firm_calls']; // (job_scans: when a firm's website was last looked at for jobs; the kept listing keeps its own)
 
 export const MAX_OFFICES = 8; // what a profile can list (FIRM_FIELDS.offices)
 
@@ -121,6 +121,7 @@ export async function mergeFirms(env, admin, fromSlug, rawInto, { asOffice = fal
     db.prepare('UPDATE OR IGNORE marketplace_alerts SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
     // the Concierge's consultations follow their inquiries (the kept listing keeps its own consultation hours; a booked time that is the very same minute as one the kept listing has is left behind)
     db.prepare('UPDATE OR IGNORE marketplace_consults SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
+    db.prepare('UPDATE OR IGNORE calls SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug), // calls booked on its page (the kept listing keeps its own hours and switch)
     // The duplicate goes (its leftover rows go with it), and its address, and any older address that pointed at it, now lead to the kept listing.
     ...(added.added ? [db.prepare("UPDATE firms SET data = ?, updated_at = datetime('now') WHERE slug = ?").bind(JSON.stringify({ ...keptData, offices: added.offices }), into)] : []),
     db.prepare('DELETE FROM firms WHERE slug = ?').bind(fromSlug),

@@ -21,23 +21,29 @@ ok(cleanBookingUrl('https://ablink.send.calendly.com/ls/click?upn=abc') === '' &
 const markup = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '');
 const on = bookingRow({ url: 'https://calendly.com/torys/30min', name: 'Torys LLP', featured: true });
 ok(/<a class="li-btn li-book" href="https:\/\/calendly\.com\/torys\/30min" target="_blank" rel="noopener nofollow"/.test(markup(on)) && markup(on).includes('<span>Book a call</span>') && !markup(on).includes('li-book-off'), 'a Featured firm with a link gets an active button that opens it in a new tab');
-// Booking is a Featured benefit: a saved link does nothing until the firm is Featured
+// A firm's OWN booking page is a Featured benefit (taking bookings on LawDB is free: scripts/test-calls.mjs): a saved link does nothing until the firm is Featured
 const saved = markup(bookingRow({ url: 'https://calendly.com/torys/30min', name: 'Torys LLP' }));
-ok(saved.includes('class="li-btn li-book li-book-off"') && !saved.includes('calendly.com') && !saved.includes('li-book-tag') && !saved.includes('<svg') && saved.includes('<span>Book a call</span>') && saved.includes('Online booking is a Featured feature'), 'a firm that is not Featured has the button greyed out, as on lawdb.ai (plain text: no padlock and no Featured tag), even if it has a link saved (and the link is not in the page)');
+ok(saved.includes('class="li-btn li-book li-book-off"') && !saved.includes('calendly.com') && !saved.includes('li-book-tag') && !saved.includes('<svg') && saved.includes('<span>Book a call</span>') && saved.includes('hasn&#x27;t opened any call times yet') && saved.includes('It&#x27;s free'), 'a firm that is not Featured has the button greyed out, as on lawdb.ai (plain text: no padlock and no Featured tag), even if it has a link saved (and the link is not in the page)');
 const savedManaged = markup(bookingRow({ url: 'https://calendly.com/torys/30min', name: 'Torys LLP', managed: true }));
-ok(savedManaged.includes('can unlock it from the dashboard') && !savedManaged.includes('Claim this listing') && saved.includes('Claim this listing'), 'the note tells a visitor how to unlock it, and a managed firm to use its dashboard');
+ok(savedManaged.includes('You can send them a message instead') && !savedManaged.includes('Claim this listing') && saved.includes('Claim this listing'), 'the note sends a visitor to the message form, and tells an unclaimed firm it can turn bookings on, free');
 const offFeatured = markup(bookingRow({ url: '', name: 'Torys LLP', featured: true }));
-ok(offFeatured.includes('class="li-btn li-book li-book-off"') && !offFeatured.includes('li-book-tag') && offFeatured.includes('hasn&#x27;t added an online booking link yet') && offFeatured.includes('Claim this listing'), 'a Featured firm without a link has the button greyed out and is told to add one');
+ok(offFeatured.includes('class="li-btn li-book li-book-off"') && !offFeatured.includes('li-book-tag') && offFeatured.includes('hasn&#x27;t opened any call times yet') && offFeatured.includes('Claim this listing'), 'a Featured firm without a link or call times has the button greyed out');
 const off = markup(bookingRow({ url: '', name: 'Torys LLP', featured: true }));
 ok(off.includes('class="li-btn li-book li-book-off"') && off.includes('aria-disabled="true"') && off.includes('aria-controls="lw-book-note"') && /<p class="lw-book-note" id="lw-book-note" hidden>/.test(off), 'the locked button is a disabled-looking button that opens its note');
 const offManaged = markup(bookingRow({ url: '', name: 'Torys LLP', managed: true, featured: true }));
-ok(offManaged.includes('hasn&#x27;t added an online booking link yet.') && !offManaged.includes('Claim this listing'), 'a Featured firm that is already managed is not told to claim itself');
+ok(offManaged.includes('hasn&#x27;t opened any call times yet.') && !offManaged.includes('Claim this listing'), 'a Featured firm that is already managed is not told to claim itself');
 ok([{ url: 'javascript:alert(1)' }, { url: 'http://x.com/book' }, {}].every((o) => markup(bookingRow({ ...o, name: 'A', featured: true })).includes('class="li-btn li-book li-book-off"')), 'whatever is stored, only a valid link on a Featured firm turns the button on');
 const nasty = markup(bookingRow({ url: '', name: '<img src=x onerror=alert(1)> "Q" & Co' }));
 ok(!/<script|<img/.test(nasty) && nasty.includes('&lt;img') && nasty.includes('&quot;Q&quot; &amp; Co'), 'the firm name and address are escaped in both states');
 const nameOn = bookingRow({ url: 'https://calendly.com/x', name: 'O"Brien <b>', featured: true });
 ok(nameOn.includes('title="Opens O&quot;Brien &lt;b&gt;&#x27;s own booking page"') || nameOn.includes('O&quot;Brien &lt;b&gt;'), 'the name is escaped in the button tooltip too');
 ok(/li-book\{background:#f4ecd8;border:1\.5px solid #c9a050/.test(on) && /li-book-off\{[^}]*#e6d4a4[^}]*color:#8c8c8c/.test(on) && /@keyframes lw-book-shine/.test(on) && /prefers-reduced-motion:reduce\)\{\.li-book-off::after\{animation:none/.test(on), 'the active button is light gold (not solid gold) and the greyed-out one is tan with muted text and a soft shine, as on lawdb.ai');
+
+// ---- the box of a firm that takes bookings on LawDB: it wins over the button, whatever the plan
+const calls = { tz: 'America/Toronto', minutes: 15, kind: 'phone', pay: ['free'], days: [['2027-01-05', 1], ['2027-01-07', 3], ['2027-01-12', 12], ['2027-01-14', 12]].map(([day, n]) => ({ day, times: Array.from({ length: n }, (_, i) => new Date(Date.parse(`${day}T18:00:00Z`) + i * 9e5).toISOString()) })) };
+const box = markup(bookingRow({ url: 'https://calendly.com/x', name: 'A <b>', featured: true, slug: 'a-law', calls }));
+ok(box.includes('data-call="a-law"') && box.includes('15 minutes, free, by phone') && (box.match(/data-book="2027/g) || []).length === 3 && box.includes('<b>Tue</b><span>Jan 5</span>') && box.includes('<small>1 time</small>') && box.includes('<small>3 times</small>') && !box.includes('calendly.com') && !box.includes('li-book-off'), 'a firm that takes bookings on LawDB shows its next three open days and a way to the rest');
+ok(markup(bookingRow({ name: 'A', slug: 'a-law', calls: { ...calls, days: [], pay: [] } })).includes('Every open time is taken') && markup(bookingRow({ name: 'A', slug: 'a-law', calls: null })).includes('li-book-off'), 'a full calendar says so, and no calendar keeps the greyed-out button');
 
 // ---- the owner and admin forms
 ok(FIRM_FIELDS.bookingUrl('') === '' && FIRM_FIELDS.bookingUrl('  ') === '' && FIRM_FIELDS.bookingUrl('https://calendly.com/a/b?month=2020-01') === 'https://calendly.com/a/b', 'the edit form takes a blank (button off) or a clean https link');

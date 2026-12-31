@@ -4,6 +4,8 @@
 import { json, readJson, clampInt, NO_STORE, HttpError } from '../lib/http.js';
 import { requireUser } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
+import { cleanSetup } from '../lib/calls.js';
+import { cleanPay } from '../lib/pay.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, str } from '../lib/firm-edit.js';
 import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, requestVerification, verifiedSlugs, LAW_SOCIETIES } from '../lib/verification.js';
@@ -48,7 +50,9 @@ export async function me({ request, env }) {
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.firm_slug AS slug, f.handle AS handle, m.status, m.created_at AS requestedAt, m.contact_name AS contactName, f.name, f.city, f.province, f.status AS firmStatus, f.featured AS featured,
        CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo,
-       CASE WHEN m.status = 'approved' THEN (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new' AND l.seen_at IS NULL) ELSE 0 END AS newLeads,
+       CASE WHEN m.status = 'approved' THEN (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new' AND l.seen_at IS NULL AND l.form != 'call') ELSE 0 END AS newLeads,
+       CASE WHEN m.status = 'approved' THEN (SELECT COUNT(*) FROM calls k WHERE k.firm_slug = m.firm_slug AND k.status = 'waiting') ELSE 0 END AS newCalls,
+       CASE WHEN m.status = 'approved' THEN COALESCE((SELECT c.state FROM firm_calls c WHERE c.firm_slug = m.firm_slug), 'off') END AS callState,
        t.ends_at AS trialEnds,
        (SELECT l.main_slug FROM firm_locations l WHERE l.location_slug = m.firm_slug) AS mainSlug,
        (SELECT COUNT(*) FROM firm_locations l WHERE l.main_slug = m.firm_slug) AS locationCount
@@ -155,10 +159,13 @@ async function assertRoomForRequest(env, user) {
   if (c.total >= MAX_MEMBERSHIPS) throw new HttpError(429, 'You have reached the limit of firms per account. Contact info@lawdb.ca.');
 }
 
+// the call hours and payment options chosen in the form, checked now and used when the request is approved (src/lib/calls.js); null when none were chosen
+const setupOf = (body) => { const s = cleanSetup(body.callSetup, cleanPay); delete body.callSetup; return s ? JSON.stringify(s) : null; };
+
 export async function claim({ request, env, url, exec }) {
   const user = await requireUser(env, request);
-  const body = await readJson(request, 4000);
-  const contact = contactFrom(body);
+  const body = await readJson(request, 6000);
+  const contact = contactFrom(body), setup = setupOf(body);
   const firm = await env.DB.prepare("SELECT slug, name, city, province, json_extract(data, '$.website') AS website, featured FROM firms WHERE slug = ? AND status = 'live'").bind(String(body.slug || '')).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   // One company, one profile. Only a firm that pays for Featured has a listing for each office: for anyone else, another location of a company that already has a
@@ -173,8 +180,8 @@ export async function claim({ request, env, url, exec }) {
     throw new HttpError(409, existing.status === 'approved' ? 'You already manage this firm.' : existing.status === 'pending' ? 'Your request is already waiting for approval.' : 'Your earlier request was declined. Contact info@lawdb.ca if that was a mistake.');
   }
   await assertRoomForRequest(env, user);
-  await env.DB.prepare("INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, terms_accepted_at) VALUES (?,?,?,?,?,datetime('now'))")
-    .bind(user.id, firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
+  await env.DB.prepare("INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, call_setup, terms_accepted_at) VALUES (?,?,?,?,?,?,datetime('now'))")
+    .bind(user.id, firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null, setup).run();
   await audit(env, user, 'member.claim', 'firm', firm.slug, { contactName: contact.contactName });
   notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: firm.name, city: firm.city, isNew: false });
   await thankLister(env, exec, env.SITE_ORIGIN || url.origin, user, { name: contact.contactName, firmName: firm.name, slug: firm.slug, isNew: false });
@@ -185,7 +192,7 @@ export async function claim({ request, env, url, exec }) {
 export async function createListing({ request, env, url, exec }) {
   const user = await requireUser(env, request);
   const body = await readJson(request, 20000);
-  const contact = contactFrom(body);
+  const contact = contactFrom(body), setup = setupOf(body);
   delete body.lat; delete body.lng; // owners do not supply coordinates; they are looked up from the address
   await assertRoomForRequest(env, user);
 
@@ -205,8 +212,8 @@ export async function createListing({ request, env, url, exec }) {
   const coords = await geocode(env, { address: probe.firm.address, city: probe.firm.city, province: probe.firm.province });
   const built = coords ? { ...probe, firm: { ...probe.firm, lat: coords.lat, lng: coords.lng } } : probe;
   await insertFirm(env, built, { status: 'pending', createdBy: user.id });
-  await env.DB.prepare("INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, terms_accepted_at) VALUES (?,?,?,?,?,datetime('now'))")
-    .bind(user.id, built.firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
+  await env.DB.prepare("INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, call_setup, terms_accepted_at) VALUES (?,?,?,?,?,?,datetime('now'))")
+    .bind(user.id, built.firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null, setup).run();
   await audit(env, user, 'member.create_listing', 'firm', built.firm.slug, { name: built.firm.name, city: built.firm.city });
   notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: built.firm.name, city: built.firm.city, isNew: true });
   await thankLister(env, exec, env.SITE_ORIGIN || url.origin, user, { name: contact.contactName, firmName: built.firm.name, slug: built.firm.slug, isNew: true });
@@ -246,7 +253,7 @@ export async function listLeads({ request, env, params, url }) {
   const status = LEAD_STATUSES.includes(url.searchParams.get('status')) ? url.searchParams.get('status') : null;
   const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
   const like = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : null;
-  const where = ['firm_slug = ?'], args = [params.slug];
+  const where = ['firm_slug = ?', "form != 'call'"], args = [params.slug]; // booked calls have their own screen
   if (status) { where.push('status = ?'); args.push(status); } else where.push("status != 'spam'");
   if (before) { where.push('id < ?'); args.push(before); }
   if (like) { where.push("(name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR message LIKE ? ESCAPE '\\' OR note LIKE ? ESCAPE '\\')"); args.push(like, like, like, like); }
@@ -263,7 +270,7 @@ export async function exportLeads({ request, env, params }) {
   const user = await requireUser(env, request);
   await requireOwner(env, user, params.slug);
   if (!(await isFeatured(env, params.slug))) throw new HttpError(403, 'Exporting enquiries is a Featured benefit.');
-  const { results } = await env.DB.prepare("SELECT created_at, name, email, phone, message, status, note FROM leads WHERE firm_slug = ? AND status != 'spam' ORDER BY id DESC LIMIT 5000").bind(params.slug).all();
+  const { results } = await env.DB.prepare("SELECT created_at, name, email, phone, message, status, note FROM leads WHERE firm_slug = ? AND status != 'spam' AND form != 'call' ORDER BY id DESC LIMIT 5000").bind(params.slug).all();
   await audit(env, user, 'lead.export', 'firm', params.slug, { rows: results.length });
   return new Response(leadsCsv(results), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="lawdb-enquiries-${params.slug}.csv"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }

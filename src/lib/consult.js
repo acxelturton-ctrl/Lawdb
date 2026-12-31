@@ -38,8 +38,10 @@ const HM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 // ---------------------------------------------------------------- time zones (no library: the platform's Intl)
 // The wall-clock parts of an instant in a zone: { y, m, d, hh, mm, iso } with iso = 1 (Monday) to 7 (Sunday).
+const CLOCKS = new Map(); // one formatter for each zone: making one is slow, and the Find page asks for the open times of every firm at once
+const clock = (tz) => { if (!CLOCKS.has(tz)) CLOCKS.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })); return CLOCKS.get(tz); };
 export function localParts(ms, tz) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(ms));
+  const parts = clock(tz).formatToParts(new Date(ms));
   const g = (t) => Number(parts.find((p) => p.type === t).value);
   const y = g('year'), m = g('month'), d = g('day');
   return { y, m, d, hh: g('hour') % 24, mm: g('minute'), ss: g('second'), iso: ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7) + 1 };
@@ -111,13 +113,17 @@ export async function firmTz(env, slug) {
 
 // ---------------------------------------------------------------- open times
 // The firm's open times from now: its hours, cut into slots of its length, minus what is booked, minus what is too soon, at most `perDay` consultations a day in all.
-export function generateSlots(times, tz, { now = new Date(), booked = [] } = {}) {
+// Booking on a firm's page (src/lib/calls.js) uses three more settings: `every` offers every time of a day that still has room (the day's limit counts calls, not choices),
+// `closed(day)` leaves out holidays, and `days` stops after that many days with something open.
+export function generateSlots(times, tz, { now = new Date(), booked = [], every = false, closed = null, days = 0 } = {}) {
   const out = [];
   if (!timesReady(times)) return out;
+  let found = 0;
   const { minutes } = times, earliest = now.getTime() + times.noticeHours * 3600e3, today = localParts(now.getTime(), tz);
   for (let off = 0; off <= times.daysAhead; off++) {
     const dt = new Date(Date.UTC(today.y, today.m - 1, today.d + off));
     const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate(), iso = ((dt.getUTCDay() + 6) % 7) + 1, key = `${y}-${pad(m)}-${pad(d)}`;
+    if (closed && closed(key)) continue;
     const room = times.perDay - booked.filter((b) => dayKey(b.start, tz) === key).length;
     const day = [];
     for (const w of times.windows.filter((x) => x.day === iso)) {
@@ -129,14 +135,21 @@ export function generateSlots(times, tz, { now = new Date(), booked = [] } = {})
         day.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString(), day: key });
       }
     }
-    out.push(...day.slice(0, Math.max(0, room)));
+    const open = room <= 0 ? [] : every ? day : day.slice(0, room);
+    out.push(...open);
+    if (open.length && ++found === days) break;
   }
   return out;
 }
+// Everything a firm has booked from now on: marketplace consultations and calls booked on its page share its hours, so neither is ever offered a time the other has.
+export async function bookedTimes(env, slug, now, { exceptConsult = 0, exceptCall = 0 } = {}) {
+  const { results } = await env.DB.prepare(`SELECT slot_start, slot_end FROM marketplace_consults WHERE firm_slug = ?1 AND status = 'booked' AND slot_end > ?2 AND id != ?3
+    UNION ALL SELECT slot_start, slot_end FROM calls WHERE firm_slug = ?1 AND status IN ('waiting', 'confirmed') AND slot_end > ?2 AND id != ?4`).bind(slug, sqlTime(now), exceptConsult, exceptCall).all();
+  return results.map((r) => ({ start: parseSql(r.slot_start).getTime(), end: parseSql(r.slot_end).getTime() }));
+}
 export async function openSlots(env, slug, { now = new Date(), exceptConsult = 0, times = null } = {}) {
   const t = times || await getTimes(env, slug), tz = await firmTz(env, slug);
-  const { results } = await env.DB.prepare("SELECT slot_start, slot_end FROM marketplace_consults WHERE firm_slug = ? AND status = 'booked' AND slot_end > ? AND id != ?").bind(slug, sqlTime(now), exceptConsult).all();
-  const booked = results.map((r) => ({ start: parseSql(r.slot_start).getTime(), end: parseSql(r.slot_end).getTime() }));
+  const booked = await bookedTimes(env, slug, now, { exceptConsult });
   return { times: t, tz, slots: generateSlots(t, tz, { now, booked }) };
 }
 
@@ -268,9 +281,10 @@ export async function pick(env, row, startIso, { origin, mail, now = new Date() 
   const res = await env.DB.prepare(
     `UPDATE marketplace_consults SET status = 'booked', slot_start = ?, slot_end = ?, tz = ?, kind = ?, place = ?, link = ?, booked_at = ?, reminded24 = 0, reminded2 = 0, changes = changes + ?
      WHERE id = ? AND status IN ('offered', 'booked')
-       AND NOT EXISTS (SELECT 1 FROM marketplace_consults b WHERE b.firm_slug = ? AND b.status = 'booked' AND b.id != ? AND b.slot_start < ? AND b.slot_end > ?)`
+       AND NOT EXISTS (SELECT 1 FROM marketplace_consults b WHERE b.firm_slug = ? AND b.status = 'booked' AND b.id != ? AND b.slot_start < ? AND b.slot_end > ?)
+       AND NOT EXISTS (SELECT 1 FROM calls k WHERE k.firm_slug = marketplace_consults.firm_slug AND k.status IN ('waiting', 'confirmed') AND k.slot_start < ? AND k.slot_end > ?)`
   ).bind(sqlTime(new Date(slot.start)), sqlTime(new Date(slot.end)), tz, times.kind, times.kind === 'video' ? '' : times.place, times.kind === 'video' ? times.link : '', sqlTime(now), row.status === 'booked' ? 1 : 0,
-    row.id, row.firm_slug, row.id, sqlTime(new Date(slot.end)), sqlTime(new Date(slot.start))).run().catch((err) => { if (/UNIQUE/i.test(String(err.message))) return { meta: { changes: 0 } }; throw err; });
+    row.id, row.firm_slug, row.id, sqlTime(new Date(slot.end)), sqlTime(new Date(slot.start)), sqlTime(new Date(slot.end)), sqlTime(new Date(slot.start))).run().catch((err) => { if (/UNIQUE/i.test(String(err.message))) return { meta: { changes: 0 } }; throw err; });
   if (!res.meta.changes) throw new HttpError(409, 'That time was just taken. Please choose another.');
   const fresh = await loadByToken(env, row.token);
   await mailPerson(env, row.status === 'booked' ? 'changed' : 'confirm', fresh, origin, mail, { times, booked: true });

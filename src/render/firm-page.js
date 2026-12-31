@@ -1,5 +1,6 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
+import { payOf, payLabel } from '../lib/pay.js';
 import { logoLook, coverStyle, bgStyle } from '../lib/logo-look.js';
 import { PROV_NAMES, officeAt, officeList, officeName, officesTitle } from '../lib/offices.js';
 import { cleanDetails } from '../lib/details.js';
@@ -311,6 +312,7 @@ function glanceHtml(f) {
     num(f.rating) > 0 && num(f.count) > 0 ? row('Google rating', `<span><b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>`) : '',
     Object.hasOwn(AVAILABILITY, f.availability) ? row('Availability', esc(AVAILABILITY[f.availability])) : '',
     f.virtual === true ? row('Virtual consultations', 'Available') : '',
+    payOf(f.pay).length ? row('Ways to pay', esc(payOf(f.pay).map(payLabel).join(', '))) : '', // only what the firm itself ticked
     d.founded ? row('Founded', String(d.founded)) : '',
     d.lawyers ? row('Lawyers named by the firm', `<ul>${d.lawyers.map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',
     d.languages ? row('Languages', esc(d.languages.join(', '))) : '',

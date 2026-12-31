@@ -16,6 +16,8 @@ import { mergeFirms, sameNameListings, mergeSameName } from '../lib/firm-merge.j
 import { listMultiLocation, mergeGroupOf, mergeAllSure } from '../lib/multi-location.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
 import { mailInBackground, mailWithCard, decisionEmail, verifiedEmail, featuredOnEmail } from '../lib/email.js';
+import { useSetup } from '../lib/calls.js';
+import { payOf } from '../lib/pay.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
 import { placeFor } from '../lib/geocode.js';
 import { signinCheck } from '../lib/oauth.js';
@@ -345,7 +347,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   const body = await readJson(request, 1000);
   if (body.status !== 'approved' && body.status !== 'rejected') throw new HttpError(422, "status must be 'approved' or 'rejected'");
   const m = await env.DB.prepare(
-    `SELECT m.id, m.status, m.contact_name AS contactName, m.firm_slug AS slug, f.handle AS handle, u.email, u.call_at AS callAt, f.created_by AS createdBy, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
+    `SELECT m.id, m.status, m.contact_name AS contactName, m.call_setup AS callSetup, m.firm_slug AS slug, f.handle AS handle, u.email, u.call_at AS callAt, f.created_by AS createdBy, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug WHERE m.id = ?`
   ).bind(Number.parseInt(params.id, 10)).first();
   if (!m) throw new HttpError(404, 'Request not found');
@@ -375,7 +377,16 @@ export async function decideMember({ request, env, url, params, exec }) {
   writes.push(env.DB.prepare("UPDATE firm_members SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?").bind(body.status, admin.id, m.id));
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
-  if (m.status === 'pending' || body.status === 'approved') mailWithCard(env, exec, m.slug, m.email, (card) => decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !m.callAt, name: m.contactName, isNew: m.firmStatus === 'pending' && m.createdBy != null, card }));
+  // The call hours and payment options they chose while signing up start working now (never over ones the firm already has). A problem here never undoes the approval.
+  let calls = false;
+  if (body.status === 'approved' && m.callSetup) {
+    try {
+      const pay = payOf(JSON.parse(m.callSetup).pay);
+      if (pay.length && !JSON.parse(m.data).pay) await applyFirmEdit(env, admin, m.slug, { pay }, { admin: true });
+      calls = await useSetup(env, admin, m.slug, m.callSetup);
+    } catch (err) { console.error('call setup from the sign-up form failed', m.slug, err); }
+  }
+  if (m.status === 'pending' || body.status === 'approved') mailWithCard(env, exec, m.slug, m.email, (card) => decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !m.callAt, name: m.contactName, isNew: m.firmStatus === 'pending' && m.createdBy != null, card, calls }));
   // As soon as a listing is approved, look on the firm's own website for the logo and cover it is missing (never replacing what it has). It runs
   // after the answer is sent, and never fails the approval (src/lib/site-enrich.js).
   // and, for the same listing, any client comments its website publishes in a readable way ("What clients say"; never replacing comments it already has)

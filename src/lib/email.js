@@ -50,11 +50,12 @@ export async function sendMail(env, { to, subject, text, html, transport, replyT
   }
 }
 
-// For the scheduled jobs: sends now, and a failure is logged and swallowed (one bad address must not stop the others).
+// For the scheduled jobs: sends now, and a failure is logged and swallowed (one bad address must not stop the others). Answers whether it went, for a caller that tries again.
 export const mailNow = (env, message) =>
-  sendMail(env, message).catch((err) => {
+  sendMail(env, message).then(() => true, async (err) => {
     console.error('mail failed', err);
-    return audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+    await audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+    return false;
   });
 
 // Fire-and-forget: a mail problem is written to the audit log (Activity tab) and never blocks the action.
@@ -150,7 +151,7 @@ export function listingReceivedEmail(origin, { name, firmName, isNew, callBooked
 }
 
 // offerCall: they have not booked a setup call yet, so the approval offers it once more
-export function decisionEmail(origin, { firmName, approved, offerCall = false, name = '', isNew = false, card = null }) {
+export function decisionEmail(origin, { firmName, approved, offerCall = false, name = '', isNew = false, card = null, calls = false }) {
   const dash = `${origin}/account/`, call = `${origin}/account/#setup`, page = card?.path ? `${origin}${card.path}` : '';
   if (!approved) {
     return {
@@ -160,14 +161,14 @@ export function decisionEmail(origin, { firmName, approved, offerCall = false, n
     };
   }
   const news = isNew ? 'Your firm is approved. Clients can find you on LawDB now.' : `Your request was approved. You can now manage ${firmName} on LawDB.`;
-  const todo = [['Add your logo and cover photo', "It's the first thing people see."], ['Add your lawyers', 'People often search for a lawyer by name.'], ['Check your phone and hours', 'So a client can reach you.']];
+  const todo = [calls ? ['Your call times are on', 'Clients can book a call with you now. We email you each one to confirm.'] : ['Choose when clients can book a call', "It's free. They pick a time you opened, and we send you their name and number."], ['Add your logo and cover photo', "It's the first thing people see."], ['Add your lawyers', 'People often search for a lawyer by name.'], ['Check your phone and hours', 'So a client can reach you.']];
   return {
     subject: isNew ? `${firmName} is live on LawDB` : `You can now manage ${firmName} on LawDB`,
-    text: `${hello(name)}\n\n${news}\n\n${page ? `Your page: ${page}\n` : ''}Your dashboard: ${dash}\n\nThree quick things to do first:\n${todo.map(([t, d], i) => `${i + 1}. ${t}. ${d}`).join('\n')}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
+    text: `${hello(name)}\n\n${news}\n\n${page ? `Your page: ${page}\n` : ''}Your dashboard: ${dash}\n\nFour quick things to do first:\n${todo.map(([t, d], i) => `${i + 1}. ${t}. ${d}`).join('\n')}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
     html: frame({
       preview: news,
       body: title(isNew ? 'Your page is live' : "You're approved") + p(esc(hello(name))) + p(esc(news)) + firmCard(card || { name: firmName }, { cover: true }) + (page ? button(page, 'View my page') : button(dash, 'Open my dashboard')) +
-        heading('Three quick things to do first') + rows(todo, { numbered: true }) + (page ? p(link(dash, 'Open my dashboard')) : '') + (offerCall ? bookCall('line', call, { head: 'Want a hand with your page?' }) : ''),
+        heading('Four quick things to do first') + rows(todo, { numbered: true }) + (page ? p(link(dash, 'Open my dashboard')) : '') + (offerCall ? bookCall('line', call, { head: 'Want a hand with your page?' }) : ''),
       why: forFirm(firmName),
     }),
   };
@@ -369,7 +370,7 @@ const FEATURED_GETS = [
 const FEATURED_SHORT = [
   ['Listed above Basic firms', 'In search results for your city and case type, and first in the search box.'],
   ['Every enquiry sent to you in full', "The person's name, email, phone and message."],
-  ['A page you can make your own', 'Your logo, cover, photos and a Book a call button.'],
+  ['A page you can make your own', 'Your logo, cover, photos and your own booking link.'],
   ['Your own analytics', 'Who visits, what they click and where they came from.'],
   ['A page for every office', 'One plan covers them all.'],
 ];

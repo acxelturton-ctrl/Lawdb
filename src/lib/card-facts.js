@@ -6,6 +6,7 @@ import { cleanComments } from './comments.js';
 import { inPractice, lawyersOf } from './lawyers.js';
 
 export const QUOTE_MAX = 142;
+export const MIN_YEARS = 5;
 
 // Which words a card may carry. A lawyer's advertising may not raise hopes about results, claim to be better than others or lean on emotion (Model Code 4.2-1 and its commentary), so the
 // card takes one or two whole sentences about the service itself, and a comment with none gives no quote. The profile still shows the comment in full.
@@ -35,8 +36,9 @@ export function knowOf(firm) {
   const langs = [...new Set([...(Array.isArray(firm.languages) ? firm.languages : []), ...lawyers.flatMap((l) => l.languages || [])])].filter((l) => l !== 'English' && !(l === 'French' && firm.province === 'QC'));
   if (langs.length) out.push(langs.length > 3 ? `Speaks ${langs.slice(0, 2).join(', ')} and ${langs.length - 2} more` : `Speaks ${and(langs)}`);
   if (lawyers.length === 1 && firm.lawyersSolo === true) {
-    const years = inPractice(lawyers[0].callYear), school = String((lawyers[0].education || [])[0] || '').split(', ').slice(1).join(', ');
-    if (years && years.years >= 2) out.push(`${years.text} in practice`);
+    const years = inPractice(lawyers[0].callYear), school = String((lawyers[0].education || [])[0] || '').split(', ').slice(1).join(', ').replace(/, Canada$/, '');
+    // a short time in practice is on the lawyer's own page; on a card it would only count against the firm
+    if (years && years.years >= MIN_YEARS) out.push(`${years.text} in practice`);
     if (school && school.length <= 34) out.push(school);
   }
   return out;

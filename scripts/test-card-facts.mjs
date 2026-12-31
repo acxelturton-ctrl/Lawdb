@@ -23,7 +23,7 @@ ok(quoteOf({ ...firm, comments: [{ text: 'They are the best lawyers in Toronto a
 ok(quoteOf({ ...firm, comments: [{ text: long, url: 'https://elsewhere.example/' }] }) === null, 'nor a comment that is not from the firm’s own website');
 ok(knowOf({ province: 'ON', languages: ['English', 'Punjabi'] }).join() === 'Speaks Punjabi' && knowOf({ province: 'QC', languages: ['English', 'French'] }).length === 0 && knowOf({ province: 'ON', languages: ['French', 'Hindi', 'Urdu', 'Tamil'] })[0] === 'Speaks French, Hindi and 2 more', 'languages: not English, not French in Quebec, and never a long list');
 
-const year = new Date().getFullYear(), solo = (callYear) => knowOf({ province: 'ON', featured: true, lawyersSolo: true, lawyers: [{ name: 'Ann Lee', callYear, featured: true, solo: true, education: ['JD, McGill University, Canada'] }] });
+const year = new Date().getFullYear(), solo = (callYear) => knowOf({ province: 'ON', featured: true, lawyersSolo: true, lawyers: [{ name: 'Ann Lee', callYear, confirmed: true, featured: true, solo: true, education: ['LL.M., McGill University, Canada'], verified: { at: '2026-12-20', society: 'ON' } }] });
 ok(solo(year - 12).join() === '12 years in practice,McGill University', 'a firm of one lawyer: years in practice and the school, without the country');
 ok(solo(year - 2).join() === 'McGill University', 'a short time in practice is left off the card');
 

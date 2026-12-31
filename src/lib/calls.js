@@ -170,15 +170,44 @@ async function firmPeople(env, slug) {
     UNION SELECT lower(enquiry_email) FROM firms WHERE slug = ?1 AND featured = 1 AND COALESCE(enquiry_email, '') != ''`).bind(slug).all();
   return results.map((r) => r.email);
 }
-const toPerson = async (env, kind, k, { origin, mail }, extra = {}) => { if (!isEmail(k.email || '')) return false; const c = await context(env, k, origin); await mail({ to: k.email, ...(c.replyTo ? { replyTo: c.replyTo } : {}), ...personMail(kind, { ...c, ...extra }) }); return true; };
-const toFirm = async (env, kind, k, { origin, mail }) => { const to = await firmPeople(env, k.firm_slug); if (!to.length) return false; await mail({ to, ...(isEmail(k.email || '') && !['cancelled', 'held'].includes(kind) ? { replyTo: k.email } : {}), ...firmMail(kind, await context(env, k, origin)) }); return true; };
+const toPerson = async (env, kind, k, { origin, mail }, extra = {}) => { if (!isEmail(k.email || '')) return null; const c = await context(env, k, origin); return (await mail({ to: k.email, ...(c.replyTo ? { replyTo: c.replyTo } : {}), ...personMail(kind, { ...c, ...extra }) })) !== false; };
+const toFirm = async (env, kind, k, { origin, mail }) => { const to = await firmPeople(env, k.firm_slug); if (!to.length) return null; return (await mail({ to, ...(isEmail(k.email || '') && !['cancelled', 'held'].includes(kind) ? { replyTo: k.email } : {}), ...firmMail(kind, await context(env, k, origin)) })) !== false; };
+
+// ---- An email is part of the booking: a firm that never got it cannot confirm, and a client who never got it does not know. So what is owed is written on the call first and cleared
+// once it was sent; anything still owed is tried again by the five-minute job, for about nine hours. `later` lets a page answer without waiting for the mail (ctx.waitUntil).
+const RETRY = [5, 15, 45, 120, 360]; // minutes
+const PAST = { // an email that says nothing true any more is dropped, never sent late
+  new: (k, now) => k.status !== 'waiting' || parseSql(k.confirm_by) <= now, asked: (k) => k.status !== 'waiting',
+  confirmed: (k, now) => k.status !== 'confirmed' || parseSql(k.slot_start) <= now, after: (k) => k.status !== 'confirmed',
+};
+PAST.changed = PAST.nudge = PAST.new; PAST.tomorrow = PAST.soon = PAST.confirmed;
+for (const s of ['moved', 'declined', 'expired', 'cancelled']) PAST[s] = (k) => k.status !== s;
+async function deliver(env, id, { origin, mail, now = new Date() }) {
+  const k = await env.DB.prepare(`${ONE} WHERE k.id = ?`).bind(id).first(), out = {};
+  if (!k) return out;
+  let failed = false;
+  for (const [side, send] of [['firm', toFirm], ['person', toPerson]]) {
+    const kind = k[`owe_${side}`];
+    if (!kind) continue;
+    out[side] = PAST[kind](k, now) ? null : await send(env, kind, k, { origin, mail }).catch((err) => { console.error('call mail failed', id, err); return false; });
+    if (out[side] === false) { failed = true; continue; }
+    await env.DB.prepare(`UPDATE calls SET owe_${side} = NULL${side === 'firm' && out.firm && ['new', 'changed', 'nudge'].includes(kind) ? ', firm_told = 1' : ''} WHERE id = ? AND owe_${side} = ?`).bind(id, kind).run();
+  }
+  const wait = failed && RETRY[k.owe_tries]; // no more tries: it stays on the call, and every failure is in the admin's Activity
+  await env.DB.prepare('UPDATE calls SET owe_tries = owe_tries + ?, owe_next = ? WHERE id = ?').bind(failed ? 1 : 0, wait ? sqlTime(new Date(now.getTime() + wait * 60000)) : null, id).run();
+  return out;
+}
+async function tell(env, k, owed, { origin, mail, later = (p) => p, now = new Date() }) {
+  await env.DB.prepare('UPDATE calls SET owe_firm = COALESCE(?, owe_firm), owe_person = COALESCE(?, owe_person), owe_tries = 0, owe_next = ? WHERE id = ?').bind(owed.firm || null, owed.person || null, sqlTime(new Date(now.getTime() + RETRY[0] * 60000)), k.id).run();
+  return (await later(deliver(env, k.id, { origin, mail, now }))) || {};
+}
 
 // ---------------------------------------------------------------- booking
 const SAY_TAKEN = 'That time was just taken. Please choose another.';
 const NOT_TAKEN = `NOT EXISTS (SELECT 1 FROM calls b WHERE b.firm_slug = ?1 AND b.status IN ${LIVE} AND b.id != ?4 AND b.slot_start < ?3 AND b.slot_end > ?2)
   AND NOT EXISTS (SELECT 1 FROM marketplace_consults c WHERE c.firm_slug = ?1 AND c.status = 'booked' AND c.slot_start < ?3 AND c.slot_end > ?2)`;
 
-export async function book(env, slug, input, { origin, mail, ipHash = '', now = new Date() } = {}) {
+export async function book(env, slug, input, { origin, mail, later, ipHash = '', now = new Date() } = {}) {
   const f = await loadFirm(env, slug);
   if (!f) throw new HttpError(404, 'Firm not found');
   if (!takesCalls(f)) throw new HttpError(409, `${f.name} is not taking bookings right now. You can still send them a message.`);
@@ -205,8 +234,7 @@ export async function book(env, slug, input, { origin, mail, ipHash = '', now = 
     .catch((err) => { if (/UNIQUE/i.test(String(err.message))) return { meta: { changes: 0 } }; throw err; });
   if (!made.meta.changes) { await env.DB.prepare('DELETE FROM leads WHERE id = ?').bind(leadId).run(); throw new HttpError(409, SAY_TAKEN); }
   const k = await byToken(env, token);
-  await toFirm(env, 'new', k, { origin, mail });
-  await toPerson(env, 'asked', k, { origin, mail });
+  await tell(env, k, { firm: 'new', person: 'asked' }, { origin, mail, later, now });
   await audit(env, null, 'call.booked', 'firm', slug, { call: k.id });
   return k;
 }
@@ -214,65 +242,63 @@ export async function book(env, slug, input, { origin, mail, ipHash = '', now = 
 const setStatus = async (env, k, to, from, more = '') => (await env.DB.prepare(`UPDATE calls SET status = ?${more} WHERE id = ? AND status IN (${from.map((s) => `'${s}'`).join(', ')})`).bind(to, k.id).run()).meta.changes === 1;
 
 // ---- the firm: 'confirm', 'another' (it cannot make this time) or 'decline' (it cannot take this case)
-export async function firmDoes(env, k, act, { origin, mail, now = new Date() } = {}) {
-  const ctx = { origin, mail };
+export async function firmDoes(env, k, act, { origin, mail, later, now = new Date() } = {}) {
+  const ctx = { origin, mail, later, now };
   if (!k.email) throw new HttpError(410, 'This call is no longer active.');
   if (act === 'confirm') {
     if (k.status === 'confirmed') return k;
     if (parseSql(k.slot_start) <= now || !(await setStatus(env, k, 'confirmed', ['waiting'], ", confirmed_at = datetime('now')"))) throw new HttpError(409, 'This time is no longer held. The client has been offered other times.');
     const fresh = await byToken(env, k.token);
-    await toPerson(env, 'confirmed', fresh, ctx);
+    await tell(env, fresh, { person: 'confirmed' }, ctx);
     await audit(env, null, 'call.confirmed', 'firm', k.firm_slug, { call: k.id });
     return fresh;
   }
   if (act !== 'another' && act !== 'decline') throw new HttpError(422, 'Choose confirm, another or decline.');
   if (!(await setStatus(env, k, act === 'another' ? 'moved' : 'declined', ['waiting', 'confirmed']))) throw new HttpError(409, 'This call is not open any more.');
   const fresh = await byToken(env, k.token);
-  await toPerson(env, act === 'another' ? 'moved' : 'declined', fresh, ctx);
+  await tell(env, fresh, { person: fresh.status }, ctx);
   await audit(env, null, `call.${act === 'another' ? 'moved' : 'declined'}`, 'firm', k.firm_slug, { call: k.id });
   return fresh;
 }
 
 // ---- the person
 const CAN_PICK = ['waiting', 'confirmed', 'moved', 'expired'];
-export async function personPicks(env, k, startIso, { origin, mail, now = new Date() } = {}) {
+export async function personPicks(env, k, startIso, { origin, mail, later, now = new Date() } = {}) {
   if (!k.email || !CAN_PICK.includes(k.status) || (LIVE.includes(`'${k.status}'`) && parseSql(k.slot_start) <= now)) throw new HttpError(409, 'This call can’t be changed any more.');
   if (k.changes >= MAX_MOVES) throw new HttpError(409, `You have changed this call ${MAX_MOVES} times. Please call the firm instead.`);
   const f = await loadFirm(env, k.firm_slug), slot = (await slotsOf(env, f, { now, exceptCall: k.id })).find((s) => s.start === startIso);
   if (!slot) throw new HttpError(409, SAY_TAKEN);
   const start = new Date(slot.start), by = confirmBy(now, start, f.tz);
-  const res = await env.DB.prepare(`UPDATE calls SET slot_start = ?2, slot_end = ?3, status = 'waiting', tz = ?5, confirm_by = ?6, nudge_at = ?7, confirmed_at = NULL, nudged = 0, reminded24 = 0, reminded1 = 0, asked = 0, changes = changes + 1
+  const res = await env.DB.prepare(`UPDATE calls SET slot_start = ?2, slot_end = ?3, status = 'waiting', tz = ?5, confirm_by = ?6, nudge_at = ?7, confirmed_at = NULL, nudged = 0, reminded24 = 0, reminded1 = 0, asked = 0, firm_told = 0, changes = changes + 1
     WHERE id = ?4 AND firm_slug = ?1 AND status = ?8 AND ${NOT_TAKEN}`).bind(k.firm_slug, sqlTime(start), sqlTime(new Date(slot.end)), k.id, f.tz, sqlTime(by), sqlTime(new Date((now.getTime() + by.getTime()) / 2)), k.status).run()
     .catch((err) => { if (/UNIQUE/i.test(String(err.message))) return { meta: { changes: 0 } }; throw err; });
   if (!res.meta.changes) throw new HttpError(409, SAY_TAKEN);
   const fresh = await byToken(env, k.token);
-  await toFirm(env, 'changed', fresh, { origin, mail });
-  await toPerson(env, 'asked', fresh, { origin, mail });
+  await tell(env, fresh, { firm: 'changed', person: 'asked' }, { origin, mail, later, now });
   return fresh;
 }
-export async function personCancels(env, k, { origin, mail } = {}) {
+export async function personCancels(env, k, { origin, mail, later, now = new Date() } = {}) {
   const live = LIVE.includes(`'${k.status}'`);
   if (!(await setStatus(env, k, 'cancelled', ['waiting', 'confirmed', 'moved', 'expired']))) throw new HttpError(409, 'There is nothing to cancel.');
-  if (live) await toFirm(env, 'cancelled', k, { origin, mail });
+  if (live) await tell(env, k, { firm: 'cancelled' }, { origin, mail, later, now });
   await audit(env, null, 'call.cancelled', 'firm', k.firm_slug, { call: k.id });
   return byToken(env, k.token);
 }
-export async function personSays(env, k, called, { origin, mail, now = new Date() } = {}) {
+export async function personSays(env, k, called, { origin, mail, later, now = new Date() } = {}) {
   if (k.status !== 'confirmed' || parseSql(k.slot_end) > now) throw new HttpError(409, 'You can tell us after the call.');
   if (!(await setStatus(env, k, called ? 'done' : 'missed', ['confirmed']))) return byToken(env, k.token);
   if (called) await env.DB.prepare("UPDATE firm_calls SET since = datetime('now') WHERE firm_slug = ? AND state != 'held'").bind(k.firm_slug).run(); // a call that took place clears an older miss
-  else await missed(env, k, { origin, mail });
+  else await missed(env, k, { origin, mail, later });
   await audit(env, null, called ? 'call.done' : 'call.missed', 'firm', k.firm_slug, { call: k.id });
   return byToken(env, k.token);
 }
 
 // Two different people let down: the firm's bookings go off, the firm is told why, and the admin is told to call it.
-async function missed(env, k, { origin, mail }) {
-  const n = await env.DB.prepare(`SELECT COUNT(DISTINCT lower(l.email)) AS n FROM calls k JOIN leads l ON l.id = k.lead_id JOIN firm_calls c ON c.firm_slug = k.firm_slug WHERE k.firm_slug = ? AND k.status IN ('expired', 'missed') AND k.created_at >= c.since`).bind(k.firm_slug).first();
+async function missed(env, k, { origin, mail, later = (p) => p }) {
+  const n = await env.DB.prepare(`SELECT COUNT(DISTINCT lower(l.email)) AS n FROM calls k JOIN leads l ON l.id = k.lead_id JOIN firm_calls c ON c.firm_slug = k.firm_slug WHERE k.firm_slug = ? AND (k.status = 'missed' OR (k.status = 'expired' AND k.firm_told = 1)) AND k.created_at >= c.since`).bind(k.firm_slug).first();
   if (n.n < MISSES || !(await env.DB.prepare("UPDATE firm_calls SET state = 'held', updated_at = datetime('now') WHERE firm_slug = ? AND state = 'on'").bind(k.firm_slug).run()).meta.changes) return;
-  await toFirm(env, 'held', k, { origin, mail });
-  const admins = [...adminEmails(env)];
-  if (admins.length) await mail({ to: admins, ...adminHeldMail(await context(env, k, origin)) });
+  const admins = [...adminEmails(env)]; // (if these two do not go, the firm is still on the admin's to-do list)
+  await later((async () => { await toFirm(env, 'held', k, { origin, mail }); if (admins.length) await mail({ to: admins, ...adminHeldMail(await context(env, k, origin)) }); })());
   await audit(env, null, 'calls.held', 'firm', k.firm_slug, {});
 }
 
@@ -303,23 +329,24 @@ export async function calendarOf(env, k, origin) {
 // ---------------------------------------------------------------- every five minutes, with the marketplace's jobs
 // Each message is claimed with an UPDATE before it is sent, so two runs that overlap never send it twice.
 export async function runCallJobs(env, { origin, mail, now = new Date(), limit = 40 } = {}) {
-  const ctx = { origin, mail, now }, at = (ms) => sqlTime(new Date(now.getTime() + ms)), did = { nudged: 0, expired: 0, reminded: 0, asked: 0 };
+  const ctx = { origin, mail, now }, at = (ms) => sqlTime(new Date(now.getTime() + ms)), did = { nudged: 0, expired: 0, reminded: 0, asked: 0, retried: 0 };
   const each = async (where, binds, fn) => {
     const { results } = await env.DB.prepare(`${ONE} WHERE l.email IS NOT NULL AND ${where} ORDER BY k.id LIMIT ?`).bind(...binds, limit).all();
     for (const k of results) { try { await fn(k); } catch (err) { console.error('call job failed', k.id, err); } }
   };
   const claim = async (col, k, status) => (await env.DB.prepare(`UPDATE calls SET ${col} = 1 WHERE id = ? AND ${col} = 0 AND status = ?`).bind(k.id, status).run()).meta.changes === 1;
+  await each('k.owe_next <= ?', [at(0)], async (k) => { await deliver(env, k.id, ctx); did.retried++; });
   await each("k.status = 'waiting' AND k.confirm_by <= ?", [at(0)], async (k) => {
     if (!(await setStatus(env, k, 'expired', ['waiting']))) return;
     did.expired++;
-    await toPerson(env, 'expired', await byToken(env, k.token), ctx);
-    await missed(env, k, ctx);
+    await tell(env, k, { person: 'expired' }, ctx);
+    if (k.firm_told) await missed(env, k, ctx); // a firm our emails never reached did nothing wrong
   });
-  await each("k.status = 'waiting' AND k.nudged = 0 AND k.nudge_at <= ? AND k.confirm_by > ?", [at(0), at(0)], async (k) => { if (await claim('nudged', k, 'waiting') && await toFirm(env, 'nudge', k, ctx)) did.nudged++; });
+  await each("k.status = 'waiting' AND k.nudged = 0 AND k.nudge_at <= ? AND k.confirm_by > ?", [at(0), at(0)], async (k) => { if (await claim('nudged', k, 'waiting') && (await tell(env, k, { firm: 'nudge' }, ctx)).firm) did.nudged++; });
   // the day before (only for a call confirmed more than a day ahead), and an hour before, to both sides
-  await each("k.status = 'confirmed' AND k.reminded24 = 0 AND k.slot_start <= ? AND k.slot_start > ? AND k.confirmed_at <= datetime(k.slot_start, '-25 hours')", [at(DAY), at(3 * HOUR)], async (k) => { if (await claim('reminded24', k, 'confirmed') && await toPerson(env, 'tomorrow', k, ctx)) did.reminded++; });
-  await each("k.status = 'confirmed' AND k.reminded1 = 0 AND k.slot_start <= ? AND k.slot_start > ?", [at(HOUR), at(0)], async (k) => { if (await claim('reminded1', k, 'confirmed')) { await toFirm(env, 'soon', k, ctx); if (await toPerson(env, 'soon', k, ctx)) did.reminded++; } });
-  await each("k.status = 'confirmed' AND k.asked = 0 AND k.slot_end <= ? AND k.slot_end > ?", [at(-15 * 60000), at(-3 * DAY)], async (k) => { if (await claim('asked', k, 'confirmed') && await toPerson(env, 'after', k, ctx)) did.asked++; });
+  await each("k.status = 'confirmed' AND k.reminded24 = 0 AND k.slot_start <= ? AND k.slot_start > ? AND k.confirmed_at <= datetime(k.slot_start, '-25 hours')", [at(DAY), at(3 * HOUR)], async (k) => { if (await claim('reminded24', k, 'confirmed') && (await tell(env, k, { person: 'tomorrow' }, ctx)).person) did.reminded++; });
+  await each("k.status = 'confirmed' AND k.reminded1 = 0 AND k.slot_start <= ? AND k.slot_start > ?", [at(HOUR), at(0)], async (k) => { if (await claim('reminded1', k, 'confirmed') && (await tell(env, k, { firm: 'soon', person: 'soon' }, ctx)).person) did.reminded++; });
+  await each("k.status = 'confirmed' AND k.asked = 0 AND k.slot_end <= ? AND k.slot_end > ?", [at(-15 * 60000), at(-3 * DAY)], async (k) => { if (await claim('asked', k, 'confirmed') && (await tell(env, k, { person: 'after' }, ctx)).person) did.asked++; });
   await env.DB.prepare("UPDATE calls SET status = 'done' WHERE status = 'confirmed' AND slot_end <= ?").bind(at(-7 * DAY)).run(); // nobody said otherwise for a week
   return did;
 }

@@ -167,6 +167,44 @@ const setup = JSON.stringify(C.cleanSetup({ on: true, windows: hours.windows, mi
 sql.exec("UPDATE firms SET status = 'live' WHERE slug = 'f9'; INSERT INTO users (email) VALUES ('new@example.com'); INSERT INTO firm_members (user_id, firm_slug, status, contact_name) VALUES (6, 'f9', 'approved', 'N')");
 ok(await C.useSetup(env, null, 'f9', setup) && (await C.callsOf(env, 'f9', { now: NOW })).minutes === 20 && !(await C.useSetup(env, null, 'f9', JSON.stringify({ on: true, ...hours }))) && !(await C.useSetup(env, null, 'f9', 'not json')) && !(await C.useSetup(env, null, 'f9', null)), 'hours chosen at sign-up work from the approval, and never replace hours a firm already has');
 
+// ---------------------------------------------------------------- when things go wrong
+{
+  const { raw, d1: db } = makeDb();
+  raw.exec("INSERT INTO firms (slug, handle, name, city, province, region, featured, data, status) VALUES ('g1', 'gone', 'Gee One', 'Toronto', 'ON', 'gta', 0, '{\"caseTypes\":[\"family\"]}', 'live')");
+  raw.exec("INSERT INTO users (email) VALUES ('owner@gee.example')"); raw.exec("INSERT INTO firm_members (user_id, firm_slug, status, contact_name) VALUES (1, 'g1', 'approved', 'G')");
+  const e2 = { DB: db, SITE_ORIGIN: ORIGIN, ADMIN_EMAILS: 'admin@example.com' }, out = []; let down = false;
+  const post = async (m) => { if (down) return false; out.push(m); return true; }, at = (n) => ({ origin: ORIGIN, mail: post, now: n }), row = (id) => raw.prepare('SELECT * FROM calls WHERE id = ?').get(id);
+  const later = (ms) => new Date(NOW.getTime() + ms), MIN = 60000;
+  await C.saveCalls(e2, null, 'g1', { ...hours, perDay: 12 });
+  // many people, one time
+  const slot = (await C.callsOf(e2, 'g1', { now: NOW })).days[0].times[0];
+  const tries = await Promise.allSettled(Array.from({ length: 25 }, (_, i) => C.book(e2, 'g1', pat(100 + i, { start: slot }), at(NOW))));
+  ok(tries.filter((t) => t.status === 'fulfilled').length === 1 && tries.every((t) => t.status === 'fulfilled' || t.reason.status === 409) && raw.prepare("SELECT COUNT(*) AS n FROM leads WHERE form = 'call'").get().n === 1, 'twenty-five people tap the same time at the same moment: one gets it, the others are told, nothing is left behind');
+  // the mail service is down
+  out.length = 0; down = true;
+  const day = (await C.callsOf(e2, 'g1', { now: NOW })).days[0].times;
+  const a1 = await C.book(e2, 'g1', pat(1, { start: day[0] }), at(NOW));
+  ok(a1.status === 'waiting' && row(a1.id).owe_firm === 'new' && row(a1.id).owe_person === 'asked', 'the mail service is down: the booking is kept, and what is owed is written down');
+  await C.runCallJobs(e2, at(later(6 * MIN))); ok(out.length === 0 && row(a1.id).owe_tries === 2, 'it is tried again after five minutes');
+  await C.runCallJobs(e2, at(later(10 * MIN))); ok(row(a1.id).owe_tries === 2, 'and not at every run: the waits get longer');
+  down = false;
+  await C.runCallJobs(e2, at(later(30 * MIN)));
+  ok(out.length === 2 && out[0].to.includes('owner@gee.example') && out[1].to === 'pat1@example.com' && row(a1.id).owe_firm === null && row(a1.id).owe_next === null && row(a1.id).firm_told === 1, 'once the service is back both get their email');
+  await C.runCallJobs(e2, at(later(40 * MIN))); ok(out.length === 2, 'once each');
+  // an email that is no longer true is never sent late
+  out.length = 0; down = true; await C.firmDoes(e2, a1, 'confirm', at(later(HOUR))); down = false;
+  await C.personCancels(e2, await C.byToken(e2, a1.token), at(later(HOUR + MIN)));
+  await C.runCallJobs(e2, at(later(2 * HOUR))); ok(!out.some((m) => /confirmed/i.test(m.subject) && m.to === 'pat1@example.com'), 'a confirmation that failed is not sent after the call was cancelled');
+  // a firm our emails never reached is not switched off
+  down = true;
+  for (const i of [2, 3, 4]) await C.book(e2, 'g1', pat(i, { start: day[i] }), at(NOW));
+  await C.runCallJobs(e2, at(later(25 * HOUR)));
+  ok(raw.prepare("SELECT COUNT(*) AS n FROM calls WHERE status = 'expired' AND firm_told = 0").get().n === 3 && raw.prepare("SELECT state FROM firm_calls WHERE firm_slug = 'g1'").get().state === 'on', 'three calls ran out while our emails were not arriving: the firm is not blamed or switched off');
+  // the clocks change on 14 March 2027
+  const march = (await C.callsOf(e2, 'g1', { now: new Date('2027-03-09T15:00:00Z') })).days, first = (d) => march.find((x) => x.day === d)?.times[0];
+  ok(first('2027-03-11') === '2027-03-11T18:00:00.000Z' && first('2027-03-16') === '2027-03-16T17:00:00.000Z', 'one in the afternoon stays one in the afternoon when the clocks change');
+}
+
 // ---------------------------------------------------------------- the emails
 const nasty = { ...k1, name: '<b>Pat</b>', message: '<script>x</script>', firm_name: 'A <i>B</i>' };
 const cx = { origin: ORIGIN, k: nasty, firm: nasty.firm_name, firmPhone: '1', firmUrl: ORIGIN, first: '<b>Pat</b>', when: 'Thu', confirmBy: 'Wed', minutes: 15, kind: 'phone', how: '<u>x</u>', area: 'Family', want: 'Flat fee', freeCall: true, bring: ['a', 'b'], replyTo: '' };

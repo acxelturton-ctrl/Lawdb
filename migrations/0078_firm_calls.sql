@@ -28,10 +28,16 @@ CREATE TABLE calls (
   reminded24   INTEGER NOT NULL DEFAULT 0,
   reminded1    INTEGER NOT NULL DEFAULT 0,
   asked        INTEGER NOT NULL DEFAULT 0,              -- "did they call you?"
+  owe_firm     TEXT,                                    -- an email still owed to the firm / the person: written down before it is sent, cleared once it went
+  owe_person   TEXT,
+  owe_tries    INTEGER NOT NULL DEFAULT 0,
+  owe_next     TEXT,                                    -- when to try again
+  firm_told    INTEGER NOT NULL DEFAULT 0,              -- 1 = an email about this time reached our mail service: only then can an unanswered call count against the firm
   created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX idx_calls_firm ON calls (firm_slug, status, slot_start);
 CREATE INDEX idx_calls_due ON calls (status, slot_start);
+CREATE INDEX idx_calls_owed ON calls (owe_next) WHERE owe_next IS NOT NULL;
 CREATE UNIQUE INDEX uq_calls_slot ON calls (firm_slug, slot_start) WHERE status IN ('waiting', 'confirmed');
 
 -- What a firm chose while signing up (its call hours and how clients can pay), kept with its request and used when the request is approved.

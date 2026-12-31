@@ -8,12 +8,12 @@
 import { json, readJson, HttpError, NO_STORE } from '../lib/http.js';
 import { requireUser, requireAdmin } from '../lib/auth.js';
 import { sha256Hex } from '../lib/crypto.js';
-import { mailInBackground } from '../lib/email.js';
+import { mailNow } from '../lib/email.js';
 import { applyFirmEdit } from '../lib/firm-edit.js';
 import * as C from '../lib/calls.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
-const ctxOf = ({ env, url, exec }) => ({ origin: env.SITE_ORIGIN || url.origin, mail: async (m) => { mailInBackground(env, exec, m); } });
+const ctxOf = ({ env, url, exec }) => ({ origin: env.SITE_ORIGIN || url.origin, mail: (m) => mailNow(env, m), later: (p) => { exec(p); } });
 const body = async (request, max = 5000) => { const b = await readJson(request, max); if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'Invalid request body'); return b; };
 const found = (k) => { if (!k) throw new HttpError(404, 'This link is not valid.'); return k; };
 

@@ -50,11 +50,12 @@ export async function sendMail(env, { to, subject, text, html, transport, replyT
   }
 }
 
-// For the scheduled jobs: sends now, and a failure is logged and swallowed (one bad address must not stop the others).
+// For the scheduled jobs: sends now, and a failure is logged and swallowed (one bad address must not stop the others). Answers whether it went, for a caller that tries again.
 export const mailNow = (env, message) =>
-  sendMail(env, message).catch((err) => {
+  sendMail(env, message).then(() => true, async (err) => {
     console.error('mail failed', err);
-    return audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+    await audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+    return false;
   });
 
 // Fire-and-forget: a mail problem is written to the audit log (Activity tab) and never blocks the action.

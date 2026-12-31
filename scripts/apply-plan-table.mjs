@@ -40,6 +40,7 @@ export const FEATURED = {
     ['Be seen first', [
       ['Above Basic firms in search results', 'With a Featured Partner card. Basic firms follow, sorted by rating'],
       ['First in the live search box', 'With a gold badge. Basic firms come after'],
+      ['A client\'s words on your card in search', 'A short comment from your own website, right under your rating'],
       ['Gold highlighted pin on the map', 'Basic firms get a standard pin'],
       ['Gold tick and Featured badge', 'On your profile and wherever your firm appears'],
       ['First among nearby firms', 'On other firms\' profiles and story pages'],

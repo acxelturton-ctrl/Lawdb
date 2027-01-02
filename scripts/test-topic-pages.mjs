@@ -19,9 +19,18 @@ for (const t of TOPICS) {
   ok(wrangler.includes(`"${t.path}"`) && sitemap.split(`<loc>https://lawdb.ca${t.path}</loc>`).length === 2, `${t.path}: the Worker answers it and the sitemap lists it once`);
   ok(!!types[t.caseType] && `/${types[t.caseType].slug}` === t.parent.href && read(`.${t.parent.href}.html`).includes(`href="${t.path}"`), `${t.path}: its practice area's page links to it`);
   ok(!/[\u2013\u2014]/.test(text) && !/\b(navigat\w* the complex|rest assured|look no further|when it comes to|in today's|it's important to note|crucial|delve|comprehensive)\b/i.test(text), `${t.path}: plain words, no filler`);
-  const cited = [...t.rules, ...t.parts.items, ...t.clock.items, ...t.faqs, t.lookup].flatMap((x) => x?.src || []);
+  const body = [...t.parts.items, ...t.clock.items, ...t.faqs], local = body.flatMap((x) => x.local || []), kinds = t.kinds ? t.kinds.items : [];
+  const cited = [...t.rules, ...body, ...local, ...kinds, ...[].concat(t.lookup || [])].flatMap((x) => x?.src || []);
   ok(cited.every((id) => t.sources[id]) && Object.keys(t.sources).every((id) => cited.includes(id)) && Object.values(t.sources).every(([n, u]) => n && /^https:\/\//.test(u)), `${t.path}: every source that is named exists, and every source in the list is used`);
-  ok(t.rules.every((r) => r.src.length) && t.clock.items.slice(1).every((c) => c.src.length), `${t.path}: every province's rule and every deadline has a source`);
+  ok([...t.rules, ...local, ...kinds].every((r) => r.src.length) && t.clock.items.every((c) => !/\d/.test(c.t) || (c.src || []).length || (c.local || []).length), `${t.path}: every province's rule, every local note and every deadline has a source`);
+  ok(![t.lede, t.h1, t.parts.intro, t.clock.intro, ...t.parts.items.map((x) => x.text)].some((x) => /^(?:These are|In) (?:Ontario|Alberta|British Columbia|Quebec)/.test(x)) && local.every((l) => t.rules.some((r) => r.p === l.p)), `${t.path}: reads the same anywhere in Canada; what one province says is in its own note`);
+  ok(t.end?.title && t.end.text && t.every && t.sourcesIntro && t.checked && t.firmsNote && t.placeQuestion && (t.rules.length ? !!t.rulesMissing : !!t.kinds), `${t.path}: says when it was checked, how the firms are chosen and what is not confirmed`);
+  if (t.calc) ok(Object.entries(t.calc.tables).every(([p, rows]) => t.rules.some((r) => r.p === p) && rows.every((r, i) => r.length === 2 && (!i || (r[0] > rows[i - 1][0] && r[1] > rows[i - 1][1])))) && t.calc.options.every((o, i) => !i || o[1] > t.calc.options[i - 1][1]), `${t.path}: the table only covers provinces whose rule is on the page, and goes up with the years`);
+  const page = renderTopicPage({ topic: t, firms: ['ON', 'PE'].flatMap((p) => Array.from({ length: 14 }, (_, i) => ({ slug: `f-${p}-${i}`, handle: `f${p}${i}`.toLowerCase(), name: `Firm ${p} ${i}`, city: i % 2 ? 'One' : 'Two', province: p, featured: false, rating: 4, count: 9, phone: '' }))), reads: [] });
+  ok(!/\$\{|undefined|\[object|\{n\}|NaN|\?\./.test(page.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]*>/g, ' ')) && page.length < 300000, `${t.path}: nothing unfinished in the text`);
+  ok(TOPICS.filter((o) => o !== t && o.caseType === t.caseType).every((o) => page.includes(`href="${o.path}"`)) && page.includes(`href="${t.parent.href}"`), `${t.path}: links to its practice area and to the other pages in it`);
+  ok((page.match(/class="tp-local" data-p="/g) || []).length === local.length && (!kinds.length || (page.match(/data-k="/g) || []).length >= kinds.length * 2), `${t.path}: every local note and every second question is on the page`);
+  ok(!t.rules.length || t.rules.some((r) => r.p === 'PE') || /haven(?:&#x27;|&#39;|')t confirmed the rule for Prince Edward Island/.test(page), `${t.path}: says so when a province's rule is not confirmed`);
   const slugs = t.practice.map((p) => p.slug);
   ok(new Set(slugs).size === slugs.length && slugs.every((s) => /^[a-z0-9-]+$/.test(s) && !t.reviewedOut[s]) && t.practice.every((p) => /^https?:\/\/[^\s]+$/.test(p.url) && Object.keys(p).length === 2), `${t.path}: ${slugs.length} firms, each once, with only the address of its page`);
   ok((!t.parts.art || !!ART[t.parts.art]) && t.parts.items.every((p) => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100), `${t.path}: the drawing exists and every number is on it`);
@@ -30,6 +39,14 @@ for (const t of TOPICS) {
 const T = topicAt('/truck-accident-lawyers');
 ok(['18-Wheeler Truck Accident', 'Truck Accident Liability', 'A tractor-trailer jackknifed', 'Trucking accidents caused by blind spots'].every((x) => aboutTopic(T, x)), 'an article about trucks is recognised');
 ok(!['Man struck by vehicle', 'Be Wary of Some Tow Truck Companies.', 'News: crash with truck in Toronto', 'Truck driver DUI', 'Calgary Truck Accident Lawyers Offering Free Case Evaluations', 'Hiring a contractor', ''].some((x) => aboutTopic(T, x)), '"struck", tow trucks, news items, impaired driving and adverts are not');
+
+const says = (path, yes, no) => { const t = topicAt(path); ok(yes.every((x) => aboutTopic(t, x)) && !no.some((x) => aboutTopic(t, x)), `${path}: knows which articles are about it`); };
+says('/car-accident-lawyers', ['What to Write Down After an Edmonton Car Accident', 'BC motor vehicle accident claims'], ['Truck accident story', 'Motorcycle and car accident safety', 'Oscar accidentally wins']);
+says('/slip-and-fall-lawyers', ['Slipped on Ice in Ontario?', 'Trip and fall on a broken step'], ['How to read your payslip', 'Parachute accidents']);
+says('/impaired-driving-lawyers', ['First DUI: do I need a lawyer?', 'Refusing the breathalyzer'], ['Hearing impaired access', 'Individuals and tax']);
+says('/divorce-lawyers', ['Who keeps the dog in a BC divorce?'], ['Separation of powers']);
+says('/wrongful-dismissal-lawyers', ['Fired before your bonus vests?', 'Wrongfully dismissed after leave', 'Mass terminations in Ontario'], ['Applying for a Catastrophic Impairment Determination', 'New Rules for Rent Arrears Termination Notices (N4)', 'Termination of a lease']);
+says('/immigration-refusal-lawyers', ['Canada Visitor Visa Refusal: Reasons', 'Spousal Sponsorship Refused?', 'Judicial Review: Am I able to Submit New Evidence?', 'Refugee Appeals in Canada'], ['Ontario Court of Appeal clarifies termination clauses', 'Can I Refuse A Breathalyzer?', 'Insurer refused my claim']);
 
 const db = new DatabaseSync(':memory:');
 db.exec("CREATE TABLE firms (slug TEXT, handle TEXT, name TEXT, city TEXT, province TEXT, featured INT, rating REAL, review_count INT, status TEXT, data TEXT); CREATE TABLE firm_posts (id INT, firm_slug TEXT, title TEXT, url TEXT, published_at TEXT, image_url TEXT); CREATE TABLE firm_feeds (firm_slug TEXT, enabled INT, page_only INT); CREATE TABLE firm_redirects (old_slug TEXT, new_slug TEXT)");
@@ -45,6 +62,7 @@ firm('bystander-law', 'Bystander', {}); post(4, 'bystander-law', 'Man struck by 
 post(5, 'writer-law', 'Our pick', T.reads.picks[0].url); post(9, P[1], 'Our pick', T.reads.picks[0].url);
 firm('quiet-law', 'Quiet', { feed: 0 }); post(6, 'quiet-law', 'A truck crash', T.reads.picks[1].url);
 const env = { DB: { prepare: (sql) => ({ bind: (...a) => ({ all: async () => ({ results: db.prepare(sql).all(...a) }) }) }) }, PUBLIC_CACHE_TTL: '0', SITE_ORIGIN: 'https://lawdb.ca' };
+for (let i = 0; i < 1600; i++) post(1000 + i, 'quiet-law', 'Truck talk ' + i, 'https://quiet.example/' + i);
 const d = await topicData(env, T), names = d.firms.map((f) => f.name);
 ok(JSON.stringify(names) === JSON.stringify(['Paid Firm', 'Big Firm', '<script>alert(1)</script> & Co', 'Renamed Firm', 'Small Firm']), `Featured first, then by reviews; a firm that wrote about it joins by itself, a renamed one is followed (${names.length})`);
 ok(!names.some((n) => /Hidden|Tax|Left|Bystander|Quiet/.test(n)), 'a hidden firm, a firm in another field, a wrong match and a firm that wrote about something else are not listed');

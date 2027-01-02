@@ -19,6 +19,12 @@
       "/report-listing",
       "/news", "/news/*", "/sitemap-news.xml", "/jobs", "/jobs/*", "/sitemap-jobs.xml", "/sitemap-firms.xml", "/*.html",
       "/truck-accident-lawyers", // case topic pages (src/lib/topics.js)
+      "/car-accident-lawyers",
+      "/slip-and-fall-lawyers",
+      "/impaired-driving-lawyers",
+      "/divorce-lawyers",
+      "/wrongful-dismissal-lawyers",
+      "/immigration-refusal-lawyers",
       "/img/*",
       "/alberta/", "/manitoba/",
       "/ontario/*/", "/quebec/*/", "/british-columbia/*/", "/alberta/*/", "/manitoba/*/"

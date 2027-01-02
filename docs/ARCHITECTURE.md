@@ -422,7 +422,7 @@ Admin only, for the owner's own outreach about listing, claiming and upgrading (
 
 ## Case topic pages (one page for one kind of case)
 
-`/truck-accident-lawyers` is the first (January 2027, the owner: "study the material written by these firms and then come up with non AI genuinely useful and creative pages for practice case sub categories").
+`/truck-accident-lawyers` is the first (January 2027, the owner: "study the material written by these firms and then come up with non AI genuinely useful and creative pages for practice case sub categories"). Car accidents, slip and fall, impaired driving, divorce, wrongful dismissal and immigration refusals followed the same week.
 A topic page sits under a practice area (`parent`, `caseType`) and is drawn by the Worker, like Jobs: `src/lib/topics.js` (the list of topics and the queries), `src/render/topic-page.js` (the page),
 `src/render/topic-art.js` (the drawing), `src/routes/topic-page.js` (cached up to 30 minutes). The words, rules and sources are in `data/topics/<id>.json`; the firms, ratings and articles are read live.
 
@@ -430,6 +430,10 @@ A topic page sits under a practice area (`parent`, `caseType`) and is drawn by t
   (`study.match`, and the firm takes that `caseType`). `reviewedOut` keeps a wrong match off the page, with the reason. Featured firms first (labelled, and the page says they pay), then by number of Google reviews.
 - **The words:** our own, in plain language, written after reading the firms and the law. Never copy a firm's text. Every rule has a source (`src` -> `sources`), and a rule nobody could read at its source is left out or
   said to be unchecked (`rulesMissing`). When a law changes, change the rule, `checked`, and the parent guide in `data/case-types.json`.
+- **Readable anywhere in Canada** (the owner: "a general page for each subcategory that is readable for all"): the text itself is general. What only one province says is its rule (`rules`, shown when that province is picked) or a `local` note (`[{p, text, src}]`) on a
+  number, a date or a question; notes appear once the province is picked (all of them without scripts). Never open a general sentence with "In Ontario".
+- **Optional parts:** `kinds` (a second question, e.g. what was refused), `calc` (least notice by years worked; only confirmed provinces), `lookup` (one box or several, each may have `links`), `parts.askLabel`. Required: `end`, `every`, `sourcesIntro`.
+  A city picker appears by itself when a picked province has more than 12 firms. Topics of the same practice area link to each other.
 - **To add a topic:** 1. `node scripts/study-topic.mjs <id> --firms firms.json --out <folder outside the repository>` (it follows each site's robots.txt and keeps the firms' text out of the repository); 2. read what it found, and the law;
   3. write `data/topics/<id>.json`; 4. add it to `TOPICS`, its address to `RESERVED` (`src/lib/firm-handle.js`), `run_worker_first` (`wrangler.jsonc`), `sitemap.xml` and `DYNAMIC` (`scripts/check-links.mjs`);
   5. `node scripts/build-case-pages.mjs` and `node scripts/build-ai-knowledge.mjs` (the practice area's page links to it). `scripts/test-topic-pages.mjs` fails if a step is missed. Make one page at a time: a page with nothing of its own to say should not exist.

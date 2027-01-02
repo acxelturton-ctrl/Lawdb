@@ -1,0 +1,1035 @@
+{
+ "_about": "The words and facts of /impaired-driving-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "impaired-driving",
+ "path": "/impaired-driving-lawyers",
+ "caseType": "criminal",
+ "parent": {
+  "href": "/criminal-defence-lawyers",
+  "name": "Criminal defence"
+ },
+ "name": "Impaired driving",
+ "card": "One night can start two cases: one about your licence and one in criminal court. What happens in each, and who can help.",
+ "h1": "Impaired driving lawyers in Canada",
+ "title": "Impaired Driving (DUI) Lawyers in Canada | {n} Firms | LawDB",
+ "description": "{n} Canadian law firms that take impaired driving and DUI cases, by province. See the two cases that can start the same night, and what to do this week.",
+ "lede": "A failed breath test can start two cases at once. One is about your licence, and it starts that night. The other is in criminal court, and it can take months. They have different rules and different deadlines. Here's how each one works, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where were you stopped?",
+ "study": {
+  "match": "impaired|(?<![a-z])dui(?![a-z])|drunk[- ]driv|drinking[- ]and[- ]driving|over[- ]80|breathaly[sz]er|facult[eé]s[- ]affaiblies|alcool[- ]au[- ]volant",
+  "skip": "hearing[- ]impaired|visually",
+  "skipPosts": "^news:|free case|^comment on|not guilty|withdrawn|acquitt",
+  "like": [
+   "%impaired%",
+   "%dui%",
+   "%drunk driv%",
+   "%drinking and driving%",
+   "%over 80%",
+   "%breathaly%",
+   "%affaiblies%",
+   "%alcool au volant%"
+  ]
+ },
+ "reviewedOut": {
+  "immigration-and-criminal-defense-law-office-calgary": "its criminal page mentions impaired driving once",
+  "sanctuary-lawyers-aurora": "its criminal page mentions impaired driving twice",
+  "traffic-tickets-toronto-toronto": "its own page does not say a lawyer runs it"
+ },
+ "practice": [
+  {
+   "slug": "advocate-law-calgary",
+   "url": "https://www.advocatelawyers.ca/legal-services/impaired-driving"
+  },
+  {
+   "slug": "alberta-criminal-defence-lawyers-calgary",
+   "url": "https://albertacriminaldefencelawyers.ca/dui-lawyer-calgary/"
+  },
+  {
+   "slug": "alberta-legal-calgary",
+   "url": "https://albertalegal.ca/dui-impaired-driving-defence-lawyer/"
+  },
+  {
+   "slug": "bagga-and-associates-calgary",
+   "url": "https://www.baggalawyers.ca/impaired-driving-dui-lawyer-calgary"
+  },
+  {
+   "slug": "browne-criminal-defence-calgary",
+   "url": "https://bcdlaw.ca/calgary-dui-lawyer/"
+  },
+  {
+   "slug": "bulwark-law-airdrie",
+   "url": "https://bulwarklaw.ca/calgary-dui-lawyer/"
+  },
+  {
+   "slug": "bulwark-law-criminal-defence-lawyer-calgary",
+   "url": "https://bulwarklaw.ca/calgary-dui-lawyer/"
+  },
+  {
+   "slug": "bw-law-edmonton",
+   "url": "https://bwcriminallaw.ca/practice-areas/immediate-roadside-sanctions-driving-offence-lawyers/"
+  },
+  {
+   "slug": "daryl-royer-criminal-defence-lawyer-edmonton",
+   "url": "https://www.darylroyer.ca/practice-areas/impaired-driving/"
+  },
+  {
+   "slug": "david-g-chow-calgary",
+   "url": "https://calgary-law.ca/criminal-law/dui-impaired-driving/"
+  },
+  {
+   "slug": "dunn-and-associates-calgary",
+   "url": "https://www.dunnandassociates.ca/criminal-law/dui-impaired-driving-lawyer/"
+  },
+  {
+   "slug": "edmonton-criminal-lawyer-ziv-edmonton",
+   "url": "https://edmontoncriminallawyerziv.com/driving-law/"
+  },
+  {
+   "slug": "geoff-green-law-office-edmonton",
+   "url": "https://edmonton-criminal-lawyer.ca/driving-offences/"
+  },
+  {
+   "slug": "hoare-claxton-criminal-defence",
+   "url": "https://hoareclaxton.com/driving-offences/"
+  },
+  {
+   "slug": "jomha-karout-jomha-law-edmonton",
+   "url": "https://jomhakaroutlaw.com/impaired-driving/"
+  },
+  {
+   "slug": "liberty-law-llp-edmonton",
+   "url": "https://libertylaw.ca/provincial-impaired-driving-laws/"
+  },
+  {
+   "slug": "md-law-group-edmonton",
+   "url": "https://www.mdlawgroup.ca/practice-areas/impaired-driving-lawyer"
+  },
+  {
+   "slug": "moustarah-and-company-edmonton",
+   "url": "https://www.moustarah.com/criminal-defence-lawyer/impaired-driving/"
+  },
+  {
+   "slug": "muenz-criminal-law-calgary",
+   "url": "https://www.rickmuenz.ca/impaired-driving-lawyer-calgary/"
+  },
+  {
+   "slug": "pringle-law-edmonton",
+   "url": "https://www.pringlelaw.ca/practices/impaired-driving/"
+  },
+  {
+   "slug": "sean-fagan-criminal-defence-lawyer-calgary",
+   "url": "https://seanfagan.ca/impaired-driving-causing-bodily-harm-non-custodial-sentence/"
+  },
+  {
+   "slug": "slaferek-law-edmonton",
+   "url": "https://www.slafereklaw.ca/practice-areas/dui-lawyer-edmonton/"
+  },
+  {
+   "slug": "susan-karpa-calgary",
+   "url": "https://www.susankarpa.com/criminal-law/impaired-driving-offences-charges/"
+  },
+  {
+   "slug": "tc-legal-calgary",
+   "url": "https://tclegal.law/dui-impaired-driving/"
+  },
+  {
+   "slug": "tonii-roulston-calgary",
+   "url": "https://calgarydefence.com/practice-areas/dui-impaired-charges/"
+  },
+  {
+   "slug": "verdicta-llp-edmonton",
+   "url": "https://www.verdictallp.ca/jatin-j-sahni/"
+  },
+  {
+   "slug": "white-and-jeet-criminal-defence-calgary",
+   "url": "https://ivylaw.ca/services/criminal-defence/dui-impaired-driving/"
+  },
+  {
+   "slug": "wilson-criminal-defence-calgary",
+   "url": "https://wilsoncriminaldefence.com/practice-areas/dui-impaired-driving/"
+  },
+  {
+   "slug": "wyman-and-williamson-criminal-defence-lawyers-calgary",
+   "url": "https://albertalegal.ca/dui-impaired-driving-defence-lawyer/"
+  },
+  {
+   "slug": "david-karp-law-corp-vancouver",
+   "url": "https://vancouverdefencelawyer.com/vancouver-impaired-driving-defence-lawyer/"
+  },
+  {
+   "slug": "filkow-law-kelowna",
+   "url": "https://filkowlaw.com/vancouver/impaired-driving-lawyer/"
+  },
+  {
+   "slug": "gagan-nahal-criminal-lawyer",
+   "url": "https://www.gagannahal.com/blog/are-there-more-drunk-driving-charges-over-the-holidays"
+  },
+  {
+   "slug": "gauthier-and-mines-criminal-lawyers-vancouver",
+   "url": "https://mineslaw.com/driving-charges/impaired-driving-charges/"
+  },
+  {
+   "slug": "merchant-law-group-llp-surrey",
+   "url": "https://www.merchantlaw.com/regina/criminal-law/drunk-driving-dui-lawyer"
+  },
+  {
+   "slug": "mickelson-whysall-moore-law-group",
+   "url": "https://www.criminallawyervancouver.com/practice-areas/driving-offences/impaired-driving/"
+  },
+  {
+   "slug": "mike-beckett-law-surrey",
+   "url": "https://mikebeckettlaw.ca/practice-areas/impaired-driving-offences/"
+  },
+  {
+   "slug": "neil-brooks-law-corporation-victoria",
+   "url": "https://neilbrookslaw.com/impaired-driving"
+  },
+  {
+   "slug": "ng-sidhu-law-surrey",
+   "url": "https://ngsidhu.com/criminal-law/impaired-driving/"
+  },
+  {
+   "slug": "stern-shapray-criminal-lawyers-surrey",
+   "url": "https://sternshapraylaw.ca/impaired-criminal-driving-offences/"
+  },
+  {
+   "slug": "tarnow-criminal-law-richmond",
+   "url": "https://www.tarnowcriminallaw.com/dui-lawyer-vancouver/"
+  },
+  {
+   "slug": "tom-doust-vancouver",
+   "url": "https://tomdoustcriminallawyer.com/impaired-driving/"
+  },
+  {
+   "slug": "zargarian-litigation",
+   "url": "https://zargarian.ca/practice-areas/irp-dui-lawyer-nanaimo"
+  },
+  {
+   "slug": "alex-steigerwald-criminal-defence-winnipeg",
+   "url": "https://alexsteigerwald.com/dui-offences"
+  },
+  {
+   "slug": "brett-gladstone-criminal-law-winnipeg",
+   "url": "https://brettgladstonelaw.com/dui-lawyer-winnipeg/"
+  },
+  {
+   "slug": "jason-malloy-criminal-defence-lawyer-winnipeg",
+   "url": "https://www.jasonmalloy.com/practice-areas/impaired-driving-lawyer-winnipeg"
+  },
+  {
+   "slug": "mat-schwartz-criminal-law-winnipeg",
+   "url": "https://www.matschwartz.com/articles-real/2019/8/18/can-i-get-a-dui-riding-my-bike"
+  },
+  {
+   "slug": "michael-dyck-criminal-law-winnipeg",
+   "url": "https://www.michaeldyck.ca/drunk-driving"
+  },
+  {
+   "slug": "pinx-and-co-winnipeg",
+   "url": "https://pinxlaw.com/practice-areas/drunk-driving/"
+  },
+  {
+   "slug": "simmonds-and-associates-winnipeg",
+   "url": "https://simmondsassociates.ca/practice-areas/impaired-driving-lawyer-winnipeg/"
+  },
+  {
+   "slug": "wiebe-criminal-defence-winnipeg",
+   "url": "https://criminallawyerwinnipeg.com/impaired-driving-dui-lawyer/"
+  },
+  {
+   "slug": "winnipeg-dui-lawyer-winnipeg",
+   "url": "https://www.winnipegduilawyer.ca/dui-lawyers-winnipeg/"
+  },
+  {
+   "slug": "atlantic-defence-law-moncton",
+   "url": "https://www.atlanticdefence.ca/dui"
+  },
+  {
+   "slug": "mike-murphy-law-group-moncton",
+   "url": "https://mikemurphylaw.ca/injury-law-areas"
+  },
+  {
+   "slug": "10-b-criminal-law-center-st-catharines",
+   "url": "https://10bclaw.com/impaired-driving-laws-penalties-defences/"
+  },
+  {
+   "slug": "acosta-legal-services-north-york",
+   "url": "https://acostalegalservices.com/dui-impaired/"
+  },
+  {
+   "slug": "aeh-criminal-law-ottawa",
+   "url": "https://www.aehcl.ca/practice-areas/impaired-driving-dui/"
+  },
+  {
+   "slug": "aftermath-law-criminal-defence-mississauga",
+   "url": "https://www.aftermathlaw.ca/criminal-law/impaired-driving-refusal"
+  },
+  {
+   "slug": "agp-llp-ottawa-criminal-lawyers-ottawa",
+   "url": "https://www.agpllp.ca/ottawa-dui-lawyer/"
+  },
+  {
+   "slug": "andrew-edgar-criminal-defence-counsel-brampton",
+   "url": "https://www.edgarlaw.ca/brampton-dui-lawyer/"
+  },
+  {
+   "slug": "ar-law-oshawa",
+   "url": "https://northrocklaw.com/dui/"
+  },
+  {
+   "slug": "armoured-suits-criminal-defence-lawyers-ottawa",
+   "url": "https://armouredsuits.ca/ottawa-dui-lawyer/"
+  },
+  {
+   "slug": "aswani-k-datt-mississauga",
+   "url": "https://www.aswanidatt.com/"
+  },
+  {
+   "slug": "averylaw-st-catharines",
+   "url": "https://impaireddrivingdefencecentre.ca/dui-resources/"
+  },
+  {
+   "slug": "avtar-bhangal-mississauga",
+   "url": "https://bhangallaw.ca/impaired-driving/"
+  },
+  {
+   "slug": "bally-hundal-brampton",
+   "url": "https://www.hundallawfirm.com/impaired-driving-over-80-dui-lawyer/"
+  },
+  {
+   "slug": "batasar-law-brampton",
+   "url": "https://www.batasarlaw.ca/criminal-charges/impaired-driving-dui/"
+  },
+  {
+   "slug": "bernstein-law-group-personal-injury-lawyers-hamilton",
+   "url": "https://bernsteinlawgroup.ca/criminal-lawyer/impaired-driving/"
+  },
+  {
+   "slug": "brett-mcgarry-criminal-law-ottawa",
+   "url": "https://www.mcgarrylaw.ca/case-results/laura-not-guilty-of-over-80/"
+  },
+  {
+   "slug": "caramanna-friedberg-llp-toronto",
+   "url": "https://cflaw.ca/practice-area/toronto-impaired-driving-over-80-dui-lawyer"
+  },
+  {
+   "slug": "celine-dostaler-criminal-defence-lawyer-ottawa",
+   "url": "https://www.celinedostaler.ca/ottawa-criminal-law/dui/"
+  },
+  {
+   "slug": "charitsis-law-north-york",
+   "url": "https://www.ontario-criminal-lawyers.com/drive-over-80-mgs/"
+  },
+  {
+   "slug": "collett-read-llp",
+   "url": "https://collettreadllp.com/dui-lawyer/"
+  },
+  {
+   "slug": "daniel-brown-law-llp",
+   "url": "https://www.danielbrownlaw.ca/drunk-driving-charges-dui-lawyer/"
+  },
+  {
+   "slug": "david-anber-s-law-office-ottawa",
+   "url": "https://www.davidanber.com/ottawa-dui-lawyer/"
+  },
+  {
+   "slug": "david-genis-north-york",
+   "url": "https://davidgenis.ca/"
+  },
+  {
+   "slug": "de-boyrie-law-toronto",
+   "url": "https://deboyrielaw.ca/category-case/impaired-driving/"
+  },
+  {
+   "slug": "demelo-heathcote-london",
+   "url": "https://www.demelolaw.com/practice-areas/impaired-driving"
+  },
+  {
+   "slug": "dhindsa-law-brampton",
+   "url": "https://www.dhindsalaw.ca/criminal-code/s-320-14-impaired-driving/"
+  },
+  {
+   "slug": "dominion-criminal-defence-london",
+   "url": "https://dominioncd.com/dui-impaired-driving/"
+  },
+  {
+   "slug": "dyer-law-lindsay",
+   "url": "https://dyerlaw.ca/dui-charges-ontario/"
+  },
+  {
+   "slug": "east-law-hamilton",
+   "url": "https://eastlaw.ca/driving-under-the-influence/"
+  },
+  {
+   "slug": "ellis-criminal-law-professional-corporation-london",
+   "url": "https://www.elliscriminallaw.com/impaired-driving"
+  },
+  {
+   "slug": "farjoud-law-professional-corporation-north-york",
+   "url": "https://www.farjoudlaw.com/criminal-offences/dui-impaired-driving-criminal-lawyer-toronto/"
+  },
+  {
+   "slug": "fedorowicz-law-toronto",
+   "url": "https://www.fedorowiczlaw.com/impaired-driving-lawyer-toronto/"
+  },
+  {
+   "slug": "frouhar-law-ottawa",
+   "url": "https://frouharlaw.com/dui-lawyer-ottawa/"
+  },
+  {
+   "slug": "godinho-zager-kraska-llp-mississauga",
+   "url": "https://gzdefence.ca/services/dui-offences/"
+  },
+  {
+   "slug": "hamna-anwar-law-mississauga",
+   "url": "https://hamnaanwarlaw.ca/driving-offence/"
+  },
+  {
+   "slug": "hepburn-criminal-law-hamilton",
+   "url": "https://criminaldefencelawyerontario.com/drinking-driving-lawyer-dui-impaired.html"
+  },
+  {
+   "slug": "jake-shen-markham",
+   "url": "https://11d.ca/criminal-defence/impaired-driving/"
+  },
+  {
+   "slug": "james-coulter-law-ottawa",
+   "url": "https://jcoulterlaw.ca/impaired-driving-trial-r-v-rh/"
+  },
+  {
+   "slug": "jeffrey-i-reisman-north-york",
+   "url": "https://www.jeffreismanlaw.ca/"
+  },
+  {
+   "slug": "juzkiw-law",
+   "url": "https://www.keylawyer.com/impaired-driving-dui/"
+  },
+  {
+   "slug": "kahlon-law-mississauga",
+   "url": "https://kahlonlaw.com/impaired-driving-offences/"
+  },
+  {
+   "slug": "karapancev-law-toronto",
+   "url": "https://karapancevlaw.ca/over-80-lawyer-toronto/"
+  },
+  {
+   "slug": "kooner-law-brampton",
+   "url": "https://koonerlaw.ca/practice-areas/impaired-driving"
+  },
+  {
+   "slug": "kruse-law-london",
+   "url": "https://www.kruselaw.ca/london-dui-lawyer/"
+  },
+  {
+   "slug": "lakin-afolabi-law-london",
+   "url": "https://lakinafolabilaw.com/dui-charges/"
+  },
+  {
+   "slug": "law-wise-professional-corporation-mississauga",
+   "url": "https://lawwise.ca/impaired-driving-lawyer/"
+  },
+  {
+   "slug": "lawstop-criminal-lawyers-brampton",
+   "url": "https://lawstop.ca/over-80/"
+  },
+  {
+   "slug": "lawyer-up-canada-richmond-hill",
+   "url": "https://www.lawyerupcanada.ca/services/impaired-driving-over-80/"
+  },
+  {
+   "slug": "mandeep-saggi-criminal-lawyer",
+   "url": "https://saggilawfirm.com/criminal-law/impairedover-80-dui/"
+  },
+  {
+   "slug": "mcelroy-law-ottawa",
+   "url": "https://www.mcelroylaw.ca/impaired-driving"
+  },
+  {
+   "slug": "mor-fisher-llp-barrie",
+   "url": "https://morfisher.ca/practice-areas/impaired-driving/"
+  },
+  {
+   "slug": "motevalli-law-group-toronto",
+   "url": "https://motevallicriminallawyers.com/impaired-driving-lawyer/"
+  },
+  {
+   "slug": "nicola-circelli-law-london",
+   "url": "https://nicolacircellilaw.com/practice-areas/impaired-driving"
+  },
+  {
+   "slug": "norton-law-pc-oshawa",
+   "url": "https://norton-law.ca/dui/"
+  },
+  {
+   "slug": "passi-patel",
+   "url": "https://passipatel.com/impaired-driving-dui/"
+  },
+  {
+   "slug": "peter-robert-lindsay-professional-corporation-north-york",
+   "url": "https://www.lindsaylaw.ca/erased-evidence-allowing-drunk-drivers-to-go-free/"
+  },
+  {
+   "slug": "posner-craig-stein-llp-toronto",
+   "url": "https://pcslaw.ca/dui-lawyer/"
+  },
+  {
+   "slug": "rashidy-and-associates-mississauga",
+   "url": "https://rashidylaw.com/legal-services/dui-lawyer/"
+  },
+  {
+   "slug": "rh-criminal-defence-toronto",
+   "url": "https://www.rhcriminaldefence.com/defence/driving-offences"
+  },
+  {
+   "slug": "robb-macdonald-toronto",
+   "url": "https://www.lawintoronto.com/practice-areas/dui-lawyer-toronto"
+  },
+  {
+   "slug": "s-athwal-law-professional-corporation-mississauga",
+   "url": "https://athwallaw.ca/driving-offenses.html"
+  },
+  {
+   "slug": "saggi-law-firm-brampton",
+   "url": "https://saggilawfirm.com/criminal-law/impairedover-80-dui/"
+  },
+  {
+   "slug": "sanctum-law-toronto",
+   "url": "https://sanctumlaw.ca/blog/charged-with-dui-in-bradford-will-i-lose-my-licence"
+  },
+  {
+   "slug": "savena-bhangal-mississauga",
+   "url": "https://bhangallaw.com/impaired-driving/"
+  },
+  {
+   "slug": "shaffie-law-toronto",
+   "url": "https://www.shaffielaw.ca/criminal-defence/impaired-driving"
+  },
+  {
+   "slug": "shore-and-johnston-barristers-at-law-ottawa",
+   "url": "https://sjhdlaw.ca/impaired-driving-lawyers/"
+  },
+  {
+   "slug": "snow-lawyers-professional-corporation-london",
+   "url": "https://snowlawyers.ca/impaired-driving-and-over-80/"
+  },
+  {
+   "slug": "sondhi-defence-professional-corporation-aurora",
+   "url": "https://sondhidefence.ca/driving-under-the-influence/"
+  },
+  {
+   "slug": "song-criminal-defence-north-york",
+   "url": "https://www.songcriminaldefence.com/practice-area/impaired-dui"
+  },
+  {
+   "slug": "suny-virk-mississauga",
+   "url": "https://virkbarristers.ca/impaired-driving/"
+  },
+  {
+   "slug": "the-law-offices-of-nikolas-j-lust-ottawa",
+   "url": "https://www.nikolaslust.com/pages/dui"
+  },
+  {
+   "slug": "the-legal-pillars-pc-mississauga",
+   "url": "https://thelegalpillars.com/dui/"
+  },
+  {
+   "slug": "tl-criminal-defence-toronto",
+   "url": "https://tlcriminaldefence.ca/dui.html"
+  },
+  {
+   "slug": "trinity-criminal-defence-professional-corporation-london",
+   "url": "https://trinitycriminaldefence.ca/impaired-driving/"
+  },
+  {
+   "slug": "weisberg-law-criminal-lawyers-llp-toronto",
+   "url": "https://www.weisberg.ca/services/dui-lawyer-toronto/"
+  },
+  {
+   "slug": "what-the-law",
+   "url": "https://whatthelaw.com/locations/dui-lawyer-oshawa.html"
+  },
+  {
+   "slug": "x-copper-toronto",
+   "url": "https://www.xcopper.com/criminal-charge/over-80mg"
+  },
+  {
+   "slug": "yiwei-toronto",
+   "url": "https://www.yiweizhang.ca/impaired-driving-lawyer"
+  },
+  {
+   "slug": "zamani-law-toronto",
+   "url": "https://zamani-law.com/over-80-dui/"
+  },
+  {
+   "slug": "annie-boyer-avocate-saint-jerome",
+   "url": "https://ombavocats.com/alcool-drogues-au-volant/"
+  },
+  {
+   "slug": "avocat-criminel-montreal-montreal",
+   "url": "https://avocatcriminelmtl.ca/driving/impaired-driving"
+  },
+  {
+   "slug": "chagnon-avocats-inc",
+   "url": "https://avocatcriminelrivenord.ca/code-securite-routiere/alcool-au-volant/"
+  },
+  {
+   "slug": "csg-avocats",
+   "url": "https://csgavocats.com/alcool-au-volant-lantidemarreur-a-vie-pour-les-recidivistes-ce-que-vous-devez-savoir/"
+  },
+  {
+   "slug": "doyon-avocats",
+   "url": "https://www.doyonavocats.ca/avocat-alcool-au-volant/"
+  },
+  {
+   "slug": "jean-francois-benoit-gatineau",
+   "url": "https://avocat-droit-criminel.com/champs-de-pratique/facultes-affaiblies/"
+  },
+  {
+   "slug": "lambert-avocats-montreal",
+   "url": "https://lambertavocats.ca/capacites-affaiblies/"
+  },
+  {
+   "slug": "mahmoud-avocats-montreal",
+   "url": "https://mmavocatsmtl.com/domaines/alcool-au-volant"
+  },
+  {
+   "slug": "me-jonathan-boivin-saint-jerome",
+   "url": "https://jboivinavocat.com/que-devez-vous-savoir-en-cas-de-poursuite-pour-alcool-au-volant/"
+  },
+  {
+   "slug": "me-laurent-poulin-avocat-criminaliste-quebec-city",
+   "url": "https://poulinavocats.com/facultes-affaiblies"
+  },
+  {
+   "slug": "me-valerie-la-madeleine-avocate",
+   "url": "https://lmbcriminalistes.com/droit-criminel/conduite-avec-facultes-affaiblies/par-l-alcool/"
+  },
+  {
+   "slug": "morasse-avocats",
+   "url": "https://criminalistes.com/avocat-criminel/alcool-au-volant/"
+  },
+  {
+   "slug": "non-coupable-longueuil",
+   "url": "https://www.noncoupable.ca/notre-expertise/alcool-au-volant/"
+  },
+  {
+   "slug": "patrick-jacques-avocat-droit-criminel-quebec-city",
+   "url": "https://pjavocatcriminel.com/pratique/conduite-facultes-affaiblies-facaf"
+  },
+  {
+   "slug": "robert-legal-montreal",
+   "url": "https://robertlegal.ca/accuse-facultes-affaiblies-alcool-drogue/"
+  },
+  {
+   "slug": "sebastien-gagnon-avocat-criminel",
+   "url": "https://www.gatineauavocatcriminel.com/fr/alcool-au-volant-lantidemarreur-a-vie-pour-les-recidivistes-ce-que-vous-devez-savoir.html"
+  },
+  {
+   "slug": "velandia-pouyes-avocats",
+   "url": "https://vpavocats.ca/champs-de-pratique/facultes-affaiblies"
+  },
+  {
+   "slug": "knight-law-saskatoon",
+   "url": "https://bradyknight.ca/saskatchewan-dui-impaired-driving-lawyer/"
+  },
+  {
+   "slug": "linh-pham-regina-criminal-lawyer-regina",
+   "url": "https://reginacriminallaw.com/"
+  },
+  {
+   "slug": "linh-pham-saskatoon-criminal-lawyer-saskatoon",
+   "url": "https://saskatooncriminaldefencelawyers.com/dui-lawyers-saskatoon/"
+  },
+  {
+   "slug": "nychuk-company-regina",
+   "url": "https://nychuklaw.com/regina-driving-charges-lawyer/regina-impaired-driving-lawyer/"
+  },
+  {
+   "slug": "saskatchewan-dui-lawyer-saskatoon",
+   "url": "https://www.saskatchewanduilawyer.ca/dui-lawyers-regina/"
+  },
+  {
+   "slug": "sps-law-group-llp-regina",
+   "url": "https://spslaw.ca/practice-area/dui-lawyer-regina/"
+  },
+  {
+   "slug": "strategic-criminal-defence-lawyers-regina-regina",
+   "url": "https://www.strategiccriminaldefence.com/impaired-driving-lawyers/"
+  }
+ ],
+ "firmsNote": "Every firm here writes about impaired driving on its own website. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "90 days off the road, starting that night",
+   "text": "That's for a reading of 0.08 or more, or for refusing the test. The car is impounded for 7 days and there's a $550 penalty. A reading from 0.05 to 0.079 means 7 to 30 days off the road. Since July 1, 2026, a first conviction means at least a year without a licence, then at least a year with an interlock in the car.",
+   "src": [
+    "on-imp"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "7 days to ask for a review",
+   "text": "If you got a roadside notice, you have 7 days to ask for a review. For a first fail, it's 90 days without driving, then 12 more months, when you may be able to drive with an interlock. The car is seized for 30 days and the fine is $1,000, plus 20 percent. Police can lay criminal charges on top of it.",
+   "src": [
+    "ab-nap",
+    "ab-imp"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "7 days to ask for a review",
+   "text": "Failing or refusing the roadside test can mean 90 days without driving, 30 days without the car and a $500 penalty. Asking for a review doesn't put the ban on hold, so you still can't drive while you wait.",
+   "src": [
+    "bc-imp",
+    "bc-rev"
+   ]
+  },
+  {
+   "p": "SK",
+   "short": "If you were charged, you may not get it back until the case ends",
+   "text": "A Saskatchewan defence firm says your licence stays suspended until the charge is dealt with. An interlock may let you drive sooner.",
+   "src": [
+    "sk-knight"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "Three months off the road",
+   "text": "That's for a reading of 0.08 or more, or for refusing the test. Manitoba passed a new impaired driving law in 2026 that starts on a date still to be set, so ask which rules apply to you.",
+   "src": [
+    "mb-26"
+   ]
+  },
+  {
+   "p": "QC",
+   "short": "90 days off the road, starting right away",
+   "text": "In some cases the car is seized for 30 days too. If you're found guilty, your licence can be taken away for a year on a first offence.",
+   "src": [
+    "qc-caa"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't confirmed the roadside rules for the Atlantic provinces or the territories yet. The criminal side is the same everywhere in Canada. Ask a lawyer there about your licence this week.",
+ "parts": {
+  "art": "fork",
+  "h2": "Two cases start the same night",
+  "intro": "The top road is your licence. The bottom road is criminal court. Pick a number.",
+  "items": [
+   {
+    "name": "The roadside",
+    "x": 11,
+    "y": 50,
+    "text": "At a lawful stop, police with a testing device can ask any driver for a breath sample. They don't need to suspect you were drinking. Refusing is a crime of its own.",
+    "ask": "The name or badge number of the officer, and the time of each test",
+    "src": [
+     "bc-gill",
+     "ca-min"
+    ]
+   },
+   {
+    "name": "Your licence",
+    "x": 47,
+    "y": 26,
+    "text": "It can be suspended on the spot, before you've seen a judge. This isn't the criminal case, and winning that one later doesn't always undo it.",
+    "ask": "Every paper the officer gave you, front and back",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You can appeal a 90-day suspension, but only for a few reasons. Needing the car for work isn't one of them.",
+      "src": [
+       "on-kar"
+      ]
+     }
+    ],
+    "src": []
+   },
+   {
+    "name": "The car",
+    "x": 75,
+    "y": 26,
+    "text": "It can be towed and held, and the owner pays, even if the owner was at home asleep. Take your things out as soon as the yard lets you in.",
+    "ask": "The name of the yard, and the date the car can come out",
+    "local": [
+     {
+      "p": "ON",
+      "text": "It's held for 7 days at the owner's cost, whoever the owner is.",
+      "src": [
+       "on-kar"
+      ]
+     }
+    ],
+    "src": []
+   },
+   {
+    "name": "The first court date",
+    "x": 47,
+    "y": 74,
+    "text": "It isn't the trial, and nobody will ask you to tell your side. A lawyer can often go for you. Don't just skip it: ask first.",
+    "ask": "Will you go for me, or do I need to be there?",
+    "src": [
+     "on-kar"
+    ]
+   },
+   {
+    "name": "The evidence",
+    "x": 69,
+    "y": 74,
+    "text": "The Crown has to hand over what it has: the officer's notes, the breath test records, any video. Your lawyer checks whether the stop was lawful and the tests were done right.",
+    "ask": "Have you got everything yet, and what was missing?",
+    "src": [
+     "on-kar"
+    ]
+   },
+   {
+    "name": "How it ends",
+    "x": 91,
+    "y": 74,
+    "text": "The charge can be dropped, settled or go to trial. A conviction means a criminal record. Some provinces can also keep you off the road for longer.",
+    "ask": "What happens to my licence, my job and my travel in each case?",
+    "src": [
+     "bc-gill"
+    ]
+   }
+  ]
+ },
+ "clock": {
+  "h2": "What happens when",
+  "intro": "Start with the papers you were given. They tell you which of these you have.",
+  "items": [
+   {
+    "t": "That night",
+    "text": "Write down what you drank, when you stopped, when you drove and what the officer said. Keep it for your lawyer. Don't post it or text it to anyone."
+   },
+   {
+    "t": "First week",
+    "text": "Call a lawyer. In some provinces, you have only days to challenge the licence part.",
+    "local": [
+     {
+      "p": "AB",
+      "text": "You have 7 days to ask for a review.",
+      "src": [
+       "ab-nap"
+      ]
+     },
+     {
+      "p": "BC",
+      "text": "You have 7 days to ask for a review.",
+      "src": [
+       "bc-rev"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "First 90 days",
+    "text": "That's how long the first suspension lasts in many provinces after a failed test.",
+    "src": [
+     "on-imp",
+     "ab-imp",
+     "bc-imp",
+     "qc-caa"
+    ]
+   },
+   {
+    "t": "Your court date",
+    "text": "It's on the papers. There may be several short ones before anything is decided."
+   },
+   {
+    "t": "After it ends",
+    "text": "If you're convicted, the record stays until you're granted a record suspension. Getting your licence back may take a course, a fee and an interlock.",
+    "src": []
+   }
+  ],
+  "after": "Past the deadline to challenge your suspension? Call anyway. The criminal case is separate, and there's still a lot to do there."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "Find out which papers you have.",
+    "A suspension notice and a criminal charge are two different things. Some people get one, some get both."
+   ],
+   [
+    "Don't drive, not even to work.",
+    "Driving while suspended can turn one problem into two."
+   ],
+   [
+    "Write down the whole night.",
+    "Where you were, who was with you, what you ate, what time you left."
+   ],
+   [
+    "Keep the receipts.",
+    "The bill from the restaurant shows times as well as drinks."
+   ],
+   [
+    "Ask for the video.",
+    "The bar, the gas station or a neighbour's doorbell may have it, but not for long."
+   ],
+   [
+    "Tell your lawyer about your status and your job.",
+    "A PR card, a work permit, a commercial licence or a nursing licence can change the plan."
+   ],
+   [
+    "Stay off social media about it.",
+    "Anything you post can end up in front of the Crown."
+   ]
+  ]
+ },
+ "lookup": [
+  {
+   "h2": "What a conviction costs, at the very least",
+   "text": "The criminal minimums are the same in every province. A first offence is a fine of $1,000 or more. It goes up to $1,500 and then $2,000 as the reading gets higher, and it's $2,000 for refusing the test. A second offence is at least 30 days in jail. A third is at least 120.",
+   "src": [
+    "ca-min"
+   ]
+  },
+  {
+   "h2": "Not a citizen yet? Say so on the first call",
+   "text": "Impaired driving has carried a maximum sentence of 10 years since 2018. For a permanent resident, that alone can put your status at risk if you're convicted, even if all you got was a fine. It has to be part of the plan before you plead, not after.",
+   "src": [
+    "on-east"
+   ]
+  }
+ ],
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Do I have a roadside penalty, a criminal charge, or both?",
+   "What do I have to do this week, and will you do it?",
+   "When could I drive again, at the earliest?",
+   "How many of these cases have you taken to trial?",
+   "What's your fee, and what does it cover if this goes to trial?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about impaired driving. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://karapancevlaw.ca/licence-suspension-vs-criminal-charge-why-a-dui-starts-two-separate-processes/",
+    "note": "Why dropping the charge doesn't give you your licence back. The clearest explanation we found."
+   },
+   {
+    "url": "https://patmoredefence.com/blog/irs-vs-dui-in-alberta-understanding-the-difference-and-your-legal-rights/",
+    "note": "Alberta's roadside penalty and a criminal charge aren't the same thing. How to tell which one you have."
+   },
+   {
+    "url": "https://stalingilllaw.ca/refuse-breathalyzer-bc-penalty/",
+    "note": "Thinking of refusing the test? A BC lawyer on why that's rarely the safer choice."
+   },
+   {
+    "url": "https://eastlaw.ca/impaired-driving-permanent-residents/",
+    "note": "A permanent resident card and an impaired charge. What to tell your lawyer first."
+   },
+   {
+    "url": "https://www.ontario-criminal-lawyers.com/two-hour-rule-for-impaired-driving-in-ontario/",
+    "note": "You were already home when the police knocked. How the two-hour rule works."
+   },
+   {
+    "url": "https://eastlaw.ca/cannabis-impaired-driving-ontario/",
+    "note": "It was cannabis, hours ago, and you felt fine. The three tests police can use."
+   },
+   {
+    "url": "https://mikemurphylaw.ca/car-insurance-after-a-dui/",
+    "note": "What really happens to your car insurance. The ten years people talk about isn't a law."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "Should I just plead guilty and get it over with?",
+   "a": "Not before a lawyer has seen the evidence. A guilty plea means a criminal record, and the licence penalties that come with it. It's very hard to take back."
+  },
+  {
+   "q": "Can I get a special licence to drive to work?",
+   "a": "Don't count on it. What some provinces do offer is an interlock, a device you have to blow into before the car will start. Ask how soon you could get one."
+  },
+  {
+   "q": "Is it better to refuse the breath test?",
+   "a": "Usually not. Refusing is a crime too, and the minimum fine is $2,000, which is more than for many first readings.",
+   "src": [
+    "bc-gill",
+    "ca-min"
+   ]
+  },
+  {
+   "q": "I was parked. Can I still be charged?",
+   "a": "Yes, you can. The law looks at your reading within two hours of driving, and having control of a car can count even if it isn't moving. Tell your lawyer exactly where you were sitting and where the keys were.",
+   "src": [
+    "on-char"
+   ]
+  },
+  {
+   "q": "What will my insurance cost?",
+   "a": "No law sets it in Atlantic Canada, and each insurer there decides for itself how far back to look. Get more than one quote, and answer the questions truthfully, or the policy may not be there when you need it.",
+   "src": [
+    "nb-murphy"
+   ]
+  }
+ ],
+ "end": {
+  "title": "Charged with something else?",
+  "text": "See how criminal defence works, and firms in your city."
+ },
+ "every": "case",
+ "sourcesIntro": "We read the websites of the criminal defence firms on LawDB, their articles about impaired driving, and the laws below.",
+ "sources": {
+  "ca-min": [
+   "Department of Justice Canada, impaired driving laws",
+   "https://www.justice.gc.ca/eng/cj-jp/sidl-rlcfa/index.html"
+  ],
+  "on-imp": [
+   "Ontario, impaired driving",
+   "https://www.ontario.ca/page/impaired-driving"
+  ],
+  "on-kar": [
+   "Karapancev Law, licence suspension and criminal charge",
+   "https://karapancevlaw.ca/licence-suspension-vs-criminal-charge-why-a-dui-starts-two-separate-processes/"
+  ],
+  "on-east": [
+   "East Law, impaired driving and permanent residents",
+   "https://eastlaw.ca/impaired-driving-permanent-residents/"
+  ],
+  "on-char": [
+   "Charitsis Law, the two-hour rule",
+   "https://www.ontario-criminal-lawyers.com/two-hour-rule-for-impaired-driving-in-ontario/"
+  ],
+  "ab-nap": [
+   "Alberta, dispute a notice of administrative penalty",
+   "https://www.alberta.ca/dispute-a-notice-of-administrative-penalty"
+  ],
+  "ab-imp": [
+   "Alberta, impaired driving penalties",
+   "https://www.alberta.ca/impaired-driving-penalties"
+  ],
+  "bc-imp": [
+   "BC, alcohol and driving prohibitions",
+   "https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/roadsafetybc/prohibitions/alcohol"
+  ],
+  "bc-rev": [
+   "BC, dispute a driving prohibition",
+   "https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/roadsafetybc/prohibitions/review-dispute-driving-prohibition"
+  ],
+  "bc-gill": [
+   "Stalin Gill Law, refusing a breath test",
+   "https://stalingilllaw.ca/refuse-breathalyzer-bc-penalty/"
+  ],
+  "sk-knight": [
+   "Brady Knight, impaired driving in Saskatchewan",
+   "https://bradyknight.ca/saskatchewan-dui-impaired-driving-lawyer/"
+  ],
+  "mb-26": [
+   "Manitoba, 2026 impaired driving law",
+   "https://web2.gov.mb.ca/laws/statutes/2026/c02426.php?lang=en"
+  ],
+  "qc-caa": [
+   "CAA-Quebec, the real cost of drunk driving",
+   "https://www.caaquebec.com/en/advices/mobility-on-the-roads/the-real-cost-of-drunk-driving"
+  ],
+  "nb-murphy": [
+   "Mike Murphy Law, car insurance after a DUI",
+   "https://mikemurphylaw.ca/car-insurance-after-a-dui/"
+  ]
+ }
+}

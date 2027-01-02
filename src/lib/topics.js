@@ -3,10 +3,16 @@
 // A firm is listed only on evidence: it has its own page about the topic (`practice`, found with scripts/study-topic.mjs and read by hand), or an article about it that LawDB reads from its blog.
 // A new topic: study it, write data/topics/<id>.json, add it to TOPICS here, its address to RESERVED (firm-handle.js), to run_worker_first (wrangler.jsonc) and to sitemap.xml.
 import TRUCK from '../../data/topics/truck-accidents.json' with { type: 'json' };
+import CAR from '../../data/topics/car-accidents.json' with { type: 'json' };
+import SLIP from '../../data/topics/slip-and-fall.json' with { type: 'json' };
+import IMPAIRED from '../../data/topics/impaired-driving.json' with { type: 'json' };
+import DIVORCE from '../../data/topics/divorce.json' with { type: 'json' };
+import DISMISSAL from '../../data/topics/wrongful-dismissal.json' with { type: 'json' };
+import REFUSALS from '../../data/topics/immigration-refusals.json' with { type: 'json' };
 import { isPlaceholderTitle } from './stories.js';
 import { isFirst } from './partners.js';
 
-export const TOPICS = [TRUCK];
+export const TOPICS = [CAR, TRUCK, SLIP, IMPAIRED, DIVORCE, DISMISSAL, REFUSALS];
 const BY_PATH = new Map(TOPICS.map((t) => [t.path, t]));
 export const topicAt = (path) => BY_PATH.get(path) || null;
 
@@ -27,7 +33,7 @@ export async function topicData(env, topic) {
      FROM firm_posts p JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
      JOIN firms f ON f.slug = p.firm_slug AND f.status = 'live' AND (ff.page_only = 0 OR f.featured = 1)
      WHERE p.url IN (SELECT value FROM json_each(?2)) OR ${like.map((_, i) => `p.title LIKE ?${i + 3}`).join(' OR ')}
-     ORDER BY p.published_at DESC, p.id DESC LIMIT 400`).bind(topic.caseType, JSON.stringify(picks), ...like).all();
+     ORDER BY p.url IN (SELECT value FROM json_each(?2)) DESC, p.published_at DESC, p.id DESC LIMIT 1500`).bind(topic.caseType, JSON.stringify(picks), ...like).all();
   const posts = rows.filter((r) => picks.includes(r.url) || aboutTopic(topic, r.title));
   const byUrl = new Map(); // offices of one firm share a blog: one card per article, under the record that was added first
   for (const r of posts) if (!byUrl.has(r.url) || r.id < byUrl.get(r.url).id) byUrl.set(r.url, r);

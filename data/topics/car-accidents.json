@@ -1,0 +1,1099 @@
+{
+ "_about": "The words and facts of /car-accident-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "car-accidents",
+ "path": "/car-accident-lawyers",
+ "caseType": "injury",
+ "parent": {
+  "href": "/personal-injury-lawyers",
+  "name": "Personal injury"
+ },
+ "name": "Car accidents",
+ "card": "Who pays when you're hurt in a crash, what changed in Ontario and Alberta, and the firms that take these cases.",
+ "h1": "Car accident lawyers in Canada",
+ "title": "Car Accident Lawyers in Canada | {n} Firms by Province | LawDB",
+ "description": "{n} Canadian law firms that take car accident cases, by province. See who pays, what changed in Ontario and Alberta, and whether you can sue.",
+ "lede": "After a crash, the first question is usually who's going to pay. The answer depends on your province, your own policy and the date it happened. Two provinces changed their rules in the last year. Here's how it works, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where did the crash happen?",
+ "study": {
+  "match": "(?<![a-z])car[- ](?:accident|crash)|vehicle[- ]accident|vehicle[- ]collision|auto(?:mobile)?[- ]accident|(?<![a-z])mva(?![a-z])|accidents?[- ]de[- ]la[- ]route|accident[- ]d[- ]auto",
+  "skip": "motorcycle|truck|bicycle|pedestrian",
+  "skipPosts": "^news:|free case|expert legal help|^comment on|settlement won",
+  "like": [
+   "%car accident%",
+   "%car crash%",
+   "%vehicle accident%",
+   "%vehicle collision%",
+   "%auto accident%",
+   "%automobile accident%",
+   "%accident%auto%"
+  ]
+ },
+ "reviewedOut": {
+  "diamond-and-diamond-lawyers-edmonton": "the page is about Toronto, not this office",
+  "john-mckiggan-k-c-halifax": "the same website and page as mckiggan-hebert-lawyers-halifax",
+  "border-solutions-law-group-vancouver": "its articles are about accidents in Washington State"
+ },
+ "practice": [
+  {
+   "slug": "ahlstrom-wright-sherwood-park",
+   "url": "https://ahlstromwright.ca/car-accident-victims-can-still-make-claims-in-alberta/"
+  },
+  {
+   "slug": "assiff-law-office-edmonton",
+   "url": "https://assifflaw.com/accidents/car-accidents/"
+  },
+  {
+   "slug": "barapp-law-calgary-personal-injury-lawyers-calgary",
+   "url": "https://barapplawalberta.com/car-accident/"
+  },
+  {
+   "slug": "bilab-personal-injury-lawyer-calgary",
+   "url": "https://injurylawyerab.ca/motor-vehicle-accident/"
+  },
+  {
+   "slug": "blfab-personal-injury-lawyer-red-deer",
+   "url": "https://injurylawyersab.ca/car-accident/"
+  },
+  {
+   "slug": "bpcab-personal-injury-lawyer-edmonton",
+   "url": "https://abinjurylawyer.ca/"
+  },
+  {
+   "slug": "brij-mohan-and-associates-edmonton",
+   "url": "https://www.brijmohan.com/car-accident-lawyer-brampton/"
+  },
+  {
+   "slug": "cam-llp-edmonton",
+   "url": "https://camllp.com/accidents/car-accident-lawyers/"
+  },
+  {
+   "slug": "car-accident-lawyer-group-calgary",
+   "url": "https://personal-injurylawyercalgary.com/"
+  },
+  {
+   "slug": "conway-law-calgary",
+   "url": "https://www.conwaylawfirm.ca/litigation/prepare-attend-mediation-mva-litigation/"
+  },
+  {
+   "slug": "cuming-gillespie-llp",
+   "url": "https://www.cuminggillespie.com/car-accident-faqs/"
+  },
+  {
+   "slug": "edwards-injury-law-calgary",
+   "url": "https://www.edwardsinjurylaw.com/car-accident-lawyer-calgary/"
+  },
+  {
+   "slug": "grover-law-firm-calgary",
+   "url": "https://www.groverlawfirm.com/service/car-accidents/"
+  },
+  {
+   "slug": "hammer-injury-law-edmonton",
+   "url": "https://hammerinjurylaw.ca/vehicle-accidents/"
+  },
+  {
+   "slug": "james-h-brown-and-associates-edmonton",
+   "url": "https://www.jameshbrown.com/areas-of-practice/car-accidents/"
+  },
+  {
+   "slug": "joseph-a-nagy-injury-law-edmonton",
+   "url": "https://josephanagy.com/edmonton-car-accident-lawyer/"
+  },
+  {
+   "slug": "litco-law-calgary",
+   "url": "https://www.litcolaw.com/alberta/car-accident-lawyer/"
+  },
+  {
+   "slug": "lt-lawyers-llp-calgary",
+   "url": "https://ltlawyers.ca/personal-injury-legal-services/car-and-motor-vehicle-accidents/"
+  },
+  {
+   "slug": "macdonald-zhivov-calgary",
+   "url": "https://macz.ca/calgary-car-accident-lawyer/"
+  },
+  {
+   "slug": "mnh-injury-lawyers-edmonton",
+   "url": "https://www.mnhinjurylawyers.com/edmonton-car-accident-lawyer/"
+  },
+  {
+   "slug": "moustarah-and-company-edmonton",
+   "url": "https://www.moustarah.com/injured-in-a-car-accident/"
+  },
+  {
+   "slug": "paragon-law-edmonton",
+   "url": "https://www.paragonlaw.ca/practice_area/car-accidents/"
+  },
+  {
+   "slug": "pipella-law-calgary",
+   "url": "https://pipellalaw.com/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-calgary",
+   "url": "https://www.preszlerlawalberta.com/calgary/motor-vehicle-accident-lawyer/"
+  },
+  {
+   "slug": "resolute-law-group-calgary",
+   "url": "https://resolutelawgroup.ca/personal-injury-lawyer/car-accidents/"
+  },
+  {
+   "slug": "robinson-llp-edmonton",
+   "url": "https://www.robinsonllp.com/car-accident-lawyer"
+  },
+  {
+   "slug": "safi-law-group-edmonton",
+   "url": "https://www.safilawgroup.ca/car-accident-checklist/"
+  },
+  {
+   "slug": "solution-law-edmonton",
+   "url": "https://www.solutionlaw.ca/"
+  },
+  {
+   "slug": "szakacs-law-injury-lawyers-calgary-calgary",
+   "url": "https://szakacslaw.ca/"
+  },
+  {
+   "slug": "the-accident-lawyers-calgary",
+   "url": "https://theaccidentlawyers.ca/motor-vehicle-accident/"
+  },
+  {
+   "slug": "trevor-ford-calgary",
+   "url": "https://trevorfordlaw.com/car-accident-lawyer-calgary"
+  },
+  {
+   "slug": "watchmaker-law-car-accident-and-personal-injury-lawyers-edmonton",
+   "url": "https://watchmakerlaw.com/motor-vehicle-accident-lawyer-edmonton/"
+  },
+  {
+   "slug": "bislaw-vancouver",
+   "url": "https://bislaw.ca/car-accident-lawyers-yukon/"
+  },
+  {
+   "slug": "davie-and-associates-trial-lawyers-penticton",
+   "url": "https://www.davielaw.com/personal-injury/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "holness-and-small-law-group",
+   "url": "https://holnessandsmall.com/icbc-injury-claims/"
+  },
+  {
+   "slug": "kazlaw-injury-lawyers-vancouver",
+   "url": "https://www.kazlaw.ca/car-accident-lawyers/"
+  },
+  {
+   "slug": "klein-lawyers-llp-vancouver",
+   "url": "https://www.callkleinlawyers.com/mva-aug-2014/"
+  },
+  {
+   "slug": "lambert-law-victoria",
+   "url": "https://lambertlaw.com/car-accidents-lawyers-victoria-bc/"
+  },
+  {
+   "slug": "merchant-law-group-llp-surrey",
+   "url": "https://www.merchantlaw.com/surrey/personal-injury/car-accident-lawyers/"
+  },
+  {
+   "slug": "murphy-battista-llp",
+   "url": "https://www.murphybattista.com/"
+  },
+  {
+   "slug": "mussio-goodman-vancouver",
+   "url": "https://mussiogoodman.com/practice-areas/car-accidents/"
+  },
+  {
+   "slug": "nanuq-law-victoria",
+   "url": "https://nanuqlaw.com/practice-areas/motor-vehicle-accidents"
+  },
+  {
+   "slug": "ng-sidhu-law-surrey",
+   "url": "https://ngsidhu.com/law-blog/what-to-do-after-a-car-accident-in-bc/"
+  },
+  {
+   "slug": "pettit-and-company-north-vancouver",
+   "url": "https://www.pettitandco.com/blog/what-to-do-after-a-motor-vehicle-accident"
+  },
+  {
+   "slug": "preszler-injury-lawyers",
+   "url": "https://www.preszlerlawbc.com/vancouver/car-accident-lawyer/"
+  },
+  {
+   "slug": "rple-law",
+   "url": "https://rplelaw.com/practice-areas/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "barapp-injury-law-corp-saint-john",
+   "url": "https://barapplawmaritimes.ca/car-accident/"
+  },
+  {
+   "slug": "fidelis-law-droit-moncton",
+   "url": "https://fidelislaw.ca/what-to-do-after-a-car-accident/"
+  },
+  {
+   "slug": "mike-murphy-law-group-moncton",
+   "url": "https://mikemurphylaw.ca/3-3-million-car-accident-injury-claim-allen"
+  },
+  {
+   "slug": "moss-hachey-law-saint-john",
+   "url": "https://mosshacheylaw.com/saint-john/car-accidents/"
+  },
+  {
+   "slug": "o-dea-earle-injury-lawyers-st-john-s",
+   "url": "https://odeaearle.ca/practice-areas/car-accident-lawyers-in-newfoundland-and-labrador/"
+  },
+  {
+   "slug": "brill-law-halifax",
+   "url": "https://brillinjurylaw.ca/car-accident/"
+  },
+  {
+   "slug": "clg-injury-law-halifax",
+   "url": "https://www.clginjurylaw.ca/"
+  },
+  {
+   "slug": "macgillivray-injury-insurance-law-halifax",
+   "url": "https://macgillivraylaw.com/"
+  },
+  {
+   "slug": "mckiggan-hebert-lawyers-halifax",
+   "url": "https://www.apmlawyers.com/"
+  },
+  {
+   "slug": "nova-injury-law-halifax",
+   "url": "https://novainjurylaw.com/car-accident-law/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-halifax",
+   "url": "https://www.preszlerlaw-ns.com/car-accident-lawyers/"
+  },
+  {
+   "slug": "valent-legal-halifax",
+   "url": "https://valentlegal.ca/car-accident-lawyer/"
+  },
+  {
+   "slug": "wagners-law-firm-halifax",
+   "url": "https://wagners.co/car-accident-lawyer-halifax-nova-scotia/"
+  },
+  {
+   "slug": "ab-personal-injury-lawyer-sault-ste-marie",
+   "url": "https://abinjurylaw.ca/car-accident/"
+  },
+  {
+   "slug": "abpc-personal-injury-lawyer-kitchener",
+   "url": "https://abpclaw.ca/car-accidents/"
+  },
+  {
+   "slug": "apc-personal-injury-lawyer-hamilton",
+   "url": "https://apclaw.ca/car-accident/"
+  },
+  {
+   "slug": "auger-hollingsworth-accident-and-injury-lawyers-ottawa",
+   "url": "https://ahinjurylaw.com/ottawa-car-accident-lawyers/"
+  },
+  {
+   "slug": "avanessy-giordano-llp-north-york",
+   "url": "https://avagiolaw.com/car-accident-lawyer/"
+  },
+  {
+   "slug": "badre-law-professional-corporation-ottawa",
+   "url": "https://badrelaw.com/"
+  },
+  {
+   "slug": "baig-law-firm-mississauga",
+   "url": "https://www.baiglawfirm.ca/pages/areas-of-practice/personal-injury/motor-vehicle-accident-lawyers-mississauga-ontario"
+  },
+  {
+   "slug": "barapp-law-firm-and-associates-ottawa",
+   "url": "https://barappinjurylaw.ca/car-accident/"
+  },
+  {
+   "slug": "barapp-personal-injury-lawyer-ottawa",
+   "url": "https://bpilaw.ca/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "barapp-personal-injury-lawyers-toronto-north-york",
+   "url": "https://barapplaw.com/car-accident/"
+  },
+  {
+   "slug": "beckett-personal-injury-lawyers-london",
+   "url": "https://beckettinjurylawyers.com/practice-area/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "bergel-magence-guelph",
+   "url": "https://www.bergellaw.com/toronto-car-accidents/"
+  },
+  {
+   "slug": "bergeron-clifford-injury-lawyers-ottawa",
+   "url": "https://www.bergeronclifford.com/motor-vehicle-accidents"
+  },
+  {
+   "slug": "bergmanis-preyra-llp-toronto",
+   "url": "https://www.bplawyers.ca/resources/car-accident-guide"
+  },
+  {
+   "slug": "bernstein-law-group-personal-injury-lawyers-hamilton",
+   "url": "https://bernsteinlawgroup.ca/personal-injury/motor-vehicle-accident/"
+  },
+  {
+   "slug": "beyond-law-personal-injury-lawyers-toronto",
+   "url": "https://beyond.law/car-accident-injury-lawyer-toronto/"
+  },
+  {
+   "slug": "bkk-law-waterloo",
+   "url": "https://bkklaw.ca/services/car-accident/"
+  },
+  {
+   "slug": "blfon-personal-injury-lawyer-north-bay",
+   "url": "https://blfonlaw.ca/car-accident/"
+  },
+  {
+   "slug": "blw-injury-law-waterloo",
+   "url": "https://blwlaw.ca/car-accident/"
+  },
+  {
+   "slug": "bogoroch-and-associates-llp-toronto",
+   "url": "https://www.bogoroch.com/services/car-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "boland-romaine-llp-toronto",
+   "url": "https://bolandromaine.com/car-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "burn-tucker-lachaine-p-c-ottawa",
+   "url": "https://burntucker.com/car-accident-lawyer/"
+  },
+  {
+   "slug": "campbell-litigation-waterloo",
+   "url": "https://petkerlaw.com/practice-pages/personal-injury-overview/car-accidents/"
+  },
+  {
+   "slug": "campisi-law-st-catharines-st-catharines",
+   "url": "https://campisilaw.ca/expertise/car-accident-lawyer/"
+  },
+  {
+   "slug": "cohen-highley-llp",
+   "url": "https://cohenhighley.com/services/personal-injury/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "cook-reynolds-llp-hamilton",
+   "url": "https://www.cookreynolds.ca/resources/can-i-bring-a-claim-for-personal-injury-sustained-in-a-car-accident"
+  },
+  {
+   "slug": "david-hollingsworth-and-associates-ottawa",
+   "url": "https://ottawainjury.ca/areas-of-practice/car-accidents/"
+  },
+  {
+   "slug": "davidson-cahill-morrison-llp",
+   "url": "https://dcmlaw.ca/car-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "derek-wilson-hamilton-personal-injury-and-disability-lawyer-hamilton",
+   "url": "https://derekwilsonlaw.ca/hamilton-car-accident-lawyer/"
+  },
+  {
+   "slug": "dr-injury-and-disability-law-north-york",
+   "url": "https://www.drinjurylaw.ca/car-accident-lawyer-ontario"
+  },
+  {
+   "slug": "dwa-law-hamilton",
+   "url": "https://dwalaw.ca/car-accident-lawyers/"
+  },
+  {
+   "slug": "eb-personal-injury-lawyer-hamilton",
+   "url": "https://ebinjurylaw.ca/car-accident/"
+  },
+  {
+   "slug": "ebpc-personal-injury-lawyer-ottawa",
+   "url": "https://ebpclaw.ca/car-accident/"
+  },
+  {
+   "slug": "findlay-personal-injury-lawyers-hamilton",
+   "url": "https://findlaylaw.ca/"
+  },
+  {
+   "slug": "fosters-law-llp-london",
+   "url": "https://fosterslaw.ca/insights/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "gluckstein-lawyers",
+   "url": "https://www.gluckstein.com/expertise-area/car-accident"
+  },
+  {
+   "slug": "goodmanhalioua",
+   "url": "https://www.goodmanhalioua.ca/north-york-car-accident-lawyer/"
+  },
+  {
+   "slug": "gotinjured-mississauga",
+   "url": "https://gotinjured.ca/practice-areas/car-accidents/"
+  },
+  {
+   "slug": "grillo-law-personal-injury-lawyers-north-york",
+   "url": "https://grillo.ca/"
+  },
+  {
+   "slug": "gupta-law-firm",
+   "url": "https://guptalaw.ca/car-accident-lawyer/"
+  },
+  {
+   "slug": "himpro-personal-injury-and-long-term-disability-lawyers-toronto",
+   "url": "https://himpro.ca/car-accident-lawyer/"
+  },
+  {
+   "slug": "hoffman-law-toronto",
+   "url": "https://hoffmanlaw.ca/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "hooper-law-hamilton",
+   "url": "https://hooperlaw.ca/vehicle-accident-resource-kit/"
+  },
+  {
+   "slug": "hsk-law-personal-injury-lawyers-north-york",
+   "url": "https://hsklaw.ca/car-accident-lawyer/"
+  },
+  {
+   "slug": "hsp-law-north-york",
+   "url": "https://www.hsplaw.ca/car-accidents"
+  },
+  {
+   "slug": "jasmine-daya-and-co-toronto",
+   "url": "https://jasminedayalaw.com/legal-services/personal-injury-insurance-guidance/motor-vehicle-injury-claims/"
+  },
+  {
+   "slug": "joshua-goldberg-law-toronto",
+   "url": "https://jgoldberglaw.ca/car-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "jsm-law-mississauga",
+   "url": "https://www.jsmlaw.ca/pages/services/personal-injury/car-accidents"
+  },
+  {
+   "slug": "kotak-law-mississauga",
+   "url": "https://www.kotaklaw.com/car-accident-lawyer-ontario-your-ultimate-guide/"
+  },
+  {
+   "slug": "kpc-personal-injury-lawyer-niagara-falls",
+   "url": "https://kpcinjurylaw.ca/motor-vehicle-accident/"
+  },
+  {
+   "slug": "lalande-personal-injury-long-term-disability-lawyers",
+   "url": "https://injured.ca/hamilton-car-accident-lawyer/"
+  },
+  {
+   "slug": "lamont-law-hamilton",
+   "url": "https://lamontlaw.ca/car-accidents/"
+  },
+  {
+   "slug": "lee-and-associates-north-york",
+   "url": "https://www.leeassociates.ca/expertise/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "lemieux-litigation-barrie",
+   "url": "https://lemieuxlaw.ca/personal-injury-law/car-accident-injury-lawyer-in-barrie/"
+  },
+  {
+   "slug": "maana-law-mississauga",
+   "url": "https://maanalaw.com/car-accident-lawyer-mississauga/"
+  },
+  {
+   "slug": "mcleish-orlando-lawyers-llp",
+   "url": "https://www.mcleishorlando.com/car-accident/"
+  },
+  {
+   "slug": "mcnally-gervan-lawyers-llp-ottawa",
+   "url": "https://www.ottawa-attorneys.ca/"
+  },
+  {
+   "slug": "miskin-law-peterborough",
+   "url": "https://www.miskinlaw.ca/personal-injury/motor-vehicle-accident/"
+  },
+  {
+   "slug": "mpc-personal-injury-lawyer-mississauga",
+   "url": "https://mpclaw.ca/car-accident/"
+  },
+  {
+   "slug": "neinstein-personal-injury-lawyers-toronto",
+   "url": "https://neinstein.com/personal-injury-lawyers-areas-of-expertise/car-accident-lawyers"
+  },
+  {
+   "slug": "noohi-law-north-york",
+   "url": "https://noohilaw.com/auto-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "pace-law-firm",
+   "url": "https://pacelawfirm.com/personal-injury/"
+  },
+  {
+   "slug": "paciocco-and-mellow-windsor",
+   "url": "https://accidentlawyerswindsor.com/"
+  },
+  {
+   "slug": "parlatore-law-niagara-niagara-falls",
+   "url": "https://parlatorelawyers.com/niagara-car-accident-injury-lawyer/"
+  },
+  {
+   "slug": "pollack-tsimerman-llp-north-york",
+   "url": "https://ptlawyers.ca/what-we-do/car-accidents/"
+  },
+  {
+   "slug": "porcelli-d-angela-llp-mississauga",
+   "url": "https://www.pdlaw.ca/motor-vehicle-accidents"
+  },
+  {
+   "slug": "prestige-law-richmond-hill",
+   "url": "https://prestigelaw.ca/car-accidents/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-toronto",
+   "url": "https://www.preszlerlaw.com/toronto/car-accident-lawyer/"
+  },
+  {
+   "slug": "quail-warfe-kreder-llp-mississauga",
+   "url": "https://qwklawyers.com/practice-areas/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "roger-r-foisy-and-associates-mississauga",
+   "url": "https://www.injurylawyercanada.com/accidents/car-accident/"
+  },
+  {
+   "slug": "rohan-hate-litigation-lawyers-toronto",
+   "url": "https://www.rohanhate.ca/pages/practice-areas/personal-injury-litigation/motor-vehicle-accidents-mississauga-toronto-on"
+  },
+  {
+   "slug": "rpc-personal-injury-lawyer-richmond-hill",
+   "url": "https://rpclaw.ca/car-accidents/"
+  },
+  {
+   "slug": "simeson-law-oshawa",
+   "url": "https://www.kslawfirm.ca/car-accident-lawyer-oshawa/"
+  },
+  {
+   "slug": "smitiuch-injury-law-etobicoke",
+   "url": "https://www.sil.lawyer/car-accidents/"
+  },
+  {
+   "slug": "stayshyn-law-offices-hamilton",
+   "url": "https://tslawoffice.ca/personal-injury-legal-services/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "thomson-rogers-llp",
+   "url": "https://trlaw.com/practice-areas/personal-injury-lawyers/car-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "tierney-stauffer-llp",
+   "url": "https://www.tslawyers.ca/injury-practice-areas/motor-vehicle-accidents/"
+  },
+  {
+   "slug": "verkhovets-law-vaughan",
+   "url": "https://verkhovetslaw.com/car-accident-lawyer"
+  },
+  {
+   "slug": "virk-personal-injury-lawyers-hamilton",
+   "url": "https://virklawyers.com/car-accident-lawyers/"
+  },
+  {
+   "slug": "vsr-law-professional-corporation",
+   "url": "https://www.vsrlawfirm.com/motor-vehicle-accident-lawyer"
+  },
+  {
+   "slug": "white-macgillivray-lester-llp-thunder-bay",
+   "url": "https://www.tbayinjurylaw.com/services/motor-vehicle-collisions/"
+  },
+  {
+   "slug": "wpc-personal-injury-lawyer-etobicoke",
+   "url": "https://wpclaw.ca/car-accident/"
+  },
+  {
+   "slug": "wvgb-personal-injury-lawyers-ottawa",
+   "url": "https://www.wvglaw.com/practice-areas/car-accident-lawyer-ottawa/"
+  },
+  {
+   "slug": "yegendorf-rashid-ottawa",
+   "url": "https://yegendorflawfirm.ca/car-accident-lawyers-ottawa/"
+  },
+  {
+   "slug": "yeung-and-associates-law-professional-corporation-toronto",
+   "url": "https://www.yeungassociates.com/car-accident-benefit-compensation/"
+  },
+  {
+   "slug": "lambert-avocats-montreal",
+   "url": "https://lambertavocats.ca/avocat-saaq/"
+  },
+  {
+   "slug": "spencer-edwards-personal-injury-lawyer-saskatoon",
+   "url": "https://www.saskatooninjurylaw.com/motor-vehicle-accidents"
+  }
+ ],
+ "firmsNote": "Every firm here writes about car accidents on its own website. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "You can claim benefits, and usually sue too",
+   "text": "Your own insurer pays accident benefits whoever caused the crash. For a crash on or after July 1, 2026, income replacement and several other benefits only apply if they're on the policy. You can also sue the driver at fault, with limits on some claims. The usual deadline is two years.",
+   "src": [
+    "on-foisy",
+    "on-sabs",
+    "on-lim"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "It changed on January 1, 2027",
+   "text": "For a crash on or after that day, your own insurer pays your benefits whoever was at fault. You can only sue in certain cases, such as when the other driver is found guilty of a serious offence. Earlier crashes stay under the old rules, where the usual deadline to sue is two years.",
+   "src": [
+    "ab-care",
+    "ab-cam"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "You usually can't sue",
+   "text": "For crashes since May 1, 2021, ICBC pays benefits whoever was at fault. You can only sue in rare cases, such as when the other driver is convicted of certain crimes. If you disagree with ICBC about your benefits, a lawyer can help you take it to the Civil Resolution Tribunal.",
+   "src": [
+    "bc-icbc"
+   ]
+  },
+  {
+   "p": "QC",
+   "short": "You can't sue for your injuries",
+   "text": "The public plan, run by the SAAQ, pays for injuries whoever was at fault, and the law doesn't allow a lawsuit on top of it. A lawyer can still help if the SAAQ turns you down or cuts you off.",
+   "src": [
+    "qc-law",
+    "qc-saaq"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "You can't sue for your injuries",
+   "text": "Manitoba Public Insurance pays benefits whoever was at fault, and by law those benefits replace a lawsuit. If you disagree with a decision, you have 60 days to ask for a review.",
+   "src": [
+    "mb-law",
+    "mb-mpi"
+   ]
+  },
+  {
+   "p": "SK",
+   "short": "It depends on your SGI coverage",
+   "text": "You have No Fault coverage unless you signed up for Tort. With Tort, you can sue for pain and suffering, with a deductible. With No Fault, you can only do that in limited cases, such as some impaired driving crashes. Not sure which you have? Ask SGI.",
+   "src": [
+    "sk-choice",
+    "sk-2016"
+   ]
+  },
+  {
+   "p": "NS",
+   "short": "You can usually sue",
+   "text": "The usual deadline is two years. There's a limit on what you can get for pain and suffering if the injury counts as minor, so how your injury is described in your medical records matters.",
+   "src": [
+    "ns-lim",
+    "ns-apm"
+   ]
+  },
+  {
+   "p": "NB",
+   "short": "You can usually sue",
+   "text": "The usual deadline is two years from the day you find out you have a claim.",
+   "src": [
+    "nb-lim"
+   ]
+  },
+  {
+   "p": "NL",
+   "short": "You can usually sue",
+   "text": "The deadline for an injury claim is two years.",
+   "src": [
+    "nl-lim"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't checked the rules for Prince Edward Island or the territories yet. Ask a lawyer there about your deadline on the first call.",
+ "parts": {
+  "art": "crash",
+  "h2": "Who pays?",
+  "intro": "It's often not the driver who hit you, at least not first. Pick a number.",
+  "items": [
+   {
+    "name": "Your own insurer",
+    "x": 41,
+    "y": 63,
+    "text": "You usually start here, even if the other driver caused the crash. In some provinces that's a company you picked. In BC, Quebec and Manitoba, it's the public plan. Claiming benefits isn't the same as saying it was your fault.",
+    "ask": "Your policy and certificate of insurance from the day of the crash",
+    "src": [
+     "bc-icbc",
+     "qc-law",
+     "mb-law"
+    ]
+   },
+   {
+    "name": "The other driver's insurer",
+    "x": 67,
+    "y": 68,
+    "text": "If you can sue where you live, this is usually where that money comes from. They may call you within days. Their adjuster works for them, so it's fine to say you're getting advice and will call back.",
+    "ask": "Their name, plate, insurer and policy number",
+    "src": []
+   },
+   {
+    "name": "A driver who took off, or had no insurance",
+    "x": 72,
+    "y": 9,
+    "text": "There may still be someone to claim from. Your own policy may cover an unknown or uninsured driver, and some provinces have a fund for people with no policy to turn to.",
+    "ask": "The police report number, and the names of anyone who saw it",
+    "local": [
+     {
+      "p": "ON",
+      "text": "Every policy includes this coverage. If there's no policy at all, a provincial fund can pay up to $200,000 per crash.",
+      "src": [
+       "on-hsk",
+       "on-mvacf"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A passenger's own policy",
+    "x": 24,
+    "y": 63,
+    "text": "A passenger is rarely to blame, and may have more than one place to claim: their own policy, one in their family, or the one on the car they were in. That goes for a ride in an Uber too.",
+    "ask": "Every auto policy in your household",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You usually start with your own policy or one in your family, not the policy of the car you were in.",
+      "src": [
+       "on-smitiuch",
+       "on-foisy"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Whoever looks after the road",
+    "x": 12,
+    "y": 43,
+    "text": "A missing sign or a deep pothole can put part of the blame on the city. You may only have days to tell it in writing, which is long before most people have called a lawyer.",
+    "ask": "Photos of the road from the same day, and the exact spot",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You have 10 days to write to the city.",
+      "src": [
+       "on-muni"
+      ]
+     },
+     {
+      "p": "BC",
+      "text": "You have 2 months to write to the city.",
+      "src": [
+       "bc-lga"
+      ]
+     },
+     {
+      "p": "MB",
+      "text": "The law says 3 days for a town that didn't look after its road. Winnipeg has its own law.",
+      "src": [
+       "mb-mun"
+      ]
+     },
+     {
+      "p": "QC",
+      "text": "Many cities want a written notice within 15 days.",
+      "src": [
+       "qc-bea"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Someone who was working",
+    "x": 90,
+    "y": 43,
+    "text": "A delivery van, a company car, an Uber with the app on. There may be a second policy behind it, and an employer who has to answer for the driver. Say so on the first call.",
+    "ask": "The name on the vehicle, or a screenshot of the trip",
+    "src": [
+     "on-smitiuch"
+    ]
+   }
+  ]
+ },
+ "clock": {
+  "h2": "The dates that matter",
+  "intro": "The first few come fast, wherever you live.",
+  "items": [
+   {
+    "t": "Same day",
+    "text": "Call the police if anyone is hurt or a driver takes off. A lot of damage can mean you have to report it too.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "A crash has to be reported if anyone is hurt or the damage looks like more than $5,000. If the other driver took off, the policy asks for a police report within 24 hours.",
+      "src": [
+       "on-holl",
+       "on-hsk"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "First week",
+    "text": "Tell your own insurer, even if it wasn't your fault. If the road was part of the problem, write to the city too.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You have 7 days to tell your insurer.",
+      "src": [
+       "on-sabs"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "First month",
+    "text": "Send in your benefits forms, and keep a copy of every page.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You have 30 days, counted from the day you got the forms.",
+      "src": [
+       "on-sabs"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "First few months",
+    "text": "Go to your appointments and keep the receipts. Insurers look for gaps in treatment."
+   },
+   {
+    "t": "2 years",
+    "text": "The usual deadline to sue, in the provinces where you can.",
+    "src": [
+     "on-lim",
+     "ab-cam",
+     "ns-lim",
+     "nb-lim",
+     "nl-lim"
+    ]
+   }
+  ],
+  "after": "Missed one of the early dates? Call anyway. Some of them can be excused if you had a good reason."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "See a doctor, even if you feel okay.",
+    "Neck pain, headaches and dizziness can show up days later. Go back if they do."
+   ],
+   [
+    "Find your policy.",
+    "Look for which benefits you have, not just the price."
+   ],
+   [
+    "Ask nearby shops and homes about their cameras.",
+    "Most don't keep video for long."
+   ],
+   [
+    "Take pictures before the car is fixed.",
+    "All four sides, and the inside."
+   ],
+   [
+    "Write down what you couldn't do.",
+    "The shift you missed, the stairs you avoided, the night you didn't sleep. Your texts and work schedule can help with the dates."
+   ],
+   [
+    "Keep every letter from the insurer.",
+    "If they say no to something, ask for the reason in writing."
+   ],
+   [
+    "Don't sign a release yet.",
+    "Once you settle, you usually can't go back if it gets worse."
+   ]
+  ]
+ },
+ "lookup": {
+  "h2": "The date of your crash can decide which rules you get",
+  "text": "Two provinces changed theirs. In Ontario, it's crashes on or after July 1, 2026. In Alberta, it's January 1, 2027. What counts is the day you were hurt, not the day you call a lawyer or settle. If yours was earlier, the old rules can still apply, even if you're in treatment all spring.",
+  "src": [
+   "ab-care",
+   "ab-jhb",
+   "on-foisy"
+  ]
+ },
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Which insurer do we claim from first, and why?",
+   "Can I sue, or is this only about benefits?",
+   "Will my injury be treated as minor, and what does that change?",
+   "Who will I be talking to most of the time: you, or someone else at the office?",
+   "What's your fee, and does it come out of my benefits too?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about crashes. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://www.goodmanhalioua.ca/ontario-accident-benefits-changes-july-2026/",
+    "note": "What's still on every Ontario policy, what you now have to buy, and what didn't change."
+   },
+   {
+    "url": "https://hsklaw.ca/hit-and-run-ontario/",
+    "note": "The driver was never found. Every place the money can still come from in Ontario, in order."
+   },
+   {
+    "url": "https://www.jameshbrown.com/can-i-sue-after-car-accident-alberta-2027/",
+    "note": "Alberta's new rules stop most lawsuits. This goes through the ones that are still allowed."
+   },
+   {
+    "url": "https://ottawainjury.ca/blog/do-you-need-to-report-a-car-accident-after-hitting-a-snowbank-in-ottawa/",
+    "note": "Is a snowbank a collision? It depends on what was hiding under the snow."
+   },
+   {
+    "url": "https://www.moustarah.com/what-to-write-down-after-an-edmonton-car-accident/",
+    "note": "What a useful note looks like, with a real-looking example you can copy."
+   },
+   {
+    "url": "https://www.sil.lawyer/posts/ontario-uber-accident-benefits-which-insurance-pays/",
+    "note": "Hurt in an Uber? Your own car insurance may have to pay first, even if your car never left the driveway."
+   },
+   {
+    "url": "https://www.goodmanhalioua.ca/accident-benefits-denied-licence-appeal-tribunal/",
+    "note": "The insurer said no to your benefits. How to challenge it in Ontario, step by step."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "I feel fine. Do I still need to do anything?",
+   "a": "Yes, two things: get checked, and tell your insurer. Some injuries take days to show up, and the early deadlines don't wait for them."
+  },
+  {
+   "q": "The other driver wants to settle it in cash. Is that okay?",
+   "a": "Be careful. You don't know yet what the car will cost or how you'll feel next week. And if anyone is hurt, it may have to be reported, whatever the two of you agree."
+  },
+  {
+   "q": "I slid on ice. Does that mean nobody was at fault?",
+   "a": "Usually not. Drivers are expected to slow down for the weather, so ice is rarely a full excuse.",
+   "src": [
+    "on-findlay"
+   ]
+  },
+  {
+   "q": "My friend was driving. Would I be suing my friend?",
+   "a": "On paper, maybe. But the claim normally goes to their insurer, and you can ask for your own benefits without blaming anyone."
+  },
+  {
+   "q": "What if I was partly to blame?",
+   "a": "You may still have a claim. The blame can be split, and your share comes off what you're paid. Don't guess at your share when you talk to an insurer."
+  }
+ ],
+ "end": {
+  "title": "Hurt some other way?",
+  "text": "See how personal injury claims work, and firms in your city."
+ },
+ "every": "crash",
+ "sourcesIntro": "We read the websites of the personal injury firms on LawDB, their articles about car accidents, and the laws below.",
+ "sources": {
+  "on-lim": [
+   "Ontario Limitations Act, section 4",
+   "https://www.ontario.ca/laws/statute/02l24"
+  ],
+  "on-sabs": [
+   "Ontario accident benefits rules, section 32",
+   "https://www.ontario.ca/laws/regulation/100034"
+  ],
+  "ab-cam": [
+   "CAM LLP, Alberta injury deadlines",
+   "https://camllp.com/2025/11/18/alberta-personal-injury-limitation-period/"
+  ],
+  "bc-icbc": [
+   "ICBC, if you want to take legal action",
+   "https://icbc.com/claims/injury/if-you-want-to-take-legal-action"
+  ],
+  "ns-lim": [
+   "Nova Scotia Limitation of Actions Act, section 8",
+   "https://nslegislature.ca/sites/default/files/legc/PDFs/annual%20statutes/2014%20Fall/c035.pdf"
+  ],
+  "nb-lim": [
+   "New Brunswick Limitation of Actions Act, section 5",
+   "https://laws.gnb.ca/en/document/cs/L-8.5"
+  ],
+  "nl-lim": [
+   "Newfoundland and Labrador Limitations Act, section 5",
+   "https://www.assembly.nl.ca/legislation/sr/statutes/l16-1.htm"
+  ],
+  "on-muni": [
+   "Ontario Municipal Act, section 44",
+   "https://www.ontario.ca/laws/statute/01m25"
+  ],
+  "on-foisy": [
+   "Foisy & Associates, what accident benefits cover now",
+   "https://www.injurylawyercanada.com/resources/blog/motor-vehicle-accidents/optional-accident-benefits-ontario-july-2026/"
+  ],
+  "on-hsk": [
+   "HSK Law, hit and run in Ontario",
+   "https://hsklaw.ca/hit-and-run-ontario/"
+  ],
+  "on-mvacf": [
+   "Ontario, Motor Vehicle Accident Claims Fund",
+   "https://www.ontario.ca/page/motor-vehicle-accident-claims-fund"
+  ],
+  "on-smitiuch": [
+   "Smitiuch Injury Law, which insurer pays after an Uber crash",
+   "https://www.sil.lawyer/posts/ontario-uber-accident-benefits-which-insurance-pays/"
+  ],
+  "on-holl": [
+   "Hollingsworth, when a crash has to be reported",
+   "https://ottawainjury.ca/blog/do-you-need-to-report-a-car-accident-after-hitting-a-snowbank-in-ottawa/"
+  ],
+  "on-findlay": [
+   "Findlay, winter crashes and fault",
+   "https://findlaylaw.ca/blog/winter-car-accidents-in-ontario-does-snow-or-ice-change-who-is-at-fault/"
+  ],
+  "ab-care": [
+   "Alberta, automobile insurance reform",
+   "https://www.alberta.ca/automobile-insurance-reform"
+  ],
+  "ab-jhb": [
+   "James H. Brown, accidents before 2027",
+   "https://www.jameshbrown.com/car-accident-before-2027-alberta-claim/"
+  ],
+  "qc-law": [
+   "Quebec Automobile Insurance Act, section 83.57",
+   "https://www.legisquebec.gouv.qc.ca/en/document/cs/a-25"
+  ],
+  "qc-saaq": [
+   "SAAQ, if you have an accident",
+   "https://saaq.gouv.qc.ca/en/tourists-newcomers/accident"
+  ],
+  "mb-law": [
+   "Manitoba Public Insurance Corporation Act, section 72",
+   "https://web2.gov.mb.ca/laws/statutes/ccsm/p215.php?lang=en"
+  ],
+  "bc-lga": [
+   "BC Local Government Act, section 736",
+   "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/r15001_18"
+  ],
+  "mb-mun": [
+   "Manitoba Municipal Act, section 396",
+   "https://web2.gov.mb.ca/laws/statutes/ccsm/m225.php?lang=en"
+  ],
+  "qc-bea": [
+   "City of Beaconsfield, make a claim",
+   "https://www.beaconsfield.ca/en/services/services-to-citizens/make-a-claim"
+  ],
+  "mb-mpi": [
+   "Manitoba Public Insurance, appealing an injury claim",
+   "https://www.mpi.mb.ca/appealing-an-injury-claim/"
+  ],
+  "sk-choice": [
+   "Saskatchewan, choice in auto insurance (2002)",
+   "https://www.saskatchewan.ca/government/news-and-media/2002/may/28/choice-in-auto-insurance"
+  ],
+  "sk-2016": [
+   "Saskatchewan, changes to injury coverage (2016)",
+   "https://www.saskatchewan.ca/government/news-and-media/2016/june/14/auto-injury-coverage"
+  ],
+  "ns-apm": [
+   "McKiggan Hebert, suing in Nova Scotia",
+   "https://www.apmlawyers.com/blog/the-legal-complexities-of-suing-a-trucking-company-in-nova-scotia/"
+  ]
+ }
+}

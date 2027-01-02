@@ -1,0 +1,729 @@
+{
+ "_about": "The words and facts of /immigration-refusal-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "immigration-refusals",
+ "path": "/immigration-refusal-lawyers",
+ "caseType": "immigration",
+ "parent": {
+  "href": "/immigration-lawyers",
+  "name": "Immigration law"
+ },
+ "name": "Immigration refusals",
+ "card": "Refused a visa, a permit, a sponsorship or refugee status? How to read the letter, and how many days you have.",
+ "h1": "Immigration refusal lawyers in Canada",
+ "title": "Immigration Refusal Lawyers in Canada | {n} Firms | LawDB",
+ "description": "{n} Canadian law firms that help with refused visas, permits, sponsorships and refugee claims. See what was refused and how many days you have.",
+ "lede": "A refusal isn't always the end, but the time to fight it can be as short as 15 days. What you can do depends on what was refused and where it was decided. Start with the letter. Here's how to read it, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where would you like your lawyer to be?",
+ "study": {
+  "match": "(?:visa|permit|sponsorship|application|immigration|ircc|cec|pgwp|refugee|entry|pr)\\b.{0,40}refus(?:al|ed)|refus(?:al|ed)\\b.{0,40}(?:visa|permit|sponsorship|application|immigration|ircc|refugee|canada)|judicial[- ]review|(?:immigration|sponsorship|refugee|residency)\\b.{0,24}appeals?(?![a-z])|removal[- ]order|deport|inadmissib|procedural[- ]fairness|contr[oô]le[- ]judiciaire",
+  "skip": "(?:criminal|tax|family|wsib|ltd)[- ]appeals?|breath|(?<![a-z])trump(?![a-z])|u\\.?s\\.? (?:visa|waiver|immigration)|university|benefits?[- ](?:refus|denied)",
+  "skipPosts": "^news:|free case|^comment on|approved|success stor",
+  "like": [
+   "%refus%",
+   "%judicial review%",
+   "%appeal%",
+   "%removal order%",
+   "%deport%",
+   "%inadmissib%",
+   "%procedural fairness%",
+   "%judiciaire%"
+  ]
+ },
+ "reviewedOut": {
+  "border-solutions-law-group-vancouver": "its page is about United States immigration",
+  "silver-immigration-montreal": "its page is about United States immigration",
+  "garson-immigration-law-north-york": "its page is about United States immigration",
+  "richards-and-jurusik-us-immigration-lawyer-toronto": "its page is about United States immigration",
+  "lmrt-immigration-services-montreal": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "choice-immigration-services-edmonton": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "stepup-immigration-inc-edmonton": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "preferred-immigration-services-edmonton": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "gogna-immigration-inc-edmonton": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "immiland-montreal": "its own page does not say a lawyer runs it, and only a lawyer can take a refusal to Federal Court",
+  "elegant-law-corporation-surrey": "its website says it is coming soon",
+  "leiter-rahme-attorneys-inc-montreal": "the page found was only a form",
+  "ylaw-vancouver": "the page is about family law appeals",
+  "perley-robertson-hill-and-mcdougall-llp": "the page is about employment law"
+ },
+ "practice": [
+  {
+   "slug": "axon-law-edmonton",
+   "url": "https://axonlaw.ca/judicial-review-edmonton"
+  },
+  {
+   "slug": "b-kay-law-office-edmonton",
+   "url": "https://bkaylaw.com/federal-judicial-review-applications-2/"
+  },
+  {
+   "slug": "bagga-and-associates-calgary",
+   "url": "https://www.baggalawyers.ca/immigration-lawyer-calgary"
+  },
+  {
+   "slug": "edmonton-law-office-edmonton",
+   "url": "https://www.edmontonlawoffice.ca/legal-services/immigration/appeals/"
+  },
+  {
+   "slug": "gss-law-firm-edmonton",
+   "url": "https://gsslaw.ca/content/appeal-matters"
+  },
+  {
+   "slug": "immigration-and-criminal-defense-law-office-calgary",
+   "url": "https://icdlaw.ca/judicial-review.html"
+  },
+  {
+   "slug": "shawar-law-edmonton",
+   "url": "https://shawarlaw.com/immigration-appeals/"
+  },
+  {
+   "slug": "sherritt-greene-immigration-law-calgary",
+   "url": "https://sherrittgreene.com/practice-areas/immigration-litigation/"
+  },
+  {
+   "slug": "solution-law-edmonton",
+   "url": "https://www.solutionlaw.ca/"
+  },
+  {
+   "slug": "stewart-sharma-harsanyi-immigration-law-calgary",
+   "url": "https://sshlaw.ca/services/financial-inadmissibility/"
+  },
+  {
+   "slug": "summit-point-law-edmonton",
+   "url": "https://www.summitpointlaw.ca/immigration-appeals"
+  },
+  {
+   "slug": "drn-law-llp-vancouver",
+   "url": "https://www.drnlaw.ca/individual-immigration/appeal-a-decision/"
+  },
+  {
+   "slug": "fateh-law-corporation-port-coquitlam",
+   "url": "https://navratanfateh.com/services/federal-court/"
+  },
+  {
+   "slug": "gurna-law-corporation-surrey",
+   "url": "https://gurnalaw.ca/"
+  },
+  {
+   "slug": "jk-law-corporation-surrey",
+   "url": "https://jklawcorp.ca/immigration-law/appeals-judicial-review/"
+  },
+  {
+   "slug": "joshua-slayen-immigration-lawyer",
+   "url": "https://joshuaslayen.com/"
+  },
+  {
+   "slug": "lawgical-law-corporation-abbotsford",
+   "url": "https://www.lawgicalcorp.com/immigration/inadmissibility/"
+  },
+  {
+   "slug": "mks-immigration-lawyers",
+   "url": "https://vancouverlaw.ca/immigration-appeal-lawyer/"
+  },
+  {
+   "slug": "pax-law-corporation-north-vancouver",
+   "url": "https://www.paxlaw.ca/immigration-judicial-reviews/"
+  },
+  {
+   "slug": "suleman-co-vancouver",
+   "url": "https://sulemanco.com/services/sponsorship-appeals/"
+  },
+  {
+   "slug": "a-m-canadian-immigration-law-corporation-winnipeg",
+   "url": "https://amcaim.ca/"
+  },
+  {
+   "slug": "alghoul-associates-law-firm-winnipeg",
+   "url": "https://alghoul.com/dui-criminal-inadmissibility/"
+  },
+  {
+   "slug": "fridman-co-immigration-law-office-winnipeg",
+   "url": "https://www.fridman.ca/immigration/appeals-of-refused-cases/"
+  },
+  {
+   "slug": "lyon-stern-immigration-law-winnipeg",
+   "url": "https://lyonstern.com/decoding-surge-canadian-study-permit-refusals-strategies-insights/"
+  },
+  {
+   "slug": "threshold-law-winnipeg",
+   "url": "https://thresholdlaw.ca/immigration"
+  },
+  {
+   "slug": "zaifman-immigration-lawyers-winnipeg",
+   "url": "https://zaifmanlaw.com/immigration/appeals/"
+  },
+  {
+   "slug": "north-star-immigration-law-inc-halifax",
+   "url": "https://www.nsimmigration.ca/court-appeals"
+  },
+  {
+   "slug": "ackah-immigration-lawyer-toronto",
+   "url": "https://www.ackahlaw.com/services/inadmissibility-issues-and-waivers"
+  },
+  {
+   "slug": "akm-law-toronto",
+   "url": "https://www.akmlaw.ca/"
+  },
+  {
+   "slug": "akrami-and-associates-mississauga",
+   "url": "https://thevisa.ca/immigration-refusals/"
+  },
+  {
+   "slug": "azzi-law-ottawa",
+   "url": "https://www.azzi.law/services"
+  },
+  {
+   "slug": "baig-law-firm-mississauga",
+   "url": "https://www.baiglawfirm.ca/blogs/mississauga-personal-injury-real-estate-lawyer-blog/1513139-smart-strategies-to-overcome-hidden-immigration-appeal-delays"
+  },
+  {
+   "slug": "battista-migration-law-group",
+   "url": "https://www.migrationlawgroup.com/inadmissibility-issues"
+  },
+  {
+   "slug": "bellissimo-immigration-law-group-pc-toronto",
+   "url": "https://www.bellissimolawgroup.com/inadmissibility/medical-inadmissibility/"
+  },
+  {
+   "slug": "boghossian-morais-llp-ottawa",
+   "url": "https://www.bmlawyers.ca/immigration-appeals"
+  },
+  {
+   "slug": "bola-akinnusi-barrie",
+   "url": "https://www.bolalawfirm.com/barrie-citizenship-and-immigration-legal-services/barrie-immigration-appeals-legal-services/"
+  },
+  {
+   "slug": "borders-law-firm-toronto",
+   "url": "https://borderslawfirm.com/borders-law-firm-wins-judicial-review-of-ontarios-return-of-skilled-trades-applications/"
+  },
+  {
+   "slug": "bridgepoint-law-kingston",
+   "url": "https://bridgepointlaw.ca/criminal-inadmissibility-canada/"
+  },
+  {
+   "slug": "chaudhary-law-office-north-york",
+   "url": "https://chaudharylaw.com/services/judicial-review/"
+  },
+  {
+   "slug": "clivio-law-professional-corporation-toronto",
+   "url": "https://www.cliviolaw.com/immigration-appeals/"
+  },
+  {
+   "slug": "estofa-law-burlington",
+   "url": "https://estofa.ca/immigration-law/immigration-appeals-lawyer/"
+  },
+  {
+   "slug": "gerami-law-pc-ottawa",
+   "url": "https://geramilaw.com/practice-areas/immigration-a-refugee-law-appeals.html"
+  },
+  {
+   "slug": "ghasemi-law-professional-corporation-richmond-hill",
+   "url": "https://ghasemilaw.com/judicial-review-for-canadian-visitor-visa/"
+  },
+  {
+   "slug": "godwit-law-office-brampton",
+   "url": "https://godwitlaw.com/services/legal-representation/appeals-reviews/"
+  },
+  {
+   "slug": "goldengate-barristers-and-solicitors-professional-corporation-niagara-falls",
+   "url": "https://goldengatelawyers.ca/"
+  },
+  {
+   "slug": "green-and-spiegel-llp-toronto",
+   "url": "https://gands.com/"
+  },
+  {
+   "slug": "guberman-appleby-immigration-lawyers-toronto",
+   "url": "https://gaimmigrationlawyers.com/inadmissibility-canada/"
+  },
+  {
+   "slug": "harding-immigration-law-ottawa",
+   "url": "https://www.hardingimmigrationlaw.com/blogs/what-options-do-you-have-if-your-temporary-visa-application-work-permit-study-permit-visitor-record-is-refused"
+  },
+  {
+   "slug": "immigration-law-firm-of-matthew-jeffery-richmond-hill",
+   "url": "https://www.matthewjeffery.com/immigration-appeals-lawyer-orillia/"
+  },
+  {
+   "slug": "jain-immigration-law-toronto",
+   "url": "https://jainimmigrationlaw.com/practice/inadmissibility/"
+  },
+  {
+   "slug": "jasmin-sandhu-immigration-lawyer-toronto-toronto",
+   "url": "https://www.jasminsandhu.com/"
+  },
+  {
+   "slug": "juzkiw-law",
+   "url": "https://www.keylawyer.com/inadmissibility/"
+  },
+  {
+   "slug": "karb-law-richmond-hill",
+   "url": "https://www.karblaw.com/sponsorship-appeals-toronto/"
+  },
+  {
+   "slug": "kingwell-immigration-law-toronto",
+   "url": "https://kingwellimmigrationlaw.com/spousal-sponsorship-refusal/"
+  },
+  {
+   "slug": "kumararatne-law-ottawa",
+   "url": "https://www.kumararatne-law.com/federal-court-judicial-review"
+  },
+  {
+   "slug": "landings-llp-toronto",
+   "url": "https://landingslaw.com/our-services/reviews-appeals/"
+  },
+  {
+   "slug": "law-wise-professional-corporation-mississauga",
+   "url": "https://lawwise.ca/inadmissibility-issues/"
+  },
+  {
+   "slug": "lawpoint",
+   "url": "https://lawpoint.ca/case-two-years-trv/"
+  },
+  {
+   "slug": "lee-and-company-north-york",
+   "url": "https://leecompany.ca/"
+  },
+  {
+   "slug": "mamann-sandaluk-llp",
+   "url": "https://www.migrationlaw.com/refused-entry-canada/"
+  },
+  {
+   "slug": "mandall-immigration-law-toronto",
+   "url": "https://mandallimmigrationlaw.com/inadmissibility/"
+  },
+  {
+   "slug": "marin-immigration-law-ottawa",
+   "url": "https://www.marinimmigrationlaw.ca/legal-services/judicial-review"
+  },
+  {
+   "slug": "my-visa-source-legal",
+   "url": "https://www.myvisasource.com/canadian-immigration/inadmissibility/"
+  },
+  {
+   "slug": "nanda-associate-lawyers",
+   "url": "https://nanda.ca/inadmissibility-cases/"
+  },
+  {
+   "slug": "nutakor-law-ottawa",
+   "url": "https://www.nutakorlaw.ca/immigration-refusals-appeals"
+  },
+  {
+   "slug": "olalere-law-office-ottawa",
+   "url": "https://ottawaimmigrationlawyers.com/inadmissibility/"
+  },
+  {
+   "slug": "pace-law-firm",
+   "url": "https://pacelawfirm.com/litigation/"
+  },
+  {
+   "slug": "pelican-law-immigration-and-refugee-lawyer-mississauga",
+   "url": "http://pelicanlaw.ca/inadmissibility/"
+  },
+  {
+   "slug": "prestige-law-richmond-hill",
+   "url": "https://prestigelaw.ca/"
+  },
+  {
+   "slug": "ronen-kurzfeld-immigration-lawyer-toronto-north-york",
+   "url": "https://www.immigrationway.com/inadmissibility/"
+  },
+  {
+   "slug": "s-and-s-lex-pc-mississauga",
+   "url": "https://sslex.ca/our-portfolio/successful-refugee-appeal-overturned/"
+  },
+  {
+   "slug": "sanctum-law-toronto",
+   "url": "https://sanctumlaw.ca/work/express-entry-after-a-refusal"
+  },
+  {
+   "slug": "slipacoff-immigration-law-ottawa",
+   "url": "https://slipacofflaw.com/services/appealing-refusals/"
+  },
+  {
+   "slug": "smith-immigration-law-toronto",
+   "url": "https://www.smithimmigrationgroup.com/immigration-appeals"
+  },
+  {
+   "slug": "steven-tress-barrister-and-solicitor-toronto",
+   "url": "https://steventress.com/immigration-lawyer/deportation/"
+  },
+  {
+   "slug": "titan-law-toronto",
+   "url": "https://www.titanlaw.ca/medical-inadmissibility/"
+  },
+  {
+   "slug": "unified-immigration-lawyers-toronto",
+   "url": "https://uilawyers.com/blog/gcms-notes/"
+  },
+  {
+   "slug": "visa-law-group-pc-north-york",
+   "url": "https://www.myvisa.law/services1/individuals"
+  },
+  {
+   "slug": "bin-xia-zhang-montreal",
+   "url": "https://www.quebecvisa.ca/services/after-a-refusal/"
+  },
+  {
+   "slug": "canadim-montreal",
+   "url": "https://www.canadim.com/inadmissibility/"
+  },
+  {
+   "slug": "gad-pariente-montreal",
+   "url": "https://sponsorshipattorney.ca/spousal-sponsorship-refusal-appeal"
+  },
+  {
+   "slug": "klm-immigration-law-montreal",
+   "url": "https://www.klmimmigration.com/oea-services/criminal-inadmissibility/"
+  },
+  {
+   "slug": "lewis-et-associes-sencrl",
+   "url": "https://lewislegal.ca/work-permit-refusal-lawyer/"
+  },
+  {
+   "slug": "siddiky-law-montreal",
+   "url": "https://siddikylaw.com/appeals/"
+  },
+  {
+   "slug": "sultan-avocats-inc-laval",
+   "url": "https://www.sultanavocats.com/en-immigration-refusals-remedies"
+  }
+ ],
+ "firmsNote": "Every firm here writes about refusals, appeals or being kept out of Canada on its own website. Immigration law is the same across the country, so your lawyer doesn't have to be nearby. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [],
+ "rulesMissing": "",
+ "kinds": {
+  "q": "What was refused?",
+  "items": [
+   {
+    "name": "Visitor visa, study or work permit",
+    "short": "15 or 60 days",
+    "text": "There's usually no appeal. You can apply again with a stronger file, or ask the Federal Court to look at the decision. For court, it's 15 days if the decision was made in Canada and 60 days if it was made outside Canada.",
+    "src": [
+     "ca-fc"
+    ]
+   },
+   {
+    "name": "Spouse or family sponsorship",
+    "short": "30 days to appeal, in many cases",
+    "text": "If your spouse or relative applied from outside Canada, the sponsor can usually appeal to the Immigration Appeal Division. If the application was made inside Canada, it's normally the Federal Court instead, and that can mean only 15 days.",
+    "src": [
+     "ca-spo",
+     "on-king",
+     "ca-fc"
+    ]
+   },
+   {
+    "name": "Permanent residence",
+    "short": "15 or 60 days",
+    "text": "For Express Entry and most other programs, the way to fight it is the Federal Court. It's 15 days if the decision was made in Canada and 60 days if it was made outside Canada.",
+    "src": [
+     "ca-fc",
+     "bc-lawg"
+    ]
+   },
+   {
+    "name": "Refugee claim",
+    "short": "15 days to start an appeal",
+    "text": "You have 15 days to file the notice, and 45 days in total to send in your full appeal. Both are counted from the day you got the written reasons. Not everyone can appeal, so call someone today.",
+    "src": [
+     "ca-rad"
+    ]
+   },
+   {
+    "name": "Removal order",
+    "short": "30 days, if you can appeal",
+    "text": "Permanent residents and some others can appeal within 30 days. Not everyone can, and it may depend on why the order was made. Bring every paper with a date or a form number on it.",
+    "src": [
+     "ca-rem",
+     "on-akrami"
+    ]
+   },
+   {
+    "name": "PR travel document",
+    "short": "60 days to appeal",
+    "text": "If you were refused because you spent too long outside Canada, you can appeal. You have 60 days from when you got the decision in writing. Your reasons for being away can count.",
+    "src": [
+     "ca-res"
+    ]
+   }
+  ]
+ },
+ "parts": {
+  "art": "letter",
+  "h2": "Read the letter first",
+  "intro": "One page can tell a lawyer most of what they need. Pick a number.",
+  "items": [
+   {
+    "name": "The date",
+    "x": 61,
+    "y": 22,
+    "text": "Your days are usually counted from when you got the decision, not from when you opened the attachment or found a lawyer. Write that date at the top of everything.",
+    "ask": "The email or account message it came with, showing the date",
+    "src": [
+     "ca-fc"
+    ]
+   },
+   {
+    "name": "The office that decided",
+    "x": 35,
+    "y": 12,
+    "text": "It matters because the time to go to court is 15 days for a decision made in Canada and 60 days for one made outside. If you can't tell which yours is, go by the shorter one.",
+    "ask": "Was this decided inside Canada or outside?",
+    "src": [
+     "ca-fc"
+    ]
+   },
+   {
+    "name": "The reason",
+    "x": 33,
+    "y": 54,
+    "text": "It's often one sentence, like \"I am not satisfied that you will leave Canada at the end of your stay.\" That tells you the worry. It doesn't tell you what in your file caused it.",
+    "ask": "Every letter you were sent, not just the last one",
+    "src": [
+     "on-unified"
+    ]
+   },
+   {
+    "name": "The officer's notes",
+    "x": 78,
+    "y": 38,
+    "text": "This is where the real reason usually is. Many refusals now come with the notes. If yours didn't, you can ask for your own file for free under the Privacy Act.",
+    "ask": "Did you get the notes, and can you get the rest of my file?",
+    "src": [
+     "ca-odn",
+     "on-unified"
+    ]
+   },
+   {
+    "name": "Your status",
+    "x": 86,
+    "y": 75,
+    "text": "If you're in Canada, check whether you can still stay and work. If you've lost your status, you may have 90 days to ask for it back. Until you get it, you have to stop working or studying.",
+    "ask": "Your current permit, and the day it ends",
+    "src": [
+     "ca-restore"
+    ]
+   },
+   {
+    "name": "What you sent",
+    "x": 12,
+    "y": 77,
+    "text": "Read your own application again, slowly. A small mismatch can be enough. In one case, the bank deposits were less than a dollar off the pay slips.",
+    "ask": "A full copy of what you sent, including the forms",
+    "src": [
+     "bc-fateh"
+    ]
+   }
+  ]
+ },
+ "clock": {
+  "h2": "How many days you have",
+  "intro": "These are the same across Canada.",
+  "items": [
+   {
+    "t": "15 days",
+    "text": "To ask the Federal Court to look at a decision made in Canada. Also to start a refugee appeal.",
+    "src": [
+     "ca-fc",
+     "ca-rad"
+    ]
+   },
+   {
+    "t": "30 days",
+    "text": "To appeal a sponsorship refusal or a removal order, if you have the right to.",
+    "src": [
+     "ca-spo",
+     "ca-rem"
+    ]
+   },
+   {
+    "t": "60 days",
+    "text": "To ask the Federal Court to look at a decision made outside Canada. Also to appeal a refused PR travel document.",
+    "src": [
+     "ca-fc",
+     "ca-res"
+    ]
+   },
+   {
+    "t": "90 days",
+    "text": "To ask for your status back, if you lost it while you were in Canada.",
+    "src": [
+     "ca-restore"
+    ]
+   }
+  ],
+  "after": "A few days late? Call anyway. A judge can allow more time if you have a good reason, but don't count on it."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "Count your days.",
+    "Put the last day in your phone, and a reminder a week before it."
+   ],
+   [
+    "Save everything in one folder.",
+    "The letter, the notes, your application, the receipts and any emails."
+   ],
+   [
+    "Don't send a new application yet.",
+    "The same papers usually get the same answer, and a mistake can follow you."
+   ],
+   [
+    "Check if you can keep working.",
+    "Ask before your next shift, not after."
+   ],
+   [
+    "Write down what changed.",
+    "A new job, a marriage, a baby, a sick parent. Some of it may open another way to apply."
+   ],
+   [
+    "Tell the truth about old refusals.",
+    "Every country, every time. Leaving one out can be worse than the refusal."
+   ],
+   [
+    "Check who you're paying.",
+    "Look them up with the law society, or with the College of Immigration and Citizenship Consultants."
+   ]
+  ]
+ },
+ "lookup": {
+  "h2": "Applying again isn't always the answer",
+  "text": "For a visitor visa you can often apply again right away. But if the officer didn't believe something, the same papers won't change that. Going to court is different. The judge looks at whether the decision was reasonable, normally using only what the officer had, so you usually can't add new proof there. Ask which one fits before you spend money on either.",
+  "src": [
+   "on-battista"
+  ]
+ },
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "What's my last day to do something, and will you put it in writing?",
+   "Should I apply again, appeal or go to court, and why?",
+   "Can I stay and work in Canada while this is going on?",
+   "Are you a lawyer, and will you be the one in court?",
+   "What's your fee, and what does it cover if the court says no?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about refusals. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://uilawyers.com/blog/gcms-notes/",
+    "note": "How to see what the officer really wrote about you, and which request is free."
+   },
+   {
+    "url": "https://www.lawgicalcorp.com/blog/cec-refused-work-experience-not-genuine/",
+    "note": "Your Canadian job was called \"not genuine\". What to do in the next 15 days."
+   },
+   {
+    "url": "https://navratanfateh.com/spousal-open-work-permit-c41-refusal-over-bank-discrepancy-challenged-in-federal-court/",
+    "note": "Refused because the bank deposits were off by less than a dollar. It's now before the Federal Court."
+   },
+   {
+    "url": "https://kingwellimmigrationlaw.com/spousal-sponsorship-refusal/",
+    "note": "Spousal sponsorship refused: the three usual reasons, and why it matters where you filed."
+   },
+   {
+    "url": "https://www.migrationlawgroup.com/post/judicial-review-am-i-able-to-submit-new-evidence",
+    "note": "Can you show a judge new proof? Usually not, with a few exceptions."
+   },
+   {
+    "url": "https://shawarlaw.com/blog/pgwp-refused-alberta-after-90-days/",
+    "note": "The 90 days are already over. What a graduate can still try."
+   },
+   {
+    "url": "https://thevisa.ca/removal-orders-as-a-foreign-national-in-canada/",
+    "note": "Departure, exclusion and deportation orders aren't the same. What each one means for coming back."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "Can an immigration consultant take my case to court?",
+   "a": "No. Only a lawyer can represent you in the Federal Court. A licensed consultant can help with many other things, so ask which one you need.",
+   "src": [
+    "bc-lawg"
+   ]
+  },
+  {
+   "q": "How much does it cost to go to Federal Court?",
+   "a": "The court's own fee is $50. The lawyer is the real cost, so ask for the price of each step before you start.",
+   "src": [
+    "ca-fc"
+   ]
+  },
+  {
+   "q": "Will I have to leave Canada while I wait?",
+   "a": "Maybe. Going to court doesn't always stop a removal. If you have a date to leave, say so in the first minute of the call."
+  },
+  {
+   "q": "Will this refusal hurt my next application?",
+   "a": "Not by itself. What hurts is leaving it out, or sending the same file again with the same problem."
+  },
+  {
+   "q": "They asked me to explain something before deciding. Is that a refusal?",
+   "a": "Not yet. It's often called a procedural fairness letter, and your answer may be the best chance you get. Get help before you send it."
+  }
+ ],
+ "end": {
+  "title": "Starting a new application instead?",
+  "text": "See how immigration law works, and firms in your city."
+ },
+ "every": "case",
+ "sourcesIntro": "We read the websites of the immigration firms on LawDB, their articles about refusals, and the official pages below.",
+ "sources": {
+  "ca-fc": [
+   "Federal Court, judicial review of immigration decisions",
+   "https://www.fct-cf.ca/en/pages/representing-yourself/practice-guides/how-to-file-an-application-for-leave-and-for-judicial-review-immigration"
+  ],
+  "ca-spo": [
+   "Immigration and Refugee Board, sponsorship appeals",
+   "https://www.irb-cisr.gc.ca/en/making-immigration-appeal/Pages/spoapp-bc2.aspx"
+  ],
+  "ca-rem": [
+   "Immigration and Refugee Board, removal order appeals",
+   "https://www.irb-cisr.gc.ca/en/making-immigration-appeal/Pages/immapp-bc2.aspx"
+  ],
+  "ca-res": [
+   "Immigration and Refugee Board, residency obligation appeals",
+   "https://irb-cisr.gc.ca/en/making-immigration-appeal/Pages/immapp-d2.aspx"
+  ],
+  "ca-rad": [
+   "Immigration and Refugee Board, refugee appeals",
+   "https://www.irb-cisr.gc.ca/en/filing-refugee-appeal/Pages/index.aspx"
+  ],
+  "ca-odn": [
+   "Canada, officer decision notes",
+   "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/transparency/officer-decision-notes.html"
+  ],
+  "ca-restore": [
+   "Canada, restore your status as a worker",
+   "https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/permit/temporary/extend/restore-status.html"
+  ],
+  "on-unified": [
+   "Unified Immigration Lawyers, getting your file",
+   "https://uilawyers.com/blog/gcms-notes/"
+  ],
+  "on-king": [
+   "Kingwell Immigration Law, refused sponsorships",
+   "https://kingwellimmigrationlaw.com/spousal-sponsorship-refusal/"
+  ],
+  "on-akrami": [
+   "Akrami & Associates, removal orders",
+   "https://thevisa.ca/removal-orders-as-a-foreign-national-in-canada/"
+  ],
+  "on-battista": [
+   "Battista Migration Law Group, new evidence in court",
+   "https://www.migrationlawgroup.com/post/judicial-review-am-i-able-to-submit-new-evidence"
+  ],
+  "bc-lawg": [
+   "Lawgical Law, refused over work experience",
+   "https://www.lawgicalcorp.com/blog/cec-refused-work-experience-not-genuine/"
+  ],
+  "bc-fateh": [
+   "Fateh Law, refused over a bank difference",
+   "https://navratanfateh.com/spousal-open-work-permit-c41-refusal-over-bank-discrepancy-challenged-in-federal-court/"
+  ]
+ }
+}

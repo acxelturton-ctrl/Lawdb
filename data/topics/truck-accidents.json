@@ -385,21 +385,35 @@
     "name": "The driver",
     "x": 83.6,
     "y": 31,
-    "text": "Were they tired, on a phone or too close? In Ontario, a truck going over 60 km/h has to stay 60 metres back from the vehicle ahead, unless it's passing. Drivers there also can't drive after 13 hours at the wheel in a day.",
+    "text": "Were they tired, on a phone or following too close? Truck drivers are only allowed so many hours at the wheel, and their log shows whether they kept to it.",
     "ask": "The hours log, phone records and dashcam video",
-    "src": [
-     "on-hta",
-     "on-hours"
+    "src": [],
+    "local": [
+     {
+      "p": "ON",
+      "text": "A truck going over 60 km/h has to stay 60 metres back from the vehicle ahead, unless it's passing. A driver can't keep driving after 13 hours at the wheel in a day.",
+      "src": [
+       "on-hta",
+       "on-hours"
+      ]
+     }
     ]
    },
    {
     "name": "The trucking company",
     "x": 71,
     "y": 50,
-    "text": "In Ontario, the company running the truck can be made to pay for its driver's careless driving, and so can the owner. A company can also be at fault for its own choices, like hiring a driver with a bad record or pushing a tired one to keep going.",
+    "text": "A company can often be made to pay for what its driver did. It can also be at fault for its own choices, like hiring someone with a bad record or pushing a tired driver to keep going.",
     "ask": "Dispatch messages, the trip schedule and the driver's training file",
-    "src": [
-     "on-hta"
+    "src": [],
+    "local": [
+     {
+      "p": "ON",
+      "text": "By law, the company running the truck can be made to pay for its driver's careless driving, and so can the owner.",
+      "src": [
+       "on-hta"
+      ]
+     }
     ]
    },
    {
@@ -422,10 +436,17 @@
     "name": "Whoever looked after the wheels",
     "x": 17.2,
     "y": 80.5,
-    "text": "In Ontario, if a wheel comes off a transport truck, the company running it can't defend itself by saying it was careful. The fine is $2,000 to $50,000. The fine doesn't go to you, but it's a record your lawyer will want to see.",
+    "text": "A wheel that comes off is rarely just bad luck. Somebody tightened it last, and somebody was supposed to check it that morning.",
     "ask": "Daily inspection reports, and the wheel itself",
-    "src": [
-     "on-hta"
+    "src": [],
+    "local": [
+     {
+      "p": "ON",
+      "text": "The company running the truck can't defend itself by saying it was careful. The fine is $2,000 to $50,000. It doesn't go to you, but it's a record your lawyer will want to see.",
+      "src": [
+       "on-hta"
+      ]
+     }
     ]
    },
    {
@@ -440,48 +461,70 @@
  },
  "clock": {
   "h2": "How long the proof lasts",
-  "intro": "These are Ontario's rules. Other provinces set their own.",
+  "intro": "Some of it is gone within days. The rest only has to be kept for so long.",
   "items": [
    {
     "t": "Right away",
-    "text": "Dashcam video and engine data. There's no set time. Some systems record over themselves, and the truck may be fixed and back on the road.",
-    "src": []
+    "text": "Dashcam video and engine data. Some systems record over themselves, and the truck may be fixed and back on the road."
    },
    {
-    "t": "7 days",
-    "text": "Tell your insurer you want accident benefits. If you can't, do it as soon as you're able.",
-    "src": [
-     "on-sabs"
+    "t": "First week",
+    "text": "Tell your own insurer, even if the truck caused it. Benefits come with short deadlines.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You have 7 days to tell your insurer, then 30 days to send the application back once you get the forms.",
+      "src": [
+       "on-sabs"
+      ]
+     }
     ]
    },
    {
-    "t": "30 days",
-    "text": "Send the application back, counted from the day you got the forms.",
-    "src": [
-     "on-sabs"
+    "t": "First few months",
+    "text": "Hurt while you were working? You may have to choose between workers' compensation and a lawsuit, and the choice doesn't stay open long.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "You have 3 months to choose, if you have that choice.",
+      "src": [
+       "on-wsib"
+      ]
+     }
     ]
    },
    {
-    "t": "3 months",
-    "text": "Hurt while you were working? This is when you have to choose between WSIB benefits and a lawsuit, if you have that choice.",
-    "src": [
-     "on-wsib"
-    ]
-   },
-   {
-    "t": "6 months",
-    "text": "The trucking company no longer has to keep the driver's hours log or the daily inspection reports.",
-    "src": [
-     "on-hours",
-     "on-insp"
+    "t": "Around 6 months",
+    "text": "Companies only have to keep a driver's log for so long. After that, it can be thrown out.",
+    "local": [
+     {
+      "p": "ON",
+      "text": "It's 6 months for the hours log and the daily inspection reports.",
+      "src": [
+       "on-hours",
+       "on-insp"
+      ]
+     }
     ]
    },
    {
     "t": "2 years",
-    "text": "The usual deadline to sue. Repair records only have to be kept this long too, or less if the truck leaves the company.",
+    "text": "The usual deadline to sue, in the provinces where you can.",
     "src": [
      "on-lim",
-     "on-insp"
+     "ab-cam",
+     "ns-lim",
+     "nb-lim",
+     "nl-lim"
+    ],
+    "local": [
+     {
+      "p": "ON",
+      "text": "Repair records only have to be kept this long too, or less if the truck leaves the company.",
+      "src": [
+       "on-insp"
+      ]
+     }
     ]
    }
   ],
@@ -594,7 +637,7 @@
   },
   {
    "q": "What if I was partly to blame?",
-   "a": "You may still have a claim. In Ontario, a court can split the blame, and your share is taken off what you're paid. Don't guess at your share when you talk to an insurer."
+   "a": "You may still have a claim. The blame can be split, and your share comes off what you're paid. Don't guess at your share when you talk to an insurer."
   }
  ],
  "sources": {
@@ -682,5 +725,11 @@
    "O'Dea Earle, when a collision involves an 18-wheeler",
    "https://odeaearle.ca/personal-injury/when-a-collision-involves-an-18-wheeler-what-a-truck-accident-lawyer-in-newfoundland-and-labrador-wants-you-to-know/"
   ]
- }
+ },
+ "end": {
+  "title": "Hurt some other way?",
+  "text": "See how personal injury claims work, and firms in your city."
+ },
+ "every": "crash",
+ "sourcesIntro": "We read the websites of the personal injury firms on LawDB, their articles about truck crashes, and the laws below."
 }

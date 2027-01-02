@@ -73,7 +73,7 @@ body{background:#fff}
 .tp-dot{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border:2.5px solid #2a2a2a;border-radius:50%;background:#fff;color:#2a2a2a;font:700 16px/1 'Inter',sans-serif;cursor:pointer;padding:0}
 .tp-dot.on{background:#e8b93f}
 .tp-acc details{border-bottom:1px solid #ece6d3}.tp-acc details:first-child{border-top:1px solid #ece6d3}
-.tp-part{scroll-margin:84px 0 18px}
+.tp-part,.tp-faq{scroll-margin:84px 0 18px}.tp section[id]{scroll-margin-top:78px}
 .tp-acc summary{display:flex;align-items:center;gap:12px;padding:14px 2px;cursor:pointer;list-style:none;font:700 16.5px/1.35 'Inter',sans-serif;color:#2a2a2a}
 .tp-acc summary::-webkit-details-marker{display:none}
 .tp-acc summary::after{content:'+';margin-left:auto;color:#c9a050;font:400 26px/1 'Inter',sans-serif}.tp-acc details[open] summary::after{content:'\\2212'}
@@ -123,6 +123,7 @@ if(yrs)yrs.onchange=sum;
 chips.forEach(function(b){b.onclick=function(){pick(at(b,'p'),true)}});if(city)city.onchange=function(){all=false;draw()};if(more)more.onclick=function(){all=true;draw()};
 var kinds=$('.tp-kind button'),boxes=$('.tp-rule[data-k]');kinds.forEach(function(b){b.onclick=function(){kinds.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});boxes.forEach(function(x){x.classList.toggle('on',at(x,'k')===at(b,'k'))});mid(b.parentNode,b)}});
 var h=location.hash.slice(1),hit=h&&chips.filter(function(b){return at(b,'h')===h})[0];pick(hit?at(hit,'p'):'');
+function asked(){var q=/^#q\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(q){q.open=true;q.scrollIntoView()}}asked();window.addEventListener('hashchange',asked);
 var dots=$('.tp-dot'),parts=$('.tp-part');function lit(){parts.forEach(function(d,i){if(dots[i])dots[i].classList.toggle('on',d.open)})}
 dots.forEach(function(b,i){b.onclick=function(){parts.forEach(function(d,j){d.open=j===i});lit();var t=parts[i].getBoundingClientRect();if(t.bottom>innerHeight||t.top<80)parts[i].scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}});
 parts.forEach(function(d){d.addEventListener('toggle',lit)});lit();
@@ -172,7 +173,7 @@ export function renderTopicPage({ topic: t, firms, reads, origin = 'https://lawd
   const ask = `<div><h2>${esc(t.ask.h2)}</h2><ol class="tp-list">${t.ask.items.map((q) => `<li>${esc(q)}</li>`).join('')}</ol><button class="tp-copy" type="button">Copy the questions</button></div>`;
   const lookup = [].concat(t.lookup || []).map((l, i) => `<section${i ? '' : ' id="look-up"'}><h2>${esc(l.h2)}</h2><p class="tp-after" style="margin-top:0">${esc(l.text)}</p>${l.links ? `<ul class="tp-links">${l.links.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(name)}</a></li>`).join('')}</ul>` : ''}${src(l.src)}</section>`).join('');
   const articles = reads.length ? `<section id="read"><h2>${esc(t.reads.h2)}</h2><p class="tp-sub" style="margin-bottom:0">${esc(t.reads.intro)}</p><div class="tp-reads">${reads.map((r) => `<article class="tp-read">${r.image && safePostUrl(r.image) ? `<img src="${esc(r.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><small>${esc(r.firmName)}${dateOf(r.publishedAt) ? `, ${dateOf(r.publishedAt)}` : ''}</small><h3><a href="${esc(storyPath(r.firmSlug, r.id, r.title))}">${esc(r.title)}</a></h3><p>${esc(r.note)}</p></div></article>`).join('')}</div></section>` : '';
-  const faq = `<section id="questions"><h2>Common questions</h2><div class="tp-acc">${t.faqs.map((f) => `<details><summary>${esc(f.q)}</summary><div class="tp-in"><p>${esc(f.a)}</p>${src(f.src)}${local(f)}</div></details>`).join('')}</div></section>`;
+  const faq = `<section id="questions"><h2>Common questions</h2><div class="tp-acc">${t.faqs.map((f, i) => `<details class="tp-faq" id="q${i + 1}"><summary>${esc(f.q)}</summary><div class="tp-in"><p>${esc(f.a)}</p>${src(f.src)}${local(f)}</div></details>`).join('')}</div></section>`;
   const near = TOPICS.filter((x) => x.caseType === t.caseType && x.path !== t.path);
   const end = `<section id="next"><h2>Still looking?</h2><div class="tp-end"><a href="${esc(t.parent.href)}"><b>${esc(t.end.title)}</b>${esc(t.end.text)}</a><a href="/list-your-firm"><b>Do you take these cases?</b>List your firm on LawDB for free.</a></div>${near.length ? `<ul class="tp-links">${near.map((x) => `<li><a href="${esc(x.path)}">${esc(x.h1.replace(/ in Canada$/, ''))}</a></li>`).join('')}</ul>` : ''}</section>`;
   const sources = `<section class="tp-sources tp-acc" id="sources"><details><summary>Where this comes from</summary><div class="tp-in"><p style="margin:0 0 12px">${esc(t.sourcesIntro)} Checked in ${esc(t.checked)}. ${esc(t.rulesMissing)}</p><ul>${Object.values(t.sources).map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(name)}</a></li>`).join('')}</ul></div></details></section>` +

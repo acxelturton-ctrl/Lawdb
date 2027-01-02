@@ -1124,7 +1124,7 @@
   function loadBrain(){
     if(brainP) return brainP;
     var script = window.LawdbSearch ? Promise.resolve() : new Promise(function(res, rej){
-      var sc = document.createElement('script'); sc.src = ROOT + 'suggest.js?v=11'; sc.onload = res; sc.onerror = function(){ rej(new Error('search')); }; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = ROOT + 'suggest.js?v=12'; sc.onload = res; sc.onerror = function(){ rej(new Error('search')); }; document.head.appendChild(sc);
     });
     brainP = Promise.all([script, ensureAllFirms()]).then(function(){
       brain = window.LawdbSearch(firms);

@@ -9,6 +9,37 @@
  },
  "name": "Car accidents",
  "card": "Who pays when you're hurt in a crash, what changed in Ontario and Alberta, and the firms that take these cases.",
+ "home": {
+  "say": "I was hurt in a crash",
+  "kind": "Personal injury",
+  "h": "See a doctor, even if you feel okay",
+  "steps": [
+   "Tell your own insurer, even if it wasn't your fault.",
+   "Ask nearby shops and homes about their cameras. Most don't keep video for long.",
+   "Don't sign a release yet."
+  ],
+  "also": [
+   "Was it a truck? That works differently.",
+   "/truck-accident-lawyers"
+  ]
+ },
+ "find": [
+  "car accident",
+  "car accidents",
+  "car crash",
+  "car insurance claim",
+  "accident benefits",
+  "hit by a car",
+  "hit by car",
+  "hit and run",
+  "rear ended",
+  "collision",
+  "crash",
+  "whiplash",
+  "accident",
+  "motor vehicle accident",
+  "uninsured driver"
+ ],
  "h1": "Car accident lawyers in Canada",
  "title": "Car Accident Lawyers in Canada | {n} Firms by Province | LawDB",
  "description": "{n} Canadian law firms that take car accident cases, by province. See who pays, what changed in Ontario and Alberta, and whether you can sue.",

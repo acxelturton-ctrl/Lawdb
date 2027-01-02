@@ -9,6 +9,35 @@
  },
  "name": "Wrongful dismissal",
  "card": "Fired, and there's something to sign. What the offer leaves out, the least you're owed by years worked, and who can help.",
+ "home": {
+  "say": "I lost my job",
+  "kind": "Employment",
+  "h": "Don't sign anything yet",
+  "steps": [
+   "Ask for more time, by email.",
+   "Apply for EI. You don't need your last papers from work to start.",
+   "Check the least notice you're owed for your years there."
+  ]
+ },
+ "find": [
+  "wrongful dismissal",
+  "wrongfully dismissed",
+  "wrongful termination",
+  "unjust dismissal",
+  "constructive dismissal",
+  "fired",
+  "got fired",
+  "let go",
+  "laid off",
+  "layoff",
+  "lost my job",
+  "terminated",
+  "severance",
+  "severance package",
+  "severance pay",
+  "notice pay",
+  "dismissed without cause"
+ ],
  "h1": "Wrongful dismissal lawyers in Canada",
  "title": "Wrongful Dismissal Lawyers in Canada | {n} Firms | LawDB",
  "description": "{n} Canadian law firms that take wrongful dismissal and severance cases, by province. Check the minimum notice for your years worked before you sign.",

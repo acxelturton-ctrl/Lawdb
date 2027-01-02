@@ -36,7 +36,7 @@ ok(/cardFacts\(env\)/.test(read('src/routes/calls.js')) && /esc\(say\.t\)/.test(
 
 const home = read('index.html'), row = home.slice(home.indexOf('id="wgRow"'), home.indexOf('</ul>', home.indexOf('id="wgRow"')));
 const cases = [...row.matchAll(/href="\/find-lawyers\?case=([a-z]+)" data-say="([^"]+)"/g)];
-ok(cases.length === 8 && new Set(cases.map((c) => c[1])).size === 8 && cases.every((c) => read('suggest.js').includes(`{id:'${c[1]}'`)), 'the home row has eight problems, each a kind of case we list');
+ok(cases.length === 4 && cases.every((c) => read('suggest.js').includes(`{id:'${c[1]}'`)), 'a problem without a case page of its own is a kind of case we list (the rest: scripts/test-home-problems.mjs)');
 ok(home.indexOf('id="heroForm"') < home.indexOf('id="wgRow"') && home.indexOf('id="wgRow"') < home.indexOf('class="h5-stats"') && /id="heroSuggest" class="ls-sug"/.test(home), 'it sits under the search bar, which is unchanged');
 ok(existsSync(new URL('../find-lawyers.html', import.meta.url)), 'and works as plain links without scripts');
 

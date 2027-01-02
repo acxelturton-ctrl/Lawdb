@@ -9,6 +9,31 @@
  },
  "name": "Slip and fall",
  "card": "Fell on ice, on a wet floor or on broken stairs: who was supposed to look after it, and how many days you have to tell them.",
+ "home": {
+  "say": "I slipped and fell",
+  "kind": "Personal injury",
+  "h": "Take a picture of the spot today",
+  "steps": [
+   "Put your shoes in a bag. Don't wear them or clean them.",
+   "See a doctor and say how you fell.",
+   "Find out who to write to. Some cities give you only days."
+  ]
+ },
+ "find": [
+  "slip and fall",
+  "slipped",
+  "slipped and fell",
+  "slipped on ice",
+  "fell on ice",
+  "fell",
+  "fell down",
+  "icy sidewalk",
+  "wet floor",
+  "trip and fall",
+  "tripped",
+  "broken stairs",
+  "fell at a store"
+ ],
  "h1": "Slip and fall lawyers in Canada",
  "title": "Slip and Fall Lawyers in Canada | {n} Firms by Province | LawDB",
  "description": "{n} Canadian law firms that take slip and fall cases, by province. See who was supposed to clear the ice and how few days you have to tell them in writing.",

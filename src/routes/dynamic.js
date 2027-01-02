@@ -12,6 +12,7 @@ import { lawyerDirectory } from '../lib/lawyer-address.js';
 import { withFeaturedFirms } from './home-firms.js';
 import { officesForSearch, linksOf } from '../lib/firm-groups.js';
 import { searchIndexBody } from '../lib/search-index.js';
+import { topicCounts } from '../lib/topics.js';
 
 const cacheSeconds = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -75,20 +76,20 @@ const forScript = (json) => json.replace(/</g, '\\u003c').replace(LS, '\\u2028')
 
 const INLINE_FIRMS = /^const firms = \[.*\];$/gm;
 
-// Totals typed into a static page (home page, For Law Firms, the Browse-by-city chips) are marked data-live="firms" | "cities" | "city:PROV|City".
+// Totals typed into a static page (home page, For Law Firms, the Browse-by-city chips) are marked data-live="firms" | "cities" | "city:PROV|City" | "topic:<id>" (the firms on a case page).
 // The numbers in the file are the fallback; when the database answers, the page shows today's count, so a firm that lists itself or a batch
 // that is released never leaves a stale number behind.
 async function liveStats(env) {
   const total = await env.DB.prepare("SELECT COUNT(*) AS firms, COUNT(DISTINCT province || '|' || city) AS cities, COUNT(DISTINCT province) AS provinces FROM firms WHERE status = 'live'").first();
   const { results } = await env.DB.prepare("SELECT province || '|' || city AS k, COUNT(*) AS n FROM firms WHERE status = 'live' GROUP BY 1").all();
-  return { firms: total.firms, cities: total.cities, provinces: total.provinces, byCity: Object.fromEntries(results.map((r) => [r.k, r.n])) };
+  return { firms: total.firms, cities: total.cities, provinces: total.provinces, byCity: Object.fromEntries(results.map((r) => [r.k, r.n])), topics: await topicCounts(env) };
 }
 const withLiveStats = async (html, stats) => {
   const num = (n) => Number(n).toLocaleString('en-CA');
   return new HTMLRewriter().on('[data-live]', {
     element(el) {
       const k = el.getAttribute('data-live');
-      const v = k === 'firms' ? stats.firms : k === 'cities' ? stats.cities : k === 'provinces' ? stats.provinces : k.startsWith('city:') ? stats.byCity[k.slice(5)] : undefined;
+      const v = k === 'firms' ? stats.firms : k === 'cities' ? stats.cities : k === 'provinces' ? stats.provinces : k.startsWith('city:') ? stats.byCity[k.slice(5)] : k.startsWith('topic:') ? stats.topics[k.slice(6)] : undefined;
       if (v !== undefined) el.setInnerContent(num(v));
     },
   }).transform(new Response(html)).text();

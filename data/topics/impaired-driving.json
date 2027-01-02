@@ -9,6 +9,33 @@
  },
  "name": "Impaired driving",
  "card": "One night can start two cases: one about your licence and one in criminal court. What happens in each, and who can help.",
+ "home": {
+  "say": "I failed a breath test",
+  "kind": "Criminal defence",
+  "h": "Don't drive, not even to work",
+  "steps": [
+   "Find out which papers you have. A suspension and a criminal charge are two different things.",
+   "Write down the whole night, for your lawyer only.",
+   "Call a lawyer this week. In some provinces you have only days to ask for a review."
+  ]
+ },
+ "find": [
+  "impaired driving",
+  "impaired",
+  "dui",
+  "dwi",
+  "drunk driving",
+  "drinking and driving",
+  "breath test",
+  "breathalyzer",
+  "failed a breath test",
+  "refused a breath test",
+  "roadside suspension",
+  "over 80",
+  "licence suspended",
+  "license suspended",
+  "ignition interlock"
+ ],
  "h1": "Impaired driving lawyers in Canada",
  "title": "Impaired Driving (DUI) Lawyers in Canada | {n} Firms | LawDB",
  "description": "{n} Canadian law firms that take impaired driving and DUI cases, by province. See the two cases that can start the same night, and what to do this week.",

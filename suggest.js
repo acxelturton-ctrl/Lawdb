@@ -82,7 +82,7 @@
 
   /* ================= the brain: a firm list in, answers out; it never touches the page ================= */
   window.LawdbSearch=function(list){
-    var E={firms:list,cities:[],bySlug:{},index:null}, names=[], known={}, cityWord={}, seen={}, people=[], topics=[], langs={}, guides=[];
+    var E={firms:list,cities:[],bySlug:{},index:null}, names=[], known={}, cityWord={}, seen={}, people=[], topics=[], langs={}, guides=[], cases=[];
     function person(name,f,page,title,pic){ var ws=words(norm(name)); people.push({n:name,w:ws,f:f,a:page||'',t:title||'',p:!pic?'':/^(\/|https:)/.test(pic)?pic:'/img/'+pic}); ws.forEach(function(w){ known[w]=known[w]||0; }); }
     function addPeople(f){ (f.lp||[]).forEach(function(l){ person(l.n,f,l.a,l.t,l.p); }); }
     list.forEach(function(f){
@@ -102,6 +102,7 @@
       (ix.people||[]).forEach(function(p){ var f=at[p[1]]; if(f&&!have[f.slug+'|'+norm(p[0])]) person(p[0],f,p[2]||'','',p[3]); });
       topics=(ix.areas||[]).map(function(a){ return {l:a[0],w:words(norm(a[0])),f:a.slice(1).map(function(i){ return at[i]; }).filter(Boolean)}; });
       Object.keys(ix.langs||{}).forEach(function(l){ langs[l]=ix.langs[l].map(function(i){ return at[i]; }).filter(Boolean); });
+      cases=(ix.cases||[]).map(function(c){ var o={t:c[0],a:c[1],n:c[2]||0,f:c[3].map(norm),l:(c[5]||[]).map(function(s){ return E.bySlug[s]; }).filter(Boolean)}; o.q=c[4].map(function(q,i){ return {t:q,a:c[1]+'#q'+(i+1),w:words(norm(q)),c:o}; }); return o; });
       guides=(ix.guides||[]).map(function(g){ return {t:g[0],a:g[1],w:words(norm(g[0]))}; });
     };
     E.cityObj=function(name,prov){ for(var i=0;i<E.cities.length;i++){ if(E.cities[i].c===name&&E.cities[i].p===prov) return E.cities[i]; } return null; };
@@ -213,6 +214,22 @@
       if(!l.length||(all.length===1&&all[0].length<3)) return null;
       var r=near(l,p); r.list.sort(function(a,b){ return rank(a.f,b.f); }); r.say=(l===r.list||all.length?all:rest).join(' '); return r;
     };
+    // the case page the text is about ("slipped on ice", "truck accid"): the longest phrase that was typed, or is being typed, wins. { c: the page, left: the words that matter and are not part of that phrase }
+    E.casePage=function(p){
+      var pad=' '+p.q+' ', ws=words(p.q), tails=ws.map(function(w,i){ return ws.slice(i).join(' '); }).filter(function(t){ return t.length>=4&&!FILLER[t]&&!STORY[t]; }), best=null, top=0, said=[];
+      cases.forEach(function(c){ c.f.forEach(function(w){
+        var one=words(w)[0].length, s=has(pad,w)?w.length:0;
+        if(!s) tails.forEach(function(t){ if(w.indexOf(t)===0&&(t.length>one||one===w.length)) s=Math.max(s,t.length-0.5); });
+        if(s>top){ top=s; best=c; said=words(w); }
+      }); });
+      return best&&{c:best,left:words(p.rest).filter(function(t){ return !said.some(function(w){ return w.indexOf(t)===0; }); })};
+    };
+    // the common questions of the case pages that hold every word that matters in the text
+    E.questions=function(p){
+      var ts=words(p.q).filter(function(t){ return !FILLER[t]&&!STORY[t]&&t.length>2; }), out=[]; if(ts.length<2) return out;
+      cases.forEach(function(c){ c.q.forEach(function(q){ if(ts.every(function(t){ return q.w.some(function(w){ return w.indexOf(t)===0; }); })) out.push(q); }); });
+      return out.slice(0,3);
+    };
     E.guides=function(p){
       var ts=words(p.q).filter(function(t){ return !FILLER[t]&&!STORY[t]&&t.length>2; }); if(!ts.length||(ts.length===1&&ts[0].length<5)) return [];
       return guides.filter(function(g){ return ts.every(function(t){ return g.w.some(function(w){ return w.indexOf(t)===0; }); }); }).slice(0,2);
@@ -242,6 +259,7 @@
       if(who.length&&!p.kase&&!p.city&&!p.prov) return {stay:true};
       if(p.kase&&(p.city||p.prov)) return {q:E.say(p)};
       if(p.kase&&(!p.rest||p.fixed)) return {q:E.say(p)};
+      if(!p.city&&!p.prov){ var page=E.casePage(p); if(page&&(!p.kase||!page.left.length)) return {go:page.c.a}; } // "breath test", "slipped on ice": no practice area has that name, a page does
       return null;
     };
     return E;
@@ -255,6 +273,7 @@
     pin:ico('#5f5f5f','<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
     near:ico('#e2bd6a','<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>'),
     past:ico('#5f5f5f','<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>'),
+    steps:ico('#c9a050','<path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5M12 7h8M12 13h8M12 19h8"/>'),
     guide:ico('#5f5f5f','<path d="M6 3h9l4 4v14H6z"/><path d="M9.5 11.5h6M9.5 15.5h6"/>'),
     chat:ico('#c9a050','<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>')
   };
@@ -383,6 +402,9 @@
       return '<a class="ls-i ls-firm ls-lawyer" role="option" data-k="firm" href="'+root+esc(l.a||f.handle||f.slug)+'"><span class="ls-pic">'+esc(initials(l.n))+(l.p?'<img src="'+esc(l.p)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>'+
         '<span class="ls-t"><b><span>'+lit(l.n,toks)+'</span></b><small>'+(l.t?esc(l.t)+' &middot; ':'')+esc(f.name)+', '+esc(f.city)+'</small></span></a>';
     }
+    // a case page ("Divorce in Canada"), and one of its common questions, which opens on the answer
+    function rowCase(c){ return '<a class="ls-i ls-case" role="option" data-k="firm" href="'+root+esc(c.a)+'"><span class="ls-ico">'+ICON.steps+'</span><span class="ls-t"><b><span>'+esc(c.t)+' in Canada</span></b><small>What to do first, and '+(c.n?plural(c.n):'the firms that take these cases')+'</small></span></a>'; }
+    function rowAsk(q){ return '<a class="ls-i ls-q" role="option" data-k="firm" href="'+root+esc(q.a)+'"><span class="ls-ico">'+ICON.guide+'</span><span class="ls-t"><b><span>'+esc(q.t)+'</span></b><small>Short answer, then the firms</small></span></a>'; }
     function head(t){ return '<div class="ls-h">'+t+'</div>'; }
     function allRow(label,query){ return '<div class="ls-i ls-all" role="option" data-k="pick" data-q="'+esc(query)+'"><span class="ls-t"><b>'+esc(label)+'</b></span><span class="ls-r">Enter &#8629;</span></div>'; }
     // a list that stays in the box: the first five, and a row that shows the rest
@@ -416,7 +438,8 @@
         return '<a class="ls-i" role="option" data-k="firm" href="'+root+esc(x.a)+'"><span class="ls-ico">'+ICON.guide+'</span><span class="ls-t"><b><span>'+lit(x.t,toks)+'</span></b><small>Guide</small></span></a>'; }).join('');
       if(sure.length&&!(fm.length&&fm[0].full)) top+=head('Lawyers')+sure.map(function(h){ return rowLawyer(h,words(p.q)); }).join('');
       if(asks&&g){ top+=head('Guides')+g; g=''; }
-      var frag=p.kase&&!p.city&&!p.prov&&!p.lang?p.rest:'', mid=middle(p,fm.length>0||sure.length>0), rows=fm.slice(0,some?3:4).map(function(e){ return rowFirm(e.f,{kase:p.kase,toks:toks,at:e.at&&e.at.length===1&&e.f.of?e.at[0]:null}); }).join('');
+      var page=E.casePage(p), m=p; if(page&&page.left.length<words(p.rest).length){ m=Object.create(p); m.rest=page.left.join(' '); } // the "ice" of "slipped on ice" is not a town
+      var frag=m.kase&&!m.city&&!m.prov&&!m.lang?m.rest:'', mid=middle(m,fm.length>0||sure.length>0), rows=fm.slice(0,some?3:4).map(function(e){ return rowFirm(e.f,{kase:p.kase,toks:toks,at:e.at&&e.at.length===1&&e.f.of?e.at[0]:null}); }).join('');
       if(rows){
         rows=head('Law firms')+rows;
         if(some?!weak&&!(frag&&mid.places):!mid.cases) top+=rows; else end+=rows; // before a village of the same name, after a city or a practice area being typed
@@ -429,6 +452,15 @@
         if(t.far||(p.kase&&(p.city||p.prov))||(!some&&fm.length)) end+=th; else top+=th;
       }
       if(g&&!(p.kase&&(p.city||p.prov)&&!p.rest)) end+=head('Guides')+g;
+      // the case page: first, unless a lawyer or a firm was named, or a place was typed (then the firms there come first); its questions last, unless one of them is being asked
+      var spot=p.city||p.prov||p.lang, named=sure.length>0||(fm.length>0&&fm[0].full), qs=E.questions(p), hitQ=qs.length>0&&(asks||!page||page.left.length>0), about=page?page.c:hitQ?qs[0].c:null;
+      if(!hitQ) qs=about&&!spot&&!named?qs.concat(about.q.filter(function(q){ return qs.indexOf(q)===-1; })).slice(0,2):[];
+      var pageRow=about?rowCase(about):'', qRows=qs.length?head('Common questions')+qs.map(rowAsk).join(''):'';
+      if(named||spot) end=pageRow+(hitQ?qRows:'')+end; else if(hitQ) top=pageRow+qRows+top; else {
+        // the first firms of the page, Featured first, when no firm is in the list yet
+        var some3=about&&!rows&&!(t&&t.list.length)?about.l.slice(0,3):[];
+        top=pageRow+(some3.length?head('Law firms')+some3.map(function(f){ return rowFirm(f,{kase:p.kase,why:about.t}); }).join(''):'')+top; end+=qRows;
+      }
       var html=top+mid.html+end;
       if(html.indexOf('ls-i')===-1){
         var c=E.closest(p);

@@ -1,6 +1,7 @@
 // Case topic pages: one page for one kind of case inside a practice area (/truck-accident-lawyers, under Personal Injury). The words and facts of a page are data/topics/<id>.json; the
 // firms, ratings and articles on it are read live, so a firm that becomes Featured, changes its rating or writes a new article is right on the page without anyone editing it.
 // A firm is listed only on evidence: it has its own page about the topic (`practice`, found with scripts/study-topic.mjs and read by hand), or an article about it that LawDB reads from its blog.
+// `find` in that file is what people type to get the page suggested in the search box; `home` is its panel under "What's going on?" on the home page (scripts/build-home-problems.mjs).
 // A new topic: study it, write data/topics/<id>.json, add it to TOPICS here, its address to RESERVED (firm-handle.js), to run_worker_first (wrangler.jsonc) and to sitemap.xml.
 import TRUCK from '../../data/topics/truck-accidents.json' with { type: 'json' };
 import CAR from '../../data/topics/car-accidents.json' with { type: 'json' };
@@ -48,4 +49,28 @@ export async function topicData(env, topic) {
   const firms = results.filter((f) => f.name && f.province && !left.has(f.slug)).map((f) => ({ ...f, featured: !!f.featured, dark: f.dark === 1 || f.dark === true, count: Number(f.count) || 0, rating: Number(f.rating) || 0 }));
   firms.sort((a, b) => Number(b.featured) - Number(a.featured) || Number(b.featured && isFirst(b)) - Number(a.featured && isFirst(a)) || b.count - a.count || a.name.localeCompare(b.name));
   return { firms, reads };
+}
+
+// How many firms each page lists, and the first few of them (Featured first), for the home page and the search box ("See the 211 firms"). Counting reads every article title, so it is done once a day (src/lib/hourly.js) and kept in
+// site_settings; until the first count, or if it can't be read, the words simply leave the number out.
+const COUNTS = 'topic_counts';
+async function readCounts(env) {
+  try { const r = await env.DB.prepare('SELECT value FROM site_settings WHERE key = ?').bind(COUNTS).first(); return (r && JSON.parse(r.value)) || null; } catch { return null; }
+}
+// { n: { divorce: 211 }, top: { divorce: [slug, ...] } }
+export async function topicStats(env) {
+  const v = (await readCounts(env)) || {}, n = v.n || {}, top = v.top || {};
+  return {
+    n: Object.fromEntries(TOPICS.filter((t) => Number.isInteger(n[t.id]) && n[t.id] > 0).map((t) => [t.id, n[t.id]])),
+    top: Object.fromEntries(TOPICS.filter((t) => Array.isArray(top[t.id])).map((t) => [t.id, top[t.id].filter((s) => typeof s === 'string').slice(0, 6)])),
+  };
+}
+export const topicCounts = async (env) => (await topicStats(env)).n;
+export async function refreshTopicCounts(env, now = Date.now()) {
+  const was = await readCounts(env);
+  if (was && now - was.at < 20 * 3600e3 && TOPICS.every((t) => t.id in (was.n || {}) && t.id in (was.top || {}))) return false;
+  const n = {}, top = {};
+  for (const t of TOPICS) { const { firms } = await topicData(env, t); n[t.id] = firms.length; top[t.id] = firms.slice(0, 6).map((f) => f.slug); }
+  await env.DB.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind(COUNTS, JSON.stringify({ at: now, n, top })).run();
+  return true;
 }

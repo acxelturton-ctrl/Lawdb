@@ -4,10 +4,12 @@ import { audit } from './audit.js';
 import { processTrials } from './trial.js';
 import { sendWeeklyReports } from './owner-reports.js';
 import { sendDigests } from './marketplace-alerts.js';
+import { refreshTopicCounts } from './topics.js';
 
 export async function hourly(env) {
   const failed = async (what, err) => { console.error(`${what} failed`, err); await audit(env, null, `${what}.failed`, 'system', 'hourly', { error: String(err.message || err).slice(0, 300) }); };
   try { await processTrials(env); } catch (err) { await failed('trial', err); }
   try { await sendWeeklyReports(env); } catch (err) { await failed('reports', err); }
   try { await sendDigests(env); } catch (err) { await failed('marketplace.digest', err); }
+  try { await refreshTopicCounts(env); } catch (err) { await failed('topics.count', err); } // once a day
 }

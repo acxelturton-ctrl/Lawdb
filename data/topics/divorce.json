@@ -9,6 +9,31 @@
  },
  "name": "Divorce",
  "card": "A divorce ends the marriage. The house, the kids, the pension and the debts are separate questions, and some have deadlines.",
+ "home": {
+  "say": "We're separating",
+  "kind": "Family",
+  "h": "Write down the date it ended",
+  "steps": [
+   "Take pictures of the bank, mortgage and pension statements.",
+   "Change your passwords, starting with your email.",
+   "Don't sign an agreement until your own lawyer has read it."
+  ]
+ },
+ "find": [
+  "divorce",
+  "divorced",
+  "divorcing",
+  "uncontested divorce",
+  "separation",
+  "separation agreement",
+  "separated",
+  "separating",
+  "my ex",
+  "leaving my husband",
+  "leaving my wife",
+  "division of property",
+  "split the house"
+ ],
  "h1": "Divorce lawyers in Canada",
  "title": "Divorce Lawyers in Canada | {n} Firms by Province | LawDB",
  "description": "{n} Canadian law firms that handle divorce, by province. See how long it takes, what a divorce doesn't settle, and the deadlines people miss.",

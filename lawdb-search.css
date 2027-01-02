@@ -70,6 +70,13 @@
 .ls-i.ls-pill{ display:inline-flex; padding:7px 14px; border:1px solid #ece6d3; border-radius:999px; font:600 13px Inter,system-ui,sans-serif; background:#fff; }
 .ls-i.ls-pill:hover, .ls-i.ls-pill.is-active{ background:#f4ecd8; border-color:#c9a050; }
 
+/* a case page: what to do first, and who can help */
+.ls-case{ position:relative; padding-top:13px; padding-bottom:13px; }
+.ls-case::before{ content:''; position:absolute; left:0; top:12px; bottom:12px; width:4px; border-radius:0 4px 4px 0; background:#c9a050; }
+.ls-case .ls-ico{ background:#fff; border:1px solid #e6d4a4; box-sizing:border-box; }
+.ls-case .ls-t b{ font-size:15.5px; }
+.ls-q .ls-t b, .ls-case .ls-t b{ white-space:normal; }
+
 @media (max-width:520px){
   .ls-field{ height:54px; padding-left:16px; }
   .ls-field input.ls-in{ font-size:16px; }

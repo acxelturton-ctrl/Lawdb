@@ -67,15 +67,16 @@ ok(!/class="pf-lede"/.test(body) && (body.match(new RegExp(`${withPage.title.rep
 ok(!/lawyers? listed|One of \d+ lawyers|Google reviews|out of 5/.test(body), 'no team size and no firm rating on the lawyer page');
 ok(!/class="pf-why"/.test(tab) && !/class="pf-why"/.test(overview) && !/lw-compare/.test(tab), 'the Lawyers page and the Overview have no "things to consider" list and no second table of the same facts');
 ok(/years in practice|In practice since/.test(tab) && /class="lw-person"/.test(tab), 'the Lawyers page cards say years in practice');
+const yearsSince = (y) => new Date().getFullYear() - y; // so this does not fail every January
 const paid = [{ name: 'Ana Lee', slug: 'ana-lee', title: 'Senior Partner', callYear: 2008, languages: ['English'], confirmed: true, featured: true, achievements: ['Lexpert Rising Star, 2023'], phone: '+14035550100' }, { name: 'Bo Chan', slug: 'bo-chan', title: 'Associate', callYear: 2015, languages: ['French'] }];
 const paidPage = (featured, view, lawyers = paid) => renderFirmPage({ firm: { ...pilot, about: copy[PILOT], lawyers, featured }, view });
 const featured = paidPage(true, { tab: 'lawyer', lawyer: 'ana-lee' });
-ok(featured.includes('<h3>Awards and achievements</h3>') && featured.includes('Lexpert Rising Star, 2023') && featured.includes('Call (403) 555-0100') && featured.includes('18 years in practice, since 2008.'), 'a Featured lawyer at a Featured firm has a page with the awards and a Call button');
+ok(featured.includes('<h3>Awards and achievements</h3>') && featured.includes('Lexpert Rising Star, 2023') && featured.includes('Call (403) 555-0100') && featured.includes(`${yearsSince(2008)} years in practice, since 2008.`), 'a Featured lawyer at a Featured firm has a page with the awards and a Call button');
 ok(paidPage(false, { tab: 'lawyer', lawyer: 'ana-lee' }) === null && paidPage(true, { tab: 'lawyer', lawyer: 'bo-chan' }) === null, 'a lawyer at a firm that is not Featured, or one who has not paid, has no page of their own');
 const basicTab = paidPage(true, { tab: 'lawyers' });
 const cards = basicTab.slice(basicTab.indexOf('<ul class="lw-grid"'), basicTab.indexOf('</ul>', basicTab.indexOf('<ul class="lw-grid"')));
 const boCard = cards.split('<li class="lw-person">').find((c) => c.includes('Bo Chan'));
-ok(boCard.includes('Associate') && boCard.includes('11 years in practice') && !/French|View profile|<a /.test(boCard.replace(/<b>[^<]*<\/b>/, '').replace(/<a class="lc-me"[^>]*>[^<]*<\/a>/, '')), 'a lawyer who has not paid is a card with name, role and years in practice, and no link, language or phone');
+ok(boCard.includes('Associate') && boCard.includes(`${yearsSince(2015)} years in practice`) && !/French|View profile|<a /.test(boCard.replace(/<b>[^<]*<\/b>/, '').replace(/<a class="lc-me"[^>]*>[^<]*<\/a>/, '')), 'a lawyer who has not paid is a card with name, role and years in practice, and no link, language or phone');
 const claimBox = (basicTab.match(/<section class="lc-box"[\s\S]*?<\/section>/) || [''])[0];
 const claimText = claimBox.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 ok(/id="claim-lawyer"/.test(claimBox) && claimText === 'Are you a lawyer at ' + pilot.name + '? Claim your listing' && /<a class="pf-btn pf-primary" href="\/for-firms#lawyers" data-claim-open/.test(claimBox), 'under the lawyers there is one heading and one button and no other words (the same sentences on every firm\'s page would be repeated text for search engines)');

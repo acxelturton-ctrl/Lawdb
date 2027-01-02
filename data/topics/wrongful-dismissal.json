@@ -1,0 +1,914 @@
+{
+ "_about": "The words and facts of /wrongful-dismissal-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "wrongful-dismissal",
+ "path": "/wrongful-dismissal-lawyers",
+ "caseType": "employment",
+ "parent": {
+  "href": "/employment-lawyers",
+  "name": "Employment law"
+ },
+ "name": "Wrongful dismissal",
+ "card": "Fired, and there's something to sign. What the offer leaves out, the least you're owed by years worked, and who can help.",
+ "h1": "Wrongful dismissal lawyers in Canada",
+ "title": "Wrongful Dismissal Lawyers in Canada | {n} Firms | LawDB",
+ "description": "{n} Canadian law firms that take wrongful dismissal and severance cases, by province. Check the minimum notice for your years worked before you sign.",
+ "lede": "They want it signed by Friday. That date is usually theirs, not the law's. What you're owed depends on how long you worked there, what your contract says and where you live. Here's how to read the offer, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where did you work?",
+ "study": {
+  "match": "wrongful(?:ly)?[- ](?:dismiss|terminat)|severance|constructive[- ]dismissal|unjust[- ]dismissal|(?<![a-z])terminat|(?<![a-z])fired(?![a-z])|cong[eé]diement",
+  "skip": "terminat\\w*[- ](?:of[- ])?(?:an?[- ])?(?:lease|tenan|pregnan|parental|contractor|franchise|agreement of purchase)|common[- ]law relationship|(?<![a-z])(?:rent|landlord|n4|trustee|mortgage|trust|patent|listing)(?![a-z])",
+  "skipPosts": "^news:|free case|^comment on|sues",
+  "like": [
+   "%wrongful%",
+   "%severance%",
+   "%dismissal%",
+   "%terminat%",
+   "%fired%",
+   "%cong%diement%"
+  ]
+ },
+ "reviewedOut": {},
+ "practice": [
+  {
+   "slug": "barry-clapp-calgary-employment-lawyers-calgary",
+   "url": "https://employmentlawcalgary.ca/contact-us"
+  },
+  {
+   "slug": "bow-river-law-llp-calgary",
+   "url": "https://bowriveremploymentlaw.com/severance/"
+  },
+  {
+   "slug": "carbert-waite-llp-calgary",
+   "url": "https://carbertwaite.com/legal-services/calgary-employment-lawyers/wrongful-dismissal/"
+  },
+  {
+   "slug": "cashion-legal-employment-lawyers-calgary-calgary",
+   "url": "https://cashionlegal.com/severance-calculator/"
+  },
+  {
+   "slug": "evolution-legal-calgary",
+   "url": "https://evolutionlegal.ca/employment-law-services-calgary/"
+  },
+  {
+   "slug": "jsb-calgary-employment-law-calgary",
+   "url": "https://jsblaw.ca/"
+  },
+  {
+   "slug": "kedgeanchor-law-calgary",
+   "url": "https://kedgeanchorlaw.ca/wrongful-dismissal/"
+  },
+  {
+   "slug": "litco-law-calgary",
+   "url": "https://www.litcolaw.com/alberta/employment-law-lawyer/"
+  },
+  {
+   "slug": "osuji-and-smith-employment-lawyers-calgary",
+   "url": "https://osujismith.ca/workplace-harassment-and-constructive-dismissal/"
+  },
+  {
+   "slug": "tz-law-calgary",
+   "url": "https://tzlawyers.ca/"
+  },
+  {
+   "slug": "ascent-employment-law-vancouver",
+   "url": "https://ascentemploymentlaw.ca/employee/severance-pay/"
+  },
+  {
+   "slug": "bay-view-law-employment-lawyers-kelowna",
+   "url": "https://bvlaw.ca/severance-pay-calculator/"
+  },
+  {
+   "slug": "hhbg-lawyers-vancouver",
+   "url": "https://hhbg.ca/six-answers-need-severance-today-get-fired/"
+  },
+  {
+   "slug": "ksw-lawyers",
+   "url": "https://www.kswlawyers.ca/services/personal-employment-law-human-rights"
+  },
+  {
+   "slug": "pettit-and-company-north-vancouver",
+   "url": "https://www.pettitandco.com/blog/fired-or-not-the-importance-of-clarity-when-terminating-an-employment-relationship"
+  },
+  {
+   "slug": "spraggs-law-coquitlam",
+   "url": "https://www.spraggslaw.ca/blog/return-to-office-constructive-dismissal-bc"
+  },
+  {
+   "slug": "taylor-janis-workplace-lawyers-vancouver",
+   "url": "https://www.tjworkplacelaw.com/"
+  },
+  {
+   "slug": "tevlin-gleadle-curtis-vancouver",
+   "url": "https://tevlingleadle.com/law-services/wrongful-dismissal/"
+  },
+  {
+   "slug": "ylaw-vancouver",
+   "url": "https://www.ylaw.ca/family-law-services/employment-law/wrongful-dismissal-vancouver/"
+  },
+  {
+   "slug": "zoe-arghandewal-nanaimo",
+   "url": "https://arghandewal.ca/wrongful-dismissal/"
+  },
+  {
+   "slug": "myers-llp-winnipeg",
+   "url": "https://myersfirm.com/areas-of-practice/employment-law-and-wrongful-dismissal/"
+  },
+  {
+   "slug": "moss-hachey-law-saint-john",
+   "url": "https://mosshacheylaw.com/employment-litigation/"
+  },
+  {
+   "slug": "resolute-employment-disability-lawyers-moncton",
+   "url": "https://www.resolutelegal.ca/practice-areas/wrongful-dismissal-lawyers/"
+  },
+  {
+   "slug": "nova-injury-law-halifax",
+   "url": "https://novainjurylaw.com/halifax-employment-lawyers/"
+  },
+  {
+   "slug": "achkar-law",
+   "url": "https://achkarlaw.com/tools/severance-pay-calculator/"
+  },
+  {
+   "slug": "de-bousquet-pc",
+   "url": "https://www.debousquet.com/employment-law/"
+  },
+  {
+   "slug": "hum-employment-law-firm-toronto",
+   "url": "https://humemploymentlaw.ca/restructuring-without-the-lawsuit-a-practical-guide-to-avoiding-constructive-dismissal-claims/"
+  },
+  {
+   "slug": "hyde-hr-law-toronto",
+   "url": "https://hydehrlaw.com/severance-pay-calculator"
+  },
+  {
+   "slug": "jpak-employment-lawyers-toronto",
+   "url": "https://jpakemploymentlaw.com/severance-calculator/"
+  },
+  {
+   "slug": "lecker-and-associates-north-york",
+   "url": "https://leckerslaw.com/severance-calculator/"
+  },
+  {
+   "slug": "lemieux-litigation-barrie",
+   "url": "https://lemieuxlaw.ca/employment-law/constructive-dismissal-and-wrongful-termination-lawyers/"
+  },
+  {
+   "slug": "levitt-llp-toronto",
+   "url": "https://www.levittllp.com/severance-pay-calculator/"
+  },
+  {
+   "slug": "macleod-law-firm-toronto",
+   "url": "https://macleodlawfirm.ca/just-fired/"
+  },
+  {
+   "slug": "minken-employment-lawyers-markham",
+   "url": "https://www.minkenemploymentlawyers.com/employment-law-issues/wrongful-dismissalwhat-makes-them-wrong/"
+  },
+  {
+   "slug": "monkhouse-law-employment-lawyers",
+   "url": "https://www.monkhouselaw.com/constructive-dismissal/"
+  },
+  {
+   "slug": "muneeza-sheikh-employment-and-human-rights-toronto",
+   "url": "https://muneezasheikhlaw.com/executive-compensation/severance/"
+  },
+  {
+   "slug": "nelligan-law",
+   "url": "https://nelliganlaw.ca/terminated-by-jsi-telecom-understand-your-rights-before-accepting-severance/"
+  },
+  {
+   "slug": "pelsmakher-law-toronto",
+   "url": "https://pelslaw.ca/wrongful-dismissal/"
+  },
+  {
+   "slug": "pereira-walter-lawyers-llp-mississauga",
+   "url": "https://pwlaw.ca/"
+  },
+  {
+   "slug": "perley-robertson-hill-and-mcdougall-llp",
+   "url": "https://perlaw.ca/2026/10/14/ontario-court-of-appeal-clarifies-enforceability-of-employment-termination-clauses/"
+  },
+  {
+   "slug": "prior-law-pc-ottawa",
+   "url": "https://priorlaw.ca/wrongful-dismissal/"
+  },
+  {
+   "slug": "randy-ai-law-office-toronto",
+   "url": "https://www.employmentlawyer-toronto.com/tools/severance-calculator/"
+  },
+  {
+   "slug": "rudner-law",
+   "url": "https://www.rudnerlaw.ca/employees/fired-for-cause/"
+  },
+  {
+   "slug": "ryan-edmonds-workplace-counsel-toronto",
+   "url": "https://rewc-law.com/severance-pay-lawyers/"
+  },
+  {
+   "slug": "samfiru-tumarkin-llp",
+   "url": "https://stlawyers.ca/"
+  },
+  {
+   "slug": "springlaw-toronto",
+   "url": "https://springlaw.ca/ontario-termination-clauses-chinese/"
+  },
+  {
+   "slug": "stacey-r-ball-toronto",
+   "url": "https://www.wrongfuldismissal.ca/wrongful-dismissal-lawyer/"
+  },
+  {
+   "slug": "taman-singh-law-brampton",
+   "url": "https://tamansinghlaw.com/severance-calculator/"
+  },
+  {
+   "slug": "unified-llp-toronto",
+   "url": "https://unifiedllp.com/practice-areas/employment-lawyer-toronto/constructive-dismissal-lawyer/"
+  },
+  {
+   "slug": "vey-willetts-llp-ottawa",
+   "url": "https://www.vwlawyers.ca/severance-calculator"
+  },
+  {
+   "slug": "wahab-law-kitchener",
+   "url": "https://wahablaw.com/practice-areas/employment-lawyer-kitchener/severance-pay/"
+  },
+  {
+   "slug": "whitten-and-lublin-employment-lawyers-toronto",
+   "url": "https://whittenlublin.com/severance-pay/"
+  },
+  {
+   "slug": "wong-employment-law-toronto",
+   "url": "https://wongemploymentlaw.com/severance-package-1"
+  },
+  {
+   "slug": "z-legal-litigation-lawyer-toronto",
+   "url": "https://zlegal.ca/employer-changed-your-commission-plan-what-londini-v-info-tech-means-for-constructive-dismissal-in-ontario/"
+  },
+  {
+   "slug": "ols-avocats-en-droit-du-travail-labour-and-employment-lawyers-montreal",
+   "url": "https://olsquebec.com/severance-pay/"
+  }
+ ],
+ "firmsNote": "Every firm here writes about losing a job or severance on its own website. Some act for employers too, so ask. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "Two years to file a claim with the ministry",
+   "text": "Some people are owed severance pay on top of notice. That's if you worked there five years or more and the company's payroll is at least $2.5 million. If you file a claim with the ministry and then decide to sue instead, you have two weeks to take it back, so talk to a lawyer first.",
+   "src": [
+    "on-sev",
+    "on-claim"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "Six months to file a complaint",
+   "text": "That's for the minimum the law sets, and it's counted from your last day. A court claim for more is separate.",
+   "src": [
+    "ab-comp",
+    "ab-term"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "Six months to file a complaint",
+   "text": "That's for the minimum the law sets, and it's counted from your last day. A court claim for more is separate.",
+   "src": [
+    "bc-comp",
+    "bc-quit"
+   ]
+  },
+  {
+   "p": "SK",
+   "short": "12 months to file a complaint",
+   "text": "That's for wages you were owed, including pay in place of notice. A court claim for more is separate.",
+   "src": [
+    "sk-comp",
+    "sk-lay"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "Six months to file a complaint",
+   "text": "That's for the minimum the law sets. A court claim for more is separate.",
+   "src": [
+    "mb-claim",
+    "mb-term"
+   ]
+  },
+  {
+   "p": "NS",
+   "short": "Six months to file a complaint",
+   "text": "How much notice you're owed goes up with how long you worked there. We don't have Nova Scotia in the table below yet, so check the province's page.",
+   "src": [
+    "ns-proc",
+    "ns-end"
+   ]
+  },
+  {
+   "p": "NB",
+   "short": "Two weeks or four, as a minimum",
+   "text": "It's two weeks once you've worked there six months, and four weeks once you've worked there five years. That's the least the law allows, and a court can give more.",
+   "src": [
+    "nb-esa"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't confirmed the rules for Quebec, Newfoundland and Labrador, Prince Edward Island or the territories yet. Ask a lawyer there how long you have to complain.",
+ "calc": {
+  "q": "How long did you work there?",
+  "options": [
+   [
+    "Less than 3 months",
+    1
+   ],
+   [
+    "3 to 6 months",
+    4
+   ],
+   [
+    "6 months to 1 year",
+    9
+   ],
+   [
+    "1 to 2 years",
+    18
+   ],
+   [
+    "2 to 3 years",
+    30
+   ],
+   [
+    "3 to 4 years",
+    42
+   ],
+   [
+    "4 to 5 years",
+    54
+   ],
+   [
+    "5 to 6 years",
+    66
+   ],
+   [
+    "6 to 7 years",
+    78
+   ],
+   [
+    "7 to 8 years",
+    90
+   ],
+   [
+    "8 to 10 years",
+    108
+   ],
+   [
+    "More than 10 years",
+    132
+   ]
+  ],
+  "tables": {
+   "ON": [
+    [
+     3,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     36,
+     3
+    ],
+    [
+     48,
+     4
+    ],
+    [
+     60,
+     5
+    ],
+    [
+     72,
+     6
+    ],
+    [
+     84,
+     7
+    ],
+    [
+     96,
+     8
+    ]
+   ],
+   "AB": [
+    [
+     3,
+     1
+    ],
+    [
+     24,
+     2
+    ],
+    [
+     48,
+     4
+    ],
+    [
+     72,
+     5
+    ],
+    [
+     96,
+     6
+    ],
+    [
+     120,
+     8
+    ]
+   ],
+   "BC": [
+    [
+     3,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     36,
+     3
+    ],
+    [
+     48,
+     4
+    ],
+    [
+     60,
+     5
+    ],
+    [
+     72,
+     6
+    ],
+    [
+     84,
+     7
+    ],
+    [
+     96,
+     8
+    ]
+   ],
+   "SK": [
+    [
+     3,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     36,
+     4
+    ],
+    [
+     60,
+     6
+    ],
+    [
+     120,
+     8
+    ]
+   ],
+   "MB": [
+    [
+     1,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     36,
+     4
+    ],
+    [
+     60,
+     6
+    ],
+    [
+     120,
+     8
+    ]
+   ],
+   "NB": [
+    [
+     6,
+     2
+    ],
+    [
+     60,
+     4
+    ]
+   ]
+  },
+  "pick": "Pick your province above too.",
+  "none": "We don't have that province's minimums here yet.",
+  "note": "That's the least notice, or pay in its place, if you're fired without cause. It isn't a fair offer by itself. A court can often give much more, unless your contract limits it.",
+  "zero": "The law doesn't set a minimum this early. Your contract might, and a court still could."
+ },
+ "parts": {
+  "art": "desk",
+  "h2": "Don't sign yet",
+  "intro": "Everything on this desk can change what you're owed. Pick a number.",
+  "items": [
+   {
+    "name": "The letter",
+    "x": 16,
+    "y": 26,
+    "text": "The date to sign by is usually one the company picked. Ask for more time in writing, and say you're getting advice. That's a normal request.",
+    "ask": "The letter, and the email it came with",
+    "src": [
+     "on-nell"
+    ]
+   },
+   {
+    "name": "The release",
+    "x": 43,
+    "y": 30,
+    "text": "This is what they're paying for. Once you sign, you usually can't ask for more, even if you find out later about a bonus or something else you were owed.",
+    "ask": "Every page you were asked to sign",
+    "src": [
+     "on-lecker",
+     "on-nell"
+    ]
+   },
+   {
+    "name": "Your contract",
+    "x": 67,
+    "y": 30,
+    "text": "Look for the part about ending your job. It may limit you to the minimum, or it may be written in a way that doesn't hold up. People are often surprised which one they have.",
+    "ask": "Your offer letter, your contract, and anything you signed after a raise",
+    "src": [
+     "ab-jsb",
+     "on-wahab"
+    ]
+   },
+   {
+    "name": "Your benefits card",
+    "x": 69,
+    "y": 79,
+    "text": "Dental, drugs and life insurance can stop sooner than you think. Find out the last day, and book what you need before it.",
+    "ask": "The benefits booklet, and the end date in writing",
+    "local": [
+     {
+      "p": "ON",
+      "text": "Your employer has to keep paying into your benefits for the notice period the law sets.",
+      "src": [
+       "on-term"
+      ]
+     }
+    ],
+    "src": []
+   },
+   {
+    "name": "Your bonus and commission",
+    "x": 18,
+    "y": 80,
+    "text": "A bonus you would have earned during your notice period may still be yours. In 2020, the Supreme Court of Canada gave a man about $1 million this way.",
+    "ask": "The bonus plan, and what you were paid in the last three years",
+    "src": [
+     "ab-jsb"
+    ]
+   },
+   {
+    "name": "The laptop and phone",
+    "x": 88,
+    "y": 20,
+    "text": "They belong to the company, so give them back. Save your own photos and contacts first, but don't copy company files. That can be used against you.",
+    "ask": "Your pay stubs and reviews, if you already have copies at home",
+    "src": []
+   }
+  ]
+ },
+ "clock": {
+  "h2": "The dates that are real",
+  "intro": "The one in the letter usually isn't the one to worry about.",
+  "items": [
+   {
+    "t": "Today",
+    "text": "Don't sign, and don't quit. Tell them you'll get back to them, in writing."
+   },
+   {
+    "t": "4 weeks",
+    "text": "Apply for Employment Insurance right away. If you wait more than four weeks after your last day, you could lose some of it.",
+    "src": [
+     "ca-ei"
+    ]
+   },
+   {
+    "t": "90 days",
+    "text": "If you worked for a bank, an airline or a phone company, this may be how long you have to complain that you were fired unjustly.",
+    "src": [
+     "ca-cirb"
+    ]
+   },
+   {
+    "t": "6 months",
+    "text": "In many provinces, that's how long you have to complain to the government about unpaid notice.",
+    "src": [
+     "ab-comp",
+     "bc-comp",
+     "mb-claim",
+     "ns-proc"
+    ]
+   },
+   {
+    "t": "2 years",
+    "text": "The usual deadline to sue in several provinces.",
+    "src": [
+     "on-lim",
+     "ns-lim",
+     "nb-lim"
+    ]
+   }
+  ],
+  "after": "Already signed? Call anyway, soon. It's harder to undo, but the minimums the law sets can't always be signed away."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "Ask for more time, by email.",
+    "\"I'm getting advice and will reply by the 20th\" is enough."
+   ],
+   [
+    "Apply for EI.",
+    "You don't need your last papers from work to start."
+   ],
+   [
+    "Write down the meeting.",
+    "Who was there, what they said, and the reason they gave, if any."
+   ],
+   [
+    "Find your contract.",
+    "Check your old email for the offer letter from before your first day."
+   ],
+   [
+    "Add up what you really earned.",
+    "Salary, bonus, commission, car, phone, pension and benefits."
+   ],
+   [
+    "Start a list of jobs you look at.",
+    "You're expected to look for similar work. A simple list with dates will do."
+   ],
+   [
+    "Don't post about it.",
+    "Not about the company, and not about the offer."
+   ]
+  ]
+ },
+ "lookup": [
+  {
+   "h2": "Bank, airline, phone company or trucking? You may get your job back",
+   "text": "Some workplaces follow federal rules, wherever they are in Canada. If you've been there 12 months, aren't a manager and aren't in a union, you can complain that you were fired unjustly. You have 90 days. It's one of the few ways to get the job itself back.",
+   "src": [
+    "ca-cirb",
+    "ab-fed"
+   ]
+  },
+  {
+   "h2": "Want a rough number first?",
+   "text": "These firms have a free severance calculator on their website. It won't read your contract, and it may ask for your email, but it can tell you whether the offer is even close.",
+   "src": [],
+   "links": [
+    [
+     "Achkar Law (ON)",
+     "https://achkarlaw.com/tools/severance-pay-calculator/"
+    ],
+    [
+     "Bay View Law (BC)",
+     "https://bvlaw.ca/severance-pay-calculator/"
+    ],
+    [
+     "Cashion Legal (AB)",
+     "https://cashionlegal.com/severance-calculator/"
+    ],
+    [
+     "Vey Willetts (ON)",
+     "https://www.vwlawyers.ca/severance-calculator"
+    ],
+    [
+     "Randy Ai (ON)",
+     "https://www.employmentlawyer-toronto.com/tools/severance-calculator/"
+    ],
+    [
+     "Lecker & Associates (ON)",
+     "https://leckerslaw.com/severance-calculator/"
+    ],
+    [
+     "Levitt LLP (ON)",
+     "https://www.levittllp.com/severance-pay-calculator/"
+    ]
+   ]
+  }
+ ],
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Is this offer close to what I should get?",
+   "Does my contract really limit me?",
+   "What would a letter from you cost, and what would it usually get?",
+   "Do you act for workers, employers or both?",
+   "What's your fee, and is it ever a share of what you get me?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about losing a job. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://leckerslaw.com/signing-a-severance-release-in-ontario-what-rights-do-you-give-up/",
+    "note": "What you give up when you sign a release. Read this one before you pick up the pen."
+   },
+   {
+    "url": "https://jsblaw.ca/resources/just-cause-alberta-poor-performance-severance/",
+    "note": "She told them she was coming back from cancer leave, and was fired the same day. They called it cause."
+   },
+   {
+    "url": "https://jsblaw.ca/resources/bonus-rsu-stock-vesting-after-termination-alberta/",
+    "note": "Let go in December, with a bonus due in February. Is it gone?"
+   },
+   {
+    "url": "https://bvlaw.ca/fired-during-probation-bc/",
+    "note": "\"You're on probation\" doesn't mean what most managers think it means in BC."
+   },
+   {
+    "url": "https://jsblaw.ca/resources/unjust-dismissal-canada-labour-code-section-240/",
+    "note": "Worked for a bank, an airline or a railway? You have a right most people don't."
+   },
+   {
+    "url": "https://evolutionlegal.ca/guide-to-mitigation-after-dismissal/",
+    "note": "Do you have to take the first job that comes along? What a reasonable search looks like."
+   },
+   {
+    "url": "https://wahablaw.com/severance-pay-ontario/",
+    "note": "How to check an Ontario offer, line by line."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "Can they fire me without giving a reason?",
+   "a": "In most jobs, yes, as long as they give you enough notice or pay. But the real reason can't be an illegal one, like your age, being pregnant, being sick or asking about your rights.",
+   "src": [
+    "on-ai"
+   ]
+  },
+  {
+   "q": "I was still on probation. Am I owed anything?",
+   "a": "Maybe. Calling it probation isn't enough by itself. It usually has to be in your contract, and they have to have given you a fair chance.",
+   "src": [
+    "bc-prob"
+   ]
+  },
+  {
+   "q": "They say it was for cause. Do I get nothing?",
+   "a": "Don't assume they're right. It's a high bar, and they have to prove it. In one 2026 Alberta case, a list of about 50 complaints wasn't enough, because nobody had ever warned her.",
+   "src": [
+    "ab-cause"
+   ]
+  },
+  {
+   "q": "They cut my pay or changed my job. Is that the same as being fired?",
+   "a": "It can be, if the change is big enough. But talk to a lawyer before you quit. Leaving too soon, or staying too long, can hurt your case."
+  },
+  {
+   "q": "I'm in a union. Can I use one of these firms?",
+   "a": "Usually you have to go through your union first. Call your rep today, because the time to file a grievance can be short."
+  }
+ ],
+ "end": {
+  "title": "Something else going on at work?",
+  "text": "See how employment law works, and firms in your city."
+ },
+ "every": "case",
+ "sourcesIntro": "We read the websites of the employment firms on LawDB, their articles about losing a job, and the laws below.",
+ "sources": {
+  "on-lim": [
+   "Ontario Limitations Act, section 4",
+   "https://www.ontario.ca/laws/statute/02l24"
+  ],
+  "ns-lim": [
+   "Nova Scotia Limitation of Actions Act, section 8",
+   "https://nslegislature.ca/sites/default/files/legc/PDFs/annual%20statutes/2014%20Fall/c035.pdf"
+  ],
+  "nb-lim": [
+   "New Brunswick Limitation of Actions Act, section 5",
+   "https://laws.gnb.ca/en/document/cs/L-8.5"
+  ],
+  "ca-ei": [
+   "Canada, apply for EI regular benefits",
+   "https://www.canada.ca/en/services/benefits/ei/ei-regular-benefit/apply.html"
+  ],
+  "ca-cirb": [
+   "Canada Industrial Relations Board, unjust dismissal",
+   "https://www.cirb-ccri.gc.ca/en/about-appeals-applications-complaints/employment-standards-unjust-dismissal"
+  ],
+  "on-term": [
+   "Ontario, termination of employment",
+   "https://www.ontario.ca/document/your-guide-employment-standards-act-0/termination-employment"
+  ],
+  "on-sev": [
+   "Ontario, severance pay",
+   "https://www.ontario.ca/document/your-guide-employment-standards-act-0/severance-pay"
+  ],
+  "on-claim": [
+   "Ontario, filing an employment standards claim",
+   "https://www.ontario.ca/document/your-guide-employment-standards-act-0/filing-employment-standards-claim"
+  ],
+  "on-lecker": [
+   "Lecker & Associates, signing a release",
+   "https://leckerslaw.com/signing-a-severance-release-in-ontario-what-rights-do-you-give-up/"
+  ],
+  "on-nell": [
+   "Nelligan Law, before you accept a severance offer",
+   "https://nelliganlaw.ca/terminated-by-jsi-telecom-understand-your-rights-before-accepting-severance/"
+  ],
+  "on-wahab": [
+   "Wahab Law, what to check before you sign",
+   "https://wahablaw.com/severance-pay-ontario/"
+  ],
+  "on-ai": [
+   "Randy Ai, terminated without cause",
+   "https://www.employmentlawyer-toronto.com/blog/terminated-without-cause-ontario/"
+  ],
+  "ab-term": [
+   "Alberta, termination pay",
+   "https://www.alberta.ca/termination-pay"
+  ],
+  "ab-comp": [
+   "Alberta, file an employment standards complaint",
+   "https://www.alberta.ca/file-employment-standards-complaint"
+  ],
+  "ab-jsb": [
+   "JSB Law, bonuses after you are let go",
+   "https://jsblaw.ca/resources/bonus-rsu-stock-vesting-after-termination-alberta/"
+  ],
+  "ab-cause": [
+   "JSB Law, fired for cause in Alberta",
+   "https://jsblaw.ca/resources/just-cause-alberta-poor-performance-severance/"
+  ],
+  "ab-fed": [
+   "JSB Law, unjust dismissal in federal workplaces",
+   "https://jsblaw.ca/resources/unjust-dismissal-canada-labour-code-section-240/"
+  ],
+  "bc-quit": [
+   "BC, quitting, getting fired or laid off",
+   "https://www2.gov.bc.ca/gov/content/employment-business/employment-standards-advice/employment-standards/termination/quit-fired"
+  ],
+  "bc-comp": [
+   "BC, employment standards complaints",
+   "https://www2.gov.bc.ca/gov/content/employment-business/employment-standards-advice/employment-standards/complaint-process"
+  ],
+  "bc-prob": [
+   "Bay View Law, fired during probation",
+   "https://bvlaw.ca/fired-during-probation-bc/"
+  ],
+  "sk-lay": [
+   "Saskatchewan, layoff or termination",
+   "https://www.saskatchewan.ca/business/employment-standards/layoffs-and-termination/individual-layoff-or-termination"
+  ],
+  "sk-comp": [
+   "Saskatchewan, file an employment standards complaint",
+   "https://www.saskatchewan.ca/business/employment-standards/complaints-investigations-enforcement-and-fines/file-an-employment-standards-complaint"
+  ],
+  "mb-term": [
+   "Manitoba, termination of employment",
+   "https://www.gov.mb.ca/labour/standards/doc,terminate-employment-after-apr-30-07,factsheet.html"
+  ],
+  "mb-claim": [
+   "Manitoba, filing a claim",
+   "https://www.gov.mb.ca/labour/standards/doc,filing-claim,factsheet.html"
+  ],
+  "ns-end": [
+   "Nova Scotia, ending employment",
+   "https://novascotia.ca/lae/employmentrights/endemployment.asp"
+  ],
+  "ns-proc": [
+   "Nova Scotia, the complaint process",
+   "https://novascotia.ca/lae/employmentrights/process.asp"
+  ],
+  "nb-esa": [
+   "New Brunswick Employment Standards Act",
+   "https://laws.gnb.ca/en/document/cs/E-7.2"
+  ]
+ }
+}

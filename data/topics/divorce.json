@@ -1,0 +1,1145 @@
+{
+ "_about": "The words and facts of /divorce-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "divorce",
+ "path": "/divorce-lawyers",
+ "caseType": "family",
+ "parent": {
+  "href": "/family-lawyers",
+  "name": "Family law"
+ },
+ "name": "Divorce",
+ "card": "A divorce ends the marriage. The house, the kids, the pension and the debts are separate questions, and some have deadlines.",
+ "h1": "Divorce lawyers in Canada",
+ "title": "Divorce Lawyers in Canada | {n} Firms by Province | LawDB",
+ "description": "{n} Canadian law firms that handle divorce, by province. See how long it takes, what a divorce doesn't settle, and the deadlines people miss.",
+ "lede": "You don't need your spouse to agree, and you don't have to wait a year to start. But a divorce only ends the marriage. The house, the kids, the pension and the debts all have to be sorted out too. Here's what to look at, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where do you live?",
+ "study": {
+  "match": "divorc",
+  "skip": "divorced from reality",
+  "skipPosts": "^news:|free case|^comment on",
+  "like": [
+   "%divorc%"
+  ]
+ },
+ "reviewedOut": {},
+ "practice": [
+  {
+   "slug": "accord-family-law-edmonton",
+   "url": "https://accordfamilylaw.ca/services/"
+  },
+  {
+   "slug": "adept-family-lawyers-calgary",
+   "url": "https://www.adeptfamilylawyers.com/separation-divorce"
+  },
+  {
+   "slug": "axon-law-edmonton",
+   "url": "https://axonlaw.ca/divorce-edmonton"
+  },
+  {
+   "slug": "az-lawyers-llp-lethbridge",
+   "url": "https://azlawyers.ca/divorce-separation-lawyers-lethbridge/"
+  },
+  {
+   "slug": "bayview-law-calgary",
+   "url": "https://bayviewlaw.ca/calgary-divorce-lawyer/"
+  },
+  {
+   "slug": "bhardwaj-co-family-law-edmonton",
+   "url": "https://bhardwajco.ca/family-lawyers/divorce-lawyer-edmonton/"
+  },
+  {
+   "slug": "borja-law-calgary",
+   "url": "https://www.borjalaw.ca/divorce-lawyer-calgary/"
+  },
+  {
+   "slug": "bruce-and-birklein-law-calgary",
+   "url": "https://brucebirkleinlaw.com/family-law-divorce-and-common-law/"
+  },
+  {
+   "slug": "capital-city-law-edmonton",
+   "url": "https://www.capitalcitylaw.ca/post/can-you-get-a-divorce-if-your-spouse-doesnt-want-to"
+  },
+  {
+   "slug": "chadi-and-ibrahim-llp-edmonton",
+   "url": "https://chadilaw.com/edmonton-divorce-lawyer/"
+  },
+  {
+   "slug": "chahal-law-edmonton",
+   "url": "https://www.chahallegal.ca/family-law/"
+  },
+  {
+   "slug": "demas-schaefer-family-lawyers-edmonton",
+   "url": "https://dsfamilylaw.ca/solutions/divorce-and-separation"
+  },
+  {
+   "slug": "dlegal-law-office-wills-calgary",
+   "url": "https://www.dlegal.ca/service/divorce-lawyer-calgary/"
+  },
+  {
+   "slug": "edmonton-law-office-edmonton",
+   "url": "https://www.edmontonlawoffice.ca/legal-services/family-law/"
+  },
+  {
+   "slug": "edmonton-top-law-edmonton",
+   "url": "https://edmontontoplaw.ca/family-law/divorce-and-separation/"
+  },
+  {
+   "slug": "forum-law-llp-edmonton",
+   "url": "https://www.forumlaw.ca/family-divorce-lawyer-edmonton/"
+  },
+  {
+   "slug": "fraese-aymont-family-lawyers-calgary-calgary",
+   "url": "https://www.calgaryfamilylaw.ca/"
+  },
+  {
+   "slug": "hayher-lee-llp-calgary",
+   "url": "https://www.hayherlee.com/divorce/"
+  },
+  {
+   "slug": "helm-family-law-llp-edmonton",
+   "url": "https://helmfamilylaw.ca/divorce-and-separation/"
+  },
+  {
+   "slug": "jarrah-law-edmonton",
+   "url": "https://jarrahlaw.com/family-law-services-in-edmonton/"
+  },
+  {
+   "slug": "laws-and-beyond-calgary",
+   "url": "https://lawsnbeyond.com/divorce/"
+  },
+  {
+   "slug": "manucci-allen-llp-edmonton",
+   "url": "https://manucciallen.ca/family-law/divorce/"
+  },
+  {
+   "slug": "miller-boileau-family-law-group-edmonton",
+   "url": "https://www.millerboileau.com/"
+  },
+  {
+   "slug": "mincher-koeman-law-chambers-calgary",
+   "url": "https://familylawyerab.com/services/family-law/grey-divorces/"
+  },
+  {
+   "slug": "mm-family-and-divorce-lawyers-calgary",
+   "url": "https://mmfamilyanddivorcelawyers.ca/divorce-lawyers-calgary/"
+  },
+  {
+   "slug": "moe-hannah-llp-calgary",
+   "url": "https://www.calgaryfamilylawyers.com/how-we-do-it/collaborative-negotiations/"
+  },
+  {
+   "slug": "oakley-family-law-calgary",
+   "url": "https://oakleyfamilylaw.ca/divorce-separation/"
+  },
+  {
+   "slug": "one-family-law-edmonton-divorce-law-edmonton",
+   "url": "https://www.onefamily.law/uncontested-divorce-services-edmonton/"
+  },
+  {
+   "slug": "osuji-and-smith-employment-lawyers-calgary",
+   "url": "https://osujismith.ca/osuji-smith-lawyers-your-family-and-divorce-lawyers-in-alberta/"
+  },
+  {
+   "slug": "phypers-law-lethbridge",
+   "url": "https://www.phypersfamilylawyers.ca/"
+  },
+  {
+   "slug": "safi-law-group-edmonton",
+   "url": "https://www.safilawgroup.ca/family-law-divorce/"
+  },
+  {
+   "slug": "solution-law-edmonton",
+   "url": "https://www.solutionlaw.ca/"
+  },
+  {
+   "slug": "stokes-law-llp-calgary",
+   "url": "https://stokeslaw.ca/blog/cybersecurity-during-divorce"
+  },
+  {
+   "slug": "taurus-law-edmonton",
+   "url": "https://tauruslaw.ca/"
+  },
+  {
+   "slug": "taylor-wray-llp-sherwood-park",
+   "url": "https://taylorwray.ca/separation-divorce/"
+  },
+  {
+   "slug": "thebil-law-calgary",
+   "url": "https://www.thebilfamilylaw.ca/divorce-law/"
+  },
+  {
+   "slug": "tidal-law-llp-edmonton",
+   "url": "https://tidallaw.ca/uncontested-divorce-in-alberta/"
+  },
+  {
+   "slug": "virtual-law-group-canada-calgary",
+   "url": "https://virtuallawgroup.ca/desk-divorce/"
+  },
+  {
+   "slug": "walsh-llp",
+   "url": "https://www.walshlaw.ca/articles/pension-investments-can-be-divided-on-divorce-or-separation-alberta-property-division-agreements-are-for-all-spouses-common-law-too"
+  },
+  {
+   "slug": "ali-family-law-surrey",
+   "url": "https://alifamilylaw.ca/divorce-lawyers-near-me/"
+  },
+  {
+   "slug": "align-family-law",
+   "url": "https://alignfamilylaw.ca/victoria-divorce/"
+  },
+  {
+   "slug": "broadhurst-and-kooy-llp-vancouver",
+   "url": "https://www.bkfamilylaw.ca/high-net-worth-divorce"
+  },
+  {
+   "slug": "butterfield-law-victoria",
+   "url": "https://www.butterfieldlaw.ca/counsellor-during-divorce/"
+  },
+  {
+   "slug": "carraig-law-group-llp-vancouver",
+   "url": "https://www.carraiglaw.com/insights/navigating-divorce-in-vancouver-a-comprehensive-guide"
+  },
+  {
+   "slug": "collaborative-law-corporation-nanaimo",
+   "url": "https://collaborativelegal.ca/1-day-divorce/"
+  },
+  {
+   "slug": "connect-family-law-vancouver",
+   "url": "https://www.connectfamilylaw.ca/"
+  },
+  {
+   "slug": "crossroads-law-vancouver",
+   "url": "https://www.crossroadslaw.ca/family-law/divorce-lawyer/"
+  },
+  {
+   "slug": "cube-law-corporation-surrey",
+   "url": "https://cubelaw.ca/family-law/"
+  },
+  {
+   "slug": "deborah-todd-law-corporation",
+   "url": "https://www.deborahtoddlaw.com/areas-of-practice/divorce-lawyer/"
+  },
+  {
+   "slug": "dreyer-and-associates-langley",
+   "url": "https://www.dreyerandassociates.ca/family-law/divorce-separation/"
+  },
+  {
+   "slug": "drysdale-bacon-mcstravick-llp-coquitlam",
+   "url": "https://www.dbmlaw.ca/legal-services/family-law/divorce/"
+  },
+  {
+   "slug": "dumoulin-boskovich-llp-vernon",
+   "url": "https://www.dubo.com/services/family-law"
+  },
+  {
+   "slug": "duncan-and-associates",
+   "url": "https://duncan.associates/loc/divorce-lawyer-prince-george-bc/"
+  },
+  {
+   "slug": "england-lam-family-law-vancouver",
+   "url": "https://www.englandlam.com/divorce-and-separation"
+  },
+  {
+   "slug": "gertsoyg-and-company-burnaby",
+   "url": "https://www.yglaw.ca/divorce-records-in-canada/"
+  },
+  {
+   "slug": "illuma-law-vancouver",
+   "url": "https://www.illumalaw.com/services/divorce-lawyer-vancouver"
+  },
+  {
+   "slug": "jk-law-corporation-surrey",
+   "url": "https://jklawcorp.ca/family-law/divorce/"
+  },
+  {
+   "slug": "khaki-law-corporation-vancouver",
+   "url": "https://khakilaw.ca/divorce-and-separation/"
+  },
+  {
+   "slug": "khurana-law",
+   "url": "https://khuranalaw.ca/family-law/"
+  },
+  {
+   "slug": "lawfellow-legal-services-law-corporation-chilliwack",
+   "url": "https://lawfellow.ca/how-is-property-divided-in-bc-divorce/"
+  },
+  {
+   "slug": "lucky-law-north-vancouver",
+   "url": "https://luckylaw.ca/family-law-services-north-vancouver/"
+  },
+  {
+   "slug": "lydia-h-thomson-law-corporation-kelowna",
+   "url": "https://thomsonfamilylaw.ca/service/desk-order-divorce-2/"
+  },
+  {
+   "slug": "m-j-o-nions-vancouver",
+   "url": "https://www.mjonions.com/divorce/"
+  },
+  {
+   "slug": "maclean-law-vancouver",
+   "url": "https://macleanfamilylaw.ca/family-law/grey-divorce/"
+  },
+  {
+   "slug": "mahogany-law-group-llp-abbotsford",
+   "url": "https://www.mahoganylaw.ca/family-law/divorce"
+  },
+  {
+   "slug": "maio-family-law-kelowna",
+   "url": "https://maiolaw.com/how-to-prepare-financially-for-divorce/"
+  },
+  {
+   "slug": "mark-chiu-law-kelowna",
+   "url": "https://www.markchiu.com/family-law/divorce-separation/"
+  },
+  {
+   "slug": "merchant-law-group-llp-surrey",
+   "url": "https://www.merchantlaw.com/olds-family-law-divorce-lawyer/"
+  },
+  {
+   "slug": "ng-sidhu-law-surrey",
+   "url": "https://ngsidhu.com/family-law/"
+  },
+  {
+   "slug": "onyx-law-group-vancouver",
+   "url": "https://onyxlaw.ca/bc-divorce-law/"
+  },
+  {
+   "slug": "pacific-point-law-corporation-surrey",
+   "url": "https://www.pacificpointlaw.ca/services/divorce"
+  },
+  {
+   "slug": "pathfinder-law-abbotsford",
+   "url": "https://pathfinderlaw.ca/"
+  },
+  {
+   "slug": "pathway-legal-family-lawyers",
+   "url": "https://www.pathwaylegal.ca/Separation-in-BC.html"
+  },
+  {
+   "slug": "pax-law-corporation-north-vancouver",
+   "url": "https://www.paxlaw.ca/services/family-law-and-divorce/"
+  },
+  {
+   "slug": "recovery-family-law-surrey",
+   "url": "https://www.recoveryfamilylaw.ca/family-law"
+  },
+  {
+   "slug": "robert-j-klassen",
+   "url": "http://www.robertklassenlaw.com/divorce-law/"
+  },
+  {
+   "slug": "rwe-family-law-vancouver",
+   "url": "https://rwelaw.ca/practice-areas/divorce"
+  },
+  {
+   "slug": "silaw-group-family-lawyers-surrey",
+   "url": "https://www.silawgroup.ca/divorce-in-bc"
+  },
+  {
+   "slug": "skyline-law-corporation-surrey",
+   "url": "https://www.skylinelaw.ca/separation-divorce"
+  },
+  {
+   "slug": "spectrum-family-lawyers-vancouver",
+   "url": "https://www.spectrumfamilylaw.ca/divorce-lawyers/"
+  },
+  {
+   "slug": "swiftsure-law-victoria",
+   "url": "https://www.swiftsurelaw.ca/family-law/high-asset-divorce/"
+  },
+  {
+   "slug": "tlc-family-law-prince-george",
+   "url": "https://www.tlc-law.ca/tlc-law-blog/tag/divorce"
+  },
+  {
+   "slug": "ylaw-vancouver",
+   "url": "https://www.ylaw.ca/free-divorce-calculators-asset-debt-child-spousal-support/"
+  },
+  {
+   "slug": "evans-pollock-schofield-family-law-corporation-winnipeg",
+   "url": "https://www.epsflaw.ca/services/one-day-divorce/"
+  },
+  {
+   "slug": "fehr-manghebati-law-llp-winnipeg",
+   "url": "https://www.fmlegal.ca/services/divorce/"
+  },
+  {
+   "slug": "ltglc-winnipeg",
+   "url": "https://www.ltglc.ca/family"
+  },
+  {
+   "slug": "ma-adebisi-law-office-winnipeg",
+   "url": "https://maadebisilawoffice.com/separation-divorce/"
+  },
+  {
+   "slug": "mercier-associates-barristers-and-solicitors-winnipeg",
+   "url": "https://mercierfamilylaw.ca/"
+  },
+  {
+   "slug": "olschewski-davie-barristers-solicitors-winnipeg",
+   "url": "https://www.od-law.ca/family-law/"
+  },
+  {
+   "slug": "soul-family-law-winnipeg",
+   "url": "https://www.soulfamilylaw.ca/theonedaydivorce"
+  },
+  {
+   "slug": "robert-n-charman-moncton",
+   "url": "https://www.robertncharman.com/divorce--family-law"
+  },
+  {
+   "slug": "lm-legal-solutions-dartmouth",
+   "url": "https://www.lmlegalsolutions.ca/blogposts/family-violence-in-canadas-divorce-act"
+  },
+  {
+   "slug": "a-circelli-law-guelph",
+   "url": "https://a-circelli-law.ca/practice-areas/"
+  },
+  {
+   "slug": "aaries-family-law-kingston",
+   "url": "https://www.familylawyerdivorcetoronto.com/about-us/"
+  },
+  {
+   "slug": "ahmad-law-mississauga",
+   "url": "https://ahmadlaw.ca/navigating-divorce-in-canada/"
+  },
+  {
+   "slug": "ayoun-law-mississauga",
+   "url": "https://ayounlaw.com/family-law/"
+  },
+  {
+   "slug": "batish-law-brampton",
+   "url": "https://www.batishlaw.com/family-law/separation-divorce"
+  },
+  {
+   "slug": "benmor-family-law-group",
+   "url": "https://benmor.com/divorce-coaching"
+  },
+  {
+   "slug": "berry-family-law-oakville",
+   "url": "https://berryfamilylaw.ca/uncontested-divorce/"
+  },
+  {
+   "slug": "borna-law-professional-corporation-north-york",
+   "url": "https://bornalaw.ca/simple-divorce/"
+  },
+  {
+   "slug": "chohan-chatha-llp-brampton",
+   "url": "https://www.chohanchathallp.ca/home"
+  },
+  {
+   "slug": "citadel-law-toronto",
+   "url": "https://citadellawgroup.ca/service/divorce/"
+  },
+  {
+   "slug": "clayton-law-professional-corporation-ottawa",
+   "url": "https://www.ottawafamilylaw.com/services/divorce/"
+  },
+  {
+   "slug": "cohen-highley-llp",
+   "url": "https://cohenhighley.com/Divorce/"
+  },
+  {
+   "slug": "creighton-law-firm",
+   "url": "https://durhamlawyers.ca/separation-divorce/"
+  },
+  {
+   "slug": "delaney-s-law-firm",
+   "url": "https://ottawalawyer.com/forms/simple-divorce-intake-form"
+  },
+  {
+   "slug": "dhillon-murthi-law-p-c-mississauga",
+   "url": "https://dhillonmurthilaw.ca/practice-areas/family-law/"
+  },
+  {
+   "slug": "dhindsa-law-brampton",
+   "url": "https://www.dhindsalaw.ca/family-law/divorce/"
+  },
+  {
+   "slug": "drake-law-london",
+   "url": "https://www.drakelaw.ca/"
+  },
+  {
+   "slug": "family-lawyers-collective-llp-london",
+   "url": "https://flco.ca/practice-areas/divorce-and-common-law-separation/"
+  },
+  {
+   "slug": "fine-and-associates-toronto",
+   "url": "https://www.torontodivorcelaw.com/"
+  },
+  {
+   "slug": "fox-mcnevin-mackay-llp-lawyers-windsor",
+   "url": "https://foxmcnevinmackay.com/services/"
+  },
+  {
+   "slug": "frenkel-tobin-llp-toronto",
+   "url": "https://frenkeltobin.ca/mydivorcejournal/"
+  },
+  {
+   "slug": "gelman-and-associates",
+   "url": "https://lisagelman.com/service/divorce/"
+  },
+  {
+   "slug": "goldstein-divorce-family-law-group-north-york",
+   "url": "https://www.amglaw.ca/"
+  },
+  {
+   "slug": "goodmanhalioua",
+   "url": "https://www.goodmanhalioua.ca/family-law/"
+  },
+  {
+   "slug": "grewal-law-firm-ottawa",
+   "url": "https://grewallawfirm.ca/services/separation-and-divorce/"
+  },
+  {
+   "slug": "h-and-h-law-group-mississauga",
+   "url": "https://hhlawgroup.ca/family-law/"
+  },
+  {
+   "slug": "habib-and-associates-law-office",
+   "url": "https://www.markhabiblawyers.com/divorce"
+  },
+  {
+   "slug": "horra-family-law-markham",
+   "url": "https://horrafamilylaw.com/divorce-1/"
+  },
+  {
+   "slug": "iqbal-law-professional-corporation-mississauga",
+   "url": "https://www.iqbalslaw.com/divorce-in-toronto/"
+  },
+  {
+   "slug": "j-n-mukongolo-family-lawyers-toronto",
+   "url": "https://toronto-familylawyer.com/divorce-lawyer-in-toronto/"
+  },
+  {
+   "slug": "jamal-family-law-oakville",
+   "url": "https://www.jamalfamilylaw.com/divorce"
+  },
+  {
+   "slug": "jca-law-office-professional-corporation-toronto",
+   "url": "https://jcalaw.ca/family-law-services-in-ontario-divorce-separation-custody-2026/"
+  },
+  {
+   "slug": "juzkiw-law",
+   "url": "https://www.keylawyer.com/family-law-toronto/"
+  },
+  {
+   "slug": "kainth-law-group-kitchener",
+   "url": "https://klawgp.com/fdop/"
+  },
+  {
+   "slug": "kavita-v-bhagat-brampton",
+   "url": "https://ontariofamilylawsolutions.ca/whitby-divorce-lawyer/"
+  },
+  {
+   "slug": "lakhan-tram-llp-mississauga",
+   "url": "https://ltllp.ca/family-law/divorce-lawyer/"
+  },
+  {
+   "slug": "law-wise-professional-corporation-mississauga",
+   "url": "https://lawwise.ca/family-lawyer-mississauga/"
+  },
+  {
+   "slug": "legal-solutions-law-firm-toronto",
+   "url": "https://legalsolutionslawfirm.ca/divorce-lawyer-toronto"
+  },
+  {
+   "slug": "lemieux-litigation-barrie",
+   "url": "https://lemieuxlaw.ca/divorce-lawyer-bradford-ontario/"
+  },
+  {
+   "slug": "mehta-family-law-mississauga",
+   "url": "https://mehtafamilylaw.com/divorce/"
+  },
+  {
+   "slug": "modern-family-law-llp-toronto",
+   "url": "https://modernfamilylaw.ca/divorce/"
+  },
+  {
+   "slug": "moreau-family-law-professional-corporation-barrie",
+   "url": "https://www.moreaufamilylaw.com/services.php"
+  },
+  {
+   "slug": "morrison-williams-llp-oakville",
+   "url": "https://ontariofamilylaw.ca/divorce/"
+  },
+  {
+   "slug": "nanda-associate-lawyers",
+   "url": "https://nanda.ca/divorce-lawyer-in-toronto/"
+  },
+  {
+   "slug": "nazarian-law-toronto",
+   "url": "https://nazarianlaw.ca/family-lawyer/toronto/"
+  },
+  {
+   "slug": "nelligan-law",
+   "url": "https://nelliganlaw.ca/expertise/family-law/"
+  },
+  {
+   "slug": "nussbaum-family-and-divorce-lawyers-north-york",
+   "url": "https://nussbaumlaw.ca/divorce-lawyer/"
+  },
+  {
+   "slug": "odele-law-group-ottawa",
+   "url": "https://odelelaw.ca/"
+  },
+  {
+   "slug": "pace-law-firm",
+   "url": "https://pacelawfirm.com/family-law/"
+  },
+  {
+   "slug": "progressive-legal-solutions-barrie",
+   "url": "https://plslawyers.ca/divorce/"
+  },
+  {
+   "slug": "rashidy-and-associates-mississauga",
+   "url": "https://rashidylaw.com/legal-services/divorce-lawyer-mississauga/"
+  },
+  {
+   "slug": "rpb-family-law-ottawa",
+   "url": "https://rpblaw.ca/divorce-separation-mediation/"
+  },
+  {
+   "slug": "russell-alexander-collaborative-family-lawyers",
+   "url": "https://www.russellalexander.com/divorce-information-centre/"
+  },
+  {
+   "slug": "separy-law-p-c-north-york",
+   "url": "https://separylaw.com/practice-areas/divorce-lawyer-toronto/"
+  },
+  {
+   "slug": "sheard-law-professional-corporation-toronto",
+   "url": "https://sheardlaw.com/divorce"
+  },
+  {
+   "slug": "shulman-and-partners-llp",
+   "url": "https://shulman.ca/services/family-divorce-law"
+  },
+  {
+   "slug": "simmons-da-silva-llp",
+   "url": "https://www.sdslawfirm.com/is-your-client-ready-for-divorce/"
+  },
+  {
+   "slug": "smithen-family-law-professional-corporation-north-york",
+   "url": "https://smithenlaw.ca/services/divorce-lawyer-toronto/"
+  },
+  {
+   "slug": "stanchieri-family-law-toronto",
+   "url": "https://stanchierifamilylaw.com/divorce-lawyers/"
+  },
+  {
+   "slug": "sterling-law-brampton",
+   "url": "https://www.sterlinglaw.ca/services/contested-divorce"
+  },
+  {
+   "slug": "taerk-family-law-toronto",
+   "url": "https://taerkfamilylaw.com/high-conflict-divorce-lawyer-toronto/"
+  },
+  {
+   "slug": "tailor-law-professional-corporation-mississauga",
+   "url": "https://tailorlaw.com/divorce/"
+  },
+  {
+   "slug": "tas-law-firm-mississauga",
+   "url": "https://taslawfirm.ca/uncontested-divorce/"
+  },
+  {
+   "slug": "tcz-law-toronto",
+   "url": "https://tczlaw.ca/divorce-lawyer/"
+  },
+  {
+   "slug": "the-legal-pillars-pc-mississauga",
+   "url": "https://thelegalpillars.com/contested-or-uncontested-divorce/"
+  },
+  {
+   "slug": "the-riley-divorce-and-family-law-firm",
+   "url": "https://www.therileyfirm.ca/"
+  },
+  {
+   "slug": "vallillee-family-lawyers-london",
+   "url": "https://valaw.ca/divorce/"
+  },
+  {
+   "slug": "van-looyen-and-fallon-law-professional-corporation-hamilton",
+   "url": "https://vanlooyenandfallon.com/divorce/"
+  },
+  {
+   "slug": "verkhovets-law-vaughan",
+   "url": "https://verkhovetslaw.com/toronto-divorce-lawyers"
+  },
+  {
+   "slug": "weng-law-firm-toronto",
+   "url": "https://wenglawfirm.ca/practice-area/"
+  },
+  {
+   "slug": "alepin-gauthier-avocats",
+   "url": "https://alepin.com/domaines-de-pratique/droit-familial/"
+  },
+  {
+   "slug": "avocat-maitre-lachance",
+   "url": "https://avocatlachance.com/droit-familial/divorce/"
+  },
+  {
+   "slug": "avocat-montreal",
+   "url": "https://avocatmontreal.com/category/divorce/"
+  },
+  {
+   "slug": "desaulniers-avocats",
+   "url": "https://www.berubelambertavocates.com/champs-de-pratique/droit-familial/divorce-et-separation"
+  },
+  {
+   "slug": "excelsior-avocats",
+   "url": "https://excelsioravocats.com/"
+  },
+  {
+   "slug": "gauthier-avocats-brossard",
+   "url": "https://avocatsgauthier.com/divorce-amiable/"
+  },
+  {
+   "slug": "girard-avocats-inc",
+   "url": "https://girardavocats.com/droit-de-la-famille/"
+  },
+  {
+   "slug": "justice-famille-quebec-city",
+   "url": "https://justicefamille.com/nos-services/"
+  },
+  {
+   "slug": "marc-sabourin-montreal",
+   "url": "https://www.rupturequebec.com/"
+  },
+  {
+   "slug": "mast-avocats-quebec",
+   "url": "https://mastavocats.ca/avocat-famille/divorce-separation/"
+  },
+  {
+   "slug": "me-bachar-khader-montreal",
+   "url": "https://khaderavocat.com/famille/divorce-amiable"
+  },
+  {
+   "slug": "nancy-couvrette-lawyer-longueuil",
+   "url": "https://nancycouvrette.com/le-divorce/"
+  },
+  {
+   "slug": "osra-avocats-laval",
+   "url": "https://osraavocats.com/divorce-separation.html"
+  },
+  {
+   "slug": "sultan-avocats-inc-laval",
+   "url": "https://www.sultanavocats.com/droit-de-la-famille-et-divorce"
+  },
+  {
+   "slug": "tlm-avocat-divorce-montreal",
+   "url": "https://www.tlm-avocats.com/forfait-divorce-avocat-montreal/"
+  },
+  {
+   "slug": "veritas-avocats",
+   "url": "https://veritasavocats.com/expertises/divorce/"
+  },
+  {
+   "slug": "evolve-family-law-saskatoon",
+   "url": "https://evolvelaw.ca/services/"
+  },
+  {
+   "slug": "maclean-keith-llp-regina",
+   "url": "https://macleankeith.com/family-law/divorce/"
+  },
+  {
+   "slug": "nychuk-company-regina",
+   "url": "https://nychuklaw.com/divorce/"
+  },
+  {
+   "slug": "panko-collaborative-law-saskatoon",
+   "url": "https://commonsenselawyer.com/our-services/collaborative-divorce/"
+  },
+  {
+   "slug": "r-r-legal-group-regina",
+   "url": "https://www.robertsonlegal.ca/separation-divorce"
+  },
+  {
+   "slug": "riverside-family-law-saskatoon",
+   "url": "https://riversidefamilylaw.ca/service/collaborative-law/"
+  },
+  {
+   "slug": "sps-law-group-llp-regina",
+   "url": "https://spslaw.ca/practice-area/consent-divorce-lawyer-regina/"
+  },
+  {
+   "slug": "transitions-legal-solutions-saskatoon",
+   "url": "https://transitionslegal.ca/service/family-law/"
+  }
+ ],
+ "firmsNote": "Every firm here says on its own website that it handles divorce or family law. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "Your property is valued on the day you separated",
+   "text": "Not the day you divorce, and not the day you sell. To divide property through the court, you have two years from the divorce or six years from the separation, whichever comes first.",
+   "src": [
+    "on-taerk",
+    "on-fla"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "Two years to divide property",
+   "text": "That's two years from the divorce if you were married. If you weren't, it's generally two years from when you separated.",
+   "src": [
+    "ab-cplea",
+    "ab-unm"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "Two years, and it can be paused",
+   "text": "It's two years from the divorce if you were married, or from the separation if you weren't. The time stops running while you're working it out with a mediator or another family dispute professional.",
+   "src": [
+    "bc-fla"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "60 days after the divorce for property",
+   "text": "That's how long you have to ask the court to divide family property once the divorce takes effect. It's short, so sort the property out first if you can.",
+   "src": [
+    "mb-fpa"
+   ]
+  },
+  {
+   "p": "NB",
+   "short": "60 days after the divorce for property",
+   "text": "That's how long you have to ask the court to divide marital property. It's short, so sort the property out first if you can.",
+   "src": [
+    "nb-mpa"
+   ]
+  },
+  {
+   "p": "NL",
+   "short": "Two years after the divorce, or sooner",
+   "text": "To divide property, it's two years from the divorce, six years from the separation or one year from a spouse's death, whichever comes first.",
+   "src": [
+    "nl-fla"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't confirmed the property deadlines for Quebec, Saskatchewan, Nova Scotia, Prince Edward Island or the territories yet. The rules for the divorce itself are the same across Canada.",
+ "parts": {
+  "art": "house",
+  "h2": "What a divorce doesn't settle",
+  "intro": "Divorce law is the same across Canada. Most of what's in this house isn't part of it. Pick a number.",
+  "items": [
+   {
+    "name": "The house",
+    "x": 24,
+    "y": 86,
+    "text": "Moving out doesn't mean you've given it up, and having only one name on the title doesn't always mean it's only theirs. Get advice before you leave for good or agree to sell.",
+    "ask": "The mortgage statement, and whose names are on the title",
+    "local": [
+     {
+      "p": "ON",
+      "text": "Married spouses have an equal right to live in the family home, whoever's name is on it.",
+      "src": [
+       "on-nest"
+      ]
+     }
+    ],
+    "src": []
+   },
+   {
+    "name": "The kids",
+    "x": 24,
+    "y": 53,
+    "text": "Some parents keep the kids in one home and take turns living there. It's called nesting. It can buy everyone some time, but it works best when it's short and written down.",
+    "ask": "A calendar of where the kids slept over the last two months",
+    "src": [
+     "on-nest"
+    ]
+   },
+   {
+    "name": "The pension",
+    "x": 35,
+    "y": 28,
+    "text": "A pension can be worth as much as the house, and nobody sees it sitting there. Ask who gets it if one of you dies, too. An ex and a new spouse can end up claiming the same benefit.",
+    "ask": "The latest statement for every pension, RRSP and work plan",
+    "src": [
+     "bc-ylaw"
+    ]
+   },
+   {
+    "name": "The debts",
+    "x": 59,
+    "y": 82,
+    "text": "You can agree that your ex pays the credit card. The bank didn't agree to that. If your name is on it, they can still come to you for all of it.",
+    "ask": "A list of every loan and card with your name on it, joint or not",
+    "src": [
+     "ab-shim"
+    ]
+   },
+   {
+    "name": "The spare room",
+    "x": 62,
+    "y": 53,
+    "text": "You can be separated and still live under one roof, and plenty of people can't afford not to. What matters is that you're living separate lives: meals, money, where you sleep, what you tell people.",
+    "ask": "The date you started living apart, and a text or email from that week",
+    "src": [
+     "ca-facts",
+     "ab-bell"
+    ]
+   },
+   {
+    "name": "The will",
+    "x": 66,
+    "y": 20,
+    "text": "Your will, your life insurance and your pension forms don't all change when your marriage ends. If your ex is named on something, you have to go and look.",
+    "ask": "Your will, and the beneficiary on every policy and account",
+    "local": [
+     {
+      "p": "ON",
+      "text": "A divorce cancels what your will leaves to your ex, unless the will says otherwise. Separating can do the same, but sometimes only after three years.",
+      "src": [
+       "on-slra"
+      ]
+     }
+    ],
+    "src": []
+   }
+  ]
+ },
+ "clock": {
+  "h2": "How long it takes",
+  "intro": "The first four are the same everywhere in Canada.",
+  "items": [
+   {
+    "t": "Day one",
+    "text": "Write down the date you separated. Nobody files a form for it, but almost everything is counted from it."
+   },
+   {
+    "t": "Up to 90 days",
+    "text": "You can move back in together to try again, for up to 90 days in total, without starting the year over.",
+    "src": [
+     "ca-facts",
+     "ab-bell"
+    ]
+   },
+   {
+    "t": "1 year",
+    "text": "You have to have lived apart this long before a judge can grant the divorce. You can apply sooner. Cruelty and adultery are exceptions, but they have to be proven.",
+    "src": [
+     "ca-facts",
+     "ab-bell"
+    ]
+   },
+   {
+    "t": "31 days after",
+    "text": "The divorce usually takes effect 31 days after the judge grants it. Don't book a wedding before then.",
+    "src": [
+     "ca-facts"
+    ]
+   },
+   {
+    "t": "After that",
+    "text": "The clock to divide property may already be running. In some provinces it's only 60 days.",
+    "src": [
+     "mb-fpa",
+     "nb-mpa"
+    ]
+   }
+  ],
+  "after": "Not married? You don't need a divorce, but you may still have rights and a deadline. Ask about both."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "Write down the date.",
+    "The day one of you said it was over, and how you said it."
+   ],
+   [
+    "Take pictures of the statements.",
+    "Bank, mortgage, credit cards, pensions, and the last three tax returns. They get harder to find later."
+   ],
+   [
+    "Change your passwords.",
+    "Email first. Then your phone, your bank and the cloud account you both use."
+   ],
+   [
+    "Open an account in your own name.",
+    "Don't empty the joint one. A judge will ask about that."
+   ],
+   [
+    "Talk to the lender.",
+    "Ask what it would take to close or freeze any joint credit."
+   ],
+   [
+    "Keep the kids out of it.",
+    "No messages through them, and nothing about it where they can read it."
+   ],
+   [
+    "Don't sign an agreement at the kitchen table.",
+    "Each of you should have your own lawyer look at it."
+   ]
+  ]
+ },
+ "lookup": {
+  "h2": "Your spouse can't stop it by not signing",
+  "text": "Either of you can ask for a divorce, and the other one doesn't have to agree. If they hide, block you or refuse to open the door, a judge can allow another way to get them the papers. In Alberta, that has included a message on social media.",
+  "src": [
+   "bc-path",
+   "ab-shim2"
+  ]
+ },
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Can we do this without going to court?",
+   "What should I not agree to yet?",
+   "What's the deadline to divide property where I live?",
+   "What can I do myself to keep the bill down?",
+   "What's your hourly rate, and how much do you need to start?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about divorce. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://shimlaw.ca/who-pays-joint-debt-after-divorce-alberta/",
+    "note": "The bank never signed your separation agreement. How joint debt follows people for years."
+   },
+   {
+    "url": "https://bellagiolaw.com/do-you-have-to-be-separated-for-a-year-to-divorce-in-alberta/",
+    "note": "Do you really have to wait a year? A short, clear answer from Calgary."
+   },
+   {
+    "url": "https://www.nathenssiegel.com/nesting-divorce-in-ontario-how-bird-nesting-works/",
+    "note": "Keeping the kids in one house while the parents take turns. When nesting works, and when it doesn't."
+   },
+   {
+    "url": "https://www.torontodivorcelaw.com/using-chatgpt-for-your-divorce-what-ontario-courts-have-seen-so-far/",
+    "note": "People are using ChatGPT for their divorce. What Ontario judges have said about it."
+   },
+   {
+    "url": "https://taerkfamilylaw.com/separating-when-the-market-is-down-ontario-divorce/",
+    "note": "Should you wait for the market to recover before you separate? It doesn't work the way people think."
+   },
+   {
+    "url": "https://shimlaw.ca/what-if-my-spouse-avoids-being-served-divorce-papers-in-alberta/",
+    "note": "Your spouse is dodging the papers. What a judge can do about it."
+   },
+   {
+    "url": "https://www.ylaw.ca/blog/who-gets-the-pension-survivor-benefit-after-a-divorce-in-bc-bc-pension-lawyer-explains/",
+    "note": "Two spouses, one pension. What three BC court cases decided."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "We agree on everything. Do we still need lawyers?",
+   "a": "You can apply together and do a lot of it yourselves. But have a lawyer look at the agreement before you sign, one for each of you. It costs much less than fixing it later."
+  },
+  {
+   "q": "I have a new partner. Does that change anything?",
+   "a": "It usually doesn't stop the divorce or change how property is divided. It can matter for support, so mention it on the first call."
+  },
+  {
+   "q": "We just moved here. Can I apply in this province?",
+   "a": "One of you has to have lived in the province for at least a year before you apply. If neither of you has, the one you left may still work.",
+   "src": [
+    "ca-facts",
+    "ab-bell"
+   ]
+  },
+  {
+   "q": "Will I have to go to court?",
+   "a": "Often not. If nothing is being fought over, a judge can usually decide on the papers alone."
+  },
+  {
+   "q": "Can I move to another city with the kids?",
+   "a": "Don't do it first and ask later. You usually have to give the other parent notice, and a judge can step in. Talk to a lawyer before you sign a lease or change schools."
+  },
+  {
+   "q": "Can I use ChatGPT to write my documents?",
+   "a": "Be careful. Ontario judges have caught people, including a lawyer, handing in court cases that didn't exist. What you file has to be true, whoever wrote it.",
+   "src": [
+    "on-fine"
+   ]
+  }
+ ],
+ "end": {
+  "title": "Not sure it will come to a divorce?",
+  "text": "See how family law works, and firms in your city."
+ },
+ "every": "case",
+ "sourcesIntro": "We read the websites of the family law firms on LawDB, their articles about divorce, and the laws below.",
+ "sources": {
+  "ca-facts": [
+   "Department of Justice Canada, fact sheet on divorce",
+   "https://www.justice.gc.ca/eng/fl-df/fact4-fiches4.html"
+  ],
+  "on-fla": [
+   "Ontario Family Law Act, section 7",
+   "https://www.ontario.ca/laws/statute/90f03"
+  ],
+  "on-slra": [
+   "Ontario Succession Law Reform Act, section 17",
+   "https://www.ontario.ca/laws/statute/90s26"
+  ],
+  "on-taerk": [
+   "Taerk Family Law, separating when the market is down",
+   "https://taerkfamilylaw.com/separating-when-the-market-is-down-ontario-divorce/"
+  ],
+  "on-nest": [
+   "Nathens Siegel, nesting",
+   "https://www.nathenssiegel.com/nesting-divorce-in-ontario-how-bird-nesting-works/"
+  ],
+  "on-fine": [
+   "Fine & Associates, ChatGPT in family court",
+   "https://www.torontodivorcelaw.com/using-chatgpt-for-your-divorce-what-ontario-courts-have-seen-so-far/"
+  ],
+  "ab-bell": [
+   "Bellagio Law, the one-year rule",
+   "https://bellagiolaw.com/do-you-have-to-be-separated-for-a-year-to-divorce-in-alberta/"
+  ],
+  "ab-shim": [
+   "Shim Law, joint debt after a divorce",
+   "https://shimlaw.ca/who-pays-joint-debt-after-divorce-alberta/"
+  ],
+  "ab-shim2": [
+   "Shim Law, a spouse who avoids the papers",
+   "https://shimlaw.ca/what-if-my-spouse-avoids-being-served-divorce-papers-in-alberta/"
+  ],
+  "ab-cplea": [
+   "CPLEA, dividing property in Alberta",
+   "https://family.cplea.ca/?p=340"
+  ],
+  "ab-unm": [
+   "Alberta, dividing property between unmarried partners",
+   "https://www.alberta.ca/dividing-property-between-unmarried-partners"
+  ],
+  "bc-fla": [
+   "BC Family Law Act, section 198",
+   "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/11025_10"
+  ],
+  "bc-path": [
+   "Pathfinder Law, when a spouse won't sign",
+   "https://pathfinderlaw.ca/can-i-get-divorced-in-bc-if-my-spouse-refuses-to-sign-the-papers/"
+  ],
+  "bc-ylaw": [
+   "YLaw, pension survivor benefits",
+   "https://www.ylaw.ca/blog/who-gets-the-pension-survivor-benefit-after-a-divorce-in-bc-bc-pension-lawyer-explains/"
+  ],
+  "mb-fpa": [
+   "Manitoba Family Property Act",
+   "https://web2.gov.mb.ca/laws/statutes/ccsm/f025.php?lang=en"
+  ],
+  "nb-mpa": [
+   "New Brunswick Marital Property Act",
+   "https://laws.gnb.ca/en/document/cs/2012,%20c.107"
+  ],
+  "nl-fla": [
+   "Newfoundland and Labrador Family Law Act",
+   "https://www.assembly.nl.ca/legislation/sr/statutes/f02.htm"
+  ]
+ }
+}

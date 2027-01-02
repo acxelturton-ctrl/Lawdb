@@ -1,0 +1,997 @@
+{
+ "_about": "The words and facts of /slip-and-fall-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "slip-and-fall",
+ "path": "/slip-and-fall-lawyers",
+ "caseType": "injury",
+ "parent": {
+  "href": "/personal-injury-lawyers",
+  "name": "Personal injury"
+ },
+ "name": "Slip and fall",
+ "card": "Fell on ice, on a wet floor or on broken stairs: who was supposed to look after it, and how many days you have to tell them.",
+ "h1": "Slip and fall lawyers in Canada",
+ "title": "Slip and Fall Lawyers in Canada | {n} Firms by Province | LawDB",
+ "description": "{n} Canadian law firms that take slip and fall cases, by province. See who was supposed to clear the ice and how few days you have to tell them in writing.",
+ "lede": "You have two years to sue in much of Canada, but sometimes only days to send a letter. Miss the letter and the two years may not help you. Here's how long you have, who it goes to, and who can help.",
+ "checked": "January 2027",
+ "placeQuestion": "Where did you fall?",
+ "study": {
+  "match": "(?<![a-z])slip(?:s|ped)?(?![a-z])|trip[- ]and[- ]fall|occupiers|premises[- ]liability|chute",
+  "skip": "payslip|slipped[- ]disc|parachute|permission slip|pay slip",
+  "skipPosts": "^news:|free case|^comment on",
+  "like": [
+   "%slip%",
+   "%trip and fall%",
+   "%occupiers%",
+   "%premises liability%",
+   "%chute%"
+  ]
+ },
+ "reviewedOut": {
+  "dumoulin-boskovich-llp-vancouver": "the page is about catastrophic injuries; falls are only mentioned",
+  "dumoulin-boskovich-llp-vernon": "the page is about catastrophic injuries; falls are only mentioned"
+ },
+ "practice": [
+  {
+   "slug": "barapp-law-calgary-personal-injury-lawyers-calgary",
+   "url": "https://barapplawalberta.com/slip-fall/"
+  },
+  {
+   "slug": "bilab-personal-injury-lawyer-calgary",
+   "url": "https://injurylawyerab.ca/slip-fall/"
+  },
+  {
+   "slug": "blfab-personal-injury-lawyer-red-deer",
+   "url": "https://injurylawyersab.ca/slip-fall/"
+  },
+  {
+   "slug": "bpcab-personal-injury-lawyer-edmonton",
+   "url": "https://abinjurylawyer.ca/"
+  },
+  {
+   "slug": "brij-mohan-and-associates-edmonton",
+   "url": "https://www.brijmohan.com/slip-and-fall-lawyer-brampton/"
+  },
+  {
+   "slug": "cam-llp-edmonton",
+   "url": "https://camllp.com/personal-injury/slip-and-falls/"
+  },
+  {
+   "slug": "car-accident-lawyer-group-calgary",
+   "url": "https://personal-injurylawyercalgary.com/slip-fall-lawyers-in-calgary/"
+  },
+  {
+   "slug": "cuming-gillespie-llp",
+   "url": "https://www.cuminggillespie.com/services/personal-injury/slip-and-falls/"
+  },
+  {
+   "slug": "diamond-and-diamond-lawyers-edmonton",
+   "url": "https://diamondlaw.ca/occupiers-liability-lawyer/"
+  },
+  {
+   "slug": "grover-law-firm-calgary",
+   "url": "https://www.groverlawfirm.com/service/premises-liability-lawyer/"
+  },
+  {
+   "slug": "litco-law-calgary",
+   "url": "https://www.litcolaw.com/alberta/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "lt-lawyers-llp-calgary",
+   "url": "https://ltlawyers.ca/personal-injury-legal-services/premises-liability/"
+  },
+  {
+   "slug": "maynes-and-radovici-edmonton",
+   "url": "https://mayradlaw.com/personal-injury-law/individual-accidents/slip-and-falls/"
+  },
+  {
+   "slug": "mnh-injury-lawyers-edmonton",
+   "url": "https://www.mnhinjurylawyers.com/calgary-slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "moustarah-and-company-edmonton",
+   "url": "https://www.moustarah.com/personal-injury-law/slip-and-falls-edmonton/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-calgary",
+   "url": "https://www.preszlerlawalberta.com/calgary/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "resolute-law-group-calgary",
+   "url": "https://resolutelawgroup.ca/personal-injury-lawyer/slip-and-fall-lawyers/"
+  },
+  {
+   "slug": "robinson-llp-edmonton",
+   "url": "https://www.robinsonllp.com/slip-and-fall-injury-lawyers"
+  },
+  {
+   "slug": "safi-law-group-edmonton",
+   "url": "https://www.safilawgroup.ca/personal-injury/accidents/slip-and-fall/"
+  },
+  {
+   "slug": "trevor-ford-calgary",
+   "url": "https://trevorfordlaw.com/slip-and-fall-lawyer-calgary"
+  },
+  {
+   "slug": "watchmaker-law-car-accident-and-personal-injury-lawyers-edmonton",
+   "url": "https://watchmakerlaw.com/slip-and-fall-accident-lawyers-edmonton/"
+  },
+  {
+   "slug": "bislaw-vancouver",
+   "url": "https://bislaw.ca/slip-and-fall-accidents/"
+  },
+  {
+   "slug": "btm-lawyers-coquitlam",
+   "url": "https://btmlawyers.com/services/personal-injury/slips-and-falls/"
+  },
+  {
+   "slug": "davie-and-associates-trial-lawyers-penticton",
+   "url": "https://www.davielaw.com/personal-injury/slip-and-fall-accidents/"
+  },
+  {
+   "slug": "hammerco-lawyers-llp-vancouver",
+   "url": "https://hammerco.ca/services/personal-injury/slip-and-fall-injuries/"
+  },
+  {
+   "slug": "holness-and-small-law-group",
+   "url": "https://holnessandsmall.com/occupiers-liability/"
+  },
+  {
+   "slug": "hoogbruin-and-company-vancouver",
+   "url": "https://hoogbruin.com/personal-injury-lawyers/slip-and-fall/"
+  },
+  {
+   "slug": "kazlaw-injury-lawyers-vancouver",
+   "url": "https://www.kazlaw.ca/slips-and-falls/"
+  },
+  {
+   "slug": "kooner-priddle-law-group-kamloops",
+   "url": "https://koonerpriddlelaw.ca/slip-and-fall/"
+  },
+  {
+   "slug": "merchant-law-group-llp-surrey",
+   "url": "https://www.merchantlaw.com/ludec-slip-fall-lawyer/"
+  },
+  {
+   "slug": "murphy-battista-llp",
+   "url": "https://www.murphybattista.com/practice-areas/personal-injury/slip-and-fall-injuries/"
+  },
+  {
+   "slug": "mussio-goodman-vancouver",
+   "url": "https://mussiogoodman.com/practice-areas/slip-falls/"
+  },
+  {
+   "slug": "nanuq-law-victoria",
+   "url": "https://nanuqlaw.com/practice-areas/slip-and-fall"
+  },
+  {
+   "slug": "ng-sidhu-law-surrey",
+   "url": "https://ngsidhu.com/personal-injury-law/slip-and-fall/"
+  },
+  {
+   "slug": "preszler-injury-lawyers",
+   "url": "https://www.preszlerlawbc.com/vancouver/slip-and-fall-accident-lawyer/"
+  },
+  {
+   "slug": "rple-law",
+   "url": "https://rplelaw.com/practice-areas/slip-and-falls/"
+  },
+  {
+   "slug": "tim-louis-and-company-law-firm-vancouver",
+   "url": "https://timlouislaw.com/slips-trips-and-falls/"
+  },
+  {
+   "slug": "warnett-hallen-llp",
+   "url": "https://warnetthallen.com/occupiers-liability/"
+  },
+  {
+   "slug": "barapp-injury-law-corp-saint-john",
+   "url": "https://barapplawmaritimes.ca/slip-and-fall-accident/"
+  },
+  {
+   "slug": "fidelis-law-droit-moncton",
+   "url": "https://fidelislaw.ca/accidents/slip-fall/"
+  },
+  {
+   "slug": "mike-murphy-law-group-moncton",
+   "url": "https://mikemurphylaw.ca/injury-law-areas/trip-and-fall-lawyer"
+  },
+  {
+   "slug": "moss-hachey-law-saint-john",
+   "url": "https://mosshacheylaw.com/slip-and-fall-injuries/"
+  },
+  {
+   "slug": "o-dea-earle-injury-lawyers-st-john-s",
+   "url": "https://odeaearle.ca/practice-areas/slip-and-fall-lawyers-in-newfoundland-and-labrador/"
+  },
+  {
+   "slug": "brill-law-halifax",
+   "url": "https://brillinjurylaw.ca/slip-and-fall-accident/"
+  },
+  {
+   "slug": "clg-injury-law-halifax",
+   "url": "https://www.clginjurylaw.ca/blogs/slip-and-fall-accident-pei"
+  },
+  {
+   "slug": "john-mckiggan-k-c-halifax",
+   "url": "https://www.apmlawyers.com/premises-liability/"
+  },
+  {
+   "slug": "macgillivray-injury-insurance-law-halifax",
+   "url": "https://macgillivraylaw.com/slip-and-falls"
+  },
+  {
+   "slug": "mckiggan-hebert-lawyers-halifax",
+   "url": "https://www.apmlawyers.com/premises-liability/"
+  },
+  {
+   "slug": "nova-injury-law-halifax",
+   "url": "https://novainjurylaw.com/slip-and-fall-accident-law/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-halifax",
+   "url": "https://www.preszlerlaw-ns.com/slip-and-fall-lawyers/"
+  },
+  {
+   "slug": "valent-legal-halifax",
+   "url": "https://valentlegal.ca/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "wagners-law-firm-halifax",
+   "url": "https://wagners.co/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "ab-personal-injury-lawyer-sault-ste-marie",
+   "url": "https://abinjurylaw.ca/slip-fall/"
+  },
+  {
+   "slug": "abpc-personal-injury-lawyer-kitchener",
+   "url": "https://abpclaw.ca/slip-and-fall/"
+  },
+  {
+   "slug": "apc-personal-injury-lawyer-hamilton",
+   "url": "https://apclaw.ca/slip-fall/"
+  },
+  {
+   "slug": "auger-hollingsworth-accident-and-injury-lawyers-ottawa",
+   "url": "https://ahinjurylaw.com/ottawa-slip-and-fall-lawyers/"
+  },
+  {
+   "slug": "avanessy-giordano-llp-north-york",
+   "url": "https://avagiolaw.com/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "badre-law-professional-corporation-ottawa",
+   "url": "https://badrelaw.com/slip-and-fall-claims/"
+  },
+  {
+   "slug": "baig-law-firm-mississauga",
+   "url": "https://www.baiglawfirm.ca/pages/areas-of-practice/personal-injury/slip-and-fall-injury-lawyers-mississauga-ontario"
+  },
+  {
+   "slug": "barapp-law-firm-and-associates-ottawa",
+   "url": "https://barappinjurylaw.ca/slip-fall/"
+  },
+  {
+   "slug": "barapp-personal-injury-lawyer-ottawa",
+   "url": "https://bpilaw.ca/slip-fall/"
+  },
+  {
+   "slug": "barapp-personal-injury-lawyers-toronto-north-york",
+   "url": "https://barapplaw.com/slip-fall/"
+  },
+  {
+   "slug": "beckett-personal-injury-lawyers-london",
+   "url": "https://beckettinjurylawyers.com/practice-area/slip-and-falls/"
+  },
+  {
+   "slug": "bergel-magence-guelph",
+   "url": "https://www.bergellaw.com/expertise/details/occupiers-liability/"
+  },
+  {
+   "slug": "bergeron-clifford-injury-lawyers-ottawa",
+   "url": "https://www.bergeronclifford.com/practice-areas/slip-trip-falls"
+  },
+  {
+   "slug": "bergmanis-preyra-llp-toronto",
+   "url": "https://www.bplawyers.ca/resources/the-law-of-occupier-s-liability"
+  },
+  {
+   "slug": "bernstein-law-group-personal-injury-lawyers-hamilton",
+   "url": "https://bernsteinlawgroup.ca/personal-injury/slip-and-fall/"
+  },
+  {
+   "slug": "beyond-law-personal-injury-lawyers-toronto",
+   "url": "https://beyond.law/slip-and-fall-injury-lawyer-toronto/"
+  },
+  {
+   "slug": "bkk-law-waterloo",
+   "url": "https://bkklaw.ca/services/slip-and-trip-and-falls/"
+  },
+  {
+   "slug": "blfon-personal-injury-lawyer-north-bay",
+   "url": "https://blfonlaw.ca/slip-fall/"
+  },
+  {
+   "slug": "blw-injury-law-waterloo",
+   "url": "https://blwlaw.ca/slip-fall/"
+  },
+  {
+   "slug": "bogoroch-and-associates-llp-toronto",
+   "url": "https://www.bogoroch.com/services/slip-and-fall-lawyers-toronto/"
+  },
+  {
+   "slug": "boland-romaine-llp-toronto",
+   "url": "https://bolandromaine.com/slip-fall-lawyer"
+  },
+  {
+   "slug": "burn-tucker-lachaine-p-c-ottawa",
+   "url": "https://burntucker.com/premises-liability-lawyer/"
+  },
+  {
+   "slug": "campbell-litigation-waterloo",
+   "url": "https://petkerlaw.com/practice-pages/personal-injury-overview/premises-liability/"
+  },
+  {
+   "slug": "campisi-law-st-catharines-st-catharines",
+   "url": "https://campisilaw.ca/expertise/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "cohen-highley-llp",
+   "url": "https://cohenhighley.com/services/personal-injury/slip-and-fall-accidents/"
+  },
+  {
+   "slug": "david-hollingsworth-and-associates-ottawa",
+   "url": "https://ottawainjury.ca/dangerous-premises-liability-lawyers/"
+  },
+  {
+   "slug": "davidson-cahill-morrison-llp",
+   "url": "https://dcmlaw.ca/slip-and-fall-lawyer-toronto/"
+  },
+  {
+   "slug": "derek-wilson-hamilton-personal-injury-and-disability-lawyer-hamilton",
+   "url": "https://derekwilsonlaw.ca/hamilton-slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "dr-injury-and-disability-law-north-york",
+   "url": "https://www.drinjurylaw.ca/slip-and-fall-lawyer-ontario"
+  },
+  {
+   "slug": "dwa-law-hamilton",
+   "url": "https://dwalaw.ca/slip-and-fall-accidents-lawyers/"
+  },
+  {
+   "slug": "eb-personal-injury-lawyer-hamilton",
+   "url": "https://ebinjurylaw.ca/slip-fall/"
+  },
+  {
+   "slug": "ebpc-personal-injury-lawyer-ottawa",
+   "url": "https://ebpclaw.ca/slip-fall/"
+  },
+  {
+   "slug": "findlay-personal-injury-lawyers-hamilton",
+   "url": "https://findlaylaw.ca/hamilton-slip-and-fall-accident-lawyer/"
+  },
+  {
+   "slug": "fosters-law-llp-london",
+   "url": "https://fosterslaw.ca/insights/occupiers-liability-act/"
+  },
+  {
+   "slug": "gerry-law-thunder-bay",
+   "url": "https://gerrylaw.ca/slip-and-fall/"
+  },
+  {
+   "slug": "gluckstein-lawyers",
+   "url": "https://www.gluckstein.com/expertise-area/slip-and-falls"
+  },
+  {
+   "slug": "goodmanhalioua",
+   "url": "https://www.goodmanhalioua.ca/personal-injury-law/types-of-accidents/slip-and-falls/"
+  },
+  {
+   "slug": "gotinjured-mississauga",
+   "url": "https://gotinjured.ca/practice-areas/slip-fall/"
+  },
+  {
+   "slug": "grillo-law-personal-injury-lawyers-north-york",
+   "url": "https://grillo.ca/slip-and-fall-lawyers-toronto/"
+  },
+  {
+   "slug": "harvey-katz-law-office-hamilton",
+   "url": "https://www.harveykatzlaw.ca/personal-injury/slip-and-fall"
+  },
+  {
+   "slug": "himpro-personal-injury-and-long-term-disability-lawyers-toronto",
+   "url": "https://himpro.ca/slip-fall-lawyer/"
+  },
+  {
+   "slug": "hoffman-law-toronto",
+   "url": "https://hoffmanlaw.ca/slip-and-falls/"
+  },
+  {
+   "slug": "hooper-law-hamilton",
+   "url": "https://hooperlaw.ca/expertise/slip-and-fall/"
+  },
+  {
+   "slug": "hsk-law-personal-injury-lawyers-north-york",
+   "url": "https://hsklaw.ca/slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "hsp-law-north-york",
+   "url": "https://www.hsplaw.ca/expertise/slip-falls"
+  },
+  {
+   "slug": "jasmine-daya-and-co-toronto",
+   "url": "https://jasminedayalaw.com/legal-services/personal-injury-insurance-guidance/premises-liability-claims/"
+  },
+  {
+   "slug": "joshua-goldberg-law-toronto",
+   "url": "https://jgoldberglaw.ca/slip-and-fall-lawyer-toronto/"
+  },
+  {
+   "slug": "jsm-law-mississauga",
+   "url": "https://www.jsmlaw.ca/pages/services/personal-injury/slip-and-falls"
+  },
+  {
+   "slug": "kotak-law-mississauga",
+   "url": "https://www.kotaklaw.com/slip-and-fall/"
+  },
+  {
+   "slug": "kpc-personal-injury-lawyer-niagara-falls",
+   "url": "https://kpcinjurylaw.ca/slip-fall/"
+  },
+  {
+   "slug": "lalande-personal-injury-long-term-disability-lawyers",
+   "url": "https://injured.ca/hamilton-slip-and-fall-lawyer/"
+  },
+  {
+   "slug": "lamont-law-hamilton",
+   "url": "https://lamontlaw.ca/slip-and-falls/"
+  },
+  {
+   "slug": "lee-and-associates-north-york",
+   "url": "https://www.leeassociates.ca/expertise/slip-and-fall/"
+  },
+  {
+   "slug": "lemieux-litigation-barrie",
+   "url": "https://lemieuxlaw.ca/personal-injury-law/slip-and-fall-lawyer-in-barrie/"
+  },
+  {
+   "slug": "maana-law-mississauga",
+   "url": "https://maanalaw.com/slip-and-fall-accident-lawyer-mississauga/"
+  },
+  {
+   "slug": "mccague-borlack-llp",
+   "url": "https://mccagueborlack.com/articles_publications/case-comment-giving-effect-to-section-6-1-of-the-occupiers-liability-act"
+  },
+  {
+   "slug": "mcleish-orlando-lawyers-llp",
+   "url": "https://www.mcleishorlando.com/areas-of-practice/occupiers-liability-lawyers/"
+  },
+  {
+   "slug": "mcnally-gervan-lawyers-llp-ottawa",
+   "url": "https://www.ottawa-attorneys.ca/"
+  },
+  {
+   "slug": "miskin-law-peterborough",
+   "url": "https://www.miskinlaw.ca/personal-injury/slip-falls/"
+  },
+  {
+   "slug": "mk-law-firm-toronto",
+   "url": "https://www.mklaw.ca/services/slip-and-fall-claims/"
+  },
+  {
+   "slug": "mpc-personal-injury-lawyer-mississauga",
+   "url": "https://mpclaw.ca/slip-fall/"
+  },
+  {
+   "slug": "naimark-law-toronto",
+   "url": "https://naimarklaw.com/slip-fall/"
+  },
+  {
+   "slug": "neinstein-personal-injury-lawyers-toronto",
+   "url": "https://neinstein.com/personal-injury-lawyers-areas-of-expertise/occupiers-liability-lawyers"
+  },
+  {
+   "slug": "noohi-law-north-york",
+   "url": "https://noohilaw.com/slip-and-fall-lawyer-in-toronto/"
+  },
+  {
+   "slug": "pace-law-firm",
+   "url": "https://pacelawfirm.com/personal-injury/"
+  },
+  {
+   "slug": "paciocco-and-mellow-windsor",
+   "url": "https://accidentlawyerswindsor.com/accident-lawyer-windsor-legal-claim-representation/slip-and-fall/"
+  },
+  {
+   "slug": "parlatore-law-niagara-niagara-falls",
+   "url": "https://parlatorelawyers.com/slip-and-fall-and-trip-and-fall-accidents/"
+  },
+  {
+   "slug": "pollack-tsimerman-llp-north-york",
+   "url": "https://ptlawyers.ca/what-we-do/slip-and-fall-accidents/"
+  },
+  {
+   "slug": "porcelli-d-angela-llp-mississauga",
+   "url": "https://www.pdlaw.ca/slip-trip-and-falls"
+  },
+  {
+   "slug": "preszler-injury-lawyers-toronto",
+   "url": "https://www.preszlerlaw.com/faqs/slip-and-fall/"
+  },
+  {
+   "slug": "quail-warfe-kreder-llp-mississauga",
+   "url": "https://qwklawyers.com/practice-areas/slip-and-fall/"
+  },
+  {
+   "slug": "roger-r-foisy-and-associates-mississauga",
+   "url": "https://www.injurylawyercanada.com/accidents/slip-trip-and-fall/"
+  },
+  {
+   "slug": "rohan-hate-litigation-lawyers-toronto",
+   "url": "https://www.rohanhate.ca/pages/practice-areas/personal-injury-litigation/slip-and-fall-mississauga-toronto-on"
+  },
+  {
+   "slug": "rpc-personal-injury-lawyer-richmond-hill",
+   "url": "https://rpclaw.ca/slip-and-fall/"
+  },
+  {
+   "slug": "simeson-law-oshawa",
+   "url": "https://www.kslawfirm.ca/slip-fall-injury/"
+  },
+  {
+   "slug": "smitiuch-injury-law-etobicoke",
+   "url": "https://www.sil.lawyer/personal-injury/slip-and-fall-accidents/"
+  },
+  {
+   "slug": "stayshyn-law-offices-hamilton",
+   "url": "https://tslawoffice.ca/personal-injury-legal-services/slip-and-fall-case/"
+  },
+  {
+   "slug": "thomson-rogers-llp",
+   "url": "https://trlaw.com/practice-areas/personal-injury-lawyers/slip-and-fall-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "tierney-stauffer-llp",
+   "url": "https://www.tslawyers.ca/injury-practice-areas/premises-liability-occupiers-liability/"
+  },
+  {
+   "slug": "verkhovets-law-vaughan",
+   "url": "https://verkhovetslaw.com/slip-and-fall-incidents"
+  },
+  {
+   "slug": "virk-personal-injury-lawyers-hamilton",
+   "url": "https://virklawyers.com/slip-fall-accident-lawyer/"
+  },
+  {
+   "slug": "white-macgillivray-lester-llp-thunder-bay",
+   "url": "https://www.tbayinjurylaw.com/services/slips-and-falls/"
+  },
+  {
+   "slug": "wpc-personal-injury-lawyer-etobicoke",
+   "url": "https://wpclaw.ca/slip-fall/"
+  },
+  {
+   "slug": "wvgb-personal-injury-lawyers-ottawa",
+   "url": "https://www.wvglaw.com/practice-areas/accidents/slip-and-falls/"
+  },
+  {
+   "slug": "yegendorf-rashid-ottawa",
+   "url": "https://yegendorflawfirm.ca/slip-fall-accident-lawyer-ottawa/"
+  },
+  {
+   "slug": "bellemare-avocats",
+   "url": "https://bellemareavocats.ca/recidive-rechute-aggravation/"
+  },
+  {
+   "slug": "lambert-avocats-montreal",
+   "url": "https://lambertavocats.ca/avocat-saaq/rechute/"
+  },
+  {
+   "slug": "spencer-edwards-personal-injury-lawyer-saskatoon",
+   "url": "https://www.saskatooninjurylaw.com/slip-and-falls-trip-and-falls"
+  }
+ ],
+ "firmsNote": "Every firm here writes about slip and fall cases on its own website. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "10 days for a city sidewalk, 60 for private property",
+   "text": "If it was the city's sidewalk, write to the city within 10 days. If it was snow or ice at a store, a plaza or an apartment building, you have 60 days, and the letter has to be handed over in person or sent by registered mail. For ice on a sidewalk, the city is only responsible if it was grossly negligent. The usual deadline to sue is two years.",
+   "src": [
+    "on-muni",
+    "on-tor",
+    "on-ola",
+    "on-lim"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "21 days if it was the city's snow or ice",
+   "text": "You have to tell the city or town within 21 days, and it's only responsible if it was grossly negligent, which is hard to prove. On private property, the usual deadline to sue is two years.",
+   "src": [
+    "ab-cal",
+    "ab-mun",
+    "ab-cam"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "2 months to write to the city",
+   "text": "Your letter has to say when, where and how it happened. A judge can excuse a late one if you had a good reason and the city wasn't hurt by the delay. Vancouver has its own law, so ask about it there.",
+   "src": [
+    "bc-lga"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "3 days, for a road or public place",
+   "text": "If a town didn't look after one of its roads or public buildings, the law says to write to it within three days. A judge can excuse a late letter. For snow and ice, the town is only responsible if it was grossly negligent. Winnipeg has its own law, so ask about it there.",
+   "src": [
+    "mb-mun"
+   ]
+  },
+  {
+   "p": "QC",
+   "short": "15 days in many cities",
+   "text": "Many cities and towns want a written notice within 15 days. Montreal says you have three years to claim for an injury. Check your own city's website today.",
+   "src": [
+    "qc-bea",
+    "qc-mtl"
+   ]
+  },
+  {
+   "p": "NS",
+   "short": "Two years to sue",
+   "text": "That's the usual deadline. We couldn't confirm how fast you have to tell a city or town, so write to it right away.",
+   "src": [
+    "ns-lim"
+   ]
+  },
+  {
+   "p": "NB",
+   "short": "Two years to sue",
+   "text": "That's the usual deadline, from the day you find out you have a claim. We couldn't confirm how fast you have to tell a city or town, so write to it right away.",
+   "src": [
+    "nb-lim"
+   ]
+  },
+  {
+   "p": "NL",
+   "short": "Two years to sue",
+   "text": "That's the deadline for an injury claim. We couldn't confirm how fast you have to tell a city or town, so write to it right away.",
+   "src": [
+    "nl-lim"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't confirmed the rules for Saskatchewan, Prince Edward Island or the territories yet. Write to the city and the owner right away, and ask a lawyer there about your deadline.",
+ "parts": {
+  "art": "street",
+  "h2": "Whose ice was it?",
+  "intro": "The letter has to reach the right people, and ten steps down the street it could be somebody else. Pick a number.",
+  "items": [
+   {
+    "name": "The city sidewalk",
+    "x": 26.5,
+    "y": 87,
+    "text": "Usually the city, even when the store or the homeowner was supposed to shovel. Snow and ice claims against a city are hard to win. In several provinces it has to have been grossly negligent, which means a lot worse than slow.",
+    "ask": "A photo with a door number or a pole in it, so nobody can argue about the spot",
+    "src": [
+     "on-muni",
+     "ab-cal",
+     "mb-mun"
+    ]
+   },
+   {
+    "name": "The front door of a store",
+    "x": 53,
+    "y": 62,
+    "text": "The business, the landlord, or both. The question is who was in charge of that bit of ground. It's worth finding out before the letter goes to the wrong one.",
+    "ask": "The name of the store and the plaza, and a copy of the incident report",
+    "src": [
+     "ab-sidhu"
+    ]
+   },
+   {
+    "name": "The snow removal company",
+    "x": 92,
+    "y": 57,
+    "text": "Many owners pay someone else to plow and salt. That company may share the blame, and it usually keeps a record of every visit.",
+    "ask": "The name on the truck, and the plowing and salting log",
+    "local": [
+     {
+      "p": "ON",
+      "text": "Your letter about ice on private property can go to the contractor as well as the owner.",
+      "src": [
+       "on-ola"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The lobby of a condo or apartment",
+    "x": 13.5,
+    "y": 72,
+    "text": "In a condo, start with the condo corporation. In a rental building, start with the landlord. If you're not sure which it is, ask who sends the notices that go up in the elevator.",
+    "ask": "Your email to the property manager, and any older complaints from neighbours",
+    "local": [
+     {
+      "p": "ON",
+      "text": "The law treats the condo corporation as the one in charge of the lobby, the halls and the walkways.",
+      "src": [
+       "on-condo"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Inside the store",
+    "x": 67,
+    "y": 55,
+    "text": "Spilled milk, a wet floor, a mat that slides. What matters is how long it was there and whether anyone checked. The camera probably saw it, but the video won't be kept for long.",
+    "ask": "The camera video from that hour, in writing, today",
+    "src": []
+   },
+   {
+    "name": "A friend's house or an Airbnb",
+    "x": 38.5,
+    "y": 60,
+    "text": "Most people don't want to go after a friend. The claim normally goes to their home insurance. At a rental, the owner, the manager and a cleaner could each have a part in it.",
+    "ask": "The booking page and every message with the host",
+    "src": [
+     "bc-airbnb"
+    ]
+   }
+  ]
+ },
+ "clock": {
+  "h2": "How long you have to speak up",
+  "intro": "It depends on the province and on whose ground it was.",
+  "items": [
+   {
+    "t": "Today",
+    "text": "Take the picture. Ice melts, floors get mopped and steps get fixed.",
+    "src": []
+   },
+   {
+    "t": "3 days",
+    "text": "Manitoba, for a town's road or public building.",
+    "src": [
+     "mb-mun"
+    ]
+   },
+   {
+    "t": "10 days",
+    "text": "Ontario, for a city sidewalk.",
+    "src": [
+     "on-muni",
+     "on-tor"
+    ]
+   },
+   {
+    "t": "15 to 21 days",
+    "text": "15 in many Quebec cities. 21 in Alberta, for a city's snow or ice.",
+    "src": [
+     "qc-bea",
+     "ab-cal"
+    ]
+   },
+   {
+    "t": "60 days",
+    "text": "Ontario, for snow or ice on private property. In BC, two months for a city.",
+    "src": [
+     "on-ola",
+     "bc-lga"
+    ]
+   },
+   {
+    "t": "2 years",
+    "text": "The usual deadline to sue in Ontario, Alberta and the Atlantic provinces we checked.",
+    "src": [
+     "on-lim",
+     "ab-cam",
+     "ns-lim",
+     "nb-lim",
+     "nl-lim"
+    ]
+   }
+  ],
+  "after": "Already past your date? Call a lawyer anyway. Some of these can be excused, and being in the hospital is the kind of reason a court may listen to."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "Go back and take pictures, or send someone.",
+    "Get the ground, the lighting, and something that shows exactly where it is."
+   ],
+   [
+    "Put your shoes in a bag.",
+    "Don't clean them or wear them. The other side will ask about them."
+   ],
+   [
+    "See a doctor and say how you fell.",
+    "The word \"ice\" or \"wet floor\" in the notes helps later."
+   ],
+   [
+    "Get the incident report.",
+    "If nobody wrote one, email the store yourself and keep the email."
+   ],
+   [
+    "Find the person who helped you up.",
+    "A name and a number are enough."
+   ],
+   [
+    "Save the weather for that day.",
+    "It shows how long the ice had been there."
+   ],
+   [
+    "Send the letter the safe way.",
+    "Registered mail, or handed over in person. Keep the receipt."
+   ]
+  ]
+ },
+ "lookup": {
+  "h2": "A man sent his letter on time and still lost",
+  "text": "He said he slipped on ice outside a McDonald's in Ontario and told an employee. His letter went out 11 days later, well inside the 60. But it went by regular mail, and the law says in person or by registered mail. McDonald's said it never came. In 2026, a judge threw the case out.",
+  "src": [
+   "on-gerry",
+   "on-ola"
+  ]
+ },
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Who needs to get a letter, and will you send it today?",
+   "Who was in charge of the spot where I fell?",
+   "Can you get the camera video and the salting log before they're gone?",
+   "What will they say about my shoes, or my phone?",
+   "What's your fee, and what would I owe if we lose?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about falls. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://gerrylaw.ca/slip-on-ice-ontario-notice-deadline/",
+    "note": "The McDonald's case, and what a proper letter looks like. Short and clear."
+   },
+   {
+    "url": "https://www.goodmanhalioua.ca/toronto-slip-and-fall-lawyer/",
+    "note": "Who answers for a fall in Toronto, from sidewalks to store floors."
+   },
+   {
+    "url": "https://injury-lawyer-calgary.com/blog/can-footwear-affect-your-slip-and-fall-case-how-shoes-are-used-as-evidence/",
+    "note": "Why your shoes are evidence, and what the other side will try to do with them."
+   },
+   {
+    "url": "https://warnetthallen.com/slip-and-fall-partly-at-fault-bc/",
+    "note": "You weren't watching your step. What that does to a claim in BC."
+   },
+   {
+    "url": "https://hsklaw.ca/toronto-condo-lobby-slip-and-fall/",
+    "note": "Slipped indoors, in a condo lobby? The snow rules might still apply."
+   },
+   {
+    "url": "https://warnetthallen.com/airbnb-vrbo-slip-and-fall-claims-vancouver/",
+    "note": "Hurt at an Airbnb in Vancouver: who could be responsible, and what to save."
+   },
+   {
+    "url": "https://valentlegal.ca/blog/what-should-you-do-after-a-slip-and-fall-in-nova-scotia/",
+    "note": "What to do after a fall in Nova Scotia, one step at a time."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "There was no wet floor sign. Does that mean I win?",
+   "a": "It helps, but it isn't everything. You still have to show the floor was unsafe, that they knew or should have known, and that it's what hurt you."
+  },
+  {
+   "q": "I didn't report it that day. Is it too late?",
+   "a": "Not for that reason alone. Report it now in writing, say why you waited, and check the dates above."
+  },
+  {
+   "q": "I was wearing running shoes in the snow. Do I still have a case?",
+   "a": "You might. The blame can be split, so bad shoes could lower what you get without ending the claim.",
+   "src": [
+    "bc-fault"
+   ]
+  },
+  {
+   "q": "I fell at work. Is that different?",
+   "a": "Yes, so say it first. Workers' compensation may cover you, and it can affect whether you can sue."
+  },
+  {
+   "q": "Can my landlord kick me out for making a claim?",
+   "a": "A claim for your injury isn't a reason to evict you. If your landlord threatens it, keep the message and tell your lawyer."
+  }
+ ],
+ "end": {
+  "title": "Hurt some other way?",
+  "text": "See how personal injury claims work, and firms in your city."
+ },
+ "every": "fall",
+ "sourcesIntro": "We read the websites of the personal injury firms on LawDB, their articles about falls, and the laws below.",
+ "sources": {
+  "on-lim": [
+   "Ontario Limitations Act, section 4",
+   "https://www.ontario.ca/laws/statute/02l24"
+  ],
+  "ab-cam": [
+   "CAM LLP, Alberta injury deadlines",
+   "https://camllp.com/2025/11/18/alberta-personal-injury-limitation-period/"
+  ],
+  "ns-lim": [
+   "Nova Scotia Limitation of Actions Act, section 8",
+   "https://nslegislature.ca/sites/default/files/legc/PDFs/annual%20statutes/2014%20Fall/c035.pdf"
+  ],
+  "nb-lim": [
+   "New Brunswick Limitation of Actions Act, section 5",
+   "https://laws.gnb.ca/en/document/cs/L-8.5"
+  ],
+  "nl-lim": [
+   "Newfoundland and Labrador Limitations Act, section 5",
+   "https://www.assembly.nl.ca/legislation/sr/statutes/l16-1.htm"
+  ],
+  "on-muni": [
+   "Ontario Municipal Act, section 44",
+   "https://www.ontario.ca/laws/statute/01m25"
+  ],
+  "on-tor": [
+   "City of Toronto Act, section 42",
+   "https://www.ontario.ca/laws/statute/06c11"
+  ],
+  "on-ola": [
+   "Ontario Occupiers' Liability Act, section 6.1",
+   "https://www.ontario.ca/laws/statute/90o02"
+  ],
+  "on-gerry": [
+   "Gerry Law, slipped on ice in Ontario",
+   "https://gerrylaw.ca/slip-on-ice-ontario-notice-deadline/"
+  ],
+  "on-condo": [
+   "HSK Law, falls in a condo lobby",
+   "https://hsklaw.ca/toronto-condo-lobby-slip-and-fall/"
+  ],
+  "ab-cal": [
+   "City of Calgary, claims",
+   "https://www.calgary.ca/appeals/claims.html"
+  ],
+  "ab-mun": [
+   "Alberta Municipalities, liability for snow and ice",
+   "https://www.abmunis.ca/news/casual-legal-liability-snow-ice-related-incidents"
+  ],
+  "ab-sidhu": [
+   "Sidhu, falls on commercial property",
+   "https://injury-lawyer-edmonton.com/blog/how-slip-and-fall-attorney-determine-commercial-liability/"
+  ],
+  "bc-lga": [
+   "BC Local Government Act, section 736",
+   "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/r15001_18"
+  ],
+  "bc-airbnb": [
+   "Warnett Hallen, falls at an Airbnb",
+   "https://warnetthallen.com/airbnb-vrbo-slip-and-fall-claims-vancouver/"
+  ],
+  "bc-fault": [
+   "Warnett Hallen, when you're partly at fault",
+   "https://warnetthallen.com/slip-and-fall-partly-at-fault-bc/"
+  ],
+  "mb-mun": [
+   "Manitoba Municipal Act, sections 386 and 396",
+   "https://web2.gov.mb.ca/laws/statutes/ccsm/m225.php?lang=en"
+  ],
+  "qc-bea": [
+   "City of Beaconsfield, make a claim",
+   "https://www.beaconsfield.ca/en/services/services-to-citizens/make-a-claim"
+  ],
+  "qc-mtl": [
+   "City of Montreal, file a claim",
+   "https://montreal.ca/en/how-to/file-claim-against-city"
+  ]
+ }
+}

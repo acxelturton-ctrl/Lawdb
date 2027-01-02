@@ -679,10 +679,9 @@
   {
    "p": "BC",
    "short": "7 days to ask for a review",
-   "text": "Failing or refusing the roadside test can mean 90 days without driving, 30 days without the car and a $500 penalty. Asking for a review doesn't put the ban on hold, so you still can't drive while you wait.",
+   "text": "Failing or refusing the roadside test can mean 90 days without driving, 30 days without the car and a $500 penalty. The province doesn't accept late requests for a review, so count the days from when you got the notice.",
    "src": [
-    "bc-imp",
-    "bc-rev"
+    "bc-imp"
    ]
   },
   {
@@ -814,9 +813,9 @@
      },
      {
       "p": "BC",
-      "text": "You have 7 days to ask for a review.",
+      "text": "You have 7 days to ask for a review. Late requests aren't accepted.",
       "src": [
-       "bc-rev"
+       "bc-imp"
       ]
      }
     ]
@@ -1006,10 +1005,6 @@
   "bc-imp": [
    "BC, alcohol and driving prohibitions",
    "https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/roadsafetybc/prohibitions/alcohol"
-  ],
-  "bc-rev": [
-   "BC, dispute a driving prohibition",
-   "https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/roadsafetybc/prohibitions/review-dispute-driving-prohibition"
   ],
   "bc-gill": [
    "Stalin Gill Law, refusing a breath test",

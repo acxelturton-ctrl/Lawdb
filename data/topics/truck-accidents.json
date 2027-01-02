@@ -1,0 +1,686 @@
+{
+ "_about": "The words and facts of /truck-accident-lawyers (src/routes/topic-page.js). Our own words, written after reading what the firms and the law say; firms, ratings and articles are read live. Made with scripts/study-topic.mjs; see docs/ARCHITECTURE.md, \"Case topic pages\".",
+ "id": "truck-accidents",
+ "path": "/truck-accident-lawyers",
+ "caseType": "injury",
+ "parent": {
+  "href": "/personal-injury-lawyers",
+  "name": "Personal injury"
+ },
+ "name": "Truck accidents",
+ "card": "Hit by a transport truck, a dump truck or a delivery truck: who could be responsible, which records to save, and the firms that take these cases.",
+ "h1": "Truck accident lawyers in Canada",
+ "title": "Truck Accident Lawyers in Canada | {n} Firms by Province | LawDB",
+ "description": "{n} Canadian law firms that take truck accident cases, by province. See who could be responsible, which records disappear first and whether you can sue.",
+ "lede": "The name on the truck may not be the company that was running it. The records that show what happened are in someone else's hands, and they don't have to be kept forever. Here's who can help, and what to save first.",
+ "checked": "January 2027",
+ "placeQuestion": "Where did the crash happen?",
+ "study": {
+  "match": "(?<![a-z])truck|18[- ]?wheeler|tractor[- ]?trailer|semi[- ]?trailer|poids[- ]lourd|(?<![a-z])camion",
+  "skip": "tow[- ]truck|food[- ]truck|truck[- ]driver[- ](?:dui|impaired)|(?<![a-z])dui(?![a-z])",
+  "skipPosts": "^news:|free case|expert legal help|^comment on|tow[- ]truck",
+  "like": [
+   "%truck%",
+   "%18%wheeler%",
+   "%tractor%trailer%",
+   "%semi%trailer%"
+  ]
+ },
+ "reviewedOut": {
+  "merchant-law-group-llp-surrey": "the page is about Leduc, Alberta, not this office",
+  "diamond-and-diamond-lawyers-edmonton": "the page is about Toronto, not this office",
+  "moss-hachey-law-saint-john": "a car accident page; trucks are only mentioned",
+  "mcnally-gervan-lawyers-llp-ottawa": "the home page; no page about truck accidents",
+  "prestige-law-richmond-hill": "the home page; no page about truck accidents",
+  "jsm-law-mississauga": "a news item about a fine",
+  "campisi-law-st-catharines-st-catharines": "one client's story; no page about truck accidents",
+  "john-mckiggan-k-c-halifax": "the same website and page as mckiggan-hebert-lawyers-halifax"
+ },
+ "practice": [
+  {
+   "slug": "assiff-law-office-edmonton",
+   "url": "https://assifflaw.com/accidents/truck-accidents/"
+  },
+  {
+   "slug": "cam-llp-edmonton",
+   "url": "https://camllp.com/accidents/truck-accident-lawyers/"
+  },
+  {
+   "slug": "car-accident-lawyer-group-calgary",
+   "url": "https://personal-injurylawyercalgary.com/truck-accident-lawyer-in-calgary/"
+  },
+  {
+   "slug": "conway-law-calgary",
+   "url": "https://www.conwaylawfirm.ca/litigation/does-it-matter-if-i-was-hit-by-a-large-truck-vs-a-small-car/"
+  },
+  {
+   "slug": "cuming-gillespie-llp",
+   "url": "https://www.cuminggillespie.com/truck-accident-faqs/"
+  },
+  {
+   "slug": "edwards-injury-law-calgary",
+   "url": "https://www.edwardsinjurylaw.com/truck-accidents/"
+  },
+  {
+   "slug": "grover-law-firm-calgary",
+   "url": "https://www.groverlawfirm.com/service/trucking-accidents/"
+  },
+  {
+   "slug": "hammer-injury-law-edmonton",
+   "url": "https://hammerinjurylaw.ca/truck-accident-lawyers/"
+  },
+  {
+   "slug": "james-h-brown-and-associates-edmonton",
+   "url": "https://www.jameshbrown.com/areas-of-practice/truck-accidents/"
+  },
+  {
+   "slug": "litco-law-calgary",
+   "url": "https://www.litcolaw.com/alberta/truck-accident-lawyer/"
+  },
+  {
+   "slug": "maynes-and-radovici-edmonton",
+   "url": "https://mayradlaw.com/personal-injury-law/individual-accidents/heavy-truck/"
+  },
+  {
+   "slug": "mnh-injury-lawyers-edmonton",
+   "url": "https://www.mnhinjurylawyers.com/edmonton-truck-accident-lawyer/"
+  },
+  {
+   "slug": "moustarah-and-company-edmonton",
+   "url": "https://www.moustarah.com/truck-accident-lawyer-edmonton/"
+  },
+  {
+   "slug": "paragon-law-edmonton",
+   "url": "https://www.paragonlaw.ca/practice_area/truck-accidents/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-calgary",
+   "url": "https://www.preszlerlawalberta.com/calgary/truck-accident-lawyer/"
+  },
+  {
+   "slug": "solution-law-edmonton",
+   "url": "https://www.solutionlaw.ca/alberta-personal-injury-lawyer/personal-injury-lawyer-edmonton/truck-accident-lawyer-edmonton/"
+  },
+  {
+   "slug": "the-accident-lawyers-calgary",
+   "url": "https://theaccidentlawyers.ca/semi-truck-accident/"
+  },
+  {
+   "slug": "watchmaker-law-car-accident-and-personal-injury-lawyers-edmonton",
+   "url": "https://watchmakerlaw.com/heavy-truck-accident-lawyers-edmonton/"
+  },
+  {
+   "slug": "holness-and-small-law-group",
+   "url": "https://holnessandsmall.com/truck-accident-lawyers/"
+  },
+  {
+   "slug": "ng-sidhu-law-surrey",
+   "url": "https://ngsidhu.com/personal-injury-law/truck-accidents/"
+  },
+  {
+   "slug": "preszler-injury-lawyers",
+   "url": "https://www.preszlerlawbc.com/vancouver/truck-accident-lawyer/"
+  },
+  {
+   "slug": "mike-murphy-law-group-moncton",
+   "url": "https://mikemurphylaw.ca/injury-law-areas/truck-accident-lawyer"
+  },
+  {
+   "slug": "o-dea-earle-injury-lawyers-st-john-s",
+   "url": "https://odeaearle.ca/personal-injury/when-a-collision-involves-an-18-wheeler-what-a-truck-accident-lawyer-in-newfoundland-and-labrador-wants-you-to-know/"
+  },
+  {
+   "slug": "clg-injury-law-halifax",
+   "url": "https://www.clginjurylaw.ca/practice-areas/truck-accidents"
+  },
+  {
+   "slug": "macgillivray-injury-insurance-law-halifax",
+   "url": "https://macgillivraylaw.com/truck-accidents"
+  },
+  {
+   "slug": "mckiggan-hebert-lawyers-halifax",
+   "url": "https://www.apmlawyers.com/truck-accidents/"
+  },
+  {
+   "slug": "nova-injury-law-halifax",
+   "url": "https://novainjurylaw.com/truck-accident-law/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-halifax",
+   "url": "https://www.preszlerlaw-ns.com/truck-accident-lawyers/"
+  },
+  {
+   "slug": "valent-legal-halifax",
+   "url": "https://valentlegal.ca/truck-accident-lawyer/"
+  },
+  {
+   "slug": "wagners-law-firm-halifax",
+   "url": "https://wagners.co/truck-accidents-lawyer/"
+  },
+  {
+   "slug": "auger-hollingsworth-accident-and-injury-lawyers-ottawa",
+   "url": "https://ahinjurylaw.com/ottawa-truck-accident-lawyers/"
+  },
+  {
+   "slug": "avanessy-giordano-llp-north-york",
+   "url": "https://avagiolaw.com/truck-accident-lawyer/"
+  },
+  {
+   "slug": "badre-law-professional-corporation-ottawa",
+   "url": "https://badrelaw.com/trucking-accidents-injuries/"
+  },
+  {
+   "slug": "bergeron-clifford-injury-lawyers-ottawa",
+   "url": "https://www.bergeronclifford.com/practice-areas/motor-vehicle-accidents-truck-accidents"
+  },
+  {
+   "slug": "bernstein-law-group-personal-injury-lawyers-hamilton",
+   "url": "https://bernsteinlawgroup.ca/personal-injury/truck-accident/"
+  },
+  {
+   "slug": "beyond-law-personal-injury-lawyers-toronto",
+   "url": "https://beyond.law/truck-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "bogoroch-and-associates-llp-toronto",
+   "url": "https://www.bogoroch.com/services/truck-bus-accident-lawyers-in-toronto/"
+  },
+  {
+   "slug": "boland-romaine-llp-toronto",
+   "url": "https://bolandromaine.com/toronto-truck-accident-lawyer/"
+  },
+  {
+   "slug": "burn-tucker-lachaine-p-c-ottawa",
+   "url": "https://burntucker.com/truck-accident-lawyer/"
+  },
+  {
+   "slug": "deutschmann-de-koning-law-kitchener",
+   "url": "https://www.ddinjurylaw.com/truck-accident-lawyers"
+  },
+  {
+   "slug": "dwa-law-hamilton",
+   "url": "https://dwalaw.ca/truck-accident-lawyers/"
+  },
+  {
+   "slug": "findlay-personal-injury-lawyers-hamilton",
+   "url": "https://findlaylaw.ca/hamilton-truck-accident-lawyer/"
+  },
+  {
+   "slug": "gluckstein-lawyers",
+   "url": "https://www.gluckstein.com/expertise-area/truck-accidents"
+  },
+  {
+   "slug": "goodmanhalioua",
+   "url": "https://www.goodmanhalioua.ca/personal-injury-law/types-of-accidents/truck-accident-lawyers/"
+  },
+  {
+   "slug": "gotinjured-mississauga",
+   "url": "https://gotinjured.ca/practice-areas/truck-accidents/"
+  },
+  {
+   "slug": "gupta-law-firm",
+   "url": "https://guptalaw.ca/truck-accident-injury-lawyer/"
+  },
+  {
+   "slug": "harvey-katz-law-office-hamilton",
+   "url": "https://www.harveykatzlaw.ca/personal-injury/car-and-truck-accidents"
+  },
+  {
+   "slug": "himpro-personal-injury-and-long-term-disability-lawyers-toronto",
+   "url": "https://himpro.ca/ontario-truck-accident-lawyer/"
+  },
+  {
+   "slug": "hoffman-law-toronto",
+   "url": "https://hoffmanlaw.ca/truck-accident-black-box-evidence-ontario/"
+  },
+  {
+   "slug": "joshua-goldberg-law-toronto",
+   "url": "https://jgoldberglaw.ca/truck-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "lalande-personal-injury-long-term-disability-lawyers",
+   "url": "https://injured.ca/hamilton-ontario-truck-accident-lawyer/"
+  },
+  {
+   "slug": "maana-law-mississauga",
+   "url": "https://maanalaw.com/truck-accident-lawyer-mississauga/"
+  },
+  {
+   "slug": "neinstein-personal-injury-lawyers-toronto",
+   "url": "https://neinstein.com/personal-injury-lawyers-areas-of-expertise/trucking-accident-lawyers"
+  },
+  {
+   "slug": "paciocco-and-mellow-windsor",
+   "url": "https://accidentlawyerswindsor.com/accident-lawyer-windsor-legal-claim-representation/truck-accidents/"
+  },
+  {
+   "slug": "parlatore-law-niagara-niagara-falls",
+   "url": "https://parlatorelawyers.com/commercial-trucking-accidents/"
+  },
+  {
+   "slug": "preszler-injury-lawyers-toronto",
+   "url": "https://www.preszlerlaw.com/toronto/truck-accident-lawyer/"
+  },
+  {
+   "slug": "roger-r-foisy-and-associates-mississauga",
+   "url": "https://www.injurylawyercanada.com/accidents/truck-accident/"
+  },
+  {
+   "slug": "rohan-hate-litigation-lawyers-toronto",
+   "url": "https://www.rohanhate.ca/pages/practice-areas/personal-injury-litigation/truck-accidents-mississauga-toronto-on"
+  },
+  {
+   "slug": "smitiuch-injury-law-etobicoke",
+   "url": "https://www.sil.lawyer/truck-accidents/"
+  },
+  {
+   "slug": "thomson-rogers-llp",
+   "url": "https://trlaw.com/practice-areas/personal-injury-lawyers/truck-accident-lawyer-toronto/"
+  },
+  {
+   "slug": "tierney-stauffer-llp",
+   "url": "https://www.tslawyers.ca/injury-practice-areas/motor-vehicle-accidents/car-truck-accidents/"
+  },
+  {
+   "slug": "virk-personal-injury-lawyers-hamilton",
+   "url": "https://virklawyers.com/truck-accident-lawyer/"
+  },
+  {
+   "slug": "wvgb-personal-injury-lawyers-ottawa",
+   "url": "https://www.wvglaw.com/practice-areas/accidents/truck/"
+  },
+  {
+   "slug": "yegendorf-rashid-ottawa",
+   "url": "https://yegendorflawfirm.ca/truck-accidents-lawyer-ottawa/"
+  }
+ ],
+ "firmsNote": "Every firm here has its own page or article about truck accidents. Featured firms pay to be shown first. The rest are in order of how many Google reviews they have.",
+ "rules": [
+  {
+   "p": "ON",
+   "short": "You can usually sue, and claim benefits too",
+   "text": "Your own insurer pays accident benefits whoever caused the crash. You can also sue the people responsible, with limits on some claims. The usual deadline to sue is two years.",
+   "src": [
+    "on-lim",
+    "on-sabs"
+   ]
+  },
+  {
+   "p": "AB",
+   "short": "It changed on January 1, 2027",
+   "text": "For a crash on or after that day, your own insurer pays your benefits whoever was at fault, and you can only sue in certain cases, such as when the other driver is found guilty of a serious offence. Earlier crashes stay under the old rules, where the usual deadline to sue is two years. The province's page doesn't say how the new system works against a trucking company or a repair shop, so make that your first question.",
+   "src": [
+    "ab-care",
+    "ab-cam"
+   ]
+  },
+  {
+   "p": "BC",
+   "short": "You usually can't sue",
+   "text": "For crashes since May 1, 2021, ICBC pays benefits whoever was at fault. You can only sue in rare cases, such as when the other driver is convicted of certain crimes. If you disagree with ICBC about your benefits, a lawyer can help you take it to the Civil Resolution Tribunal.",
+   "src": [
+    "bc-icbc"
+   ]
+  },
+  {
+   "p": "QC",
+   "short": "You can't sue for your injuries",
+   "text": "The public plan, run by the SAAQ, pays for injuries whoever was at fault, and the law doesn't allow a lawsuit on top of it. Ask a lawyer if the crash happened outside Quebec, or if you disagree with a decision about your claim.",
+   "src": [
+    "qc-law",
+    "qc-saaq"
+   ]
+  },
+  {
+   "p": "MB",
+   "short": "You can't sue for your injuries",
+   "text": "Manitoba Public Insurance pays benefits whoever was at fault, and by law those benefits replace a lawsuit. Ask a lawyer if the crash happened outside Manitoba, or if you disagree with a decision about your claim.",
+   "src": [
+    "mb-law"
+   ]
+  },
+  {
+   "p": "SK",
+   "short": "It depends on your SGI coverage",
+   "text": "You have No Fault coverage unless you signed up for Tort. With Tort, you can sue for pain and suffering, with a deductible. With No Fault, you can only do that in limited cases, such as some impaired driving crashes. Not sure which you have? Ask SGI.",
+   "src": [
+    "sk-choice",
+    "sk-2016"
+   ]
+  },
+  {
+   "p": "NS",
+   "short": "You can usually sue",
+   "text": "The usual deadline is two years. There's a limit on what you can get for pain and suffering if the injury counts as minor, so how your injury is described in your medical records matters.",
+   "src": [
+    "ns-lim",
+    "ns-apm"
+   ]
+  },
+  {
+   "p": "NB",
+   "short": "You can usually sue",
+   "text": "The usual deadline is two years from the day you find out you have a claim.",
+   "src": [
+    "nb-lim"
+   ]
+  },
+  {
+   "p": "NL",
+   "short": "You can usually sue",
+   "text": "The deadline for an injury claim is two years. Many trucks here are owned in another province. That can mean extra steps to find the owner and serve them, so start early.",
+   "src": [
+    "nl-lim",
+    "nl-odea"
+   ]
+  }
+ ],
+ "rulesMissing": "We haven't checked the rules for Prince Edward Island or the territories yet. Ask a lawyer there about your deadline on the first call.",
+ "parts": {
+  "art": "truck",
+  "h2": "Who could be responsible?",
+  "intro": "A car crash usually comes down to two drivers. A truck can have half a dozen companies behind it. Pick a number.",
+  "items": [
+   {
+    "name": "The driver",
+    "x": 83.6,
+    "y": 31,
+    "text": "Were they tired, on a phone or too close? In Ontario, a truck going over 60 km/h has to stay 60 metres back from the vehicle ahead, unless it's passing. Drivers there also can't drive after 13 hours at the wheel in a day.",
+    "ask": "The hours log, phone records and dashcam video",
+    "src": [
+     "on-hta",
+     "on-hours"
+    ]
+   },
+   {
+    "name": "The trucking company",
+    "x": 71,
+    "y": 50,
+    "text": "In Ontario, the company running the truck can be made to pay for its driver's careless driving, and so can the owner. A company can also be at fault for its own choices, like hiring a driver with a bad record or pushing a tired one to keep going.",
+    "ask": "Dispatch messages, the trip schedule and the driver's training file",
+    "src": [
+     "on-hta"
+    ]
+   },
+   {
+    "name": "The owner of the trailer",
+    "x": 7.5,
+    "y": 24,
+    "text": "The trailer often belongs to someone else. The logo on its side could be a customer or a rental company that had nothing to do with the trip. That's why both plates matter.",
+    "ask": "Photos of both plates and any unit numbers",
+    "src": []
+   },
+   {
+    "name": "Whoever loaded it",
+    "x": 38,
+    "y": 43,
+    "text": "A load that shifts can tip a trailer on a curve. A load that wasn't tied down can end up on the road. The people who packed it may work for a warehouse, not the trucking company.",
+    "ask": "The bill of lading, weigh scale slips and photos of the load",
+    "src": []
+   },
+   {
+    "name": "Whoever looked after the wheels",
+    "x": 17.2,
+    "y": 80.5,
+    "text": "In Ontario, if a wheel comes off a transport truck, the company running it can't defend itself by saying it was careful. The fine is $2,000 to $50,000. The fine doesn't go to you, but it's a record your lawyer will want to see.",
+    "ask": "Daily inspection reports, and the wheel itself",
+    "src": [
+     "on-hta"
+    ]
+   },
+   {
+    "name": "The repair shop or parts maker",
+    "x": 90.6,
+    "y": 80.5,
+    "text": "If the brakes were just serviced, or a part was badly made, the fault could belong to people who were nowhere near the crash. You can only show that if somebody keeps the broken part.",
+    "ask": "Repair invoices, part numbers and the damaged part",
+    "src": []
+   }
+  ]
+ },
+ "clock": {
+  "h2": "How long the proof lasts",
+  "intro": "These are Ontario's rules. Other provinces set their own.",
+  "items": [
+   {
+    "t": "Right away",
+    "text": "Dashcam video and engine data. There's no set time. Some systems record over themselves, and the truck may be fixed and back on the road.",
+    "src": []
+   },
+   {
+    "t": "7 days",
+    "text": "Tell your insurer you want accident benefits. If you can't, do it as soon as you're able.",
+    "src": [
+     "on-sabs"
+    ]
+   },
+   {
+    "t": "30 days",
+    "text": "Send the application back, counted from the day you got the forms.",
+    "src": [
+     "on-sabs"
+    ]
+   },
+   {
+    "t": "3 months",
+    "text": "Hurt while you were working? This is when you have to choose between WSIB benefits and a lawsuit, if you have that choice.",
+    "src": [
+     "on-wsib"
+    ]
+   },
+   {
+    "t": "6 months",
+    "text": "The trucking company no longer has to keep the driver's hours log or the daily inspection reports.",
+    "src": [
+     "on-hours",
+     "on-insp"
+    ]
+   },
+   {
+    "t": "2 years",
+    "text": "The usual deadline to sue. Repair records only have to be kept this long too, or less if the truck leaves the company.",
+    "src": [
+     "on-lim",
+     "on-insp"
+    ]
+   }
+  ],
+  "after": "A lawyer can write to the trucking company in the first few days and ask it to keep everything. It isn't a court order, but the company can't say nobody asked."
+ },
+ "week": {
+  "h2": "What to do this week",
+  "items": [
+   [
+    "See a doctor, even if you feel okay.",
+    "Say you were hit by a truck, and go back if anything changes."
+   ],
+   [
+    "Save your own dashcam video today.",
+    "Yours can record over itself too."
+   ],
+   [
+    "Get both plates.",
+    "The truck and the trailer have their own. Take a picture of any name or number on the door."
+   ],
+   [
+    "Write down who stopped to help.",
+    "A trucker who saw the crash could be two provinces away by tomorrow."
+   ],
+   [
+    "Find out where your car was towed.",
+    "Ask them not to scrap it until your lawyer has seen it."
+   ],
+   [
+    "Write a few lines every night.",
+    "How you slept, what hurt, what you couldn't do and who did it for you."
+   ],
+   [
+    "Don't sign anything from the trucking company's insurer.",
+    "Get advice first."
+   ]
+  ]
+ },
+ "lookup": {
+  "h2": "You can look up the trucking company yourself",
+  "text": "In Alberta, anyone can ask for a trucking company's public safety profile. It lists convictions, collisions and roadside inspections. It's free online, but you need to set up an account. Ontario sells a similar report called a CVOR abstract.",
+  "src": [
+   "ab-carrier",
+   "on-cvor"
+  ]
+ },
+ "ask": {
+  "h2": "Five questions for the first call",
+  "items": [
+   "Have you taken on a trucking company before, and how did it go?",
+   "Who will you write to first, and what will you ask them to keep?",
+   "Who else could be responsible besides the driver?",
+   "Will we need a crash expert, and who pays for that if we lose?",
+   "What's your fee, and what would I owe if we lose?"
+  ]
+ },
+ "reads": {
+  "h2": "Written by lawyers on LawDB",
+  "intro": "We read what the firms here have written about truck crashes. These are the ones worth your time.",
+  "picks": [
+   {
+    "url": "https://www.tbayinjurylaw.com/2026/10/02/transport-truck-collisions-in-northwestern-ontario-why-the-investigation-is-different/",
+    "note": "The truck goes to one yard, the trailer to another and the load somewhere else. Somebody has to track it all down."
+   },
+   {
+    "url": "https://www.conwaylawfirm.ca/litigation/does-it-matter-if-i-was-hit-by-a-large-truck-vs-a-small-car/",
+    "note": "A bigger truck doesn't mean a bigger claim. A Calgary lawyer explains what matters instead."
+   },
+   {
+    "url": "https://hoffmanlaw.ca/truck-accident-black-box-evidence-ontario/",
+    "note": "A truck's \"black box\" is often several systems, and none of them tells the whole story."
+   },
+   {
+    "url": "https://odeaearle.ca/personal-injury/when-a-collision-involves-an-18-wheeler-what-a-truck-accident-lawyer-in-newfoundland-and-labrador-wants-you-to-know/",
+    "note": "Ferry delays, winter roads and trucks owned in other provinces: what's different in Newfoundland and Labrador."
+   },
+   {
+    "url": "https://www.preszlerlaw.com/blog/wide-left-turn-truck-crashes/",
+    "note": "Why a truck swings right just before it turns left, and who gets hurt."
+   },
+   {
+    "url": "https://www.mnhinjurylawyers.com/who-is-liable-for-a-truck-accident/",
+    "note": "How a trucking company's safety record can help your case in Alberta."
+   },
+   {
+    "url": "https://www.sil.lawyer/posts/ontario-distracted-trucking-accident-video-call-liability/",
+    "note": "An Ontario trucker was caught on a video call while driving. What that could mean in a lawsuit."
+   }
+  ]
+ },
+ "faqs": [
+  {
+   "q": "Is a truck accident claim worth more?",
+   "a": "Not just because it was a truck. It depends on your injuries, what you've lost and the rules where it happened. Trucking companies often carry more insurance, which matters most when someone is badly hurt."
+  },
+  {
+   "q": "The driver says the company will take care of it. Should I wait?",
+   "a": "No. Report the crash to your own insurer and keep your own records. The deadlines keep running while you wait for a call back."
+  },
+  {
+   "q": "The truck was from another province or the United States. Can I still make a claim?",
+   "a": "Often, yes. It can take longer, because someone has to find out who owns the truck and serve them where they are. Start early, and bring photos of both plates."
+  },
+  {
+   "q": "I was working when it happened. Does that change things?",
+   "a": "Yes, so say it on the first call. Workers' compensation may cover you, and it can affect whether you can sue. That goes for truck drivers too.",
+   "src": [
+    "on-wsib"
+   ]
+  },
+  {
+   "q": "What if I was partly to blame?",
+   "a": "You may still have a claim. In Ontario, a court can split the blame, and your share is taken off what you're paid. Don't guess at your share when you talk to an insurer."
+  }
+ ],
+ "sources": {
+  "on-hta": [
+   "Ontario Highway Traffic Act, sections 84.1, 158 and 192",
+   "https://www.ontario.ca/laws/statute/90h08"
+  ],
+  "on-hours": [
+   "Ontario hours of service rules, sections 5 and 26",
+   "https://www.ontario.ca/laws/regulation/060555"
+  ],
+  "on-insp": [
+   "Ontario truck inspection rules, sections 15 and 16",
+   "https://www.ontario.ca/laws/regulation/070199"
+  ],
+  "on-lim": [
+   "Ontario Limitations Act, section 4",
+   "https://www.ontario.ca/laws/statute/02l24"
+  ],
+  "on-sabs": [
+   "Ontario accident benefits rules, section 32",
+   "https://www.ontario.ca/laws/regulation/100034"
+  ],
+  "on-wsib": [
+   "WSIB, third party rights of action",
+   "https://www.wsib.ca/node/1541"
+  ],
+  "on-cvor": [
+   "Ontario, commercial vehicle operators",
+   "https://www.ontario.ca/page/commercial-vehicle-operators-registration-cvor"
+  ],
+  "ab-care": [
+   "Alberta, automobile insurance reform",
+   "https://www.alberta.ca/automobile-insurance-reform"
+  ],
+  "ab-cam": [
+   "CAM LLP, Alberta injury deadlines",
+   "https://camllp.com/2025/11/18/alberta-personal-injury-limitation-period/"
+  ],
+  "ab-carrier": [
+   "Alberta, carrier profiles",
+   "https://www.alberta.ca/carrier-profiles-and-monitoring"
+  ],
+  "bc-icbc": [
+   "ICBC, if you want to take legal action",
+   "https://icbc.com/claims/injury/if-you-want-to-take-legal-action"
+  ],
+  "qc-law": [
+   "Quebec Automobile Insurance Act, section 83.57",
+   "https://www.legisquebec.gouv.qc.ca/en/document/cs/a-25"
+  ],
+  "qc-saaq": [
+   "SAAQ, if you have an accident",
+   "https://saaq.gouv.qc.ca/en/tourists-newcomers/accident"
+  ],
+  "mb-law": [
+   "Manitoba Public Insurance Corporation Act, section 72",
+   "https://web2.gov.mb.ca/laws/statutes/ccsm/p215.php?lang=en"
+  ],
+  "sk-choice": [
+   "Saskatchewan, choice in auto insurance (2002)",
+   "https://www.saskatchewan.ca/government/news-and-media/2002/may/28/choice-in-auto-insurance"
+  ],
+  "sk-2016": [
+   "Saskatchewan, changes to injury coverage (2016)",
+   "https://www.saskatchewan.ca/government/news-and-media/2016/june/14/auto-injury-coverage"
+  ],
+  "ns-lim": [
+   "Nova Scotia Limitation of Actions Act, section 8",
+   "https://nslegislature.ca/sites/default/files/legc/PDFs/annual%20statutes/2014%20Fall/c035.pdf"
+  ],
+  "ns-apm": [
+   "McKiggan Hebert, suing a trucking company",
+   "https://www.apmlawyers.com/blog/the-legal-complexities-of-suing-a-trucking-company-in-nova-scotia/"
+  ],
+  "nb-lim": [
+   "New Brunswick Limitation of Actions Act, section 5",
+   "https://laws.gnb.ca/en/document/cs/L-8.5"
+  ],
+  "nl-lim": [
+   "Newfoundland and Labrador Limitations Act, section 5",
+   "https://www.assembly.nl.ca/legislation/sr/statutes/l16-1.htm"
+  ],
+  "nl-odea": [
+   "O'Dea Earle, when a collision involves an 18-wheeler",
+   "https://odeaearle.ca/personal-injury/when-a-collision-involves-an-18-wheeler-what-a-truck-accident-lawyer-in-newfoundland-and-labrador-wants-you-to-know/"
+  ]
+ }
+}

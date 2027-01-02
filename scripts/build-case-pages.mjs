@@ -6,6 +6,7 @@
 //   node scripts/build-case-pages.mjs --check  fails if anything is out of date
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { loadSiteFirms } from './lib/site-firms.mjs';
+import { TOPICS } from '../src/lib/topics.js';
 
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(readFileSync('data/case-types.json', 'utf8'));
@@ -226,7 +227,10 @@ function pageHtml([id, t]) {
   // in-depth guides (data/guides/*.json, scripts/build-guides.mjs) for this case type: a link to each, with its headline and its description, so a guide has links pointing to it
   const guideList = (t.guides || []).map((slug) => JSON.parse(readFileSync(`data/guides/${slug}.json`, 'utf8')));
   const guidesSection = guideList.length ? `<section class="cg-note" id="guides"><h2>In-depth guides</h2>${guideList.map((g) => `<p style="margin:0 0 12px"><a href="/blog/${g.slug}"><strong>${esc(g.title)}</strong></a><br>${esc(g.description)}</p>`).join('')}</section>` : '';
-  const heads = { ...(t.market ? { market: t.market.heading } : {}), ...(t.why ? { why: t.why.heading } : {}), when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, ...(t.closing ? { closing: t.closing.heading } : {}), ...(guideList.length ? { guides: 'In-depth guides' } : {}), rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
+  // case topic pages (data/topics/*.json, src/lib/topics.js) under this case type: a link to each
+  const topicList = TOPICS.filter((x) => x.caseType === id);
+  const topicsSection = topicList.length ? `<section class="cg-note" id="topics"><h2>Pages for one kind of case</h2>${topicList.map((x) => `<p style="margin:0 0 12px"><a href="${x.path}"><strong>${esc(x.name)}</strong></a><br>${esc(x.card)}</p>`).join('')}</section>` : '';
+  const heads = { ...(t.market ? { market: t.market.heading } : {}), ...(t.why ? { why: t.why.heading } : {}), when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, ...(t.closing ? { closing: t.closing.heading } : {}), ...(topicList.length ? { topics: 'Pages for one kind of case' } : {}), ...(guideList.length ? { guides: 'In-depth guides' } : {}), rules: 'How the rules differ across Canada', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
   const toc = Object.entries(heads).map(([k, h]) => `<li><a href="#${k}">${esc(h)}</a></li>`).join('') + `<li><a href="#where">${esc(t.name)} lawyers by province and city</a></li>`;
 
   const body = `
@@ -251,7 +255,7 @@ function pageHtml([id, t]) {
     <h2 id="does">${esc(heads.does)}</h2>
     ${list(t.does)}
     ${inline}
-    ${closing}${guidesSection ? '\n    ' + guidesSection : ''}
+    ${closing}${topicsSection ? '\n    ' + topicsSection : ''}${guidesSection ? '\n    ' + guidesSection : ''}
     <section class="cg-note" id="rules"><h2>${esc(heads.rules)}</h2><p>${esc(t.differ)}</p></section>
     <h2 id="ask">${esc(heads.ask)}</h2>
     ${list(t.ask, 'ol')}

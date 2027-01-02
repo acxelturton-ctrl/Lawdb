@@ -420,6 +420,20 @@ Admin only, for the owner's own outreach about listing, claiming and upgrading (
 - Firm slugs (`/firms/<name>`) were already lowercase, hyphenated and descriptive (a city is added only to tell same-named firms apart) and are unchanged.
 - Adding a page: save it as `some-page.html`, link to `/some-page`, canonical `https://lawdb.ca/some-page`, add it to `sitemap.xml`, run `npm run check`.
 
+## Case topic pages (one page for one kind of case)
+
+`/truck-accident-lawyers` is the first (January 2027, the owner: "study the material written by these firms and then come up with non AI genuinely useful and creative pages for practice case sub categories").
+A topic page sits under a practice area (`parent`, `caseType`) and is drawn by the Worker, like Jobs: `src/lib/topics.js` (the list of topics and the queries), `src/render/topic-page.js` (the page),
+`src/render/topic-art.js` (the drawing), `src/routes/topic-page.js` (cached up to 30 minutes). The words, rules and sources are in `data/topics/<id>.json`; the firms, ratings and articles are read live.
+
+- **Who is listed:** only a live firm with evidence: its own page on the topic (`practice`: slug and address, found by the study tool and read by hand), or an article on it that LawDB reads from its blog
+  (`study.match`, and the firm takes that `caseType`). `reviewedOut` keeps a wrong match off the page, with the reason. Featured firms first (labelled, and the page says they pay), then by number of Google reviews.
+- **The words:** our own, in plain language, written after reading the firms and the law. Never copy a firm's text. Every rule has a source (`src` -> `sources`), and a rule nobody could read at its source is left out or
+  said to be unchecked (`rulesMissing`). When a law changes, change the rule, `checked`, and the parent guide in `data/case-types.json`.
+- **To add a topic:** 1. `node scripts/study-topic.mjs <id> --firms firms.json --out <folder outside the repository>` (it follows each site's robots.txt and keeps the firms' text out of the repository); 2. read what it found, and the law;
+  3. write `data/topics/<id>.json`; 4. add it to `TOPICS`, its address to `RESERVED` (`src/lib/firm-handle.js`), `run_worker_first` (`wrangler.jsonc`), `sitemap.xml` and `DYNAMIC` (`scripts/check-links.mjs`);
+  5. `node scripts/build-case-pages.mjs` and `node scripts/build-ai-knowledge.mjs` (the practice area's page links to it). `scripts/test-topic-pages.mjs` fails if a step is missed. Make one page at a time: a page with nothing of its own to say should not exist.
+
 ## Story pages (every blog card has its own page)
 
 - `/news/<firm>/<headline-words>-<id>` (`src/routes/story-page.js`, `src/render/story-page.js`, address helpers in `src/lib/stories.js`): the picture, headline, the short preview the firm publishes (never the full article), the firm with a link to its LawDB profile,

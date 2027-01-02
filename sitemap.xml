@@ -26,8 +26,14 @@
   </url>
   <url>
     <loc>https://lawdb.ca/personal-injury-lawyers</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lawdb.ca/truck-accident-lawyers</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>

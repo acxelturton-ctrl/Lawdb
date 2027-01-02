@@ -28,6 +28,8 @@ import { feedBatch } from './lib/feeds.js';
 import { legacyRedirect, httpsRedirect, withHsts } from './lib/redirects.js';
 import { storyPage, storySitemap } from './routes/story-page.js';
 import * as jobs from './routes/jobs.js';
+import { topicPage } from './routes/topic-page.js';
+import { topicAt } from './lib/topics.js';
 import { jobsFinderTick } from './lib/jobs-found.js';
 import { firmSitemap } from './routes/firm-sitemap.js';
 import * as social from './routes/social.js';
@@ -317,7 +319,7 @@ async function handle(request, env, ctx) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
       const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
       if (moved) return moved;
-      const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && (path.split('/').length <= 3 || /^\/[^/]+\/offices\/[^/]+$/.test(path)) ? firmPage : dyn.page);
+      const handler = DATA_FILES[path] || (topicAt(path) ? topicPage : path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-firms.xml' ? firmSitemap : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') || couldBeFirm(path.split('/')[1] || '') && (path.split('/').length <= 3 || /^\/[^/]+\/offices\/[^/]+$/.test(path)) ? firmPage : dyn.page);
       return await handler({ request, env, ctx });
     }
     const method = request.method === 'HEAD' ? 'GET' : request.method;
